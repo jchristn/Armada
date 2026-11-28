@@ -8,6 +8,8 @@ import {
   buildEntityNotification,
   entityChangeDedupe,
   entityChangeFromMessage,
+  loginNotificationDedupe,
+  loginNotificationFromMessage,
   newNotificationId,
   prependNotification,
   type Notification,
@@ -44,8 +46,9 @@ export interface NotificationState {
 
 const NotificationContext = createContext<NotificationState | null>(null);
 
-/** The app path a notification links to (mission, voyage, or captain), or null. */
-export function notificationHref(n: Pick<Notification, 'missionId' | 'voyageId' | 'captainId'>): string | null {
+/** The app path a notification links to (mission, voyage, captain, or runtime login), or null. */
+export function notificationHref(n: Pick<Notification, 'missionId' | 'voyageId' | 'captainId'> & Partial<Pick<Notification, 'kind' | 'entityId'>>): string | null {
+  if (n.kind === 'RuntimeLogin' && n.entityId) return `/captains/logins/${encodeURIComponent(n.entityId)}`;
   if (n.missionId) return `/missions/${encodeURIComponent(n.missionId)}`;
   if (n.voyageId) return `/voyages/${encodeURIComponent(n.voyageId)}`;
   if (n.captainId) return `/captains/${encodeURIComponent(n.captainId)}`;
@@ -173,6 +176,22 @@ export function NotificationProvider({ children, scope = 'local', schedule = (fn
   }, [schedule]);
 
   useEffect(() => subscribe((msg: WebSocketMessage) => {
+    // A runtime login that signs out or expires, or whose automatic renewal failed twice (1.6.0): its captains wait.
+    const loginNotification = loginNotificationFromMessage(msg, tRef.current, newNotificationId(), new Date().toISOString());
+    if (loginNotification) {
+      const { key, seen } = loginNotificationDedupe(loginNotification, msg);
+      if (lastSeenRef.current.get(key) === seen) return;
+      lastSeenRef.current.set(key, seen);
+      updateItems((prev) => prependNotification(prev, loginNotification));
+      pushToast(loginNotification.severity, loginNotification.message, notificationHref(loginNotification));
+      return;
+    }
+    if (msg.type === 'login.changed') {
+      // A login that verifies again clears its entry, so a later sign-out notifies again.
+      const data = msg.data as { loginId?: string } | undefined;
+      if (data?.loginId) lastSeenRef.current.delete(`RuntimeLogin:${data.loginId}:login.changed`);
+      return;
+    }
     const entry = entityChangeFromMessage(msg, tRef.current);
     if (!entry) return;
     const { key, seen } = entityChangeDedupe(entry);
