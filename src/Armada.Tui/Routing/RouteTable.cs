@@ -64,6 +64,7 @@ namespace Armada.Tui.Routing
                 new HubTab("workspace", "Workspace", "WorkspaceScreen", "W4.6"));
             HubDefinition captains = new HubDefinition("tab",
                 new HubTab("captains", "Captains", "CaptainsScreen", "W4.7"),
+                new HubTab("logins", "Logins", "RuntimeLoginsScreen", "ML-8.4"),
                 new HubTab("profiles", "Model Profiles", "ModelProfilesScreen", "RS-12.9"),
                 new HubTab("reliability", "Reliability", "ReliabilityScreen", "RS-12.9"),
                 new HubTab("docks", "Docks", "DocksScreen", "W4.8"),
@@ -132,6 +133,8 @@ namespace Armada.Tui.Routing
             r.Add(Screen("/workspace/:vesselId", "Workspace", "WorkspaceScreen", "W4.6"));
             r.Add(Screen("/workspace/:vesselId/:panel", "Workspace", "WorkspaceScreen", "W4.6"));
             r.Add(Hub("/captains", "Captains", captains));
+            r.Add(Redirect("/captains/logins", "/captains?tab=logins"));
+            r.Add(Screen("/captains/logins/:id", "Login", "RuntimeLoginScreen", "ML-8.4"));
             r.Add(Screen("/captains/:id", "Captain", "CaptainScreen", "W4.7"));
             r.Add(Redirect("/model-profiles", "/captains?tab=profiles"));
             r.Add(Screen("/model-profiles/:id", "Model Profile", "ModelProfileScreen", "RS-12.9"));
