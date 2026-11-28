@@ -1,0 +1,4 @@
+/* Usage grouped by runtime login (1.6.0). */
+tr.usage-login-group-start > td { border-top: 2px solid var(--border); }
+.usage-group-by-login { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.85rem; white-space: nowrap; }
+.usage-account-login { font-weight: 600; }

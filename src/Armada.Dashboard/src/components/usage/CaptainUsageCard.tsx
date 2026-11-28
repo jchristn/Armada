@@ -8,6 +8,8 @@ import UsageState from './UsageState';
 import UsageWindowBar from './UsageWindowBar';
 import UsageCaptureFields from './UsageCaptureFields';
 import UsageSparkline from './UsageSparkline';
+import { loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
+import './UsageLogins.css';
 
 interface CaptainUsageCardProps {
   captain: Captain;
@@ -50,6 +52,12 @@ const CaptainUsageCard = forwardRef<HTMLElement, CaptainUsageCardProps>(function
         )}
       </div>
       {captureBlocked && canManage && <p className="text-dim usage-capture-reason">{captureBlocked}</p>}
+      <p className="usage-login-line text-dim">
+        {captain.login
+          ? <>{t('Runs as')}{' '}<Link className="usage-account-login" to={`/captains/logins/${encodeURIComponent(captain.login.id)}`}>{loginIdentity(captain.login)}</Link>{' '}({t(LOGIN_STATUS_TEXT[captain.login.status] ?? captain.login.status)}){'. '}{t('Usage is per login: captains on the same login share these limits.')}</>
+          : captain.loginId ? <>{t('Runs as')}{' '}<Link className="mono" to={`/captains/logins/${encodeURIComponent(captain.loginId)}`}>{captain.loginId}</Link></>
+            : t('Runs as the host default login.')}
+      </p>
       <CaptureFeedbackLine feedback={usage.feedback} />
 
       {usage.status === 'loading' && usage.views.length === 0 && <UsageState kind="loading" />}

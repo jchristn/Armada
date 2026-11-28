@@ -12,7 +12,7 @@ import type {
 export type Severity = 'info' | 'success' | 'warning' | 'error';
 
 /** Entity kinds that raise state-change notifications. */
-export type NotificationEntityKind = 'Mission' | 'Voyage' | 'Captain' | 'Deployment' | 'Objective' | 'Incident';
+export type NotificationEntityKind = 'Mission' | 'Voyage' | 'Captain' | 'Deployment' | 'Objective' | 'Incident' | 'RuntimeLogin';
 
 // Each table maps an exact enum wire value to a severity. Values not listed are 'info'. Unknown values (for
 // example a newer server enum value) are also 'info'; nothing is classified by substring.

@@ -10,8 +10,7 @@ import {
   listCaptains,
   listFleets,
   listMissionSummaries,
-  listVessels,
-} from '../api/client';
+  listVessels, getHealth } from '../api/client';
 import type {
   EnumerationResult,
   MissionHistorySummaryResult,
@@ -60,6 +59,8 @@ vi.mock('../api/client', () => ({
   enumerateVoyageProgress: vi.fn(),
   getMissionHistory: vi.fn(),
   getVesselHealthSummary: vi.fn(),
+  getHealth: vi.fn(),
+  listRuntimeLogins: vi.fn(),
 }));
 
 // The Overview's activity charts have their own tests (OverviewActivityCharts.test.tsx).
@@ -356,5 +357,11 @@ describe('Dashboard home refresh', () => {
     expect(secondQuery?.bucketMinutes).toBe(firstQuery?.bucketMinutes);
     expect(secondQuery?.fleetId).toBe(firstQuery?.fleetId);
     expect(secondQuery?.vesselId).toBe(firstQuery?.vesselId);
+  });
+  it('shows an attention item for signed-out logins that opens the Logins tab', async () => {
+    vi.mocked(getHealth).mockResolvedValue({ status: 'healthy', runtimeLogins: { signedOut: 2, expired: 0, expiring: 1, unreachable: 0 } });
+    renderDashboard();
+    expect(await screen.findByText('Runtime logins signed out or expired: 2.')).toBeInTheDocument();
+    expect(screen.getByText('Runtime login sign-ins expiring soon: 1.')).toBeInTheDocument();
   });
 });

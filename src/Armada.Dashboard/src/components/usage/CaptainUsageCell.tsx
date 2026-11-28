@@ -5,6 +5,7 @@ import { USAGE_LEVEL_TEXT, captainCaptureActive, captainHeadline, captainUsagePa
 import type { UsageLoadStatus } from '../../lib/useUsage';
 import UsageState from './UsageState';
 import { usageWindowLabel } from '../../lib/usageWindowLabel';
+import { loginIdentity } from '../../lib/runtimeLogins';
 
 interface CaptainUsageCellProps {
   captain: Captain;
@@ -31,7 +32,7 @@ export default function CaptainUsageCell({ captain, views, status }: CaptainUsag
   const label = usageWindowLabel(headline.window, t);
   return (
     <Link to={captainUsagePath(captain.id)} className={`usage-cell usage-level-${level}`}
-      title={t('{{window}} at {{percent}} ({{level}}), observed {{age}}. Open the captain usage section.', { window: label, percent: percentText, level: t(USAGE_LEVEL_TEXT[level]), age: age ?? '-' })}>
+      title={`${t('{{window}} at {{percent}} ({{level}}), observed {{age}}. Open the captain usage section.', { window: label, percent: percentText, level: t(USAGE_LEVEL_TEXT[level]), age: age ?? '-' })}${captain.login ? ` ${t('Login: {{account}}.', { account: loginIdentity(captain.login) })}` : ''}`}>
       <span className="usage-cell-value">{t('{{percent}} used', { percent: percentText })}</span>
       {' · '}
       <span className="usage-cell-window">{label}</span>
