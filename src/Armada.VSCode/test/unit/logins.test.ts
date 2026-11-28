@@ -24,7 +24,7 @@ import { candidateItem, drainResultText, loginHostChoices, suggestedLoginName, t
 import { missionPage, selectionSection } from '../../src/surfaces/ops/detailPages';
 import { describeError } from '../../src/transport/errors';
 import { renderFormHtml } from '../../src/surfaces/ops/formPanel';
-import { captainLoginField, deleteLoginConfirm, loginsForCaptain, resourceCatalog } from '../../src/surfaces/resources/resourceCatalog';
+import { captainLoginField, deleteLoginConfirm, loginsForCaptain, presentRuntimeLogin, resourceCatalog } from '../../src/surfaces/resources/resourceCatalog';
 import { actionOffered, editFields } from '../../src/surfaces/resources/resourceSpec';
 import { resourcePage } from '../../src/surfaces/resources/resourceViews';
 import {
@@ -208,7 +208,7 @@ describe('captain targets', () => {
     assert.deepStrictEqual(captainPickItem({ id: 'cpt_1', name: 'claude-1', runtime: 'ClaudeCode', model: 'opus', state: 'Idle', login: signedInLogin } as never), { label: 'claude-1', description: 'Claude Code · opus · Idle · personal@example.com', id: 'cpt_1' });
     assert.ok(loginNeedsSignIn('Expired'));
     assert.ok(!loginNeedsSignIn('SignedIn'));
-    assert.strictEqual(runtimeLoginDescription({ accountEmail: 'codex-a@example.com', runtime: 'Codex', harborId: 'hbr_1', status: 'Unverified', active: false }), 'codex-a@example.com · Codex · hbr_1 · Not verified · Drained');
+    assert.strictEqual(runtimeLoginDescription({ accountEmail: 'codex-a@example.com', runtime: 'Codex', harborId: 'hbr_1', status: 'Unverified', active: false }), 'codex-a@example.com · Codex · hbr_1 · Not verified · Inactive');
   });
 
   it('shows the login in the Captains tree, with a warning when it is signed out', async () => {
@@ -390,5 +390,23 @@ describe('runtime login confirmations and errors', () => {
       ['Runtime login', 'work@example.net · Constrained · 12% of the limit left'],
     ]);
     assert.strictEqual(selectionSection({ strategy: 'FirstAvailable', reasonCode: 'Selected' } as never, () => undefined), undefined, 'no 1.6.0 explanation, no section');
+  });
+});
+
+describe('runtime login page', () => {
+  it('shows a login in operator words, never enum names or the usage JSON', () => {
+    const shown = presentRuntimeLogin({
+      id: 'rlg_1', tenantId: 'default', userId: 'usr_1', name: 'foundation@example.org', accountEmail: 'foundation@example.org', runtime: 'ClaudeCode', hostPlatform: 'MacOs',
+      mode: 'ConfigDirectory', status: 'SignedIn', hasApiKey: false, active: true, hostName: 'Admiral host', usage: { fiveHourUsedPercent: 12, weeklyUsedPercent: 62, stale: false },
+    });
+    assert.strictEqual(shown.runtime, 'Claude Code');
+    assert.strictEqual(shown.hostPlatform, 'macOS');
+    assert.strictEqual(shown.mode, 'Own directory');
+    assert.strictEqual(shown.status, 'Signed in');
+    assert.strictEqual(shown.usage, '88% of the 5-hour limit left; 38% of the weekly limit left');
+    assert.strictEqual(shown.name, '', 'the name is not repeated when it is the account');
+    assert.ok(!('tenantId' in shown) && !('userId' in shown));
+    const page = resourcePage(resourceCatalog({} as never).find((s) => s.key === 'runtimeLogin') as never, { id: 'rlg_1', name: 'x', status: 'SignedIn', active: false, runtime: 'Codex' });
+    assert.strictEqual(page.status?.label, 'Inactive');
   });
 });

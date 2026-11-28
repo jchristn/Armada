@@ -2,7 +2,9 @@
  * Screenshot run (ARMADA_VSCODE_SHOTS_DIR): connects to a throwaway Admiral, opens the dashboard pages with charts in
  * editor tabs, in the dark and light themes, and saves each view with ARMADA_VSCODE_WINDOW_SHOT, a program that
  * captures only this VS Code test window (`<program> <pid> <file>`), never the screen. Run with
- * `npm run test:integration` and the two variables set; nothing is asserted.
+ * `npm run test:integration` and the two variables set; nothing is asserted. ARMADA_VSCODE_SHOTS_ONLY=logins runs only
+ * the runtime logins pass: the Logins tab, a login and a mission's selection as dashboard pages, then the same login
+ * and mission as native pages (armada.pages.openRecords "details"), in both themes, as whatever role the run connects as.
  */
 import { execFile } from 'child_process';
 import * as fs from 'fs';
@@ -74,6 +76,12 @@ export async function run(): Promise<void> {
     }
     await sleep(600);
   };
+
+  if (process.env.ARMADA_VSCODE_SHOTS_ONLY === 'logins') {
+    await loginShots(api, config, shot, open, step, sidebar);
+    log(`done: ${count} screenshots in ${dir}`);
+    return;
+  }
 
   const vessel = api.ops.vessels.find((v) => v.name === 'payments-api') ?? api.ops.vessels[0];
   const opus = api.ops.captains.find((c) => c.name === 'Opus Architect') ?? api.ops.captains[0];
@@ -184,4 +192,54 @@ export async function run(): Promise<void> {
     await shot(`${label}-ask-and-token-usage`);
   }
   log(`done: ${count} screenshots in ${dir}`);
+}
+
+type Shot = (name: string) => Promise<void>;
+type Open = (route: string, settleMs?: number) => Promise<void>;
+type Step = (action: 'scroll' | 'click' | 'select', target: { selector?: string; text?: string; y?: number; value?: string }, settleMs?: number) => Promise<void>;
+
+/** The runtime logins pass (ARMADA_VSCODE_SHOTS_ONLY=logins). */
+async function loginShots(api: ArmadaExtensionApi, config: vscode.WorkspaceConfiguration, shot: Shot, open: Open, step: Step, sidebar: (show: boolean) => Promise<void>): Promise<void> {
+  const role = api.connection.state.identity?.tenantAdmin ? 'admin' : 'viewer';
+  const spec = api.resources.specs.find((s) => s.key === 'runtimeLogin');
+  if (spec) await api.resources.store.load(spec);
+  const logins = spec ? api.resources.store.get(spec)?.records ?? [] : [];
+  const login = logins.find((l) => l.accountEmail === 'foundation@example.org') ?? logins[0];
+  const loginId = String(login?.id ?? '');
+  const missionId = process.env.ARMADA_VSCODE_SHOTS_MISSION || api.ops.missions.find((m) => m.title === 'Tidy the logging configuration')?.id || api.ops.missions[0]?.id || '';
+  log(`logins pass as ${role}: ${logins.length} logins, login ${loginId}, mission ${missionId}`);
+  for (const [theme, label] of [['Default Dark Modern', 'dark'], ['Default Light Modern', 'light']] as const) {
+    await config.update('workbench.colorTheme', theme, vscode.ConfigurationTarget.Global);
+    await sleep(1500);
+    const name = (what: string): string => `${label}-${role}-${what}`;
+    await sidebar(true);
+    await open('/captains?tab=logins', 5000);
+    await shot(name('logins-tab-with-manage'));
+    await sidebar(false);
+    await shot(name('logins-tab'));
+    if (loginId) {
+      await open(`/captains/logins/${loginId}`, 5000);
+      await shot(name('login-page'));
+    }
+    if (missionId) {
+      await open(`/missions/${missionId}`, 5000);
+      await step('scroll', { selector: '.selection-explanation' }, 2000);
+      await shot(name('mission-selection'));
+    }
+    // The extension's own pages for the same records.
+    await config.update('armada.pages.openRecords', 'details', vscode.ConfigurationTarget.Global);
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    if (loginId) {
+      await vscode.commands.executeCommand('armada.resource.open', 'runtimeLogin', loginId);
+      await sleep(3500);
+      await shot(name('native-login-page'));
+    }
+    if (missionId) {
+      await vscode.commands.executeCommand('armada.mission.open', missionId);
+      await sleep(4000);
+      await shot(name('native-mission-page'));
+    }
+    await config.update('armada.pages.openRecords', undefined, vscode.ConfigurationTarget.Global);
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  }
 }

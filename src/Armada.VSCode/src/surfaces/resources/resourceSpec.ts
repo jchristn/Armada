@@ -59,6 +59,13 @@ export interface ResourceSpec {
   readOnly?: string[];
   /** When set, the only fields the edit form offers. */
   editable?: string[];
+  /**
+   * The record as its page shows it, in operator words (product names, translated status and mode), when the raw
+   * fields would show enum names. Actions still get the raw record.
+   */
+  present?(record: ResourceRecord): ResourceRecord;
+  /** The status pill text, when the raw status is an enum name. */
+  presentStatus?(record: ResourceRecord): string;
   /** Extra one-line text for the tree item. */
   describe?(record: ResourceRecord): string;
   /** Record actions. */

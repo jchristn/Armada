@@ -12,9 +12,9 @@ import type { Credential, Harbor } from '@dashboard/types/models';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
 import * as host from '../../transport/hostClient';
-import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
+import { HOST_PLATFORM_LABELS, LOGIN_MODE_TEXT, runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { t, tf } from '../../i18n';
-import { HARNESS_RUNTIMES, loginKey, loginOptionLabel, runtimeLoginDescription, statusText } from '../ops/captainTargets';
+import { HARNESS_RUNTIMES, loginKey, loginOptionLabel, runtimeLoginDescription, statusText, usageText } from '../ops/captainTargets';
 import { drainResultText, terminalResultText } from '../ops/loginCommands';
 
 /** Interactive helpers the catalog's actions need. */
@@ -88,7 +88,44 @@ const L = {
   deleteNoCaptains: loginKey('Delete "{{name}}"? No captain uses it.'),
   deleteCaptains: loginKey('Delete "{{name}}"? {count, plural, one {This captain goes} other {These # captains go}} back to the host default login: {{captains}}.'),
   andMore: loginKey('{{names}} and {{more}} more'),
+  apiKeyEnding: loginKey('API key ending {{preview}}'),
+  drainedStatus: loginKey('Inactive'),
 };
+
+/**
+ * A runtime login as its page shows it: account first, product and platform names, translated mode and status, and
+ * the allowance left on each limit in words instead of the usage JSON. Tenant and user ids are left out.
+ */
+export function presentRuntimeLogin(r: ResourceRecord): ResourceRecord {
+  const usage = r.usage && typeof r.usage === 'object' ? (r.usage as Record<string, unknown>) : undefined;
+  const limits = usage ? [usageText({ fiveHourUsedPercent: usage.fiveHourUsedPercent, stale: usage.stale }), usageText({ weeklyUsedPercent: usage.weeklyUsedPercent, stale: usage.stale })].filter(Boolean).join('; ') : '';
+  const platform = str(r, 'hostPlatform');
+  const mode = str(r, 'mode');
+  return {
+    id: r.id,
+    account: r.accountEmail,
+    name: r.name !== r.accountEmail ? r.name : '',
+    accountOrganization: r.accountOrganization,
+    accountPlan: r.accountPlan,
+    runtime: runtimeLabel(str(r, 'runtime')),
+    mode: mode ? t((LOGIN_MODE_TEXT as Record<string, string>)[mode] ?? mode) : '',
+    host: str(r, 'hostName') || str(r, 'harborId') || t(L.admiralHost),
+    hostPlatform: platform && platform !== 'Unknown' ? (HOST_PLATFORM_LABELS as Record<string, string>)[platform] ?? platform : '',
+    configDirectory: r.configDirectory,
+    credential: r.hasApiKey ? tf(L.apiKeyEnding, { preview: str(r, 'apiKeyPreview') || '****' }) : '',
+    status: [statusText(str(r, 'status') || null), str(r, 'statusDetail')].filter(Boolean).join(': '),
+    usage: limits,
+    active: r.active,
+    maxConcurrentMissions: r.maxConcurrentMissions,
+    loginExpiresUtc: r.loginExpiresUtc,
+    lastVerifiedUtc: r.lastVerifiedUtc,
+    lastRenewedUtc: r.lastRenewedUtc,
+    lastRenewalOutcome: r.lastRenewalOutcome,
+    renewalFailureStreak: r.renewalFailureStreak || undefined,
+    createdUtc: r.createdUtc,
+    notes: r.notes,
+  };
+}
 
 /** The captain form's runtime login select: the host default login, then each login with its runtime and status. */
 export function captainLoginField(logins: Array<Pick<host.RuntimeLogin, 'id' | 'name' | 'accountEmail' | 'runtime' | 'status' | 'harborId'>>, current = '', hint = L.captainLoginHint): CreateField {
@@ -213,6 +250,8 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       // Verify, sign-in, open-terminal, import, API key, drain and every write are TenantAdmin on the server.
       writeAdminOnly: true,
       describe: (r) => runtimeLoginDescription(r),
+      present: presentRuntimeLogin,
+      presentStatus: (r) => (r.active === false ? t(L.drainedStatus) : statusText(str(r, 'status') || null)),
       // The host is a select of the Admiral host and every enabled Harbor, never a typed Harbor id.
       prepareCreateFields: async (fields) => {
         const harbors = await api.listHarbors().catch(() => [] as Harbor[]);

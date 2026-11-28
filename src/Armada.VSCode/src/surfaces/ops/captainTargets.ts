@@ -77,7 +77,7 @@ const K = {
   unknownMode: loginKey('Unknown target mode "{{mode}}". Choose one of the listed modes.'),
   hostDefault: loginKey('Host default login'),
   admiralHost: loginKey('Admiral host'),
-  drained: loginKey('Drained'),
+  drained: loginKey('Inactive'),
   apiKeyMode: loginKey('API key'),
   hostDefaultMode: loginKey('Host default'),
   stale: loginKey('stale'),

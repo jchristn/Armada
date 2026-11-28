@@ -189,7 +189,7 @@ export function resourcePage(spec: ResourceSpec, record: ResourceRecord, isAdmin
 
   const rows: Array<{ label: string; value: string; code?: boolean }> = [];
   const sections: DetailSection[] = [];
-  for (const [key, value] of Object.entries(record)) {
+  for (const [key, value] of Object.entries(spec.present ? spec.present(record) : record)) {
     if (value === null || value === undefined || value === '') continue;
     if (typeof value === 'string') {
       if (isLongText(key, value)) sections.push({ kind: 'pre', title: fieldLabel(key), text: value });
@@ -205,7 +205,7 @@ export function resourcePage(spec: ResourceSpec, record: ResourceRecord, isAdmin
   const status = recordStatus(record);
   return {
     title: recordTitle(record),
-    status: status ? { label: humanize(status), tone: statusTone(status) } : undefined,
+    status: status ? { label: spec.presentStatus ? spec.presentStatus(record) : humanize(status), tone: statusTone(status === 'SignedIn' ? 'Complete' : status) } : undefined,
     subtitle: id,
     actions,
     sections: [{ kind: 'fields', rows }, ...sections],
