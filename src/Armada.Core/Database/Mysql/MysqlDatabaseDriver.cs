@@ -65,6 +65,7 @@ namespace Armada.Core.Database.Mysql
             Jobs = new JobMethods(_ConnectionString);
             ModelEndpoints = new ModelEndpointMethods(_ConnectionString);
             Harbors = new HarborMethods(_ConnectionString);
+            RuntimeLogins = new RuntimeLoginMethods(_ConnectionString);
             Memories = new MemoryMethods(_ConnectionString);
             VesselImportBatches = new VesselImportBatchMethods(_ConnectionString);
             VesselImportItems = new VesselImportItemMethods(_ConnectionString);
@@ -1750,6 +1751,7 @@ namespace Armada.Core.Database.Mysql
 
             try { captain.Model = NullableString(reader["model"]); } catch { }
             try { captain.ModelEndpointId = NullableString(reader["model_endpoint_id"]); } catch { }
+            try { captain.LoginId = NullableString(reader["login_id"]); } catch { }
             captain.SystemInstructions = NullableString(reader["system_instructions"]);
             try { captain.RuntimeOptionsJson = NullableString(reader["runtime_options_json"]); } catch { }
             try

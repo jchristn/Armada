@@ -43,6 +43,28 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> UpdateUsageCaptureHarborAsync(string tenantId, string id, string? harborId, CancellationToken token = default);
 
         /// <summary>
+        /// Set or clear the captain's runtime login (captains.login_id) without overwriting concurrent mission, dock or
+        /// process state. The caller validates the binding first.
+        /// </summary>
+        /// <param name="tenantId">Tenant id, or null for any tenant.</param>
+        /// <param name="id">Captain identifier.</param>
+        /// <param name="loginId">Login id (rlg_ prefix), or null for the host default login.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when a row was updated.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null or empty.</exception>
+        Task<bool> UpdateLoginAsync(string? tenantId, string id, string? loginId, CancellationToken token = default);
+
+        /// <summary>
+        /// Captains bound to a runtime login, ordered by name.
+        /// </summary>
+        /// <param name="tenantId">Tenant id, or null for any tenant.</param>
+        /// <param name="loginId">Login id (rlg_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Bound captains.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="loginId"/> is null or empty.</exception>
+        Task<List<Captain>> EnumerateByLoginAsync(string? tenantId, string loginId, CancellationToken token = default);
+
+        /// <summary>
         /// Delete a captain by identifier.
         /// </summary>
         Task DeleteAsync(string id, CancellationToken token = default);

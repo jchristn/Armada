@@ -115,6 +115,7 @@ namespace Armada.Core.Database.Sqlite
             CoordinationLeases = new CoordinationLeaseMethods(this, _Settings, _Logging);
             ModelEndpoints = new ModelEndpointMethods(this, _Settings, _Logging);
             Harbors = new HarborMethods(this, _Settings, _Logging);
+            RuntimeLogins = new RuntimeLoginMethods(this, _Settings, _Logging);
             Memories = new MemoryMethods(this, _Settings, _Logging);
             VesselImportBatches = new VesselImportBatchMethods(this, _Settings, _Logging);
             VesselImportItems = new VesselImportItemMethods(this, _Settings, _Logging);
@@ -214,6 +215,7 @@ namespace Armada.Core.Database.Sqlite
             CoordinationLeases = new CoordinationLeaseMethods(this, _Settings, _Logging);
             ModelEndpoints = new ModelEndpointMethods(this, _Settings, _Logging);
             Harbors = new HarborMethods(this, _Settings, _Logging);
+            RuntimeLogins = new RuntimeLoginMethods(this, _Settings, _Logging);
             Memories = new MemoryMethods(this, _Settings, _Logging);
             VesselImportBatches = new VesselImportBatchMethods(this, _Settings, _Logging);
             VesselImportItems = new VesselImportItemMethods(this, _Settings, _Logging);
@@ -736,6 +738,7 @@ namespace Armada.Core.Database.Sqlite
 
             try { captain.Model = NullableString(reader["model"]); } catch { }
             try { captain.ModelEndpointId = NullableString(reader["model_endpoint_id"]); } catch { }
+            try { captain.LoginId = NullableString(reader["login_id"]); } catch { }
             try { captain.ModelProfileId = NullableString(reader["model_profile_id"]); } catch { }
             captain.SystemInstructions = NullableString(reader["system_instructions"]);
             captain.State = Enum.Parse<CaptainStateEnum>(reader["state"].ToString()!);
