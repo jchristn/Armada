@@ -51,7 +51,7 @@ namespace Armada.Core.Services
                     if (observed && source != null)
                     {
                         Captain? captain = await _Database.Captains.ReadAsync(row.CaptainId, token).ConfigureAwait(false);
-                        string? fingerprint = captain?.UsageCaptureMode == UsageCaptureModeEnum.Custom ? UsageAccountResolver.CommandFingerprint(captain.UsageCaptureCommand) : null;
+                        string? fingerprint = captain == null ? null : UsageAccountResolver.CaptureFingerprint(captain);
                         string revision = UsageAccountResolver.ConfigurationRevision(source.HostId, source.Runtime, fingerprint);
                         string group = UsageAccountResolver.GroupKey(row.TenantId, source.HostId, source.Runtime, fingerprint);
                         List<UsageWindow> windows = UsageWindowsJson.Deserialize(source.WindowsJson);

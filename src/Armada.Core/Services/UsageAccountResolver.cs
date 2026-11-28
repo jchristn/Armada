@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -46,6 +47,12 @@ namespace Armada.Core.Services
         {
             get => _HarborId;
         }
+
+        /// <summary>
+        /// Reads runtime login records for captains bound to a login, or null when logins are not available. A bound
+        /// captain whose login cannot be read has no capture source: it never falls back to the host default login.
+        /// </summary>
+        public IRuntimeLoginReader? RuntimeLogins { get; set; } = null;
 
         #endregion
 
@@ -151,7 +158,6 @@ namespace Armada.Core.Services
             if (settings == null) throw new ArgumentNullException(nameof(settings));
 
             string tenantId = captain.TenantId ?? String.Empty;
-            string? commandFingerprint = null;
             string? commandJson = null;
             if (captain.UsageCaptureMode == UsageCaptureModeEnum.Custom)
             {
@@ -161,14 +167,38 @@ namespace Armada.Core.Services
                     _Logging?.Warn(_Header + "captain " + captain.Id + " is in Custom mode without a command; no capture source");
                     return null;
                 }
+            }
 
-                commandFingerprint = CommandFingerprint(commandJson);
+            string? commandFingerprint = CaptureFingerprint(captain);
+            RuntimeLogin? login = null;
+            if (captain.LoginId != null)
+            {
+                // A bound captain is probed only through its own login, on that login's host. Without a readable,
+                // active login of the captain's runtime there is no capture source, never the host default login.
+                if (RuntimeLogins == null)
+                {
+                    _Logging?.Warn(_Header + "captain " + captain.Id + " is bound to login " + captain.LoginId + " but runtime logins are not available; no capture source");
+                    return null;
+                }
+
+                login = await RuntimeLogins.ReadAsync(tenantId, captain.LoginId, token).ConfigureAwait(false);
+                if (login == null || !login.Active || login.Runtime != captain.Runtime)
+                {
+                    _Logging?.Warn(_Header + "captain " + captain.Id + " is bound to login " + captain.LoginId + " which is missing, inactive or of another runtime; no capture source");
+                    return null;
+                }
             }
 
             string hostId;
             string? harborId = null;
-            Dock? dock = captain.UsageCaptureHarborId == null ? await CaptainContextResolver.ReadDockAsync(database, captain, token).ConfigureAwait(false) : null;
-            if (captain.UsageCaptureHarborId != null)
+            Dock? dock = login == null && captain.UsageCaptureHarborId == null ? await CaptainContextResolver.ReadDockAsync(database, captain, token).ConfigureAwait(false) : null;
+            if (login != null)
+            {
+                // The login's credentials live on the login's host: the Harbor it names, or the Admiral's own host.
+                harborId = login.HarborId;
+                hostId = harborId ?? _HostId;
+            }
+            else if (captain.UsageCaptureHarborId != null)
             {
                 Harbor? selected = await database.Harbors.ReadAsync(captain.UsageCaptureHarborId, token).ConfigureAwait(false);
                 if (selected == null || !String.Equals(selected.TenantId, captain.TenantId, StringComparison.Ordinal)) return null;
@@ -214,7 +244,11 @@ namespace Armada.Core.Services
                 AllowPty = settings.UsageCapture.EffectiveAllowPtyFallback,
                 TimeoutSeconds = settings.UsageCapture.ProbeTimeoutSeconds,
                 ConfigurationRevision = ConfigurationRevision(hostId, captain.Runtime, commandFingerprint),
-                DispatchedUtc = DateTime.UtcNow
+                DispatchedUtc = DateTime.UtcNow,
+                LoginId = login?.Id,
+                LoginMode = login?.Mode,
+                ConfigDirectory = login?.ConfigDirectory,
+                RenewalLeadMinutes = settings.RuntimeLogins.RenewalLeadMinutes
             };
         }
 
@@ -283,6 +317,37 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(commandJson)) return null;
             byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes(commandJson.Trim()));
             return Convert.ToHexString(digest).ToLowerInvariant();
+        }
+
+        /// <summary>
+        /// The capture discriminator of a captain: the Custom command fingerprint (null in Auto mode) combined with the
+        /// captain's runtime login, so captains bound to different logins never share a capture group, a configuration
+        /// revision or a snapshot, while captains on one login share them. A captain with no login gets exactly the
+        /// 1.5.0 value, so its history stays joined.
+        /// </summary>
+        /// <param name="captain">Captain.</param>
+        /// <returns>The discriminator, or null for an unbound Auto-mode captain.</returns>
+        /// <exception cref="ArgumentNullException">captain is null.</exception>
+        public static string? CaptureFingerprint(Captain captain)
+        {
+            if (captain == null) throw new ArgumentNullException(nameof(captain));
+            return CaptureFingerprint(captain.UsageCaptureMode, captain.UsageCaptureCommand, captain.LoginId);
+        }
+
+        /// <summary>
+        /// The capture discriminator from its parts. See <see cref="CaptureFingerprint(Captain)"/>.
+        /// </summary>
+        /// <param name="mode">Capture mode.</param>
+        /// <param name="commandJson">Custom command configuration, used only in Custom mode.</param>
+        /// <param name="loginId">Runtime login identifier, or null for the host default login.</param>
+        /// <returns>The discriminator, or null for an unbound Auto-mode captain.</returns>
+        public static string? CaptureFingerprint(UsageCaptureModeEnum mode, string? commandJson, string? loginId)
+        {
+            string? command = mode == UsageCaptureModeEnum.Custom ? CommandFingerprint(commandJson) : null;
+            if (String.IsNullOrWhiteSpace(loginId)) return command;
+            // No group-key separator inside the discriminator, so a group key still splits into four parts.
+            string login = "login=" + loginId.Trim().Replace("|", "_");
+            return command == null ? login : login + "+" + command;
         }
 
         /// <summary>

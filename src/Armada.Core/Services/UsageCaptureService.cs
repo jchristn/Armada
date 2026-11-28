@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -55,6 +56,21 @@ namespace Armada.Core.Services
             get => TimeSpan.FromSeconds(2 * (_Settings.UsageCapture.ProbeTimeoutSeconds + ReplyGraceSeconds));
         }
 
+        /// <summary>
+        /// Receives the renewal reports login hosts attach to captures of bound logins, so the login record keeps its last
+        /// renewal time, outcome and expiry. Never null; setting null restores <see cref="NullRuntimeLoginObservationSink"/>.
+        /// </summary>
+        public IRuntimeLoginObservationSink LoginObservations
+        {
+            get => _LoginObservations;
+            set => _LoginObservations = value ?? NullRuntimeLoginObservationSink.Instance;
+        }
+
+        /// <summary>
+        /// Applies committed observations to member captains' quota holds, or null to leave holds to selection alone.
+        /// </summary>
+        public UsageQuotaApplier? QuotaApplier { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -74,6 +90,7 @@ namespace Armada.Core.Services
         private readonly Func<double> _Jitter;
         private readonly CancellationToken _Lifetime;
         private long _Generation = 1;
+        private IRuntimeLoginObservationSink _LoginObservations = NullRuntimeLoginObservationSink.Instance;
         private readonly object _ConfigurationLock = new object();
         private CancellationTokenSource _ConfigurationCancellation = null!;
         private readonly ConcurrentDictionary<string, GroupState> _GroupStates = new ConcurrentDictionary<string, GroupState>(StringComparer.Ordinal);
@@ -554,7 +571,11 @@ namespace Armada.Core.Services
                 TimeoutSeconds = _Settings.UsageCapture.ProbeTimeoutSeconds,
                 ConfigurationRevision = group.ConfigurationRevision,
                 TraceParent = System.Diagnostics.Activity.Current?.Id,
-                DispatchedUtc = Now()
+                DispatchedUtc = Now(),
+                LoginId = group.LoginId,
+                LoginMode = group.LoginMode,
+                ConfigDirectory = group.ConfigDirectory,
+                RenewalLeadMinutes = _Settings.RuntimeLogins.RenewalLeadMinutes
             };
 
             HostCommandRequest request = new HostCommandRequest
@@ -654,6 +675,12 @@ namespace Armada.Core.Services
             snapshot = await _Database.UsageSnapshots.CreateWithLatestStateAsync(snapshot, memberCaptainIds, latestState, token).ConfigureAwait(false);
 
             await ReconcileMembershipsAsync(group, memberCaptainIds, probe, receivedUtc, token).ConfigureAwait(false);
+            await RecordLoginRenewalAsync(group, probe, token).ConfigureAwait(false);
+            if (QuotaApplier != null)
+            {
+                try { await QuotaApplier.ApplyAsync(memberCaptainIds, probe, group.EffectiveIntervalSeconds, receivedUtc, token).ConfigureAwait(false); }
+                catch (Exception e) when (e is not OperationCanceledException) { _Logging.Warn(_Header + "quota holds for group " + group.GroupKey + " could not be applied: " + e.Message); }
+            }
             try { SnapshotCommitted?.Invoke(snapshot, memberCaptainIds); }
             catch (Exception ex) { _Logging.Warn(_Header + "usage event delivery failed: " + ex.Message); }
             UsageTelemetry.ObservationAge(snapshot.CapturedUtc);
@@ -728,9 +755,7 @@ namespace Armada.Core.Services
                 UsageProbeHost? host = await _Accounts.TryResolveHostAsync(_Database, _Harbors, captain, _Settings, token).ConfigureAwait(false);
                 if (host == null) return false;
 
-                string? fingerprint = captain.UsageCaptureMode == UsageCaptureModeEnum.Custom
-                    ? UsageAccountResolver.CommandFingerprint(captain.UsageCaptureCommand)
-                    : null;
+                string? fingerprint = UsageAccountResolver.CaptureFingerprint(captain);
                 string key = UsageAccountResolver.GroupKey(captain.TenantId ?? String.Empty, host.HostId, captain.Runtime, fingerprint);
                 return String.Equals(key, group.GroupKey, StringComparison.Ordinal);
             }
@@ -778,6 +803,21 @@ namespace Armada.Core.Services
                     _Logging.Warn(_Header + "could not reconcile the usage membership of captain " + captainId + ": " + e.Message);
                 }
             }
+        }
+
+        private async Task RecordLoginRenewalAsync(UsageCaptureGroup group, UsageProbeResult probe, CancellationToken token)
+        {
+            RuntimeLoginRenewalReport? report = probe.LoginRenewal;
+            if (report == null || group.LoginId == null) return;
+            if (report.Outcome != RuntimeLoginRenewalOutcomeEnum.NotNeeded)
+            {
+                ArmadaMetrics.RuntimeLoginRenewals.Add(1,
+                    new KeyValuePair<string, object?>("runtime", group.Runtime.ToString()),
+                    new KeyValuePair<string, object?>("result", report.Outcome.ToString()));
+            }
+
+            try { await _LoginObservations.RecordRenewalAsync(group.TenantId, group.LoginId, report, token).ConfigureAwait(false); }
+            catch (Exception e) when (e is not OperationCanceledException) { _Logging.Warn(_Header + "renewal report for login " + group.LoginId + " could not be recorded: " + e.Message); }
         }
 
         private static string CaptureContextKey(UsageCaptureGroup group) => UsageAccountResolver.CaptureContextKey(group.GroupKey, group.ConfigurationRevision);

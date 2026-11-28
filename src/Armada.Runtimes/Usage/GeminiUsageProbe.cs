@@ -29,17 +29,24 @@ namespace Armada.Runtimes.Usage
         public async Task<UsageProbeResult> CaptureAsync(UsageProbeHost host, CancellationToken token = default)
         {
             if (host == null) throw new ArgumentNullException(nameof(host));
-            if (_Credential == null && (!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("GEMINI_API_KEY")) || !String.IsNullOrEmpty(Environment.GetEnvironmentVariable("GOOGLE_API_KEY")) || Environment.GetEnvironmentVariable("GOOGLE_GENAI_USE_VERTEXAI") == "true"))
+            bool bound = host.LoginId != null;
+            if (bound && host.LoginMode == RuntimeLoginModeEnum.ApiKey)
+                return UsageProbeResult.Unsupported("ApiKeyMode", "an API-key login has no subscription quota; its usage is reported as token and cost totals");
+            // A runtime login is read from its own directory (its GEMINI_CLI_HOME), never from this process's environment.
+            string? cliHome = bound ? Armada.Runtimes.Logins.RuntimeLoginDirectory.Resolve(host.ConfigDirectory) : null;
+            bool allowPty = host.AllowPty && !bound;
+            if (!bound && _Credential == null && (!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("GEMINI_API_KEY")) || !String.IsNullOrEmpty(Environment.GetEnvironmentVariable("GOOGLE_API_KEY")) || Environment.GetEnvironmentVariable("GOOGLE_GENAI_USE_VERTEXAI") == "true"))
                 return UsageProbeResult.Unsupported("ApiKeyMode", "account quota capture requires the existing Google-login profile; no configured estimate budget is available for API-key mode");
             if (String.IsNullOrEmpty(host.HostId) || String.IsNullOrEmpty(host.TenantId)) return UsageProbeResult.Failed("InvalidProbeContext");
             if (_Credential == null)
             {
-                UsageCliSettings? selection = await UsageCredentialReader.ReadFileAsync<UsageCliSettings>(Path.Combine(UsageCredentialReader.GeminiDirectory, "settings.json"), token).ConfigureAwait(false);
+                UsageCliSettings? selection = await UsageCredentialReader.ReadFileAsync<UsageCliSettings>(Path.Combine(UsageCredentialReader.GeminiDirectoryFor(cliHome), "settings.json"), token).ConfigureAwait(false);
                 if (!String.IsNullOrWhiteSpace(selection?.Security?.Auth?.SelectedType) && !String.Equals(selection.Security.Auth.SelectedType, "oauth-personal", StringComparison.OrdinalIgnoreCase))
                     return UsageProbeResult.Unsupported("ApiKeyMode", "the CLI authentication selection does not use the subscription account; no OAuth quota read is made");
             }
             if (_Accounts == null) return UsageProbeResult.Failed("IdentityUnavailable");
-            UsageProbeCredential credential = _Credential == null ? await ReadCredentialAsync(token).ConfigureAwait(false) : await _Credential(token).ConfigureAwait(false);
+            UsageProbeCredential credential = _Credential == null ? await ReadCredentialAsync(cliHome, token).ConfigureAwait(false) : await _Credential(token).ConfigureAwait(false);
+            if (bound) credential.Profile = host.LoginId;
             string? accessToken = credential.AccessToken;
             string? identity = credential.AccountIdentity;
             if (String.IsNullOrWhiteSpace(accessToken)) return UsageProbeResult.AuthMissing("CredentialUnavailable", "sign in to Gemini on the named credential host");
@@ -86,23 +93,24 @@ namespace Armada.Runtimes.Usage
                 if (json != null) result = UsageQuotaParsers.Gemini(json, DateTime.UtcNow);
                 result.AccountKey = account;
                 result.Provider = "google";
-                if (result.Status == UsageSnapshotStatusEnum.Ok || result.RetryAfterUtc.HasValue || result.ErrorCode == "ProviderThrottled" || !host.AllowPty) return result;
+                if (result.Status == UsageSnapshotStatusEnum.Ok || result.RetryAfterUtc.HasValue || result.ErrorCode == "ProviderThrottled" || !allowPty) return result;
                 UsageProbeResult fallback = await new InteractiveUsageReader().CaptureAsync(host, account, token).ConfigureAwait(false);
                 return fallback.Status == UsageSnapshotStatusEnum.Ok ? fallback : result;
             }
             catch (JsonException) { return UsageProbeResult.Failed("MalformedOutput"); }
             catch (HttpRequestException)
             {
-                return host.AllowPty ? await new InteractiveUsageReader().CaptureAsync(host, account, token).ConfigureAwait(false) : UsageProbeResult.Failed("UsageEndpointUnavailable");
+                return allowPty ? await new InteractiveUsageReader().CaptureAsync(host, account, token).ConfigureAwait(false) : UsageProbeResult.Failed("UsageEndpointUnavailable");
             }
         }
-        private static async Task<UsageProbeCredential> ReadCredentialAsync(CancellationToken token)
+        private static async Task<UsageProbeCredential> ReadCredentialAsync(string? cliHome, CancellationToken token)
         {
-            UsageOAuthCredentials? credentials = await GeminiCredentialStore.ReadAsync(token).ConfigureAwait(false);
+            string directory = UsageCredentialReader.GeminiDirectoryFor(cliHome);
+            UsageOAuthCredentials? credentials = await GeminiCredentialStore.ReadAsync(cliHome, token).ConfigureAwait(false);
             string? accessToken = credentials?.GoogleAccessToken;
-            UsageOAuthCredentials? profile = await UsageCredentialReader.ReadAsync(Path.Combine(UsageCredentialReader.GeminiDirectory, "google_accounts.json"), token).ConfigureAwait(false);
+            UsageOAuthCredentials? profile = await UsageCredentialReader.ReadAsync(Path.Combine(directory, "google_accounts.json"), token).ConfigureAwait(false);
             string? identity = profile?.Active;
-            return new UsageProbeCredential { AccessToken = accessToken, AccountIdentity = identity, Profile = UsageCredentialReader.GeminiDirectory };
+            return new UsageProbeCredential { AccessToken = accessToken, AccountIdentity = identity, Profile = directory };
         }
     }
 }

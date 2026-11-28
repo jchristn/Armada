@@ -56,7 +56,10 @@ namespace Armada.Core.Database
                     Add(config, "@tenant", row.TenantId); Add(config, "@captain", row.CaptainId);
                     using DbDataReader reader = await config.ExecuteReaderAsync(token).ConfigureAwait(false);
                     if (!await reader.ReadAsync(token).ConfigureAwait(false)) return;
-                    fingerprint = reader["usage_capture_mode"].ToString() == "Custom" ? UsageAccountResolver.CommandFingerprint(reader["usage_capture_command"] == DBNull.Value ? null : reader["usage_capture_command"].ToString()) : null;
+                    // The captain's login joins this read once captains persist it; until then a bound captain is matched as
+                    // unbound here, so its execution stays unattributed rather than being charged to another login's account.
+                    fingerprint = UsageAccountResolver.CaptureFingerprint(reader["usage_capture_mode"].ToString() == "Custom" ? UsageCaptureModeEnum.Custom : UsageCaptureModeEnum.Auto,
+                        reader["usage_capture_command"] == DBNull.Value ? null : reader["usage_capture_command"].ToString(), null);
                 }
                 string revision = UsageAccountResolver.ConfigurationRevision(account.HostId, account.Runtime, fingerprint);
                 string group = UsageAccountResolver.GroupKey(row.TenantId, account.HostId, account.Runtime, fingerprint);

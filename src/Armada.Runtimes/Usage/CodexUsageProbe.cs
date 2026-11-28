@@ -89,11 +89,53 @@ namespace Armada.Runtimes.Usage
         public async Task<UsageProbeResult> CaptureAsync(UsageProbeHost host, CancellationToken token = default)
         {
             if (host == null) throw new ArgumentNullException(nameof(host));
+            if (host.LoginId == null) return await ReadLiveAsync(host, null, token).ConfigureAwait(false);
+
+            // A runtime login runs its own app-server: CODEX_HOME and the file credential store from the login directory,
+            // started in that directory so no project-local configuration is loaded.
+            if (host.LoginMode == RuntimeLoginModeEnum.ApiKey)
+                return UsageProbeResult.Unsupported("ApiKeyMode", "an API-key login has no subscription windows; its usage is reported as token and cost totals");
+            string? directory = Armada.Runtimes.Logins.RuntimeLoginDirectory.Resolve(host.ConfigDirectory);
+            if (directory == null && host.LoginMode != RuntimeLoginModeEnum.HostDefault)
+                return UsageProbeResult.AuthMissing("CredentialUnavailable", "the login has no config directory on its host yet; sign in first");
+            UsageProbeResult live = await ReadLiveAsync(host, directory, token).ConfigureAwait(false);
+            if (live.Status == UsageSnapshotStatusEnum.Ok || directory == null) return live;
+
+            // The live read failed: fall back to the newest limits Codex recorded in this login's session logs.
+            UsageProbeResult? recorded = await CodexSessionLog.ReadAsync(directory, _Clock(), token).ConfigureAwait(false);
+            if (recorded == null) return live;
+            recorded.AccountKey = await LoginAccountKeyAsync(host, null, directory, token).ConfigureAwait(false);
+            return recorded.AccountKey == null ? live : recorded;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task<string?> LoginAccountKeyAsync(UsageProbeHost host, string? accountId, string? directory, CancellationToken token)
+        {
+            string? identity = accountId;
+            if (String.IsNullOrWhiteSpace(identity) && directory != null)
+            {
+                CodexAuthFile? auth = await UsageCredentialReader.ReadFileAsync<CodexAuthFile>(System.IO.Path.Combine(directory, "auth.json"), token).ConfigureAwait(false);
+                identity = auth?.Tokens?.AccountId;
+            }
+
+            if (String.IsNullOrWhiteSpace(identity)) identity = "login:" + host.LoginId;
+            return _Accounts.DeriveAccountKey(host.TenantId, host.Runtime, identity, host.LoginId);
+        }
+
+        private async Task<UsageProbeResult> ReadLiveAsync(UsageProbeHost host, string? directory, CancellationToken token)
+        {
+            List<string> arguments = new List<string>();
+            if (host.LoginId != null) arguments.AddRange(UsageLoginEnvironment.CodexFileStoreArguments());
+            arguments.AddRange(_Arguments);
+            Dictionary<string, string?>? environment = directory == null ? null : UsageLoginEnvironment.For(AgentRuntimeEnum.Codex, directory);
 
             UsageProcessSession session;
             try
             {
-                session = UsageProcessSession.Start(_Executable, _Arguments, MaximumLineBytes, MaximumSessionBytes);
+                session = UsageProcessSession.Start(_Executable, arguments, MaximumLineBytes, MaximumSessionBytes, directory, environment);
             }
             catch (Win32Exception)
             {
@@ -132,7 +174,11 @@ namespace Armada.Runtimes.Usage
                     UsageProbeResult result = CodexRateLimitUsage.ToResult(response?.Result, observedUtc);
                     string? accountId = response?.Result?.AccountId;
                     if (result.Status == UsageSnapshotStatusEnum.Ok)
-                        result.AccountKey = _Accounts.DeriveAccountKey(host.TenantId, host.Runtime, accountId, null);
+                    {
+                        result.AccountKey = host.LoginId == null
+                            ? _Accounts.DeriveAccountKey(host.TenantId, host.Runtime, accountId, null)
+                            : await LoginAccountKeyAsync(host, accountId, directory, token).ConfigureAwait(false);
+                    }
                     return result;
                 }
                 catch (IOException)
@@ -141,10 +187,6 @@ namespace Armada.Runtimes.Usage
                 }
             }
         }
-
-        #endregion
-
-        #region Private-Methods
 
         private static string Serialize<T>(T value)
         {

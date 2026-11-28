@@ -74,6 +74,14 @@ namespace Armada.Core
         public static readonly Counter<long> StageEscalations =
             _Meter.CreateCounter<long>("armada.stage_escalations", null, "Stage attempts escalated to another captain");
 
+        /// <summary>
+        /// Idle runtime login renewals by outcome, exported as armada_runtime_login_renewals_total. Tags: runtime and result
+        /// (Renewed, InUse, Rejected, Failed). Checks that found the sign-in still fresh are not counted. No login, account or
+        /// token values are tagged.
+        /// </summary>
+        public static readonly Counter<long> RuntimeLoginRenewals =
+            _Meter.CreateCounter<long>("armada.runtime_login.renewals", null, "Runtime login renewals by outcome");
+
         /// <summary>Missions that reached Failed.</summary>
         public static readonly Counter<long> MissionsFailed =
             _Meter.CreateCounter<long>("armada.missions.failed", null, "Missions failed");

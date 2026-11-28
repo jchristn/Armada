@@ -12,7 +12,7 @@ namespace Armada.Runtimes.Usage
     /// <summary>Bounded quota-only HTTP reads; no credential refresh, redirects, retries or model calls.</summary>
     internal static class UsageEndpointReader
     {
-        internal static async Task<string?> ReadAsync(HttpClient client, Uri endpoint, string accessToken, string? body, UsageProbeResult result, CancellationToken token)
+        internal static async Task<string?> ReadAsync(HttpClient client, Uri endpoint, string accessToken, string? body, UsageProbeResult result, CancellationToken token, UsageEndpointReply? reply = null)
         {
             if (String.IsNullOrWhiteSpace(accessToken) || accessToken.Length > 16384 || System.Linq.Enumerable.Any(accessToken, value => Char.IsControl(value) || Char.IsWhiteSpace(value)))
             { result.Status = Armada.Core.Enums.UsageSnapshotStatusEnum.AuthMissing; result.ErrorCode = "CredentialUnavailable"; return null; }
@@ -23,6 +23,7 @@ namespace Armada.Runtimes.Usage
                 if (body != null) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
                 using (HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false))
                 {
+                    if (reply != null) reply.StatusCode = (int)response.StatusCode;
                     if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
                     { result.Status = Armada.Core.Enums.UsageSnapshotStatusEnum.AuthMissing; result.ErrorCode = "CredentialUnavailable"; return null; }
                     if ((int)response.StatusCode == 429)

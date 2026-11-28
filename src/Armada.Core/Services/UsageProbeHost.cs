@@ -88,6 +88,42 @@ namespace Armada.Core.Services
         /// <summary>W3C trace context only, without credentials or identity tags.</summary>
         public string? TraceParent { get; set; }
 
+        /// <summary>
+        /// Runtime login the probed captains are bound to (rlg_ prefix), or null for the host default login (1.5.0
+        /// behavior). When set, the account key is namespaced by the login and the probe reads only that login.
+        /// </summary>
+        public string? LoginId
+        {
+            get => _LoginId;
+            set => _LoginId = String.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        /// <summary>
+        /// How the login authenticates, or null for the host default login.
+        /// </summary>
+        public RuntimeLoginModeEnum? LoginMode { get; set; } = null;
+
+        /// <summary>
+        /// The login's config directory exactly as its host wrote it (it may start with <c>~</c>, <c>$HOME</c> or
+        /// <c>%USERPROFILE%</c>). Resolved only on the credential host, never combined with an Admiral path. Null reads
+        /// the runtime's default location.
+        /// </summary>
+        public string? ConfigDirectory
+        {
+            get => _ConfigDirectory;
+            set => _ConfigDirectory = String.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        /// <summary>
+        /// Minutes before access-token expiry at which the host renews an idle subscription sign-in before probing it
+        /// (<see cref="Settings.RuntimeLoginSettings.RenewalLeadMinutes"/>). Default 30, clamped to 5..240.
+        /// </summary>
+        public int RenewalLeadMinutes
+        {
+            get => _RenewalLeadMinutes;
+            set => _RenewalLeadMinutes = value < 5 ? 5 : (value > 240 ? 240 : value);
+        }
+
         #endregion
 
         #region Private-Members
@@ -95,6 +131,9 @@ namespace Armada.Core.Services
         private string _TenantId = String.Empty;
         private string _HostId = String.Empty;
         private int _TimeoutSeconds = 20;
+        private string? _LoginId = null;
+        private string? _ConfigDirectory = null;
+        private int _RenewalLeadMinutes = 30;
 
         private static readonly JsonSerializerOptions _Options = new JsonSerializerOptions
         {
