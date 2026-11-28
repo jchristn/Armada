@@ -541,6 +541,8 @@ namespace Test.Shared.Suites.E2E
                 login.Runtime = AgentRuntimeEnum.ClaudeCode;
                 login.Mode = RuntimeLoginModeEnum.ConfigDirectory;
                 login.ConfigDirectory = TestLoginPaths.For("iso-") + suffix;
+                // The sign-in tool refuses a missing directory outside home and the managed root; this temp one exists.
+                Directory.CreateDirectory(login.ConfigDirectory);
                 login.AccountEmail = "personal@example.com";
                 login.Notes = _Marker;
                 login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
