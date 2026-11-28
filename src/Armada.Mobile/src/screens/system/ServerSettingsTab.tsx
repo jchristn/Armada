@@ -17,6 +17,7 @@ import { AgentSettingsSection, PlanningSessionSection, RebuildSettingsSection, S
 import { BackupSection, McpSection, PathsSection, ServerActionsSection, ServerStatusSection } from './ServerOperationsSections';
 import { AskSettingsSection, CliPermissionSettingsSection, FleetActionSettingsSection, ImportSettingsSection, RepositoryHealthSettingsSection, RetentionSettingsSection } from './ServerPolicySections';
 import { PushSettingsSection, RemoteControlSection } from './ServerSecretSections';
+import { RuntimeLoginSettingsSection } from './RuntimeLoginSettingsSection';
 import type { MobileServerSettings } from './settingsModel';
 
 interface ServerData {
@@ -39,7 +40,7 @@ async function setupIncomplete(): Promise<boolean> {
 /**
  * Settings > Server (the dashboard's Server page): health and ports, server configuration, rebuild settings, agent
  * settings with the Default Landing Mode, planning sessions, repository health, vessel import, fleet actions, CLI
- * tool permissions (admins), retention, Ask Armada, remote control, push notifications, MCP snippets, system paths,
+ * tool permissions (admins), retention, runtime logins, Ask Armada, remote control, push notifications, MCP snippets, system paths,
  * backup and restore, and server actions (admins). Each section saves on its own. Through Armada.Proxy the local
  * settings and actions are locked, as on the dashboard.
  */
@@ -105,6 +106,7 @@ export function ServerSettingsTab() {
           <FleetActionSettingsSection {...section} />
           {isAdmin ? <CliPermissionSettingsSection {...section} /> : null}
           <RetentionSettingsSection {...section} />
+          <RuntimeLoginSettingsSection {...section} />
           <AskSettingsSection {...section} />
           <RemoteControlSection {...section} health={health} onHealthRefresh={() => { void getHealth().then((h) => onHealth(h as unknown as HealthInfo)).catch(() => undefined); }} />
           <PushSettingsSection {...section} />
