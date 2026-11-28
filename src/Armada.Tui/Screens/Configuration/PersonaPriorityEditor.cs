@@ -8,19 +8,24 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
     /// <summary>
-    /// Ordered persona matching-class editor, including availability and exhaustion controls, and the escalation ladder
-    /// (RS-5.6), which uses the same matcher.
+    /// Ordered persona matching-class editor, including availability and exhaustion controls, the persona's selection
+    /// strategy (1.6.0; empty keeps the server setting), and the escalation ladder (RS-5.6), which uses the same
+    /// matcher. A matcher may name a captain and a runtime login (1.6.0), combined with AND with the runtime, model,
+    /// endpoint and tier fields.
     /// </summary>
     public sealed class PersonaPriorityEditor
     {
         private readonly RecordListField<PersonaCaptainPriority> _Priorities;
         private readonly SelectField<string> _Availability;
         private readonly SelectField<string> _Exhaustion;
+        private readonly SelectField<string> _Strategy;
         private readonly RecordListField<PersonaCaptainPriority> _Ladder;
+        private readonly Dictionary<string, string> _Names = new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>Attach localized fields to a persona form. The existing persona is never mutated.</summary>
         /// <exception cref="ArgumentNullException">The context or form is null.</exception>
@@ -41,12 +46,26 @@ namespace Armada.Tui.Screens.Configuration
                 .Select(v => new SelectOption<string>(v, context.Loc.T(v == "Wait" ? "Wait" : "Use any eligible captain"))).ToList(),
                 (persona?.PriorityExhaustion ?? PersonaPriorityExhaustionEnum.Wait).ToString(), null, true,
                 "Wait for the first priority always waits, regardless of the exhaustion setting.");
+            _Strategy = form.Select("Selection strategy", Enum.GetValues<CaptainSelectionStrategyEnum>()
+                .Select(v => new SelectOption<string>(v.ToString(), context.Loc.T(CaptainTargetText.Strategy(v)))).ToList(),
+                persona?.SelectionStrategy?.ToString(), context.Loc.T(CaptainTargetText.Strategy(null)), false,
+                "Lowest usage picks the captain whose login has the most allowance left; Drain one login first uses one login before the next.");
             _Ladder = form.List<PersonaCaptainPriority>("Escalation ladder", p => Describe(p),
                 persona?.EscalationLadder.Select(Copy).ToList(), 4,
                 "Lowest rung first. A work stage whose captain cannot finish moves to the next rung. a adds a rung; Enter edits; Del removes; Alt+Up/Down reorders.");
             _Ladder.EmptyText = "None (higher tier only)";
             _Ladder.Fingerprint = Describe;
             _Ladder.Editor = (rung, done) => Edit(context, "Escalation ladder", rung, done);
+            bool named = (persona?.CaptainPriorities.Concat(persona.EscalationLadder) ?? Enumerable.Empty<PersonaCaptainPriority>()).Any(p => p.CaptainId != null || p.LoginId != null);
+            if (named) _ = EntityUi.Run(context, ct => PersonaPriorityChoices.LoadAsync(context.Client, ct), Remember, "Failed to load captains and logins.", ex => { });
+        }
+
+        /// <summary>
+        /// The selection strategy field (empty keeps the server setting).
+        /// </summary>
+        public SelectField<string> Strategy
+        {
+            get { return _Strategy; }
         }
 
         /// <summary>Copy form values into a save payload.</summary>
@@ -57,29 +76,73 @@ namespace Armada.Tui.Screens.Configuration
             persona.CaptainPriorities = _Priorities.Items.Select(Copy).ToList();
             persona.PriorityAvailability = EntityForm.EnumValue(_Availability, PersonaPriorityAvailabilityEnum.FallThrough);
             persona.PriorityExhaustion = EntityForm.EnumValue(_Exhaustion, PersonaPriorityExhaustionEnum.Wait);
+            persona.SelectionStrategy = Enum.TryParse(_Strategy.Value, out CaptainSelectionStrategyEnum strategy) ? strategy : null;
             persona.EscalationLadder = _Ladder.Items.Select(Copy).ToList();
         }
 
-        private static string Describe(PersonaCaptainPriority priority)
+        /// <summary>
+        /// One-line summary of a matcher ("captain claude-1 / login personal / ClaudeCode / opus").
+        /// </summary>
+        /// <param name="priority">Matcher.</param>
+        /// <param name="names">Display names by captain or login id, or null.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="priority"/> is null.</exception>
+        public static string Describe(PersonaCaptainPriority priority, IReadOnlyDictionary<string, string>? names)
         {
-            return String.Join(" / ", new[] { priority.Runtime?.ToString(), priority.Model, priority.Endpoint, priority.MinimumTier?.ToString() }.Where(v => !String.IsNullOrEmpty(v)));
+            if (priority == null) throw new ArgumentNullException(nameof(priority));
+            string? captain = priority.CaptainId == null ? null : "captain " + Lookup(priority.CaptainId, names);
+            string? login = priority.LoginId == null ? null : "login " + Lookup(priority.LoginId, names);
+            return String.Join(" / ", new[] { captain, login, priority.Runtime?.ToString(), priority.Model, priority.Endpoint, priority.MinimumTier?.ToString() }.Where(v => !String.IsNullOrEmpty(v)));
         }
 
-        private static PersonaCaptainPriority Copy(PersonaCaptainPriority priority)
+        /// <summary>
+        /// A copy of a matcher with every field, including the captain and login.
+        /// </summary>
+        /// <param name="priority">Matcher.</param>
+        /// <returns>Copy.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="priority"/> is null.</exception>
+        public static PersonaCaptainPriority Copy(PersonaCaptainPriority priority)
         {
-            return new PersonaCaptainPriority { Runtime = priority.Runtime, Model = priority.Model, Endpoint = priority.Endpoint, MinimumTier = priority.MinimumTier };
+            if (priority == null) throw new ArgumentNullException(nameof(priority));
+            return new PersonaCaptainPriority { CaptainId = priority.CaptainId, LoginId = priority.LoginId, Runtime = priority.Runtime, Model = priority.Model, Endpoint = priority.Endpoint, MinimumTier = priority.MinimumTier };
         }
 
-        private static void Edit(TuiContext context, string title, PersonaCaptainPriority? priority, Action<PersonaCaptainPriority> done)
+        private string Describe(PersonaCaptainPriority priority)
         {
-            EntityUi.Run(context, ct => context.Client.ModelEndpoints.ListAsync(ct), endpoints => EditLoaded(context, title, priority, done, endpoints ?? new List<ModelEndpoint>()), "Failed to load endpoints.");
+            return Describe(priority, _Names);
         }
 
-        private static void EditLoaded(TuiContext context, string title, PersonaCaptainPriority? priority, Action<PersonaCaptainPriority> done, List<ModelEndpoint> endpoints)
+        private static string Lookup(string id, IReadOnlyDictionary<string, string>? names)
+        {
+            return names != null && names.TryGetValue(id, out string? name) ? name : id;
+        }
+
+        private void Remember(PersonaPriorityChoices choices)
+        {
+            foreach (Captain c in choices.Captains) _Names[c.Id] = c.Name;
+            foreach (RuntimeLogin l in choices.Logins) _Names[l.Id] = l.Name;
+        }
+
+        private void Edit(TuiContext context, string title, PersonaCaptainPriority? priority, Action<PersonaCaptainPriority> done)
+        {
+            EntityUi.Run(context, ct => PersonaPriorityChoices.LoadAsync(context.Client, ct), choices =>
+            {
+                Remember(choices);
+                EditLoaded(context, title, priority, done, choices);
+            }, "Failed to load endpoints.");
+        }
+
+        private static void EditLoaded(TuiContext context, string title, PersonaCaptainPriority? priority, Action<PersonaCaptainPriority> done, PersonaPriorityChoices choices)
         {
             EntityForm form = new EntityForm(context);
+            List<SelectOption<string>> captainOptions = choices.Captains.Select(c => new SelectOption<string>(c.Id, c.Name + " (" + c.Runtime + ")", c.Id)).ToList();
+            if (priority?.CaptainId != null && !captainOptions.Any(o => o.Value == priority.CaptainId)) captainOptions.Add(new SelectOption<string>(priority.CaptainId, priority.CaptainId));
+            SelectField<string> captain = form.Select("Captain", captainOptions, priority?.CaptainId, "Any", false, "Match one captain.");
+            List<SelectOption<string>> loginOptions = choices.Logins.Select(l => new SelectOption<string>(l.Id, l.Name + (String.IsNullOrEmpty(l.AccountEmail) ? "" : " - " + l.AccountEmail), l.Runtime.ToString())).ToList();
+            if (priority?.LoginId != null && !loginOptions.Any(o => o.Value == priority.LoginId)) loginOptions.Add(new SelectOption<string>(priority.LoginId, priority.LoginId));
+            SelectField<string> login = form.Select("Login", loginOptions, priority?.LoginId, "Any", false, "Match any captain bound to this runtime login.");
             List<SelectOption<string>> targets = Enum.GetNames<AgentRuntimeEnum>().Where(v => v != "ApiEndpoint").Select(v => new SelectOption<string>(v, v)).ToList();
-            targets.AddRange(endpoints.Where(e => e.Kind == ModelEndpointKindEnum.Inference).Select(e => new SelectOption<string>("endpoint:" + e.Id, "API Endpoint: " + e.Name + " (" + e.Provider + " / " + e.Model + ")")));
+            targets.AddRange(choices.Endpoints.Where(e => e.Kind == ModelEndpointKindEnum.Inference).Select(e => new SelectOption<string>("endpoint:" + e.Id, "API Endpoint: " + e.Name + " (" + e.Provider + " / " + e.Model + ")")));
             string? selected = priority?.Runtime == AgentRuntimeEnum.ApiEndpoint && priority.Endpoint != null ? "endpoint:" + priority.Endpoint : priority?.Runtime?.ToString();
             if (selected != null && !targets.Any(t => t.Value == selected)) targets.Add(new SelectOption<string>(selected, "API Endpoint: " + (priority?.Endpoint ?? "Any")));
             SelectField<string> runtime = form.Select("Runtime", targets, selected, "Any");
@@ -99,6 +162,8 @@ namespace Armada.Tui.Screens.Configuration
                 token.ThrowIfCancellationRequested();
                 PersonaCaptainPriority candidate = new PersonaCaptainPriority
                 {
+                    CaptainId = EntityUi.Blank(captain.Value),
+                    LoginId = EntityUi.Blank(login.Value),
                     Runtime = runtime.Value?.StartsWith("endpoint:", StringComparison.Ordinal) == true ? AgentRuntimeEnum.ApiEndpoint : Enum.TryParse(runtime.Value, out AgentRuntimeEnum parsedRuntime) ? parsedRuntime : null,
                     Model = EntityUi.Blank(model.Value),
                     Endpoint = runtime.Value?.StartsWith("endpoint:", StringComparison.Ordinal) == true ? runtime.Value.Substring("endpoint:".Length) : runtime.Value == "Mux" ? EntityUi.Blank(endpoint.Value) : null,

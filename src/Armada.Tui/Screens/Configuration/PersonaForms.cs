@@ -128,7 +128,9 @@ namespace Armada.Tui.Screens.Configuration
                 body.Name = DuplicateName(persona.Name);
                 body.Description = persona.Description;
                 body.PromptTemplateName = persona.PromptTemplateName;
-                body.CaptainPriorities = persona.CaptainPriorities.Select(p => new PersonaCaptainPriority { Runtime = p.Runtime, Model = p.Model, Endpoint = p.Endpoint, MinimumTier = p.MinimumTier }).ToList();
+                body.CaptainPriorities = persona.CaptainPriorities.Select(PersonaPriorityEditor.Copy).ToList();
+                body.EscalationLadder = persona.EscalationLadder.Select(PersonaPriorityEditor.Copy).ToList();
+                body.SelectionStrategy = persona.SelectionStrategy;
                 body.PriorityAvailability = persona.PriorityAvailability;
                 body.PriorityExhaustion = persona.PriorityExhaustion;
                 return context.Client.Personas.CreateAsync(body, ct);
@@ -199,6 +201,8 @@ namespace Armada.Tui.Screens.Configuration
             copy.CaptainPriorities = source.CaptainPriorities;
             copy.PriorityAvailability = source.PriorityAvailability;
             copy.PriorityExhaustion = source.PriorityExhaustion;
+            copy.SelectionStrategy = source.SelectionStrategy;
+            copy.EscalationLadder = source.EscalationLadder;
             copy.CreatedUtc = source.CreatedUtc;
             copy.LastUpdateUtc = source.LastUpdateUtc;
             return copy;

@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -128,6 +129,11 @@ namespace Armada.Tui.Screens.Configuration
             };
             SelectField<string> deny = form.Select("On Deny", denyOptions, (stage?.ReviewDenyAction ?? ReviewDenyActionEnum.RetryStage).ToString(), null, true, "Action to take if the review gate is denied");
             TextAreaField description = form.Area("Description", stage?.Description, 3);
+            CaptainTargetSelector target = new CaptainTargetSelector(context, null, false);
+            target.AddTo(form.View, "Captain Target", "Pin this stage to a captain, a login or a runtime. A mission target or a voyage assignment wins over it; Default routing uses the persona.");
+            target.SetTarget(stage?.CaptainTarget);
+            target.LoadCaptains();
+            target.LoadLogins();
             form.MarkClean();
             PipelineStage? result = null;
             return EntityUi.ShowForm(context, stage == null ? "Add Stage" : "Edit Stage", form, "Save", ct =>
@@ -138,6 +144,9 @@ namespace Armada.Tui.Screens.Configuration
                 s.RequiresReview = review.Value;
                 s.ReviewDenyAction = EntityForm.EnumValue(deny, ReviewDenyActionEnum.RetryStage);
                 s.Description = EntityUi.Blank(description.Value);
+                string? targetError = target.Validate();
+                if (targetError != null) return Task.FromResult<string?>(targetError);
+                s.CaptainTarget = target.Build();
                 result = s;
                 return Task.FromResult<string?>(null);
             }, () =>
@@ -170,6 +179,7 @@ namespace Armada.Tui.Screens.Configuration
                     copy.Description = s.Description;
                     copy.RequiresReview = s.RequiresReview;
                     copy.ReviewDenyAction = s.ReviewDenyAction;
+                    copy.CaptainTarget = s.CaptainTarget?.Copy();
                     copy.Order = order++;
                     return copy;
                 }).ToList();
@@ -233,6 +243,7 @@ namespace Armada.Tui.Screens.Configuration
             List<string> parts = new List<string> { String.IsNullOrEmpty(stage.PersonaName) ? context.Loc.T("(unset)") : stage.PersonaName };
             if (stage.IsOptional) parts.Add("[" + context.Loc.T("Optional") + "]");
             if (stage.RequiresReview) parts.Add("[" + context.Loc.T("Review gate") + ": " + DenyLabel(context, stage.ReviewDenyAction) + "]");
+            if (stage.CaptainTarget != null) parts.Add("[" + context.Loc.T("Target") + ": " + CaptainTargetText.Describe(context.Loc, stage.CaptainTarget) + "]");
             if (!String.IsNullOrEmpty(stage.Description)) parts.Add("- " + stage.Description);
             return String.Join(" ", parts);
         }
@@ -306,6 +317,7 @@ namespace Armada.Tui.Screens.Configuration
             copy.Description = s.Description;
             copy.RequiresReview = s.RequiresReview;
             copy.ReviewDenyAction = s.ReviewDenyAction;
+            copy.CaptainTarget = s.CaptainTarget?.Copy();
             return copy;
         }
 
