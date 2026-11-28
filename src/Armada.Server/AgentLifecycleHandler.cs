@@ -61,6 +61,14 @@ namespace Armada.Server
         /// </summary>
         public MissionTransitions Transitions { get; set; }
 
+        /// <summary>
+        /// Records and broadcasts an event with a typed payload (event type, message, entity type, entity id, captain,
+        /// mission, vessel, voyage, payload). Used for <c>captain.launched</c> of a captain bound to a runtime login, whose
+        /// payload names the login, its account and the harness version observed at launch (ML-2.8). Null falls back to
+        /// the plain event without a payload.
+        /// </summary>
+        public Func<string, string, string?, string?, string?, string?, string?, string?, object?, Task>? EmitPayloadEventAsync { get; set; } = null;
+
         #region Private-Members
 
         private string _Header = "[AgentLifecycle] ";
@@ -1116,6 +1124,7 @@ namespace Armada.Server
             File.WriteAllText(captainLogPointer, logFilePath);
 
             int processId;
+            RuntimeLogin? launchLogin = null;
             try
             {
                 // O-20 / O-04: a mission-scoped MCP token binds the captain's Armada MCP connection to the mission's
@@ -1229,7 +1238,7 @@ namespace Armada.Server
                         : Armada.Core.PersonaCatalog.NormalizeName(mission.Persona);
                 }
 
-                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, CancellationToken.None).ConfigureAwait(false);
+                launchLogin = await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, CancellationToken.None).ConfigureAwait(false);
                 processId = await runtime.StartAsync(
                     dock.WorktreePath ?? throw new InvalidOperationException("Dock worktree path is null"),
                     prompt,
@@ -1281,9 +1290,22 @@ namespace Armada.Server
             _Logging.Info(_Header + "agent process " + processId + " started for captain " + captain.Id + " (log: " + logFilePath + ")");
             StartProcessLivenessHeartbeat(processId, captain.Id, mission.Id);
 
-            await _EmitEventAsync("captain.launched", "Agent process started for captain " + captain.Name,
-                "captain", captain.Id,
-                captain.Id, mission.Id, mission.VesselId, mission.VoyageId).ConfigureAwait(false);
+            // ML-2.8: a bound captain's launch record names the login, its account (per IdentityDisplay) and the harness
+            // version the launch observed, so the account a mission ran under is provable afterwards.
+            CaptainLaunchedPayload? launchPayload = LaunchPayload(launchLogin, runtime);
+            Func<string, string, string?, string?, string?, string?, string?, string?, object?, Task>? payloadEmitter = EmitPayloadEventAsync;
+            if (launchPayload != null && payloadEmitter != null)
+            {
+                await payloadEmitter("captain.launched", "Agent process started for captain " + captain.Name + " as runtime login " + launchPayload.LoginId,
+                    "captain", captain.Id,
+                    captain.Id, mission.Id, mission.VesselId, mission.VoyageId, launchPayload).ConfigureAwait(false);
+            }
+            else
+            {
+                await _EmitEventAsync("captain.launched", "Agent process started for captain " + captain.Name,
+                    "captain", captain.Id,
+                    captain.Id, mission.Id, mission.VesselId, mission.VoyageId).ConfigureAwait(false);
+            }
 
             if (_WebSocketHub != null)
             {
@@ -1921,6 +1943,26 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        private CaptainLaunchedPayload? LaunchPayload(RuntimeLogin? login, Armada.Runtimes.Interfaces.IAgentRuntime runtime)
+        {
+            return BuildLaunchPayload(login, runtime, _Settings.RuntimeLogins.IdentityDisplay);
+        }
+
+        internal static CaptainLaunchedPayload? BuildLaunchPayload(RuntimeLogin? login, Armada.Runtimes.Interfaces.IAgentRuntime runtime, RuntimeLoginIdentityDisplayEnum display)
+        {
+            if (login == null) return null;
+            Armada.Runtimes.Interfaces.IRuntimeLoginAware? aware = runtime as Armada.Runtimes.Interfaces.IRuntimeLoginAware;
+            return new CaptainLaunchedPayload
+            {
+                LoginId = login.Id,
+                LoginName = login.Name,
+                LoginMode = login.Mode,
+                AccountEmail = RuntimeLoginIdentity.Display(login.AccountEmail, display),
+                HarnessVersion = aware?.LaunchedHarnessVersion,
+                HarborId = login.HarborId
+            };
+        }
 
         private void CompleteProcessExit(int processId, int? exitCode, string captainId, string missionId)
         {

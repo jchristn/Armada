@@ -604,6 +604,8 @@ namespace Armada.Server
             _AgentLifecycle = new AgentLifecycleHandler(
                 _Logging, _Database, _Settings, _RuntimeFactory, _Admiral, _TemplateService, _PromptTemplateService, null, EmitEventAsync);
             _AgentLifecycle.Transitions = _Transitions;
+            _AgentLifecycle.EmitPayloadEventAsync = (eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId, payload)
+                => EmitEventCoreAsync(eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId, null, payload);
 
             // Delegate captain launches to a connected Harbor by default; falls back to local when none is eligible.
             _AgentLifecycle.SetHarborConnections(_HarborConnectionManager);
@@ -2377,7 +2379,7 @@ namespace Armada.Server
             string? captainId = null, string? missionId = null,
             string? vesselId = null, string? voyageId = null)
         {
-            return EmitEventCoreAsync(eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId, null);
+            return EmitEventCoreAsync(eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId, null, null);
         }
 
         /// <summary>
@@ -2389,14 +2391,15 @@ namespace Armada.Server
             MissionStatusChangedPayload payload = new MissionStatusChangedPayload();
             payload.Status = mission.Status;
             payload.PreviousStatus = previousStatus;
-            return EmitEventCoreAsync("mission.status_changed", message, "mission", mission.Id, mission.CaptainId, mission.Id, mission.VesselId, mission.VoyageId, payload);
+            return EmitEventCoreAsync("mission.status_changed", message, "mission", mission.Id, mission.CaptainId, mission.Id, mission.VesselId, mission.VoyageId, payload, null);
         }
 
         private async Task EmitEventCoreAsync(string eventType, string message,
             string? entityType, string? entityId,
             string? captainId, string? missionId,
             string? vesselId, string? voyageId,
-            MissionStatusChangedPayload? statusPayload)
+            MissionStatusChangedPayload? statusPayload,
+            object? payload)
         {
             try
             {
@@ -2408,6 +2411,7 @@ namespace Armada.Server
                 evt.VesselId = vesselId;
                 evt.VoyageId = voyageId;
                 if (statusPayload != null) evt.Payload = System.Text.Json.JsonSerializer.Serialize(statusPayload, _JsonOptions);
+                else if (payload != null) evt.Payload = System.Text.Json.JsonSerializer.Serialize(payload, payload.GetType(), _JsonOptions);
                 await _Database.Events.CreateAsync(evt).ConfigureAwait(false);
 
                 // Broadcast to the WebSocket clients of the entity's tenant

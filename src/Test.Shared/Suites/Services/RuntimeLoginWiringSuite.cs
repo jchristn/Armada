@@ -220,6 +220,25 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("launch_record_names_login_account_and_version", "ML-2.8: a bound launch's captain.launched payload names the login, its account per IdentityDisplay and the harness version; an unbound launch has none", TestTags.Positive, token =>
+            {
+                AssertEqual("personal@example.com", RuntimeLoginIdentity.Display(" personal@example.com ", RuntimeLoginIdentityDisplayEnum.Full));
+                AssertEqual("p***@example.com", RuntimeLoginIdentity.Display("personal@example.com", RuntimeLoginIdentityDisplayEnum.Masked));
+                AssertNull(RuntimeLoginIdentity.Display(null, RuntimeLoginIdentityDisplayEnum.Masked), "no email, nothing shown");
+
+                Armada.Runtimes.ClaudeCodeRuntime runtime = new Armada.Runtimes.ClaudeCodeRuntime(RuntimeLoginTestKit.QuietLogging());
+                AssertNull(AgentLifecycleHandler.BuildLaunchPayload(null, runtime, RuntimeLoginIdentityDisplayEnum.Full), "a host default launch carries no login payload");
+                RuntimeLogin login = new RuntimeLogin { Name = "work", Runtime = AgentRuntimeEnum.ClaudeCode, AccountEmail = "work@example.net", HarborId = "hbr_launch", ConfigDirectory = "~/.armada/logins/launch-record-dir" };
+                CaptainLaunchedPayload? payload = AgentLifecycleHandler.BuildLaunchPayload(login, runtime, RuntimeLoginIdentityDisplayEnum.Masked);
+                AssertEqual(login.Id, payload?.LoginId);
+                AssertEqual("w***@example.net", payload!.AccountEmail, "masked per IdentityDisplay");
+                AssertEqual("hbr_launch", payload.HarborId);
+                AssertNull(payload.HarnessVersion, "no version read for a Claude launch");
+                string json = System.Text.Json.JsonSerializer.Serialize(payload);
+                AssertFalse(json.Contains("launch-record-dir", StringComparison.Ordinal), "the payload never carries the directory");
+                return Task.CompletedTask;
+            }));
+
             return new TestSuiteDescriptor(suiteId: _SuiteId, displayName: "Runtime Login Wiring", cases: cases);
         }
 

@@ -11481,7 +11481,7 @@ A recorded event representing a state change in the system.
 - `mission.status_changed` - Mission status transitioned. `Payload` is a `MissionStatusChangedPayload` JSON object with `Status` (the new status) and `PreviousStatus`; the WebSocket event carries them as `status` and `previousStatus`. Read the status from these fields, not from `Message`.
 - `mission.completed` - Mission completed successfully
 - `mission.failed` - Mission failed
-- `captain.launched` - Captain agent process started
+- `captain.launched` - Captain agent process started (1.6.0: for a captain bound to a runtime login, `Payload` is a `CaptainLaunchedPayload` with `LoginId`, `LoginName`, `LoginMode`, `AccountEmail` shown per `RuntimeLogins.IdentityDisplay`, `HarnessVersion` such as the `agy` version, and `HarborId`)
 - `captain.stopped` - Captain agent process stopped
 - `captain.stalled` - Captain detected as stalled, once per recovery attempt. `Payload` is a `CaptainStalledPayload` (`IdleMinutes`, `StallThresholdMinutes`, `Attempt`, `MaxAttempts`, `WaitingOnStop`, `RetryDelayMinutes`, `NextRetryUtc`)
 - `captain.unreachable` - The captain's Harbor lost its link; the captain is held as unreachable, not stalled, once per outage. `Payload` is a `CaptainUnreachablePayload` (`HarborId`, `ProcessId`, `Since`, `DetectedUtc`, `LastActivityUtc`, `GraceMinutes`)
