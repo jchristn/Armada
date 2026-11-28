@@ -26,6 +26,7 @@ import {
 } from '@dashboard/api/client';
 import type { InboxItem, Vessel } from '@dashboard/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
+import { t } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { CaptainTargetBody, dashboardPageUrl, listAllRuntimeLogins, previewCaptainTarget, RuntimeLogin } from '../../transport/hostClient';
 import { captainTargetFields, describePreview, targetFromForm } from './captainTargets';
@@ -239,8 +240,9 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
       await details.open(kind, id);
       return;
     }
-    const choice = await vscode.window.showInformationMessage(`${item.title}\n\n${item.detail}`, { modal: true }, 'Open in Browser');
-    if (choice === 'Open in Browser') await openInBrowser(connection, item.href);
+    const openLabel = t('Open in Browser');
+    const choice = await vscode.window.showInformationMessage(`${item.title}\n\n${item.detail}`, { modal: true }, openLabel);
+    if (choice === openLabel) await openInBrowser(connection, item.href);
   });
 
   // Dispatch
