@@ -59,11 +59,11 @@ Paths are shown with `~` in place of the home directory. No account names or ema
   otherwise `-` plus the first 8 lowercase hex characters of SHA-256 over the directory string normalized to NFC
   (`CLAUDE_SECURESTORAGE_CONFIG_DIR` when set, else the config directory). `OAUTH_FILE_SUFFIX` is empty for the
   production OAuth config (it is `-custom-oauth` only for a custom OAuth config). So the scoped item is
-  `Claude Code-credentials-<sha256(dir)[:8]>`, matching Kameo. Note the hash is over the string as given, NFC
+  `Claude Code-credentials-<sha256(dir)[:8]>`, matching the earlier verification on 2.1.331. Note the hash is over the string as given, NFC
   normalized, with no trailing separator trimming; Armada must hash exactly the value it exports.
 - `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `ANTHROPIC_CONFIG_DIR` and `CLAUDE_CONFIG_DIR` are all present in the binary's
   environment allow and scrub lists, so they are still honored.
-- On Linux and Windows the credential is `<dir>/.credentials.json` (Kameo; not re-run here).
+- On Linux and Windows the credential is `<dir>/.credentials.json` (verified earlier on 2.1.331; not re-run here).
 
 ## Codex 0.171.0
 
@@ -173,7 +173,7 @@ Armada can record. Antigravity logins therefore report token totals only.
 
 ### Google-account file token storage on 1.5.18: changed
 
-| Check | 1.5.7 (Kameo) | 1.5.18 (this machine) |
+| Check | 1.5.7 (verified earlier) | 1.5.18 (this machine) |
 |---|---|---|
 | `--gemini_dir` flag | present | present (hidden), plus `ANTIGRAVITY_GEMINI_DIR` |
 | Nonempty `SSH_CONNECTION` selects the file token store | yes | **no on macOS.** With `SSH_CONNECTION` (and also with `SSH_CLIENT` and `SSH_TTY`) set and an empty `--gemini_dir`, the log shows `ChainedAuth: authenticated via keyring (effective: keyring)` and the host default login is used |
@@ -184,11 +184,24 @@ Armada can record. Antigravity logins therefore report token totals only.
 The binary still contains `Using file-based token storage because %s detected`, so an environment detector remains,
 but on macOS the SSH variables no longer trigger it (it may now apply only where no OS keyring exists).
 
-Consequence: on 1.5.18 the Kameo contract alone (`--gemini_dir` plus `SSH_CONNECTION`) does **not** isolate Google
+Consequence: on 1.5.18 the 1.5.7 contract alone (`--gemini_dir` plus `SSH_CONNECTION`) does **not** isolate Google
 accounts; every login would silently use the one shared keyring login. Armada sets both `SSH_CONNECTION` (for 1.5.7)
-and `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` (for 1.5.18). The version gate lists `1.5.7` and `1.5.18`: 1.5.7 on
-Kameo's evidence, 1.5.18 on the force-variable evidence above. A real two-account sign-in on 1.5.18 (to observe the
-token file) is still open and belongs to the ML-13 live run.
+and `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` (for 1.5.18). A real two-account sign-in on 1.5.18 (to observe the token
+file) is still open and belongs to the ML-13 live run.
+
+Because this behavior changed between patch releases, Armada checks capability rather than pinning versions. Before a
+Google-account session it runs the same probe used above, `agy --gemini_dir <empty temp dir> models` with the login
+environment, which spends no quota: a CLI that honors the profile and the file store creates
+`<dir>/antigravity-cli` and exits 1 with the sign-in message; a CLI that lists models found an account outside the
+profile. The result is cached per executable and version. A launch is refused only when one of those capabilities is
+missing or the version is below a configurable minimum (default 1.5.7). Versions outside a configurable known-good list
+(default 1.5.7 and 1.5.18) launch with a one-time "has not been verified with Armada" warning. `agy --version`
+short-circuits before flag parsing (it even accepts unknown flags), so it cannot test `--gemini_dir` by itself.
+
+Two more facts from the free probes: with `--input-format stream-json` and no account, `agy` fails at once with
+`Error: authentication required. Run 'agy' to log in, then retry.` on stderr instead of printing an OAuth URL and
+waiting, and `-p=` with the prompt on stdin is rejected as `Error: empty prompt.`, so a text prompt cannot come from
+stdin.
 
 Other variables in 1.5.18 that carry credentials or select providers, to strip from inherited environments:
 `ANTIGRAVITY_*` (including `ANTIGRAVITY_GEMINI_DIR`, `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_CREDENTIAL_SCOPE`),
@@ -223,7 +236,7 @@ for it.
 
 | Harness | Credential after sign-in with relocation | Two relocated directories | Over SSH |
 |---|---|---|---|
-| Claude Code | Keychain item scoped by directory hash | two items (scoped names differ) | pasted URL (Kameo) |
+| Claude Code | Keychain item scoped by directory hash | two items (scoped names differ) | pasted URL (verified earlier) |
 | Codex | `<dir>/auth.json` (file store forced) | two files | `codex login --device-auth` |
 | Gemini | `<home>/.gemini/oauth_creds.json` by default, or `gemini-credentials.json` with file storage forced | two files, unless `GEMINI_FORCE_ENCRYPTED_FILE_STORAGE=true` without `GEMINI_FORCE_FILE_STORAGE`, which shares one keychain item | not checked |
 | Antigravity 1.5.18 | file in `<dir>/antigravity-cli/` only with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true`; otherwise the shared keyring | two files with the force variable; one shared keyring login without it | pasted authorization code (interactive) |
