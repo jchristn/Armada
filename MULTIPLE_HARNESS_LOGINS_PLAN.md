@@ -1,12 +1,12 @@
 # Multiple Harness Logins Plan (v1.6.0)
 
-Branch: `feature/v1.6.0`, cut from `feature/v1.5.0` at `723fe44f8`. Target release: Armada 1.6.0 (pending ML-0.2).
+Branch: `feature/v1.6.0`, cut from `feature/v1.5.0` at `dcb0436e7`. Target release: Armada 1.6.0 (pending ML-0.2).
 Created 2026-11-27.
 
 ## Why this plan exists
 
 Most people who run Armada seriously mix two kinds of captain. Frontier models run through their vendor's CLI harness
-(Claude Code, Codex, Gemini CLI, Cursor) and are paid for by a subscription login. Open models run through an API
+(Claude Code, Codex, Gemini CLI, Antigravity, Cursor) and are paid for by a subscription login or an API key. Open models run through an API
 endpoint (Ollama, vLLM, a proxy such as Conductor) and are paid for, or not, per endpoint. The endpoint side already
 handles more than one account: every `ModelEndpoint` carries its own base URL and key, so two Ollama hosts are two
 endpoints. The harness side does not. An operator with three Claude subscriptions can create three Claude Code
@@ -34,8 +34,8 @@ That gap does not stay in one place. It runs downhill through the rest of the pl
 - **Isolation.** `CaptainLaunchIsolationPlanner` redirects `CODEX_HOME`, and `HOME` for Gemini and Cursor, to an
   empty temp directory when `IsolateCaptainLaunch` is on, which hides the CLI's login entirely.
 
-When this plan is complete, an operator can register three Claude Code logins (and any number of Codex, Gemini and
-Cursor logins), bind each to one or more captains, see which account each captain runs as on every surface, and, when
+When this plan is complete, an operator can register three Claude Code logins (and any number of Codex, Gemini,
+Antigravity and Cursor logins, each either a subscription sign-in or an API key), bind each to one or more captains, see which account each captain runs as on every surface, and, when
 dispatching a mission, building a voyage, setting a persona's priorities or configuring a pipeline stage, choose one of:
 
 1. **This captain** (and therefore its login).
@@ -108,10 +108,15 @@ These apply to every item. A change that breaks one of them is not complete, how
    dispatch with no target routes exactly as today, and the server-wide usage strategy still applies when nothing
    overrides it. A 1.6.0 Admiral works with a 1.5.0 Harbor (logins unavailable on that Harbor, with a clear message,
    never a broken launch); a 1.5.0 Admiral talking to a 1.6.0 Harbor ignores the new capability.
-7. **Armada never stores vendor credentials.** A login is a pointer to a CLI config directory on a specific host, plus
-   what Armada observed about it (account email, plan, status). OAuth tokens and keychain items stay where the vendor
-   CLI keeps them. No token, refresh token or API key is read into the Admiral, logged, persisted, sent over the Harbor
-   link, or included in the black box. See ML-0.6 for API-key logins.
+7. **Credentials stay on the login's host.** A login is a pointer to a CLI config directory on a specific host, plus
+   what Armada observed about it (account email, plan, status). Subscription logins: OAuth tokens and keychain items
+   stay where the vendor CLI keeps them, and no token or refresh token is read into the Admiral database, logged, sent
+   over the Harbor link, or included in the black box. Host-side code may read and write them on that host only: the
+   usage probe, the Claude Keychain bridge (ML-2.16) and the idle-login renewal (ML-4.7). API-key logins (ML-0.6): the key is accepted once on create or update, sent to
+   the login's host, and written into the login directory with owner-only access; the Admiral database keeps only
+   `HasApiKey` and a four-character preview, following the write-only pattern `ModelEndpoint.ApiKey` already uses
+   (`src/Armada.Core/Models/ModelEndpoint.cs:170`) and the redaction rule in `AUTHENTICATION.md`. Keys never appear in
+   argv, logs, events, telemetry, request history bodies or the black box.
 8. **Versions.** Per `VERSIONING.md`, do not change any version number until ML-0.2 records Joel's explicit approval.
    Do not tag, sign, or publish to NuGet, Open VSX, the stores or Docker Hub without a new instruction.
 9. **Secrets and private data.** The repository is public. Never commit real account emails, organization names tied
@@ -123,13 +128,22 @@ These apply to every item. A change that breaks one of them is not complete, how
 10. **Leave alone:** the untracked `assets/vscode/` folder. `AGENTS.md` changes only through ML-12.14.
 11. **Commits.** Small, one item or a tight group per commit, message prefixed with the item id
     (`ML-2.3: launch Codex captains with their login's CODEX_HOME`). Commit only when asked; push only when asked.
+12. **Cross-platform.** Logins work the same on Linux, Windows and macOS, on the Admiral host and on every Harbor,
+    and in mixed setups (a Linux Admiral with a Windows Harbor and a macOS Harbor). Concretely: paths are stored as
+    the host wrote them and resolved only on that host (never `Path.Combine` an Admiral path with a Harbor path);
+    `~`, `%USERPROFILE%` and `$HOME` are expanded on the host; comparisons follow the host's case rules; no code
+    assumes `/`, symlinks, POSIX permissions, a login shell or an OS keychain; per-OS behavior lives behind one
+    `IRuntimeLoginPlatform` abstraction with an implementation per OS, not as scattered `OperatingSystem.IsWindows()`
+    checks. An item is not complete until its tests run on all three OSes in `full.yml` (which already has a
+    `windows-latest`, `macos-latest`, `ubuntu-latest` matrix) or the item says why an OS does not apply.
 
 ## Definitions
 
 | Term | Meaning |
 |---|---|
-| **Harness** | A vendor CLI runtime that authenticates with its own login: Claude Code, Codex, Gemini, Cursor, and (per ML-0.5) OpenCode, Pi and Mux. `ApiEndpoint` is not a harness; its accounts are model endpoints. |
-| **Runtime login** (code: `RuntimeLogin`, prefix `rlg_`) | One vendor account on one host for one harness: a name, a host (the Admiral or a Harbor), a config directory on that host, and what Armada last observed (account email, plan, status, usage). Name pending ML-0.3. |
+| **Harness** | A vendor CLI runtime that authenticates with its own login: Claude Code, Codex, Gemini, Antigravity (new in 1.6.0, `agy`), Cursor, and (per ML-0.5) OpenCode, Pi and Mux. `ApiEndpoint` is not a harness; its accounts are model endpoints. |
+| **Runtime login** (code: `RuntimeLogin`, prefix `rlg_`) | One vendor account on one host for one harness: a name, a host (the Admiral or a Harbor), a mode (host default, subscription sign-in in its own directory, or API key), a config directory on that host, and what Armada last observed (account email, plan, status, usage). Name pending ML-0.3. |
+| **Kameo** | `~/Code/Kameo`, Joel's MIT-licensed desktop credential switcher. It already isolates multiple Claude Code, Codex, Antigravity and Mux logins on Windows, macOS, Linux and WSL, and launches the lowest-usage login. This plan treats it as the reference implementation; see [Reference implementation: Kameo](#reference-implementation-kameo). |
 | **Host default login** | Whatever the host user is signed into in the CLI's default location (`~/.claude`, the macOS keychain, `~/.codex`, ...). A captain with no `LoginId` uses it, exactly as in 1.5.0. |
 | **Bound captain** | A captain whose `LoginId` points at a runtime login. Several captains may share one login; they then share its quota and its cooldowns. |
 | **Captain target** (code: `CaptainTarget`) | What a dispatch, voyage assignment, persona priority or pipeline stage asks for: a kind (`Captain`, `Login`, `Runtime`), the matching id or runtime and optional model, a selection strategy, and whether to wait or fall back. |
@@ -150,6 +164,9 @@ The feature is done when every line below passes on a release candidate, with ev
 | **A7** | Split mode: a Harbor on a second machine advertises its logins; a captain bound to a Harbor login runs there, and a captain cannot be bound to a login on a different host (validation error on every surface). |
 | **A8** | A persona with priorities `[login A, login B, runtime ClaudeCode]` and a pipeline whose Judge stage targets "lowest usage Codex" route as configured; the routing explanation on the mission shows which matcher won. |
 | **A9** | Upgrade from v1.5.0 on all four providers: every existing captain keeps working with no login, every existing persona and voyage routes the same, no data lost. |
+| **A12** | Antigravity and Gemini: two Antigravity Google-account logins and two Gemini logins on one host each run missions under their own account, concurrently, with no token written to the shared OS keyring; an Antigravity captain on an unsupported `agy` version is refused at launch with a message naming the supported versions. |
+| **A13** | API-key logins: one API-key login each for Claude Code, Codex, Gemini and Antigravity runs missions billed to that key; the key never appears in any API response, log, event, black box entry, `ps` output or request history (checked by a grep over all of them after the run); rotating the key takes effect on the next launch. |
+| **A11** | Cross-platform: A1, A2, A4 and A5 pass on macOS, Windows 11 and Linux (Ubuntu LTS, desktop and headless with no keyring) for Claude Code and Codex, with at least two logins each, both as the Admiral host and as a Harbor; and one mixed run with a Linux Admiral driving a Windows Harbor and a macOS Harbor. Recorded per OS in `benchmarks/VERIFICATION_1.6.0.md`. |
 | **A10** | Every product surface in Phases 6 to 11 is complete or marked not applicable with a reason; the full test matrix (ML-13.1) is green; UI/UX passes 1 and 2 (Phases 14 and 15) are complete with no open S1 or S2 findings. |
 
 ## Prior decisions and constraints
@@ -170,50 +187,104 @@ Read these before starting the item they name.
 - **Mux already has a per-captain config directory** (`MuxCaptainOptions.ConfigDirectory`). Fold it into logins
   rather than keep two mechanisms (ML-2.6).
 
+## Reference implementation: Kameo
+
+`~/Code/Kameo` (v0.2.0, MIT, same author) already solves the hardest part of this plan on one machine: several
+signed-in accounts per harness, running at the same time, on Windows, macOS, Linux and WSL, with per-login plan usage
+and a "Launch lowest usage" action. Armada needs the same contracts on every host it launches captains on (the
+Admiral and each Harbor), so port the contracts and the tested code paths instead of rediscovering them. Read
+`~/Code/Kameo/docs/ARCHITECTURE.md` ("Harness contracts" and "Plan usage") and `README.md` ("Authentication
+isolation", "Concurrent accounts") before starting Phase 2, 3 or 4.
+
+What Kameo established, with the CLI versions it was checked against:
+
+| Harness | Isolation contract (Kameo) | Credential location | Kameo source |
+|---|---|---|---|
+| Claude Code (2.1.331) | `CLAUDE_CONFIG_DIR` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` both set to the login directory; `ANTHROPIC_CONFIG_DIR` set to `<dir>/anthropic` so an expired subscription cannot fall back to an unrelated `ant` login; sign-in is `claude auth login`, with `--email <name>` as a browser hint when the login name is an email | Linux and Windows: `<dir>/.credentials.json`. macOS: always a Keychain item named `Claude Code-credentials-` plus the first 8 lowercase hex characters of SHA-256 over the normalized directory (default login: `Claude Code-credentials`), kept in step with the file by a bridge at every launch and exit | `LaunchService.cs`, `MacCredentialBridge.cs`, `SecurityKeychain.cs`, `IClaudeKeychain.cs`, `ClaudeSavedLogin.cs` |
+| Codex (0.171.0) | `CODEX_HOME` set to the login directory plus `-c cli_auth_credentials_store="file"`, so the login never goes to an OS store; sign-in is `codex login`, optionally `--device-auth` (works over SSH) | `<dir>/auth.json` (API keys are written into the same file) | `LaunchService.cs`, `CodexUsage.cs` |
+| Antigravity (`agy` 1.5.7 only) | `agy --gemini_dir <dir>`; Google-account logins set a nonempty `SSH_CONNECTION` so `agy` uses its file token store instead of the shared OS keyring, and `AGY_CLI_DISABLE_AUTO_UPDATE=true`; a five-second `agy --version` probe must return a supported version before each account session; directory, provider, remote-agent and updater arguments are rejected; API-key logins pass `GEMINI_API_KEY` and `--settings {"modelProvider":"gemini"}` | `<dir>/antigravity-cli/antigravity-oauth-token` | `AntigravityAuthentication.cs`, `AntigravityCompatibility.cs` |
+| Mux | `MUX_CONFIG_DIR` | `<dir>/endpoints.json` | `MuxEndpointLink.cs`, `MuxCredentialImport.cs` |
+| All | Strip every inherited credential and selector variable before applying the login's (Kameo's list covers `ANTHROPIC_*`, `CLAUDE_CODE_OAUTH_TOKEN*`, `CLAUDE_CODE_USE_BEDROCK/VERTEX/FOUNDRY`, `OPENAI_*`, `CODEX_*`, `GEMINI_*`, `GOOGLE_*`, `GEMINI_CLI_HOME`, `GEMINI_FORCE_FILE_STORAGE`, `AGY_*`, `ANTIGRAVITY_*`, `MUX_CONFIG_DIR`) | | `LaunchService.cs:19-30` |
+
+Cross-platform pieces to port:
+
+- **Windows executable resolution** (`ExecutableResolver.cs`): probe `.exe`, `.cmd`, `.bat` before the extensionless
+  npm sh script; search the process PATH and then the persisted user and machine PATH; resolve an npm `.cmd` shim to
+  its JavaScript entry point and run it with `node` so arguments never pass through `cmd.exe`; reject other batch
+  files. Kameo uses a `partial` class for `[GeneratedRegex]`; Armada's port must use a plain static `Regex` field
+  because partial classes are banned here.
+- **Private files** (`PrivateFiles.cs`): reject paths that traverse a symlink or reparse point, create directories
+  `0700` and files `0600` on Unix, write through a sibling temp file with flush and atomic replace. On Windows Kameo
+  relies on the home directory's inherited ACL; ML-2.12 asks for more and records the result.
+- **Import, never move** (`CurrentLoginImporter.cs`, `CredentialFiles.cs`): importing the host's current login copies
+  only the authentication artifact into the new login directory and never touches the original, hooks, plugins,
+  history or settings.
+- **Leases** (`ProfileStore.cs`, "Storage and concurrency" in `ARCHITECTURE.md`): ordinary launches take a shared lease
+  so many sessions can use one login; sign-in, import, edit, delete and token renewal take an exclusive lease. In
+  Armada this maps to "no mission running on this login" (ML-3.12).
+- **Usage** (`ClaudeUsage.cs`, `CodexUsage.cs`, `CodexSessionLog.cs`, `UsageService.cs`): Claude reads the freshest
+  saved login (scoped Keychain item or file) and calls `GET https://api.anthropic.com/api/oauth/usage`; Codex starts
+  `codex app-server` with the login's environment from the login directory and calls `account/rateLimits/read`,
+  falling back to the newest `token_count` event in the login's `sessions/**/*.jsonl`. Lowest usage is the lowest
+  `PeakPercent` (the highest percentage across a login's windows, so the binding limit decides). Armada's
+  `MostRemainingAllowance` adopts the same "binding window decides" rule (ML-5.7).
+- **Claude token renewal for idle logins** (`ClaudeTokenRefresh.cs`): Claude access tokens last about eight hours;
+  Kameo renews an idle login within 30 minutes of expiry under an exclusive lease, and never while a session runs,
+  because refresh tokens rotate. See ML-0.15.
+- **WSL**: a WSL distribution is its own host with its own home and logins; nothing bridges Windows credentials into
+  WSL. A Harbor inside WSL is a Linux Harbor.
+
+Port by copying the logic into Armada's style (one class per file, usings inside the namespace, `_PascalCase` fields,
+no `var`, `ConfigureAwait(false)`, Touchstone tests), not by referencing Kameo as a package. Kameo's checks against
+specific CLI versions become Armada's starting facts for ML-0.12 and ML-0.13; re-check them against the versions
+installed when the work starts, because both CLIs change often.
+
 ## Phase 0: Setup and baseline
 
 - [ ] **ML-0.1** Create `feature/v1.6.0` from `feature/v1.5.0` at `723fe44f8` (or from `main` if 1.5.0 has merged by
   then; record which). Move this file onto the branch as its first commit. Evidence:
-- [ ] **ML-0.2** [DECISION] Release version. The request named the branch `feature/v1.6.0`; `VERSIONING.md` still
-  requires explicit approval before any version number moves. Recommendation: 1.6.0 (new, backward-compatible
-  functionality, so a MINOR bump). Version locations to change once approved: `src/Directory.Build.props:8`,
+- [x] **ML-0.2** [DECISION] Release version. Answer (2026-11-27): 1.6.0, approved by Joel. The version change itself is
+  applied in ML-16.2, not earlier, so builds on the branch stay distinguishable from the release. Locations: `src/Directory.Build.props:8`,
   `src/Armada.Helm/Armada.Helm.csproj:11`, `src/Armada.Core/Constants.cs:25`, dashboard, VS Code and mobile
   `package.json` (and lock files), `src/Armada.Mobile/app.config.ts:44`, Docker compose tags
   (`docker/armada/compose.yaml`, `compose.split.yaml`, `docker/demo/compose.yaml`, `docker/proxy/compose.yaml`),
-  Postman description and examples, and the expectations in `Services.ReleaseVersion`. Answer:
-- [ ] **ML-0.3** [DECISION] Name of the concept in code and UI. "Login" collides with signing into Armada itself, and
+  Postman description and examples, and the expectations in `Services.ReleaseVersion`.
+- [-] **ML-0.3** [DECISION] (Provisional 2026-11-27: work proceeds on the recommendation until Joel answers.) Name of the concept in code and UI. "Login" collides with signing into Armada itself, and
   "account" collides with usage account groups. Recommendation: `RuntimeLogin` in code (prefix `rlg_`), "Logins" as
   the Captains hub tab, "Runtime login" in forms and docs, `armada runtime-login` in Helm. Answer:
-- [ ] **ML-0.4** [DECISION] Showing account identity. The whole point is to tell logins apart, so the account email
-  the CLI reports (`claude auth status` prints `email`, `orgName` and `subscriptionType`) has to be visible. 1.5.0
-  hashes it on the host. Recommendation: store the email and plan on the login row (tenant-scoped, visible to users
-  who can read captains), add a server setting `RuntimeLogins.IdentityDisplay` (`Full` default, `Masked` shows
-  `j***@example.com`), never send it to telemetry or the black box, and keep the HMAC account key as the join key for
-  usage. Answer:
-- [ ] **ML-0.5** [DECISION] Which runtimes get logins in 1.6.0. Recommendation: Claude Code, Codex, Gemini and Cursor
-  (the subscription harnesses, gates A1 to A6 cover Claude and Codex); OpenCode and Pi with config directory only and
-  no identity probe; Mux by migrating its existing `ConfigDirectory`. `ApiEndpoint` stays on model endpoints. Answer:
-- [ ] **ML-0.6** [DECISION] API-key logins (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` instead of a
-  subscription). Supporting them means Armada stores a secret, which ground rule 7 forbids today. Recommendation: not
-  in 1.6.0; a login can be `ConfigDirectory` or `HostDefault` only. If an operator needs a key, it goes in the login's
-  config directory using the CLI's own mechanism. Revisit with `AUTHENTICATION.md` credential rules in a later
-  release. Answer:
-- [ ] **ML-0.7** [DECISION] "Antigravity". Armada has no Antigravity runtime (`AgentRuntimeEnum` lists ClaudeCode,
-  Codex, Gemini, Cursor, Mux, OpenCode, ApiEndpoint, Custom, Pi). Google's agentic IDE has no headless CLI that
-  Armada can drive the way it drives `claude --print`. Recommendation: treat Google logins as Gemini CLI logins in
-  1.6.0, and track an Antigravity runtime as a separate backlog item once a scriptable CLI exists. Answer:
-- [ ] **ML-0.8** [DECISION] Sign-in flow. Vendor sign-in is interactive OAuth in a browser. Recommendation: Armada does
-  not drive OAuth. It creates the config directory, shows the exact command to run on that host (for example
-  `CLAUDE_CONFIG_DIR=~/.armada/logins/rlg_x claude auth login`), offers a one-click "Open terminal here" in Harbor
-  (ML-10.2), and a Verify action that probes the result. Also offer "Adopt host default login", which records the
-  default location without moving anything. Answer:
-- [ ] **ML-0.9** [DECISION] Lowest-usage semantics when the server's usage mode is `Observe` (the default). An
-  explicit per-dispatch, per-persona or per-stage `MostRemainingAllowance` should rank by usage even when the global
-  mode does not enforce it, otherwise the option silently does nothing. Recommendation: an explicit strategy ranks by
-  the freshest usage observation in any mode except `Disabled`; hard gates (reserve, cooldown) apply only in
-  `Enforce`, as today; logins with unknown usage rank after logins with known headroom and the decision says so.
-  Answer:
-- [ ] **ML-0.10** [DECISION] Voyage captain assignments are stored as JSON (`Voyage.CaptainOverridesJson`), which
+- [x] **ML-0.4** [DECISION] Showing account identity. Answer (2026-11-27): agreed. Store the email, organization and
+  plan the CLI reports (`claude auth status` prints `email`, `orgName` and `subscriptionType`) on the login row,
+  tenant-scoped and visible to users who can read captains; server setting `RuntimeLogins.IdentityDisplay` (`Full`
+  default, `Masked` shows `j***@example.com`); never sent to telemetry or the black box; the HMAC account key stays the
+  join key for usage.
+- [-] **ML-0.5** [DECISION] (Provisional 2026-11-27: work proceeds on the recommendation until Joel answers.) Which runtimes get logins in 1.6.0. Recommendation, updated for ML-0.6 and ML-0.7:
+  subscription and API-key logins for Claude Code, Codex, Gemini and Antigravity (gates A1 to A6, A12, A13); Cursor
+  with subscription logins once ML-0.13 shows how to isolate it, else API key only; OpenCode and Pi with config
+  directory and API key, no identity probe; Mux by migrating its existing `ConfigDirectory`. `ApiEndpoint` stays on
+  model endpoints. Answer:
+- [x] **ML-0.6** [DECISION] API-key logins. Answer (2026-11-27): Armada needs both subscription logins and API-key
+  logins in 1.6.0. Design (ground rule 7): `RuntimeLoginModeEnum.ApiKey`; the key is write-only on every surface,
+  stored on the login's host inside the login directory in the CLI's own form where one exists (Codex `auth.json`) or
+  in an owner-only `armada-api-key` file read at launch otherwise, and injected into the child environment only
+  (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `CODEX_API_KEY` per ML-0.12, `GEMINI_API_KEY`, and for Antigravity also
+  `--settings {"modelProvider":"gemini"}`, as Kameo does). The Admiral database keeps `HasApiKey` and a
+  four-character preview. Storage location is confirmed in ML-0.14. API-key logins have no plan windows; their usage
+  is token and cost totals from `TokenUsageRecord`, and "lowest usage" treats them per ML-5.7.
+- [x] **ML-0.7** [DECISION] Gemini and Antigravity. Answer (2026-11-27): Armada needs both. Gemini stays the existing
+  `AgentRuntimeEnum.Gemini` runtime and gains logins. Antigravity becomes a new runtime, `AgentRuntimeEnum.Antigravity`
+  (appended, so stored numeric values do not shift), driving the `agy` CLI, with Google-account and API-key logins per
+  the Kameo contract. Work items ML-2.20 to ML-2.27. The open risk is whether `agy` has a non-interactive mode Armada
+  can drive the way it drives `claude --print`; ML-0.16 checks that first.
+- [x] **ML-0.8** [DECISION] Sign-in flow. Answer (2026-11-27): agreed. Armada does not drive OAuth. It creates the
+  login directory on the host, shows the exact command for that host and shell (ML-3.9), offers "Open terminal here"
+  in Harbor (ML-10.2), and a Verify action that probes the result. It also offers "Adopt host default login" (use the
+  default location in place) and "Import current login" (copy the authentication artifact only into a new directory,
+  Kameo style, never touching the original).
+- [x] **ML-0.9** [DECISION] Lowest usage under `Observe`. Answer (2026-11-27): agreed. An explicit strategy on a
+  dispatch, voyage, persona or stage ranks by the freshest usage observation in any mode except `Disabled`; hard gates
+  (reserve, cooldown) apply only in `Enforce`, as today; logins with unknown usage rank after logins with known
+  headroom and the decision says so.
+- [-] **ML-0.10** [DECISION] (Provisional 2026-11-27: work proceeds on the recommendation until Joel answers.) Voyage captain assignments are stored as JSON (`Voyage.CaptainOverridesJson`), which
   predates the relational rule. Recommendation: add a `voyage_captain_assignments` child table in migration 14x with a
   backfill from the JSON, read both during 1.6.0, write only the table, and drop the column in a later release
   (record the deprecation in `docs/UPGRADING.md` and the deprecation doc, wherever it lives at the time). Answer:
@@ -226,24 +297,64 @@ Read these before starting the item they name.
   non-interactive command that reports the signed-in identity and its output format; the sign-in command. Starting
   points, all to be confirmed:
 
+  Rows marked "Kameo" were established there (see [Reference implementation: Kameo](#reference-implementation-kameo))
+  and only need re-checking on the current CLI version; the rest are open.
+
   | Runtime | Relocation | Identity command | Notes to check |
   |---|---|---|---|
-  | Claude Code | `CLAUDE_CONFIG_DIR` | `claude auth status` (JSON: `email`, `orgName`, `subscriptionType`, `loginExpiresAt`) | macOS keychain item name per config directory; `UsageCredentialReader.cs:28` already skips the default item when the variable is set |
-  | Codex | `CODEX_HOME` | `codex login status` | `auth.json` inside `CODEX_HOME`; interaction with the isolation temp `CODEX_HOME` |
-  | Gemini | `GEMINI_CLI_HOME` (or `HOME`) | to confirm | keychain item `gemini-cli-oauth` / `main-account` in `GeminiCredentialStore.cs:20` |
-  | Cursor | `HOME` (no dedicated variable known) | `cursor-agent status` | whether redirecting `HOME` breaks git, ssh or toolchains in the dock |
+  | Claude Code (Kameo) | `CLAUDE_CONFIG_DIR` + `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `ANTHROPIC_CONFIG_DIR=<dir>/anthropic` | `claude auth status` (JSON: `email`, `orgName`, `subscriptionType`, `loginExpiresAt`) | scoped Keychain service name still `Claude Code-credentials-<sha256[:8]>`; `UsageCredentialReader.cs:28` must read the scoped item, not skip the Keychain |
+  | Codex (Kameo) | `CODEX_HOME` + `-c cli_auth_credentials_store="file"` | `codex login status` | API key variable (`OPENAI_API_KEY` or `CODEX_API_KEY`) versus `auth.json`; interaction with the isolation temp `CODEX_HOME` |
+  | Antigravity (Kameo) | `--gemini_dir <dir>`, `SSH_CONNECTION` for file token storage, `AGY_CLI_DISABLE_AUTO_UPDATE=true` | to confirm (Kameo has none; check `agy` for a status command, else parse the token file's account) | current `agy` version versus 1.5.7; headless mode (ML-0.16) |
+  | Gemini | `GEMINI_CLI_HOME`, with `GEMINI_FORCE_FILE_STORAGE` to keep tokens out of the keychain | to confirm | keychain item `gemini-cli-oauth` / `main-account` in `GeminiCredentialStore.cs:20` must not be shared between logins |
+  | Cursor | `HOME` (no dedicated variable known) | `cursor-agent status` | whether redirecting `HOME` breaks git, ssh or toolchains in the dock; API key variable |
   | OpenCode | `XDG_DATA_HOME` / `XDG_CONFIG_HOME` | none | `auth.json` location |
   | Pi | `PI_CODING_AGENT_DIR` | none | |
 
   Evidence:
+- [ ] **ML-0.13** [VERIFY] Per-OS credential storage matrix, one row per harness and OS (macOS, Windows, Linux
+  desktop, Linux headless), on the installed CLI versions. For each: where the credential lands after sign-in with
+  the relocation variable set (file in the directory, macOS Keychain, Windows Credential Manager, libsecret or
+  gnome-keyring), whether two relocated directories get two separate credential entries or overwrite one shared
+  entry (the failure that would make multiple logins impossible on that OS), whether headless Linux falls back to a
+  file, the CLI's executable name and shim on Windows (`claude.cmd` or `claude.exe` from npm, winget or the native
+  installer; `codex.cmd`), and whether the sign-in flow works over SSH (device code or pasted URL). Any harness and OS
+  pair that cannot hold two logins is recorded as a known limit, shown in the UI as "only one login supported on
+  this host", and listed in `docs/RUNTIME_LOGINS.md`. Kameo already settles Claude Code (file on Windows and Linux,
+  directory-scoped Keychain item on macOS), Codex (file store forced by flag on every OS) and Antigravity (file store
+  selected by `SSH_CONNECTION`; inspected in the 1.5.7 binaries for macOS arm64, Linux amd64 and Windows amd64, run
+  only on macOS). Still open: Gemini, Cursor, OpenCode and Pi on all OSes, and a real Windows and Linux run for
+  Antigravity. Evidence:
+- [x] **ML-0.14** [DECISION] Where API keys live. Answer (2026-11-27): on the Harbor, that is, on the login's host
+  inside the login directory (owner-only), never in the Admiral database. For a login on the Admiral host (no Harbor),
+  the same rule puts it in the login directory on the Admiral host. The dashboard sends the key once over the
+  authenticated API; the Admiral forwards it to the host (local write, or a Harbor `runtime-login.set-secret` message)
+  and keeps only the preview. An offline Harbor means its API-key logins are unavailable, not degraded to another key.
+- [x] **ML-0.15** [DECISION] Token renewal for idle logins. Answer (2026-11-27): renew periodically so usage
+  measurement continues without interruption when a login has no activity. Claude access tokens expire after about
+  eight hours; Armada ports Kameo's renewal (`ClaudeTokenRefresh.cs`), runs it host-side, only while no mission is
+  running on the login, and writes the file and the scoped Keychain item. Other harnesses get the equivalent through
+  their own CLI where it exists (Codex `app-server` refreshes its own tokens during the usage check). Work items
+  ML-4.7 to ML-4.9.
+- [ ] **ML-0.16** [VERIFY] Antigravity headless mode. Armada captains run non-interactively: a prompt on stdin or as an
+  argument, output streamed, process exits. Kameo only launches `agy` interactively. Confirm on the current `agy`
+  version: a print or exec mode, output format (text, JSON events), how permission levels map (Kameo lists accept
+  edits, plan, auto and `--dangerously-skip-permissions`), MCP server configuration (needed for Armada's tools), model
+  selection, exit codes, and rate-limit or quota error output. The maintainer machine has `agy` 1.5.18, not the
+  1.5.7 Kameo verified, so the file-token behavior must be re-checked on 1.5.18 too. If there is no headless mode, mark ML-2.20 to ML-2.27
+  `[!]` and tell Joel before building anything else on it. Evidence:
+- [x] **ML-0.17** [DECISION] Interop with Kameo. Answer (2026-11-27): no "Import from Kameo" at all. Kameo is a
+  source of reference code only; Armada never reads, lists or imports Kameo profiles, and no surface mentions Kameo.
 
 ## Phase 1: Domain model and persistence
 
 - [ ] **ML-1.1** `RuntimeLogin` model in `src/Armada.Core/Models/RuntimeLogin.cs` with `Id` (`rlg_`, add
   `RuntimeLoginIdPrefix` to `Constants.cs`), `TenantId`, `UserId`, `Name` (1 to 64 characters, unique per tenant,
   host and runtime), `Runtime` (`AgentRuntimeEnum`, harness runtimes only), `HarborId` (null means the Admiral host),
-  `Mode` (`RuntimeLoginModeEnum`: `HostDefault`, `ConfigDirectory`), `ConfigDirectory` (host-local path, `~`
-  expanded on the host, required for `ConfigDirectory`), `AccountEmail`, `AccountOrganization`, `AccountPlan`,
+  `Mode` (`RuntimeLoginModeEnum`: `HostDefault`, `ConfigDirectory` for a subscription sign-in in its own directory,
+  `ApiKey`), `ConfigDirectory` (host-local path, `~` expanded on the host, required for `ConfigDirectory` and
+  `ApiKey`, since API-key logins also get their own directory so harness state never mixes), `HasApiKey` and
+  `ApiKeyPreview` (last four characters, read-only; the key itself has a write-only `apiKey` input, as on
+  `ModelEndpoint`), `ApiKeyUpdatedUtc`, `AccountEmail`, `AccountOrganization`, `AccountPlan`,
   `Status` (`RuntimeLoginStatusEnum`: `Unverified`, `SignedIn`, `SignedOut`, `Expired`, `Unreachable`, `Error`),
   `StatusDetail`, `LoginExpiresUtc`, `LastVerifiedUtc`, `MaxConcurrentMissions` (null is unlimited, else 1 to 64;
   caps missions across every captain sharing the login), `Notes`, `Active`, `CreatedUtc`, `LastUpdateUtc`. Setters
@@ -277,9 +388,13 @@ Read these before starting the item they name.
 ## Phase 2: Launch every captain with its login
 
 - [ ] **ML-2.1** `RuntimeLoginEnvironmentPlanner` (Runtimes): given a captain, its resolved login and the launch
-  host, returns the environment overrides that point the harness at the login's config directory, per the ML-0.12
-  table. `HostDefault` returns nothing (1.5.0 behavior). The planner is the only place that knows per-runtime variable
-  names. Start at: `BaseAgentRuntime.cs:327` (`ApplyEnvironment` hook), `CaptainLaunchIsolationPlanner.cs`.
+  host, returns the environment overrides and extra arguments that point the harness at the login's config
+  directory, per the ML-0.12 table and the Kameo contracts (Claude: `CLAUDE_CONFIG_DIR`,
+  `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `ANTHROPIC_CONFIG_DIR=<dir>/anthropic`; Codex: `CODEX_HOME` plus
+  `-c cli_auth_credentials_store="file"`; Antigravity: `--gemini_dir`, `SSH_CONNECTION`,
+  `AGY_CLI_DISABLE_AUTO_UPDATE=true`; Gemini: `GEMINI_CLI_HOME` and `GEMINI_FORCE_FILE_STORAGE` if ML-0.12 confirms;
+  Mux: `MUX_CONFIG_DIR`). `HostDefault` returns nothing (1.5.0 behavior). The planner is the only place that knows
+  per-runtime variable names. Port from Kameo `LaunchService.cs`. Start at: `BaseAgentRuntime.cs:327` (`ApplyEnvironment` hook), `CaptainLaunchIsolationPlanner.cs`.
   Evidence:
 - [ ] **ML-2.2** Apply the plan in `BaseAgentRuntime.StartAsync` after the caller environment and per-runtime
   `ApplyEnvironment`, and reconcile with isolation overrides (ML-2.4) so the login always wins for credential
@@ -314,14 +429,103 @@ Read these before starting the item they name.
   account email as observed at launch (masked per ML-0.4 setting), so gate A2 is provable after the fact. Evidence:
 - [ ] **ML-2.9** Per-login concurrency: admission counts active missions across all captains bound to a login and
   holds new work when `MaxConcurrentMissions` is reached (typed blocker `LoginConcurrencyLimit`). Evidence:
-- [ ] **ML-2.10** Tests: `Services.RuntimeLoginEnvironment`, `Services.CaptainLaunchIsolation` (extended),
+- [ ] **ML-2.11** `IRuntimeLoginPlatform` (Runtimes) with macOS, Windows and Linux implementations, chosen at startup
+  on each host: home and `ManagedRoot` resolution (`~/.armada/logins` on macOS and Linux,
+  `%USERPROFILE%\.armada\logins` on Windows, overridable), `~` and environment variable expansion, path
+  normalization and case-insensitive comparison on Windows and default macOS volumes, long-path (`\\?\`) handling,
+  rejection of UNC and network paths unless explicitly allowed, and the executable lookup that finds `.cmd` and
+  `.exe` shims through `PATHEXT` (check how `HarborRuntimeDetector` resolves CLIs today and reuse it). The login row
+  records the host platform (`HostPlatformEnum`: `MacOs`, `Windows`, `Linux`) so the UI shows paths and commands in
+  the right form. Evidence:
+- [ ] **ML-2.12** Managed directory creation with owner-only access on each OS: `0700` on macOS and Linux, an ACL
+  granting only the current user (inheritance disabled) on Windows. A directory that other users can read produces a
+  warning on the login, not a silent fix. Evidence:
+- [ ] **ML-2.13** Isolation without symlinks: ML-2.4 must not depend on symbolic links, which need Developer Mode or
+  elevation on Windows. Prefer CLI flags or environment over file tricks; where a file must be visible in a scoped
+  directory, copy it on launch and remove it on exit, or use a directory junction on Windows, and test both. Also
+  confirm Windows process launch passes the login environment through `.cmd` shims (environment set on
+  `ProcessStartInfo`, not through a shell). Evidence:
+- [ ] **ML-2.14** Strip inherited credentials: for every bound captain (any mode other than `HostDefault`), remove the
+  full Kameo credential and selector list (`LaunchService.cs:19-30`, kept as a configurable list in Core, not a
+  constant) from the child environment before applying the login's own variables, so a key or token in the Admiral's
+  or Harbor's environment can never leak into a login. `HostDefault` captains keep 1.5.0 behavior. Reject captain
+  arguments, runtime options or MCP settings that would replace the login directory or credential store (Kameo
+  rejects these too). Evidence:
+- [ ] **ML-2.15** Windows executable resolution: port Kameo `ExecutableResolver.cs` (extension order, persisted user and
+  machine PATH, npm `.cmd` shim to `node <entry.js>`, refuse other batch files) as one Armada class used by every
+  runtime and by `HarborRuntimeDetector`, written without `partial`. Test with real npm shims for `claude`, `codex`,
+  `gemini` and `agy` on Windows in CI. Evidence:
+- [ ] **ML-2.16** macOS Claude Keychain bridge: port Kameo `MacCredentialBridge.cs`, `SecurityKeychain.cs` and
+  `IClaudeKeychain.cs`. Rules: the scoped item (`Claude Code-credentials-<sha256(normalized dir)[:8]>`) is
+  authoritative while it holds non-empty access and refresh tokens; save it to `<dir>/.credentials.json` at launch and
+  after exit when it is at least as fresh (`expiresAt`); restore the file to the Keychain only at launch and only when
+  the item is missing, blanked or older; an unreadable Keychain stops the launch; secrets go to `security` on stdin,
+  never argv. Several missions can share one login, so the bridge runs under a per-login preparation lock on the host
+  (Kameo's preparation lease) and is skipped when another mission on the same login is already running. Deleting a
+  login deletes its scoped item and leaves the default login alone. Evidence:
+- [ ] **ML-2.17** API-key launch: for `Mode=ApiKey`, read the key from the login directory on the host at launch (Codex:
+  `auth.json` written in the CLI's API-key form; others: the owner-only `armada-api-key` file, or as ML-0.14 decides)
+  and set only that harness's key variable from ML-0.6. The key never goes on the command line and never through a
+  shell. Rotating a key rewrites the file atomically (Kameo `PrivateFiles.cs`) and applies at the next launch.
+  Evidence:
+- [ ] **ML-2.18** Host-side secret write: `runtime-login.set-secret` Harbor message (additive, protocol 1.0) and the
+  local equivalent on the Admiral host, writing the key with ML-2.12 permissions and returning only the preview. The
+  key is excluded from request history bodies (`[Sensitive]` handling or redaction in the capture middleware), from
+  WebSocket echoes and from Harbor link logs. Evidence:
+- [ ] **ML-2.19** Shared-use rules for one login: any number of missions may run on one login at once (subject to
+  `MaxConcurrentMissions`), but sign-in, import, API-key rotation, directory change and delete require that no mission
+  on that login is running. The API returns `409` with the running mission ids; the UI offers "drain and continue",
+  which holds new admissions on that login until it is idle (Kameo's exclusive lease, ML-3.12). Evidence:
+
+### Antigravity runtime (new in 1.6.0)
+
+Blocked on ML-0.16. Antigravity is added the way Pi was added in an earlier release (`archive/PI_SUPPORT_PLAN.md`
+records that path); read it first.
+
+- [ ] **ML-2.20** `AgentRuntimeEnum.Antigravity` appended after `Pi`; `AntigravityRuntime : BaseAgentRuntime` in
+  `src/Armada.Runtimes/AntigravityRuntime.cs`, registered in `AgentRuntimeFactory.cs`; command `agy` (override per
+  captain, as other runtimes allow); headless arguments, model flag, permission levels and MCP configuration from
+  ML-0.16. Evidence:
+- [ ] **ML-2.21** Antigravity version gate: before each Google-account session, run `agy --version` (timeout
+  `RuntimeLogins.AntigravityVersionProbeSeconds`, default 5) and refuse the launch unless the version is in the
+  configurable `RuntimeLogins.AntigravitySupportedVersions` list (default `["1.5.7"]` or whatever ML-0.16 verifies),
+  with a `RuntimeLoginUnavailable` failure that names the supported versions. API-key logins skip the gate, as in
+  Kameo. Evidence:
+- [ ] **ML-2.22** Antigravity login environment per the Kameo contract (`AntigravityAuthentication.cs`):
+  `--gemini_dir <dir>`; Google-account logins keep a real `SSH_CONNECTION` or set a placeholder, set
+  `AGY_CLI_DISABLE_AUTO_UPDATE=true`, remove inherited provider credentials and clear the persisted `modelProvider`;
+  API-key logins pass `GEMINI_API_KEY` and `--settings {"modelProvider":"gemini"}`. Document in `docs/CAPTAINS.md`
+  that tools started inside an Antigravity session inherit the SSH indicator. Evidence:
+- [ ] **ML-2.23** Antigravity output and errors: final-message extraction, `TryParseProviderError` for quota, auth and
+  model errors, mapped by `RuntimeFailureClassifier`, with structured or whole-line matching only (no keyword
+  matching, per `RuntimeProviderErrorParser.cs`). Recorded output fixtures for each case. Evidence:
+- [ ] **ML-2.24** Antigravity everywhere a runtime is listed: `HarborRuntimeDetector`, `RuntimeDetectionService`,
+  `CaptainLaunchIsolationPlanner`, `CaptainThreadMcpPlanner`, CLI permission policies (`CliPermissionPromptSetup.cs`),
+  model probes, model profiles, the dashboard, TUI, Helm `--runtime`, mobile and VS Code runtime selects, MCP and REST
+  enum documentation, Postman examples, `docs/CAPTAINS.md` feature matrix (`:54`). A `Services.SourceGuards` rule
+  fails if a `switch` over `AgentRuntimeEnum` lacks an `Antigravity` arm. Evidence:
+- [ ] **ML-2.25** Antigravity usage: Kameo reports Antigravity usage as not applicable. Check whether `agy` exposes
+  plan windows (ML-0.16); if not, Antigravity logins report token totals only and "lowest usage" ranks them by
+  recent token use, with the decision saying so. Evidence:
+- [ ] **ML-2.26** Orchestrator docs: `docs/INSTRUCTIONS_FOR_ANTIGRAVITY.md` and `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`,
+  matching the existing per-runtime pairs, including `armada mcp install` support if `agy` reads MCP configuration.
+  Evidence:
+- [ ] **ML-2.27** Antigravity tests: `Services.AntigravityRuntime` (arguments, environment, version gate, error
+  parsing) against a fake `agy` on all three OSes, and `Battery` coverage with one Antigravity pack run recorded in
+  ML-13.5. Evidence:
+- [ ] **ML-2.10** Tests: `Services.RuntimeLoginEnvironment` (including inherited-credential stripping),
+  `Services.CaptainLaunchIsolation` (extended), `Services.ClaudeKeychainBridge` (fake keychain, every freshness case
+  from Kameo's `LoginPersistenceCases.cs`), `Services.RuntimeLoginApiKey`, `Services.ExecutableResolver`,
   `Services.HarborRuntimeLogins`, `E2E.SplitModeRuntimeLogins` in `scripts/common/e2e-split-mode.sh`, and a
-  regression for the isolation credential bug. Evidence:
+  regression for the isolation credential bug. Port the relevant Kameo `Test.Shared` cases (`LaunchCases`,
+  `CredentialCases`, `ConcurrentProfileCases`, `AntigravityCases`) and its synthetic child executable
+  (`Test.Harness`) as an Armada fake-harness fixture. Evidence:
 
 ## Phase 3: Discover, verify and sign in
 
-- [ ] **ML-3.1** `IRuntimeLoginProbe` per harness (Claude, Codex, Gemini, Cursor; none for OpenCode and Pi per
-  ML-0.5): runs the identity command from ML-0.12 with the login's environment, parses structured output into a
+- [ ] **ML-3.1** `IRuntimeLoginProbe` per harness (Claude, Codex, Gemini, Antigravity, Cursor; none for OpenCode and
+  Pi per ML-0.5; API-key logins report `SignedIn` when a key file exists and the last launch did not fail with
+  `AuthFailure`, without spending a request): runs the identity command from ML-0.12 with the login's environment, parses structured output into a
   typed result class (no `JsonElement`), and maps exit codes and output to `RuntimeLoginStatusEnum`. Probes never
   read token values. Timeouts are configurable (`RuntimeLogins.ProbeTimeoutSeconds`, default 20, 5 to 120). Start at:
   `src/Armada.Runtimes/Usage/` probes, `UsageProbeHostRunner.cs`. Evidence:
@@ -346,17 +550,49 @@ Read these before starting the item they name.
   for quota purposes (ML-4.3). Evidence:
 - [ ] **ML-3.7** `armada doctor` reports, per host and harness, the logins, their status, expiry, and bound captains,
   and flags captains on signed-out logins. Evidence:
+- [ ] **ML-3.9** Sign-in commands per shell and OS, generated by the platform layer and never hand-built in UI code:
+  bash and zsh (`CLAUDE_CONFIG_DIR="$HOME/.armada/logins/rlg_x" claude auth login`), PowerShell
+  (`$env:CLAUDE_CONFIG_DIR="$env:USERPROFILE\.armada\logins\rlg_x"; claude auth login`) and cmd
+  (`set "CLAUDE_CONFIG_DIR=%USERPROFILE%\.armada\logins\rlg_x" && claude auth login`), with quoting tested against
+  paths containing spaces and non-ASCII characters. The response says which host platform the command is for, and
+  the dashboard shows the right tabs first (PowerShell first for a Windows host). Evidence:
+- [ ] **ML-3.10** Keychain-backed probes per OS: where ML-0.13 shows a credential in the OS store, the usage and
+  identity probes read the entry for that login's directory (macOS Keychain via `security`, Windows Credential Manager
+  via the Win32 credential API, libsecret via `secret-tool`) or, better, call the CLI's own status command so Armada
+  never touches the store directly. A missing store on headless Linux reports `SignedOut` with "no keyring
+  available" rather than an error. Evidence:
+- [ ] **ML-3.11** Import: "Import current login" copies only the authentication artifact from the host default
+  location into a new login directory (Claude `.credentials.json` or, on macOS, the default Keychain item into the
+  new scoped item; Codex `auth.json` when file-backed; Antigravity `~/.gemini/antigravity-cli/antigravity-oauth-token`
+  when file-backed; Mux `endpoints.json`), validates a minimum shape, and never moves or edits the original. "Import
+  credential file" does the same from a file the operator points at on that host. Logins kept only in an OS store that
+  cannot be read safely (Codex in a keyring, Antigravity in the shared keyring) say "sign in instead". There is no
+  Kameo import (ML-0.17). Port from Kameo `CurrentLoginImporter.cs` and `CredentialFiles.cs`. Evidence:
+- [ ] **ML-3.12** Exclusive operations on the host: sign-in, import, key rotation, directory change and delete take a
+  per-login host lock and refuse while a mission on that login is running (ML-2.19); usage checks and launches take
+  the shared form. On a Harbor the lock is local to that Harbor. Evidence:
+- [ ] **ML-3.13** Sign-in specifics from Kameo: Claude adds `--email <name>` when the login name is an email, as a
+  browser hint only, and the UI says to confirm the account in the browser because Armada cannot isolate browser
+  cookies; Codex offers `--device-auth` for SSH and headless hosts; Antigravity explains that the code shown in the
+  browser is pasted into the terminal, not into Armada. After sign-in, Verify compares the probed email with the
+  login name when the name is an email and warns on a mismatch. Evidence:
 - [ ] **ML-3.8** Tests: `Services.RuntimeLoginProbe` with recorded CLI outputs for each harness (signed in, signed out,
   expired, CLI missing, timeout, garbage output), `Services.RuntimeLoginVerification` (quarantine and release),
-  `E2E.RuntimeLoginDiscovery`. Evidence:
+  `Services.RuntimeLoginImport` (every source, original untouched, links rejected), `E2E.RuntimeLoginDiscovery`.
+  Evidence:
 
 ## Phase 4: Usage and quota per login
 
 - [ ] **ML-4.1** Thread the login through usage capture: `UsageProbeHost` gains `LoginId` and the resolved config
   directory; `UsageProbeHostRunner` sets the login environment; `UsageCredentialReader.ClaudeDirectory` and the Gemini
-  and Codex readers take the directory as a parameter instead of reading the process environment. Start at:
-  `Services/UsageProbeHost.cs`, `Runtimes/Usage/UsageCredentialReader.cs:13`, `ClaudeUsageProbe.cs:32`,
-  `CodexUsageProbe.cs:80`, `GeminiUsageProbe.cs:32`. Evidence:
+  and Codex readers take the directory as a parameter instead of reading the process environment. Claude reads the
+  freshest of the scoped Keychain item and `.credentials.json` (by `expiresAt`), as Kameo `ClaudeUsage.cs` does,
+  instead of skipping the Keychain when `CLAUDE_CONFIG_DIR` is set (`UsageCredentialReader.cs:28`). Codex starts
+  `codex app-server` with the login environment and `-c cli_auth_credentials_store="file"`, from the login directory
+  so project-local configuration is not loaded, and falls back to the newest `token_count` event in the login's
+  `sessions/**/*.jsonl` (Kameo `CodexSessionLog.cs`). API-key logins have no plan windows and report token and cost
+  totals. Start at: `Services/UsageProbeHost.cs`, `Runtimes/Usage/UsageCredentialReader.cs:13`,
+  `ClaudeUsageProbe.cs:32`, `CodexUsageProbe.cs:80`, `GeminiUsageProbe.cs:32`. Evidence:
 - [ ] **ML-4.2** Account keys per login: pass the login id as the `profile` argument of
   `UsageAccountResolver.DeriveAccountKey` (`Services/UsageAccountResolver.cs:258`), so three logins produce three
   account keys and three memberships. Host default captains keep today's key so 1.5.0 history stays joined. Close and
@@ -371,6 +607,23 @@ Read these before starting the item they name.
   record why it is dead and remove it. Evidence:
 - [ ] **ML-4.5** Usage read model by login: `GET /api/v1/runtime-logins/{id}/usage` and a `usage` summary on login
   list rows (five-hour and weekly percent used, reset times, band, freshness), reusing `UsageWindow`. Evidence:
+- [ ] **ML-4.7** Claude idle renewal (ML-0.15): port Kameo `ClaudeTokenRefresh.cs` into a host-side
+  `ClaudeLoginRenewer`. Renew when the freshest saved login (scoped Keychain item or file, by `expiresAt`) is within
+  `RuntimeLogins.RenewalLeadMinutes` (default 30, 5 to 240) of expiry, or a usage check got a 401. Run only while the
+  login's host lock (ML-3.12) is held exclusively, so never while a mission on that login runs; re-read the freshest
+  login under the lock and skip if another process already renewed. Write `.credentials.json` first, then the scoped
+  Keychain item; `invalid_grant` moves the login to `SignedOut` with "sign in again"; other failures change nothing.
+  Bounded response size and timeout, both configurable. The endpoint is internal to Claude Code, so the request shape is
+  pinned to the verified CLI version and covered by a contract test. Evidence:
+- [ ] **ML-4.8** Renewal schedule: the usage capture loop (ML-4.3) runs each active subscription login at least every
+  `RuntimeLogins.UsageRefreshMinutes` (default 15, 5 to 120, matching Kameo) whether or not it has missions, renewing
+  first when ML-4.7 says so, so lowest-usage decisions always have a fresh observation. Codex renews inside its
+  `app-server` check. For Gemini and Antigravity, confirm in ML-0.12 whether a cheap CLI call refreshes the token
+  without spending quota; if one exists, schedule it; if not, record the limit and show the observation age. Evidence:
+- [ ] **ML-4.9** Renewal observability: last renewal time and result on the login row and detail page, a
+  `armada_runtime_login_renewals_total` metric by runtime and result, and a notification when renewal fails twice in a
+  row. Tests: `Services.ClaudeLoginRenewer` (near expiry, 401, already renewed by another process, mission running,
+  `invalid_grant`, Keychain unreadable) against a fake token endpoint. Evidence:
 - [ ] **ML-4.6** Tests: `Services.UsagePerLogin` (three logins, distinct keys, distinct windows, cooldown isolation),
   extended `Database.UsageEnforcement`, and a regression showing that in 1.5.0 one captain's limit blocked its
   siblings. Evidence:
@@ -406,7 +659,11 @@ Read these before starting the item they name.
 - [ ] **ML-5.7** Lowest usage across a target, per ML-0.9: when a target or persona sets `MostRemainingAllowance`,
   `UsageSelectionPolicy` (`:59`) ranks candidates by their login's remaining allowance across the whole requested
   bucket, groups captains that share a login so one busy account is not counted twice, breaks ties by active missions
-  then outcome score, and places unknown-usage logins after known ones. `MostUsedAllowance` (drain one login before
+  then outcome score, and places unknown-usage logins after known ones. A login's remaining allowance is set by its
+  binding window (the highest percent used across its five-hour, weekly and model windows, Kameo's `PeakPercent`
+  rule), so a login at 10% of its five-hour window but 95% of its weekly window counts as nearly exhausted. API-key
+  logins have no plan windows: they rank after subscription logins with known headroom unless the target names only
+  API-key logins, in which case they rank by token spend over `UsageSelection.ApiKeyWindowHours` (default 5). `MostUsedAllowance` (drain one login before
   the next) gets the same per-login treatment. The server-wide default still applies when nothing overrides it.
   Evidence:
 - [ ] **ML-5.8** Decisions explain themselves: each `CaptainSelectionDecision` records the target, the strategy and
@@ -429,7 +686,8 @@ Read these before starting the item they name.
 
 - [ ] **ML-6.1** REST, new `Routes/RuntimeLoginRoutes.cs`: `GET /api/v1/runtime-logins`, `POST .../enumerate`,
   `POST` create, `GET/PUT/DELETE /{id}`, `POST /{id}/verify`, `GET /{id}/sign-in`, `GET /{id}/usage`,
-  `GET /{id}/captains`, `GET /discover`, `POST /adopt`. Typed request and response DTOs, paging and filter contracts
+  `GET /{id}/captains`, `GET /discover`, `POST /adopt`, `POST /{id}/import` (current login or a credential file on the
+  host), `PUT /{id}/api-key` (write-only; returns the preview), `POST /{id}/drain`. Typed request and response DTOs, paging and filter contracts
   per `BACKEND_ARCHITECTURE.md`, OpenAPI entries, request history capture. Authorization per `AUTHENTICATION.md`:
   read with captain read permission, write with captain write, tenant scoped, tested across tenants. Evidence:
 - [ ] **ML-6.2** REST, changed: captain create, update and get carry `LoginId` and an expanded `Login` summary
@@ -484,9 +742,10 @@ Read these before starting the item they name.
 
 ## Phase 8: CLI and TUI
 
-- [ ] **ML-8.1** Helm: `armada runtime-login list|show|add|update|remove|verify|sign-in|discover|adopt` (name per
-  ML-0.3), registered in `Program.cs` beside `captain`, with help rows. `add` prints the sign-in command and offers to
-  verify when the user presses Enter. Evidence:
+- [ ] **ML-8.1** Helm: `armada runtime-login list|show|add|update|remove|verify|sign-in|discover|adopt|import|set-key|drain`
+  (name per ML-0.3), registered in `Program.cs` beside `captain`, with help rows. `add` prints the sign-in command
+  and offers to verify when the user presses Enter. `set-key` and `add --api-key-stdin` read the key from standard
+  input only, never from an argument, as Kameo does. Evidence:
 - [ ] **ML-8.2** Helm, changed: `armada captain add|update --login <id|name>`, `captain list` shows a Login column and
   takes `--login`; `armada go`, `mission create` and `voyage create` take `--captain`, `--login`, `--runtime`,
   `--model`, `--strategy lowest-usage|first-available|drain`, and `--strict` (closing the 1.5.0 gap: `GoSettings`,
@@ -537,8 +796,9 @@ themes at 1280, 768 and 390 pixels.
   bars (five-hour, weekly) with reset time and freshness, accessible labels, and color never the only signal.
   Account email rendered per ML-0.4 with a copy control. Evidence:
 - [ ] **ML-9.3** `+ Add login` wizard (modal, not raw JSON): pick runtime (only installed harnesses on the chosen host
-  are enabled), pick host (Admiral or Harbor), name it, choose "New managed directory" or "Adopt host default" or
-  "Existing directory"; then a sign-in step with the exact command (POSIX and PowerShell tabs, copy), a "Open
+  are enabled), pick host (Admiral or Harbor), name it, choose "Sign in to a new account", "API key", "Import current
+  login", "Adopt host default" or "Existing directory"; the API-key path uses a password input
+  with a reveal control and shows only the preview afterward; then, for sign-in, a step with the exact command (POSIX and PowerShell tabs, copy), a "Open
   terminal on this Harbor" button when Harbor supports it, and a Verify step that polls until signed in or times out
   with a clear next action. Discovery results appear as one-click adopt cards. Evidence:
 - [ ] **ML-9.4** Captain create and edit (`pages/Captains.tsx:516`, `lib/captainForm.ts`): Login picker filtered by
@@ -594,7 +854,8 @@ themes at 1280, 768 and 390 pixels.
 ## Phase 11: Seeds, demo and screenshots
 
 - [ ] **ML-11.1** `Armada.DemoSeed`: three Claude Code logins (`personal@example.com`, `foundation@example.org`,
-  `work@example.net`) with different usage, two Codex logins, one signed-out Gemini login; six captains bound across
+  `work@example.net`) with different usage, two Codex logins (one API key), two Antigravity Google-account logins, one
+  signed-out Gemini login; six captains bound across
   them; a persona with login priorities; a pipeline with a "lowest usage" Judge stage; selection history that shows
   each strategy. Update `docs/DEMO_ADMIRAL.md`. Evidence:
 - [ ] **ML-11.2** `Armada.PerfSeed`: logins at scale (50 logins, 500 captains) so the Logins tab, captain enumerate
@@ -609,7 +870,8 @@ Documents written for people follow `WRITING_DOCUMENTS.md`: prose that explains,
 humanizer pass and a manual check against the Signs of AI writing page before an item is complete.
 
 - [ ] **ML-12.1** New `docs/RUNTIME_LOGINS.md`: why logins exist, how to set up three Claude accounts on one machine
-  end to end, Codex, Gemini and Cursor specifics from ML-0.12, split mode, adopting the host default, what Armada
+  end to end, Codex, Gemini and Cursor specifics from ML-0.12, a section each for macOS, Windows and Linux (paths,
+  shells, keychain behavior, headless and SSH sign-in, known limits from ML-0.13), split mode, adopting the host default, what Armada
   stores and what it never touches, what happens when a login signs out or hits its limit, and troubleshooting.
   Evidence:
 - [ ] **ML-12.2** `docs/CAPTAIN_ROUTING.md`: captain targets, the precedence order from ML-5.5, per-login lowest usage
@@ -631,10 +893,13 @@ humanizer pass and a manual check against the Signs of AI writing page before an
 - [ ] **ML-12.9** `docs/usage-selection/` and `docs/captain-usage-plan/`: per-login account keys and capture.
   Evidence:
 - [ ] **ML-12.10** `README.md`: a "Multiple logins per harness" section near "Persona Captain Priorities" (`:638`) and
-  the runtime comparison (`:97`), linking `docs/RUNTIME_LOGINS.md`. `DOCKERHUB_README.md`, `GETTING_STARTED.md`,
+  the runtime comparison (`:97`), linking `docs/RUNTIME_LOGINS.md`; add Antigravity to the runtime list (`:1076`) and
+  the comparison table. `DOCKERHUB_README.md`, `GETTING_STARTED.md`,
   `FAST_TRACK_SETUP.md`: one paragraph each and the link. Evidence:
-- [ ] **ML-12.11** `docs/BACKLOG.md`: Antigravity runtime (ML-0.7), API-key logins (ML-0.6), anything deferred by the
-  UI/UX passes, each with a reason. Evidence:
+- [ ] **ML-12.11** `docs/BACKLOG.md`: Antigravity versions beyond the
+  supported list, Cursor subscription logins if ML-0.13 could not isolate them, encrypted at-rest storage for
+  `ModelEndpoint` keys (they are stored in the database today), and anything deferred by the UI/UX passes, each with a
+  reason. Evidence:
 - [ ] **ML-12.12** `CHANGELOG.md`: a `## Unreleased` (or `## v1.6.0`, after ML-0.2) section covering every
   user-visible change, setting, migration, deprecation and behavior change, in the style of the 1.5.0 entry. Evidence:
 - [ ] **ML-12.13** `postman/README.md`: the login examples and how to point them at a test Admiral. Evidence:
@@ -654,8 +919,9 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   backfill), voyages with JSON overrides (ML-0.10 backfill) and persona priorities, proving gate A9. Evidence:
 - [ ] **ML-13.4** Split-mode end to end (`scripts/common/e2e-split-mode.sh`) with a Harbor login, a 1.5.0 Harbor
   (degraded with a clear message) and a 1.6.0 Harbor against a 1.5.0 Admiral (capability ignored). Gate A7. Evidence:
-- [ ] **ML-13.5** [HUMAN] Live run, gates A1 to A6 and A8: Joel signs in three Claude Code logins and two Codex logins
-  on the maintainer machine using the Add login wizard; the agent runs the scenarios, records results in
+- [ ] **ML-13.5** [HUMAN] Live run, gates A1 to A6, A8, A12 and A13: Joel signs in three Claude Code logins, two Codex
+  logins, two Antigravity Google accounts and two Gemini logins, and adds one API-key login per harness, on the
+  maintainer machine using the Add login wizard; the agent runs the scenarios, records results in
   `benchmarks/results/1.6.0/runtime-logins.local.md` (git-ignored, real accounts allowed there only) and a redacted
   summary in `benchmarks/VERIFICATION_1.6.0.md`. Evidence:
 - [ ] **ML-13.6** Simulated user testing per `SIMULATED_USER_TESTING.md` on an isolated `armada-usertest` stack, with
@@ -663,10 +929,23 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   alone; a team lead building a mixed pipeline (lowest-usage Claude Worker, any-Codex Judge, Qwen on an endpoint for
   research); an operator whose login signs out mid-voyage. Findings ranked and surfaced to Joel; Joel decides what is
   fixed; fixes verified in a focused session. Evidence:
-- [ ] **ML-13.7** Security review of the diff: no token or keychain read reaches the Admiral, the Harbor link, logs,
-  telemetry or the black box; config directory paths are validated (no traversal outside the host user's home or
+- [ ] **ML-13.7** Security review of the diff: no OAuth token or keychain read reaches the Admiral, the Harbor link,
+  logs, telemetry or the black box; API keys appear only in the one write request and in the host-side key file
+  (grep request history, logs, events, black box and `ps` output after an A13 run); inherited credential variables
+  are stripped for bound captains; symlinks and reparse points under login directories are rejected; config directory paths are validated (no traversal outside the host user's home or
   `ManagedRoot` unless the operator chose an existing directory explicitly); tenant isolation on every new route and
   event; probe commands cannot be steered by user input into arbitrary execution. Run `/security-review`. Evidence:
+- [ ] **ML-13.9** CI cross-platform coverage: every new suite (`Services.RuntimeLogin*`, `Services.UsagePerLogin`,
+  `Services.HarborRuntimeLogins`, `E2E.RuntimeLogin`, `E2E.RuntimeLoginDiscovery`) runs in the `full.yml` OS matrix,
+  with fake harness executables (shell scripts on macOS and Linux, `.cmd` files on Windows) that echo the
+  environment they received, so the login environment, path handling, quoting and shim resolution are asserted on
+  each OS without a real vendor account. `install-verify.yml` checks that a fresh install on each OS creates no
+  login directories until asked. Evidence:
+- [ ] **ML-13.10** [HUMAN] Live cross-platform run for gate A11: Joel (or a tester with test subscriptions) signs in
+  two Claude Code and two Codex logins on a Windows 11 machine and a Linux machine (one desktop, one headless over
+  SSH), in addition to the macOS run in ML-13.5; the agent runs A1, A2, A4 and A5 on each, then the mixed run with a
+  Linux Admiral and Windows and macOS Harbors. Results in the git-ignored local file, redacted summary in
+  `benchmarks/VERIFICATION_1.6.0.md`. Evidence:
 - [ ] **ML-13.8** Final diff review for requirements compliance, em-dashes (`grep -rnP '\x{2014}'`), private data
   (`grep` for real account emails and usernames), documentation drift, and unintended edits. Evidence:
 
@@ -754,15 +1033,18 @@ Record each [DECISION] answer here as well as inline, with the date.
 
 | Item | Question | Recommendation | Answer | Date |
 |---|---|---|---|---|
-| ML-0.2 | Release version | 1.6.0 | | |
+| ML-0.2 | Release version | 1.6.0 | 1.6.0, applied in ML-16.2 | 2026-11-27 |
 | ML-0.3 | Name in code and UI | `RuntimeLogin`, "Logins" tab, `armada runtime-login` | | |
-| ML-0.4 | Show account email | Store and show, setting to mask, never in telemetry | | |
-| ML-0.5 | Runtimes with logins | Claude, Codex, Gemini, Cursor; OpenCode and Pi directory only; Mux migrated | | |
-| ML-0.6 | API-key logins | Not in 1.6.0 | | |
-| ML-0.7 | Antigravity | Gemini CLI logins now, runtime in backlog | | |
-| ML-0.8 | Sign-in flow | Show command, Harbor opens terminal, Verify; no OAuth driving | | |
-| ML-0.9 | Lowest usage under Observe mode | Explicit strategy ranks in any mode except Disabled; gates only in Enforce | | |
+| ML-0.4 | Show account email | Store and show, setting to mask, never in telemetry | Agreed | 2026-11-27 |
+| ML-0.5 | Runtimes with logins | Claude, Codex, Gemini, Antigravity (subscription and API key); Cursor per ML-0.13; OpenCode and Pi directory and key; Mux migrated | | |
+| ML-0.6 | API-key logins | Not in 1.6.0 | Both subscription and API-key logins are required | 2026-11-27 |
+| ML-0.7 | Antigravity | Gemini CLI logins now, runtime in backlog | Both Gemini and Antigravity are required; Antigravity is a new runtime | 2026-11-27 |
+| ML-0.8 | Sign-in flow | Show command, Harbor opens terminal, Verify; no OAuth driving | Agreed | 2026-11-27 |
+| ML-0.9 | Lowest usage under Observe mode | Explicit strategy ranks in any mode except Disabled; gates only in Enforce | Agreed | 2026-11-27 |
 | ML-0.10 | Voyage assignment storage | New child table with backfill; JSON column deprecated | | |
+| ML-0.14 | Where API keys live | On the login's host in the login directory; database keeps the preview only | On the Harbor (the login's host) | 2026-11-27 |
+| ML-0.15 | Idle token renewal | Do not renew in 1.6.0 | Renew periodically so usage measurement is uninterrupted | 2026-11-27 |
+| ML-0.17 | Interop with Kameo | Import a copy from Kameo profiles | No Kameo import at all; reference code only | 2026-11-27 |
 | ML-12.14 | Edit `AGENTS.md` | Yes, in sync with `CLAUDE.md` | | |
 | ML-16.1 | Release shape | Decide at release time | | |
 
