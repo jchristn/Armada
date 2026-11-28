@@ -4,12 +4,16 @@ import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselFor
 import {
   formatDeliveryMode,
   isVoyageActive,
-  parseCaptainOverrides,
   retryMissionPayload,
   splitVoyageResponse,
   voyageProgressFromDetail,
   VOYAGE_MISSION_PAGE_SIZE,
+  voyageCaptainAssignments,
 } from '@dashboard/lib/voyageDetail';
+import { describeCaptainTarget } from '@dashboard/lib/captainTarget';
+import { loginIdentity } from '@dashboard/lib/runtimeLogins';
+import { useLoginLookup } from '../../data/useLoginLookup';
+import { assignmentPath, assignmentText } from './voyage/voyageAssignments';
 import type { Mission, MissionPlaybookSnapshot, Voyage, VoyageProgress } from '@dashboard/types/models';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -97,6 +101,9 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
   const landingModes = getVoyageLandingModes(t);
 
   useLiveRefresh(['mission.', 'voyage.'], () => { void query.reload(); }, !deleted);
+  const loaded = query.data?.voyage;
+  // Login names for the assignment rows (any captain on a login) and the voyage's default target.
+  const assignmentLogins = useLoginLookup(loaded ? [loaded.captainTarget?.loginId, ...voyageCaptainAssignments(loaded).map((a) => a.loginId)] : []);
 
   const title = query.data?.voyage.title || query.data?.voyage.id || t('Voyage');
   const header = embedded ? null : <Stack.Screen options={{ title }} />;
@@ -116,9 +123,14 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
   }
 
   const { voyage, missions, detail, totalMissions } = query.data;
+  const targetNames = {
+    captainName: (id: string) => lookups.captainName(id),
+    loginName: (id: string) => { const l = assignmentLogins.get(id); return l ? loginIdentity(l) : null; },
+  };
   const progress = voyageProgressFromDetail(detail ?? { totalMissions, missionCountsByStatus: {} });
   const landing = findLandingMode(landingModes, voyage.landingMode);
-  const overrides = parseCaptainOverrides(voyage.captainOverridesJson);
+  // 1.6.0 voyages store assignment rows; the legacy JSON column is read only when there are none.
+  const overrides = voyageCaptainAssignments(voyage);
   const snapshots = query.data.snapshots;
   const selections = voyage.selectedPlaybooks ?? [];
   const failedCount = progress.failed;
@@ -249,16 +261,23 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
         </KeyValueRow>
       </Section>
 
-      {overrides.length > 0 ? (
-        <Section title={t('Captain Assignments')}>
-          {overrides.map((o, i) => (
-            <KeyValueRow
-              key={`${o.persona}-${i}`}
-              label={o.persona}
-              value={`${o.captainId ? lookups.captainName(o.captainId) : t('Any')}${o.strictCaptain ? ` - ${t('Wait for selected captain')}` : o.fallbackTier ? ` - ${t('fallback: {{tier}}', { tier: t(o.fallbackTier) })}` : ''}`}
-              onPress={o.captainId ? () => router.push(`/captains/${o.captainId}` as Href) : undefined}
-            />
-          ))}
+      {overrides.length > 0 || voyage.captainTarget ? (
+        <Section title={t('Captain Assignments')} footer={t('Who this voyage asked to run its work, by persona. Strict assignments wait for their match; the others fall back to the usual routing when it is busy.')}>
+          {voyage.captainTarget ? (
+            <KeyValueRow label={t('Every mission')} value={describeCaptainTarget(voyage.captainTarget, t, targetNames)} testID="voyage-default-target" />
+          ) : null}
+          {overrides.map((o, i) => {
+            const path = assignmentPath(o);
+            return (
+              <KeyValueRow
+                key={`${o.persona}-${i}`}
+                label={o.persona}
+                value={assignmentText(o, t, targetNames)}
+                onPress={path ? () => router.push(path as Href) : undefined}
+                testID={`voyage-assignment-${i}`}
+              />
+            );
+          })}
         </Section>
       ) : null}
 
