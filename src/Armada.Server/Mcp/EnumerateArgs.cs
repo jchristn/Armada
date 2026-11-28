@@ -202,6 +202,12 @@ namespace Armada.Server.Mcp
         public bool? IncludeUsage { get; set; }
 
         /// <summary>
+        /// For runtime_logins: field the page is ordered by (CreatedUtc, Name, LastVerifiedUtc, LoginExpiresUtc or Usage);
+        /// null for CreatedUtc. Order sets the direction.
+        /// </summary>
+        public Armada.Core.Enums.RuntimeLoginSortEnum? SortBy { get; set; }
+
+        /// <summary>
         /// Convert to an EnumerationQuery for database operations.
         /// </summary>
         /// <returns>Populated EnumerationQuery.</returns>

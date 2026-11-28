@@ -92,7 +92,7 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// A short English description, for example "login rlg_x" or "runtime ClaudeCode (model opus)".
+        /// A short English description, for example "login rlg_x" or "runtime ClaudeCode (model opus), lowest usage, strict"; the strategy uses its display label (lowest usage, drain one login first, first available).
         /// </summary>
         /// <returns>The description.</returns>
         public string Describe()
@@ -110,7 +110,7 @@ namespace Armada.Core.Models
                     text = "runtime " + Runtime + (Model != null ? " (model " + Model + ")" : "");
                     break;
             }
-            if (Strategy != null) text += ", " + Strategy;
+            if (Strategy != null) text += ", " + Armada.Core.Services.UsageSelectionText.ForStrategy(Strategy.Value).ToLowerInvariant();
             if (Strict) text += ", strict";
             return text;
         }

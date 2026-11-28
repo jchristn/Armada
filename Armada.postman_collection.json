@@ -5949,7 +5949,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -5996,7 +5996,65 @@
                                 }
                             ]
                         },
-                        "description": "One page of logins in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (Unverified, SignedIn, SignedOut, Expired, Unreachable, Error), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. pageSize is 1 to 1000 (default 10). includeUsage=true adds each row's compact usage summary (Usage: five-hour and weekly percent used, reset times, remaining percent, band, observed time, stale)."
+                        "description": "One page of logins in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (Unverified, SignedIn, SignedOut, Expired, Unreachable, Error), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc, LoginExpiresUtc or Usage) and order (the direction; unknown expiry or usage sorts last in both directions). pageSize is 1 to 1000 (default 10). includeUsage=true adds each row's compact usage summary (Usage: five-hour and weekly percent used, reset times, remaining percent, band, observed time, stale). Every row carries HostName: the Harbor's name, or Admiral for the Admiral host. The apiKey property is never present in a response."
+                    }
+                },
+                {
+                    "name": "List Runtime Logins by Usage",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins?pageNumber=1&pageSize=25&sortBy=Usage&includeUsage=true",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins"
+                            ],
+                            "query": [
+                                {
+                                    "key": "pageNumber",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "pageSize",
+                                    "value": "25"
+                                },
+                                {
+                                    "key": "sortBy",
+                                    "value": "Usage"
+                                },
+                                {
+                                    "key": "includeUsage",
+                                    "value": "true"
+                                },
+                                {
+                                    "key": "order",
+                                    "value": "CreatedAscending",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Logins ranked by how much of their binding plan window is used (the higher of the five-hour and weekly percent used), most used first; enable order=CreatedAscending for least used first. Logins with no usage observation come last in both directions. The Admiral ranks every login that matches the filters before paging, so pages are stable. sortBy=LoginExpiresUtc ranks by sign-in expiry the same way (unknown expiry last)."
                     }
                 },
                 {
@@ -6007,7 +6065,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6056,7 +6114,7 @@
                                     "    const json = pm.response.json();",
                                     "    if (json && json.Id) pm.collectionVariables.set('runtimeLoginId', json.Id);",
                                     "}",
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6100,7 +6158,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6144,7 +6202,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6217,7 +6275,7 @@
                                     "    const json = pm.response.json();",
                                     "    if (json && json.Id) pm.collectionVariables.set('runtimeLoginId', json.Id);",
                                     "}",
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6262,7 +6320,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6298,7 +6356,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6358,7 +6416,7 @@
                                 "sign-in"
                             ]
                         },
-                        "description": "The exact command to sign this login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; run it in a terminal on the host, then Verify Runtime Login."
+                        "description": "The exact command to sign this login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; run it in a terminal on the host, then Verify Runtime Login. NoteDetails (1.6.0) repeats Notes in a localizable form: each entry has a stable Key (runtimeLogins.signIn.*), the English Template with {{name}} placeholders (a phrase key of /i18n/armada.json, translated in every locale), its Parameters and the English Text."
                     }
                 },
                 {
@@ -6395,7 +6453,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6530,7 +6588,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -6576,7 +6634,7 @@
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
                                 ]
                             }
                         }
@@ -21381,6 +21439,52 @@
                             ]
                         },
                         "description": "Who would run work for a captain target and an optional persona, vessel and tier right now, and the runner-up, without a mission. Never writes, reserves or launches. Returns SelectedLoginId, SelectedBand and SelectedAvailablePercent so a form can show, for example, will run on Claude Code, foundation@example.org (62% left). An invalid target is 400."
+                    }
+                },
+                {
+                    "name": "Preview Persona Priorities",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"One row per priority with match, eligible and free counts\", () => { if (pm.response.code === 200) { const body = pm.response.json(); pm.expect(body.Priorities).to.be.an(\"array\"); body.Priorities.forEach(r => { pm.expect(r.FreeCount).to.be.at.most(r.EligibleCount); pm.expect(r.EligibleCount).to.be.at.most(r.MatchCount); }); } });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Persona\": \"Worker\",\n  \"CaptainPriorities\": [\n    {\n      \"LoginId\": \"{{runtimeLoginId}}\"\n    },\n    {\n      \"Runtime\": \"Codex\"\n    }\n  ],\n  \"PriorityAvailability\": \"FallThrough\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captain-selection/persona-priorities/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captain-selection",
+                                "persona-priorities",
+                                "preview"
+                            ]
+                        },
+                        "description": "\"Matches now\" for a persona's captain priorities (1.6.0). For each row of the persona's saved CaptainPriorities, or of the unsaved CaptainPriorities sent here while editing (with optional PriorityAvailability and PriorityExhaustion), MatchCount (captains in the caller's scope that match), EligibleCount (passing the router's eligibility rules now) and FreeCount (eligible with a free slot within runtime, endpoint and login capacity), with Considered, ReasonCode and the SelectedIndex dispatch would draw from. Omit CaptainPriorities to preview the saved list. Never writes, reserves or launches. An invalid matcher is 400."
                     }
                 }
             ]

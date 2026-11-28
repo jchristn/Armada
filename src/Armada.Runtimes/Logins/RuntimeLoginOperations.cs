@@ -195,6 +195,10 @@ namespace Armada.Runtimes.Logins
             };
             signIn.Commands.AddRange(reply.Commands);
             signIn.Notes.AddRange(reply.Notes);
+            // A Harbor that predates note keys sends English text only; recognize what can be keyed.
+            signIn.NoteDetails.AddRange(reply.NoteDetails != null && reply.NoteDetails.Count > 0
+                ? reply.NoteDetails
+                : reply.Notes.Select(n => RuntimeLoginSignInNotes.FromText(n)));
             return signIn;
         }
 

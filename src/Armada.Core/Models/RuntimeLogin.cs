@@ -76,6 +76,13 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Host label for display: the Harbor's name, or "Admiral" for the Admiral host (the Harbor id when the Harbor no
+        /// longer exists). Set on every list, enumerate and read response; never persisted, and ignored on input.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? HostName { get; set; } = null;
+
+        /// <summary>
         /// Operating system of the login's host, as last reported by that host.
         /// </summary>
         public HostPlatformEnum HostPlatform { get; set; } = HostPlatformEnum.Unknown;
@@ -116,10 +123,12 @@ namespace Armada.Core.Models
         public DateTime? ApiKeyUpdatedUtc { get; set; } = null;
 
         /// <summary>
-        /// Write-only API key input accepted on create and update. Never serialized in responses and never persisted by
-        /// the Admiral; the server forwards it to the login's host and keeps only <see cref="ApiKeyPreview"/>.
+        /// Write-only API key input accepted on create and update. Never serialized in responses (the property is left
+        /// out of every REST, MCP, WebSocket and SDK body, not written as null) and never persisted by the Admiral; the
+        /// server forwards it to the login's host and keeps only <see cref="ApiKeyPreview"/>.
         /// </summary>
         [JsonPropertyName("apiKey")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? ApiKeyInput
         {
             get => null;

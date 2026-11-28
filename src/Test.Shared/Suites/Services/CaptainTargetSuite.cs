@@ -232,6 +232,19 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(missing.Count == 0, "untranslated reason keys:\n" + String.Join("\n", missing));
             }));
 
+            cases.Add(Case("strategy_labels_are_one_set", () =>
+            {
+                // UX1-T26: one label set on every surface; the enum names stay as they are.
+                AssertEqual("Lowest usage", UsageSelectionText.ForStrategy(CaptainSelectionStrategyEnum.MostRemainingAllowance));
+                AssertEqual("Drain one login first", UsageSelectionText.ForStrategy(CaptainSelectionStrategyEnum.MostUsedAllowance));
+                AssertEqual("First available", UsageSelectionText.ForStrategy(CaptainSelectionStrategyEnum.FirstAvailable));
+                CaptainTarget target = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, Strict = true };
+                AssertEqual("runtime ClaudeCode, lowest usage, strict", target.Describe(), "reason text uses the label");
+                target.Strategy = CaptainSelectionStrategyEnum.MostUsedAllowance;
+                AssertEqual("runtime ClaudeCode, drain one login first, strict", target.Describe());
+                AssertFalse(UsageSelectionText.Get("usageSelection.strategyHint").Contains("Most remaining", StringComparison.Ordinal), "the hint uses the same labels");
+            }));
+
             cases.Add(Case("login_facts_gate_eligibility", () =>
             {
                 DateTime now = DateTime.UtcNow;

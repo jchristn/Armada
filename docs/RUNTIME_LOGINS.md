@@ -13,7 +13,7 @@ runtime, strict versus fallback) is described in [CAPTAIN_ROUTING.md](CAPTAIN_RO
 ## Why logins exist
 
 Before 1.6.0 you could create three Claude Code captains, but all three ran as whatever account the host user was
-signed into. Armada had no way to tell them apart. Usage capture saw one account, so the "most remaining allowance"
+signed into. Armada had no way to tell them apart. Usage capture saw one account, so the "Lowest usage" (`MostRemainingAllowance`)
 strategy had nothing to compare. Worse, when one captain hit its five-hour limit, the cooldown landed on the shared
 account key and stopped the other two captains, even though the other two subscriptions had plenty left.
 

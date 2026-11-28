@@ -80,7 +80,7 @@ namespace Armada.Server.Routes
                 query.ApplyLoginQuerystring(key => QueryValueReader.Read(req.Query, key));
                 return await _Logins.EnumerateAsync(ctx, query, req.Http.Token).ConfigureAwait(false);
             }), api => Paging(api.WithTag(Tag).WithSummary("List runtime logins")
-                .WithDescription("One page of the vendor accounts Armada can run captains as, in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (login status), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. includeUsage=true adds Usage to each row: FiveHourUsedPercent, FiveHourResetsUtc, WeeklyUsedPercent, WeeklyResetsUtc, RemainingPercent, Band, ObservedUtc, Stale, Status and SnapshotCount. Account emails follow RuntimeLogins.IdentityDisplay; API keys are never returned, only HasApiKey and ApiKeyPreview.")
+                .WithDescription("One page of the vendor accounts Armada can run captains as, in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (login status), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc, LoginExpiresUtc with unknown expiry last, or Usage: binding window percent used with unknown usage last) and order (the direction). includeUsage=true adds Usage to each row: FiveHourUsedPercent, FiveHourResetsUtc, WeeklyUsedPercent, WeeklyResetsUtc, RemainingPercent, Band, ObservedUtc, Stale, Status and SnapshotCount. Account emails follow RuntimeLogins.IdentityDisplay; API keys are never returned, only HasApiKey and ApiKeyPreview. Each row carries HostName (the Harbor name, or Admiral).")
                 .WithParameter(OpenApiParameterMetadata.Query("runtime", "Only logins for this runtime", false))
                 .WithParameter(OpenApiParameterMetadata.Query("harborId", "Only logins on this Harbor", false))
                 .WithParameter(OpenApiParameterMetadata.Query("admiralHostOnly", "Only logins on the Admiral host (true or false)", false))
@@ -88,7 +88,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("name", "Name contains, without regard to case", false))
                 .WithParameter(OpenApiParameterMetadata.Query("accountEmail", "Account email equals, without regard to case", false))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Only active (true) or inactive (false) logins", false))
-                .WithParameter(OpenApiParameterMetadata.Query("sortBy", "CreatedUtc (default), Name or LastVerifiedUtc", false))
+                .WithParameter(OpenApiParameterMetadata.Query("sortBy", "CreatedUtc (default), Name, LastVerifiedUtc, LoginExpiresUtc or Usage; order sets the direction and unknown expiry or usage sorts last", false))
                 .WithParameter(OpenApiParameterMetadata.Query("includeUsage", "true adds each login's compact usage summary (Usage)", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RuntimeLogin>>("One page of logins"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -100,7 +100,7 @@ namespace Armada.Server.Routes
                 query.ApplyLoginQuerystring(key => QueryValueReader.Read(req.Query, key));
                 return await _Logins.EnumerateAsync(ctx, query, req.Http.Token).ConfigureAwait(false);
             }), api => Paging(api.WithTag(Tag).WithSummary("Enumerate runtime logins")
-                .WithDescription("Paginated, filtered enumeration of runtime logins. The body is the shared EnumerationQuery (PageNumber, PageSize 1 to 1000 default 10, Order, CreatedAfter, CreatedBefore, Status) plus Runtime, HarborId, AdmiralHostOnly, Name, AccountEmail, Active, SortBy and IncludeUsage (adds each row's compact usage summary, Usage). Querystring values override the body.")
+                .WithDescription("Paginated, filtered enumeration of runtime logins. The body is the shared EnumerationQuery (PageNumber, PageSize 1 to 1000 default 10, Order, CreatedAfter, CreatedBefore, Status) plus Runtime, HarborId, AdmiralHostOnly, Name, AccountEmail, Active, SortBy (CreatedUtc, Name, LastVerifiedUtc, LoginExpiresUtc or Usage) and IncludeUsage (adds each row's compact usage summary, Usage). Querystring values override the body.")
                 .WithRequestBody(OpenApiJson.BodyFor<RuntimeLoginEnumerateRequest>("Paging and filters", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RuntimeLogin>>("One page of logins"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -238,6 +238,16 @@ namespace Armada.Server.Routes
                 .WithDescription("Who would run work for a captain target (a captain, any captain on a login, or any captain of a runtime with an optional model and strategy) and an optional persona, vessel and tier, right now, and the runner-up, without a mission. Same routing, eligibility and usage ranking as admission; never writes, reserves or launches. Tenant and user come from the caller (a global administrator may name TenantId). An invalid target is 400.")
                 .WithRequestBody(OpenApiJson.BodyFor<CaptainTargetPreviewRequest>("Target, persona and scope", false)))
                 .WithResponse(200, OpenApiJson.For<CaptainSelectionPreview>("Preview")));
+
+            app.Post("/api/v1/captain-selection/persona-priorities/preview", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                if (_Selections == null) throw new RuntimeLoginOperationsUnavailableException("persona priority preview");
+                PersonaPriorityPreviewRequest body = ReadBody<PersonaPriorityPreviewRequest>(req) ?? new PersonaPriorityPreviewRequest();
+                return await _Selections.PreviewPersonaPrioritiesAsync(ctx, body, req.Http.Token).ConfigureAwait(false);
+            }), api => Errors(api.WithTag("Captain selection").WithSummary("Preview persona captain priorities")
+                .WithDescription("\"Matches now\" for a persona's captain priorities (1.6.0): for each row of the persona's saved CaptainPriorities, or of an unsaved CaptainPriorities list sent while editing (with optional PriorityAvailability and PriorityExhaustion), MatchCount (captains in the caller's scope whose fields all match), EligibleCount (those passing the router's eligibility rules now: active, not quarantined, login signed in and active, envelope, tier and persona fences, priority policy) and FreeCount (eligible with a free slot within runtime, endpoint and login capacity), with Considered, ReasonCode and the SelectedIndex dispatch would draw from. Same rules as admission; never writes, reserves or launches. Tenant and user come from the caller (a global administrator may name TenantId). Invalid matchers are 400.")
+                .WithRequestBody(OpenApiJson.BodyFor<PersonaPriorityPreviewRequest>("Persona, optional unsaved priorities and scope", false)))
+                .WithResponse(200, OpenApiJson.For<PersonaPriorityPreview>("Per-row match counts")));
         }
 
         #endregion

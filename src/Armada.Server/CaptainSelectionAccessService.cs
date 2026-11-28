@@ -130,6 +130,34 @@ namespace Armada.Server
             return await _Missions.PreviewCaptainTargetAsync(request, token).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// "Matches now" per persona captain priority (UX1-24): for each row of the persona's saved list, or of an
+        /// unsaved list sent while editing, the captains it matches, how many pass the router's eligibility rules and how
+        /// many have a free slot. The tenant and user come from the caller (a global administrator may name another
+        /// tenant); captains outside the caller's scope are never counted. Never writes, reserves or launches.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="request">Persona, optional unsaved priorities and scope.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preview.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the priorities or policies are invalid.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the vessel is not visible.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller has no tenant scope.</exception>
+        public async Task<PersonaPriorityPreview> PreviewPersonaPrioritiesAsync(AuthContext caller, PersonaPriorityPreviewRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            RequireCaller(caller);
+            request.TenantId = caller.IsAdmin && !String.IsNullOrWhiteSpace(request.TenantId) ? request.TenantId.Trim() : caller.TenantId;
+            request.UserId = caller.IsAdmin || caller.IsTenantAdmin ? null : caller.UserId;
+            if (!String.IsNullOrWhiteSpace(request.VesselId))
+            {
+                Vessel? vessel = await _Database.Vessels.ReadAsync(request.VesselId, token).ConfigureAwait(false);
+                if (vessel == null || vessel.TenantId != request.TenantId) throw new KeyNotFoundException("Vessel " + request.VesselId + " was not found.");
+            }
+            return await _Missions.PreviewPersonaPrioritiesAsync(request, token).ConfigureAwait(false);
+        }
+
         /// <summary>Read retained historical detail, including after a mission is deleted; tenant override is global-admin-only.</summary>
         public async Task<CaptainSelectionDecisionDetail> DetailAsync(AuthContext caller, string decisionId, string? tenantId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
         {
