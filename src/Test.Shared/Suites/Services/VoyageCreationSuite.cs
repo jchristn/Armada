@@ -77,7 +77,11 @@ namespace Test.Shared.Suites.Services
 
                 Voyage stored = (await testDb.Driver.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!;
                 AssertEqual(LandingModeEnum.PullRequest, stored.LandingMode, "landing mode (MCP used to drop it)");
-                AssertNotNull(stored.CaptainOverridesJson, "overrides");
+                // ML-0.10: assignments are written as voyage_captain_assignments rows only.
+                AssertNull(stored.CaptainOverridesJson, "the JSON column is no longer written");
+                List<CaptainAssignmentOverride> rows = await testDb.Driver.Voyages.ReadCaptainAssignmentsAsync(voyage.Id).ConfigureAwait(false);
+                AssertEqual(1, rows.Count, "overrides");
+                AssertEqual("Worker", rows[0].Persona, "override persona");
                 AssertEqual(scope.Tenant.Id, stored.TenantId, "tenant");
                 AssertEqual(scope.Admin.Id, stored.UserId, "owner");
                 AssertEqual(0, (await testDb.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false)).Count, "no missions");

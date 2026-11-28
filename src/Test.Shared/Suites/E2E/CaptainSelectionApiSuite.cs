@@ -251,6 +251,49 @@ namespace Test.Shared.Suites.E2E
                         AssertStatusCode(HttpStatusCode.BadRequest, response);
                     AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, server.Settings.EffectiveUsageSelection.Strategy, "a rejected update changes nothing");
                 }),
+                new TestCaseDescriptor(_SuiteId, "decisions_explain_target_strategy_and_login", "A decision returns its target, strategy, their sources, the chosen login, band, remaining percent and matcher, and why each candidate lost (ML-5.8)", async token =>
+                {
+                    string directory = TestTemp.NewDirectory("selection-explained-api");
+                    using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(directory,
+                        new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(directory, "armada.db") }).ConfigureAwait(false);
+                    ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(server)!;
+                    DatabaseDriver database = (DatabaseDriver)typeof(ArmadaServer).GetField("_Database", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(runtime)!;
+                    E2ETenantUser owner = await E2ETenantUser.CreateAsync(server.Client, "selection-explained", false).ConfigureAwait(false);
+                    using HttpClient caller = owner.CreateClient(server.BaseUrl);
+                    Mission mission = await database.Missions.CreateAsync(new Mission("explained") { TenantId = owner.TenantId, UserId = owner.UserId }, token).ConfigureAwait(false);
+                    CaptainSelectionRecordSet records = new CaptainSelectionRecordSet { Policy = CaptainSelectionPolicyRevision.FromSettings(owner.TenantId, new UsageSelectionSettings()) };
+                    CaptainSelectionDecision decision = records.Decision;
+                    decision.TenantId = owner.TenantId; decision.UserId = owner.UserId; decision.MissionId = mission.Id;
+                    decision.ExecutionAttemptId = decision.Id; decision.PolicyRevisionId = records.Policy.Id;
+                    decision.Mode = UsageSelectionModeEnum.Observe; decision.Outcome = "Admitted"; decision.Trigger = "Dispatch"; decision.SelectedCaptainId = "cpt_fresh";
+                    decision.EvaluatedUtc = DateTime.UtcNow; decision.AlgorithmVersion = UsageSelectionPolicy.AlgorithmVersion; decision.PrimaryReasonCode = "SelectedByRouting";
+                    decision.CandidateCount = 2;
+                    decision.Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.Codex, Strict = true };
+                    decision.TargetSource = CaptainTargetSourceEnum.Stage; decision.EffectiveStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance;
+                    decision.StrategySource = CaptainTargetSourceEnum.Stage; decision.SelectedLoginId = "rlg_codex_b"; decision.SelectedBand = UsageSelectionBandEnum.Comfortable;
+                    decision.SelectedAvailablePercent = 62; decision.SelectedRoutingBucket = "RequestedTarget";
+                    records.Candidates.Add(new CaptainSelectionCandidateRecord { TenantId = owner.TenantId, UserId = owner.UserId, DecisionId = decision.Id, CaptainId = "cpt_fresh", CaptainName = "Fresh", Rank = 1, LoginId = "rlg_codex_b", AvailablePercent = 62, Band = UsageSelectionBandEnum.Comfortable, Eligible = true });
+                    records.Candidates.Add(new CaptainSelectionCandidateRecord { TenantId = owner.TenantId, UserId = owner.UserId, DecisionId = decision.Id, CaptainId = "cpt_busy", CaptainName = "Busy", Rank = 2, LoginId = "rlg_codex_a", AvailablePercent = 25, Band = UsageSelectionBandEnum.Constrained, Eligible = true, LossReasonCode = UsageSelectionReasonCodes.LessRemainingAllowance });
+                    await database.CaptainSelections.CreateDecisionAsync(records, token).ConfigureAwait(false);
+
+                    using (HttpResponseMessage response = await caller.GetAsync("/api/v1/captain-selection-decisions/" + decision.Id, token).ConfigureAwait(false))
+                    {
+                        response.EnsureSuccessStatusCode();
+                        CaptainSelectionDecisionDetail detail = JsonHelper.Deserialize<CaptainSelectionDecisionDetail>(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+                        AssertEqual(CaptainTargetKindEnum.Runtime, detail.Decision.Target?.Kind, "target");
+                        AssertTrue(detail.Decision.Target!.Strict);
+                        AssertEqual(CaptainTargetSourceEnum.Stage, detail.Decision.TargetSource);
+                        AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, detail.Decision.EffectiveStrategy);
+                        AssertEqual(CaptainTargetSourceEnum.Stage, detail.Decision.StrategySource);
+                        AssertEqual("rlg_codex_b", detail.Decision.SelectedLoginId);
+                        AssertEqual(UsageSelectionBandEnum.Comfortable, detail.Decision.SelectedBand);
+                        AssertEqual(62.0, detail.Decision.SelectedAvailablePercent);
+                        AssertEqual("RequestedTarget", detail.Decision.SelectedRoutingBucket, "which matcher won");
+                        CaptainSelectionCandidateView loser = detail.Candidates.Objects.Single(c => c.CaptainId == "cpt_busy");
+                        AssertEqual("rlg_codex_a", loser.LoginId);
+                        AssertEqual(UsageSelectionReasonCodes.LessRemainingAllowance, loser.LossReasonCode, "why the rejected login lost");
+                    }
+                }),
                 new TestCaseDescriptor(_SuiteId, "history_scope_redaction_and_preview_has_no_writes", "History scopes counts and redacts account keys; preview never writes or claims", async token =>
                 {
                     string directory = TestTemp.NewDirectory("selection-history-api");

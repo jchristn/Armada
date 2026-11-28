@@ -320,6 +320,83 @@ A nonempty hierarchy supersedes Persona.DefaultCaptainId. Without a hierarchy, t
 
 Pipelines and Architect-generated Worker missions resolve their personas through the same assignment path. Repeated stages using the same persona use the same hierarchy. Configure different personas when their routing should differ.
 
+## Captain targets and precedence (1.6.0)
+
+A captain target asks for one of three things: a specific captain (`Kind` `Captain`, `CaptainId`), any captain bound
+to a runtime login (`Login`, `LoginId`), or any captain of a runtime, optionally one model (`Runtime`, `Runtime`,
+`Model`). It may also name a selection strategy (`Strategy`, null for the server setting; `MostRemainingAllowance`
+is "lowest usage") and whether to wait for a match (`Strict`). A target can be set in four places:
+
+| Where | Field | Stored as |
+|-------|-------|-----------|
+| Mission dispatch | `CaptainTarget` on the mission or `MissionRequest` | typed `captain_target_*` columns on `missions` (migration 146) |
+| Voyage assignment for a persona | `LoginId`, `Runtime`, `Model`, `Strategy` on `CaptainAssignmentOverride` | `voyage_captain_assignments` rows (migration 149) |
+| Pipeline stage | `CaptainTarget` on `PipelineStage` | `pipeline_stage_captain_targets` rows (migration 148), copied onto each stage mission when the voyage is created |
+| Persona | `CaptainId` and `LoginId` matchers on `CaptainPriorities` and `EscalationLadder` entries (AND with runtime, model, endpoint and tier); `SelectionStrategy` | columns on the priority and rung child tables and `personas` (migration 147) |
+
+One resolver, `CaptainTargetResolver`, turns a target into its candidate set and decides which layer routes a
+mission. The precedence, highest first:
+
+1. The mission's own target, or its requested captain (dispatch payload, escalation or rescue).
+2. The voyage assignment for the mission's persona (exact persona, then `*`).
+3. The pipeline stage's target.
+4. The persona's captain priorities.
+5. The persona's default captain.
+6. The general buckets (persona preference, tier, eligible captains).
+
+The strategy follows the same order: the first of the mission target, the voyage assignment and the stage target
+that names one wins, then the persona's `SelectionStrategy`, then the server's `UsageSelection.Strategy`.
+
+`RequestedCaptainId` and `Tier` keep working: a requested captain is a `Captain` target with tier fallback. When a
+dispatch sends both a target and a different `RequestedCaptainId`, the target wins and `POST /api/v1/missions`
+answers with an `X-Armada-Captain-Target` header that says so.
+
+A `Login` or `Runtime` target builds a `RequestedTarget` routing bucket ahead of the persona buckets, so usage
+ranking compares every matching captain together. A matching captain bypasses the persona and tier fences, as a
+requested captain does. A non-strict target falls back to the persona and general buckets when none of its captains
+is free; a `Strict` target waits, and every other captain is ineligible with `LoginMismatch` (login targets) or
+`TargetMismatch`. Judge rules still apply on top of a target: review authors are excluded when
+`ExcludeReviewAuthorsFromJudge` is on (otherwise they rank last within the target), and the Judge strength rule ranks
+captains that meet it first. When the only matching captain is the author, a strict target waits and a non-strict one
+falls back, and the candidate records the reason. Escalation pins its chosen captain on top of any target and records
+both the escalated-from captain and its login (`EscalatedFromCaptainId`, `EscalatedFromLoginId`).
+
+A captain bound to a login is ineligible while that login is signed out, expired, unreachable or inactive
+(`LoginSignedOut`), cooling down after a provider limit (`LoginCooldown`), or already running its maximum number of
+concurrent missions (`LoginConcurrencyLimit`). The facts come from `IRuntimeLoginRoutingFacts`; with no logins
+nothing changes.
+
+### Lowest usage per login
+
+An explicit strategy (from a mission, voyage, stage or persona) ranks by the freshest usage observation in any usage
+selection mode except `Disabled`; the reserve and cooldown gates still apply only in `Enforce` (ML-0.9). Under
+`Observe` the ranked choice runs, and when nothing ranks as selectable the routed captain runs as before. With an
+explicit `MostRemainingAllowance` or `MostUsedAllowance`:
+
+- remaining allowance is measured per login by its binding window: the highest percent used across its five-hour,
+  weekly and model windows, so a login at 10% of its five-hour window and 95% of its weekly window counts as nearly
+  exhausted;
+- captains that share a login share its load, so one busy account is not counted twice; ties break by that load,
+  then routing order (which includes outcome scores), then last assignment, then captain id;
+- logins with unknown usage rank after logins with known headroom (`UnknownUsageRankedLast`);
+- API-key logins have no plan windows: they rank after subscription logins with known headroom
+  (`ApiKeyRankedAfterSubscription`), and when a bucket holds only API-key logins they rank by token spend over the
+  API-key window (`MoreApiKeySpend`).
+
+A login's identity is its `LoginId`; a captain on its host default login is grouped by its existing usage account.
+With no explicit strategy, the server-wide strategy ranks exactly as in 1.5.0.
+
+### Explained decisions
+
+Every captain selection decision records the target, its source (`Mission`, `Voyage`, `Stage`, `Persona`), the
+effective strategy and its source (the same, or `Server`), the selected captain's login, band, remaining percent and
+the routing bucket it came from (for example `RequestedTarget` or `PersonaPriority2`: which matcher won). Each stored
+candidate records its login and why it lost (`LossReasonCode`: `LessRemainingAllowance`, `MoreRemainingAllowance`,
+`UnknownUsageRankedLast`, `ApiKeyRankedAfterSubscription`, `MoreApiKeySpend`, `LowerRoutingPreference`, `TieBreak`,
+or its blocking reason). The mission preview and a dispatch preview without a mission
+(`IMissionService.PreviewCaptainTargetAsync`, for a target and an optional persona) return the same fields and the
+runner-up.
+
 ## Configuration and diagnostics
 
 The dashboard's persona create/edit forms include ordered matching fields, add/remove/move controls, and availability policies. Mobile persona detail opens the same structured controls from Captain priorities. The terminal forms support add, edit, delete, and Alt+Up/Down ordering. Duplication copies the hierarchy and its policies.
