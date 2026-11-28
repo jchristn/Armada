@@ -38,10 +38,15 @@ namespace Armada.Client.Socket
         /// <summary>captain.changed: a captain's state changed (<see cref="EntityChangedEvent"/>).</summary>
         public const string CaptainChanged = "captain.changed";
 
-        /// <summary>login.changed: a runtime login was created, updated, verified or had a captain bound or unbound (1.6.0).</summary>
+        /// <summary>login.changed: a runtime login was created, updated, verified, renewed, bound, unbound or deleted
+        /// (loginId, name, runtime, harborId, kind, status, captainId, changedUtc); re-fetch the login.</summary>
         public const string LoginChanged = "login.changed";
 
-        /// <summary>login.deleted: a runtime login was deleted (1.6.0).</summary>
+        /// <summary>login.renewal_failed: a runtime login's idle sign-in renewal failed twice in a row (an
+        /// <see cref="Armada.Core.Models.ArmadaEvent"/>).</summary>
+        public const string LoginRenewalFailed = "login.renewal_failed";
+
+        /// <summary>login.deleted: a runtime login was deleted (1.6.0). Deletion is also reported as login.changed with kind Deleted.</summary>
         public const string LoginDeleted = "login.deleted";
 
         /// <summary>deployment.changed: a deployment changed (<see cref="EntityChangedEvent"/>).</summary>

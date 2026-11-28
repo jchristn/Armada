@@ -6,6 +6,7 @@ namespace Test.Shared.Infrastructure
     using Armada.Core.Models;
     using Armada.Runtimes;
     using Armada.Runtimes.Interfaces;
+    using Armada.Runtimes.Logins;
     using SyslogLogging;
 
     /// <summary>
@@ -23,11 +24,12 @@ namespace Test.Shared.Infrastructure
         /// <summary>Run the launch credential hook.</summary>
         /// <param name="startInfo">Launch start info.</param>
         /// <param name="captain">Captain, or null.</param>
+        /// <param name="loginPlan">The launch's login plan.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The session, or null.</returns>
-        public Task<IRuntimeCredentialSession?> BeginAsync(ProcessStartInfo startInfo, Captain? captain, CancellationToken token = default)
+        public Task<IRuntimeCredentialSession?> BeginAsync(ProcessStartInfo startInfo, Captain? captain, RuntimeLoginLaunchPlan loginPlan, CancellationToken token = default)
         {
-            return BeginCredentialSessionAsync(startInfo, captain, token);
+            return BeginCredentialSessionAsync(startInfo, captain, loginPlan, token);
         }
     }
 }

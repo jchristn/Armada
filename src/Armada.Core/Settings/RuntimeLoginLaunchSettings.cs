@@ -21,6 +21,7 @@ namespace Armada.Core.Settings
         /// login. Captains with no login (host default) keep 1.5.0 behavior and are not stripped. Null resets to
         /// <see cref="DefaultInheritedCredentialVariables"/>; names are compared case-insensitively on Windows.
         /// </summary>
+        [Armada.Core.Services.CollectionBound(Armada.Core.Services.CollectionLimits.MaxConfigItems, Reason = "Configured variable names; at most 256 (CollectionLimits.MaxConfigItems)")]
         public List<string> InheritedCredentialVariables
         {
             get => _InheritedCredentialVariables;
@@ -57,9 +58,11 @@ namespace Armada.Core.Settings
         /// <summary>
         /// Environment variable that carries an API-key login's key, per harness. A harness missing from the map does not
         /// support API-key logins and such a launch fails with a clear message. Defaults: Claude Code ANTHROPIC_API_KEY,
-        /// Codex OPENAI_API_KEY (also written to the login's auth.json), Gemini GEMINI_API_KEY, Cursor CURSOR_API_KEY.
+        /// Codex OPENAI_API_KEY (also written to the login's auth.json), Gemini and Antigravity GEMINI_API_KEY, Cursor
+        /// CURSOR_API_KEY.
         /// Null resets to the defaults.
         /// </summary>
+        [Armada.Core.Services.CollectionBound(32, Reason = "At most one entry per AgentRuntimeEnum value")]
         public Dictionary<AgentRuntimeEnum, string> ApiKeyVariables
         {
             get => _ApiKeyVariables;
@@ -114,6 +117,7 @@ namespace Armada.Core.Settings
                 [AgentRuntimeEnum.ClaudeCode] = "ANTHROPIC_API_KEY",
                 [AgentRuntimeEnum.Codex] = "OPENAI_API_KEY",
                 [AgentRuntimeEnum.Gemini] = "GEMINI_API_KEY",
+                [AgentRuntimeEnum.Antigravity] = "GEMINI_API_KEY",
                 [AgentRuntimeEnum.Cursor] = "CURSOR_API_KEY"
             };
         }

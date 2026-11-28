@@ -80,6 +80,7 @@ namespace Test.Shared.Infrastructure
                 case AgentRuntimeEnum.OpenCode: return new OpenCodeRuntime(logging) { ExecutablePath = executable };
                 case AgentRuntimeEnum.Pi: return new PiRuntime(logging) { ExecutablePath = executable };
                 case AgentRuntimeEnum.Mux: return new MuxRuntime(logging) { ExecutablePath = executable };
+                case AgentRuntimeEnum.Antigravity: return new AntigravityRuntime(logging) { ExecutablePath = executable };
                 default: throw new ArgumentOutOfRangeException(nameof(runtime));
             }
         }

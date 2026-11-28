@@ -286,6 +286,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.AddDate(cmd, "@login_expires_utc", login.LoginExpiresUtc);
             SqliteCommandHelper.AddDate(cmd, "@last_verified_utc", login.LastVerifiedUtc);
             SqliteCommandHelper.AddDate(cmd, "@last_renewed_utc", login.LastRenewedUtc);
+            SqliteCommandHelper.AddDate(cmd, "@last_renewal_attempt_utc", login.LastRenewalAttemptUtc);
+            SqliteCommandHelper.Add(cmd, "@last_renewal_outcome", login.LastRenewalOutcome.HasValue ? login.LastRenewalOutcome.Value.ToString() : null);
+            SqliteCommandHelper.Add(cmd, "@renewal_failure_streak", login.RenewalFailureStreak);
             SqliteCommandHelper.Add(cmd, "@max_concurrent_missions", login.MaxConcurrentMissions);
             SqliteCommandHelper.Add(cmd, "@notes", login.Notes);
             SqliteCommandHelper.Add(cmd, "@active", login.Active);
@@ -316,6 +319,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
             login.LoginExpiresUtc = SqliteCommandHelper.ReadNullableDate(reader["login_expires_utc"]);
             login.LastVerifiedUtc = SqliteCommandHelper.ReadNullableDate(reader["last_verified_utc"]);
             login.LastRenewedUtc = SqliteCommandHelper.ReadNullableDate(reader["last_renewed_utc"]);
+            login.LastRenewalAttemptUtc = SqliteCommandHelper.ReadNullableDate(reader["last_renewal_attempt_utc"]);
+            string? renewalOutcome = SqliteCommandHelper.ReadString(reader["last_renewal_outcome"]);
+            login.LastRenewalOutcome = renewalOutcome != null && Enum.TryParse<RuntimeLoginRenewalOutcomeEnum>(renewalOutcome, true, out RuntimeLoginRenewalOutcomeEnum parsedOutcome) ? parsedOutcome : null;
+            login.RenewalFailureStreak = SqliteCommandHelper.ReadInt(reader["renewal_failure_streak"], 0);
             login.MaxConcurrentMissions = SqliteCommandHelper.ReadNullableInt(reader["max_concurrent_missions"]);
             login.Notes = SqliteCommandHelper.ReadString(reader["notes"]);
             login.Active = SqliteCommandHelper.ReadBool(reader["active"], true);

@@ -64,6 +64,7 @@ Server to Harbor:
 | `runtimeLoginDiscover` | `HarborRuntimeLoginDiscoverRequest` | list and probe the login locations on the Harbor host: each installed harness's host default and the directories under the managed root (1.6.0, `runtime-logins`) |
 | `runtimeLoginSignIn` | `HarborRuntimeLoginSignInRequest` | create a login's directory owner-only on the Harbor host when needed and return its sign-in commands per shell; nothing is executed (1.6.0, `runtime-logins`) |
 | `runtimeLoginImport` | `HarborRuntimeLoginImportRequest` | copy a credential (the host's current login or a file on the Harbor host) into a login's directory, never moving or editing the source (1.6.0, `runtime-logins`) |
+| `runtimeLoginCleanup` | `HarborRuntimeLoginCleanupRequest` | after a runtime login hosted on the Harbor is deleted, remove what it left outside its directory (the scoped macOS Keychain item of a Claude Code login); the default login and the directory are never touched (1.6.0, only to a Harbor that advertises `runtime-logins`) |
 
 Harbor to server:
 
@@ -82,6 +83,7 @@ Harbor to server:
 | `runtimeLoginDiscoverResult` | `HarborRuntimeLoginDiscoverResult` | the probed `candidates` (runtime, mode, directory, status, email, plan) |
 | `runtimeLoginSignInResult` | `HarborRuntimeLoginSignInResult` | the login's `configDirectory`, whether it was `createdDirectory`, the `commands` per shell (preferred shell first) and `notes` |
 | `runtimeLoginImportResult` | `HarborRuntimeLoginImportResult` | the `importedFiles` (relative names only), `wroteKeychainItem` and a `warning`; never the credential |
+| `runtimeLoginCleanupResult` | `HarborRuntimeLoginCleanupResult` | the result of a cleanup request: `success`, or an `error` |
 | `deferredLaunchAck` | `HarborDeferredLaunchAck` | confirm a deferred-launch instruction is armed |
 | `heartbeat` | `HarborHeartbeat` | liveness, the set of jobs still running, and the Harbor's view of link health (round trip and reconnects) |
 | `error` | `HarborError` | a command could not be carried out, or a job failed abnormally |
@@ -293,7 +295,7 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 | `api-edit-line-prefix-guard-v1` | rejects edits and writes whose text carries `read_file` line-number prefixes | 1.5.0 |
 | `api-context-discovery-v1` | discovers a model's served context window on the Harbor | 1.5.0 |
 | `api-model-warmup-v1` | loads an Ollama model with `keep_alive` before the first turn | 1.5.0 |
-| `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`, `runtimeLoginProbe`, `runtimeLoginDiscover`, `runtimeLoginSignIn` and `runtimeLoginImport`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
+| `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`, `runtimeLoginCleanup`, `runtimeLoginProbe`, `runtimeLoginDiscover`, `runtimeLoginSignIn` and `runtimeLoginImport`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
 
 Reserved flags are declared but not advertised until their behavior ships. The Admiral expects every flag its own
 Harbor build advertises. For a Harbor that lacks one, `handshakeAck.missingCapabilities` lists the missing names (null

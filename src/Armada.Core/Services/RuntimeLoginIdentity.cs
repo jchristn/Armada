@@ -4,6 +4,7 @@ namespace Armada.Core.Services
     using System.Collections.Generic;
     using System.Text;
     using System.Text.RegularExpressions;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// Identity rules shared by sign-in and verification: whether a login name is an email (a browser hint at sign-in, and
@@ -85,6 +86,22 @@ namespace Armada.Core.Services
             }
 
             return text.Length == 0 ? null : text.ToString();
+        }
+
+        /// <summary>
+        /// The email as surfaces show it.
+        /// </summary>
+        /// <param name="email">The observed email, or null.</param>
+        /// <param name="display">The display setting.</param>
+        /// <returns>The email, its masked form, or null when there is none.</returns>
+        public static string? Display(string? email, RuntimeLoginIdentityDisplayEnum display)
+        {
+            if (String.IsNullOrWhiteSpace(email)) return null;
+            string trimmed = email.Trim();
+            if (display == RuntimeLoginIdentityDisplayEnum.Full) return trimmed;
+            int at = trimmed.IndexOf('@');
+            if (at <= 0) return trimmed.Substring(0, 1) + "***";
+            return trimmed.Substring(0, 1) + "***" + trimmed.Substring(at);
         }
 
         #endregion

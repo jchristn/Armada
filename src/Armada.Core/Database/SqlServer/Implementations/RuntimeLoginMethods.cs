@@ -286,6 +286,9 @@ namespace Armada.Core.Database.SqlServer.Implementations
             SqlServerCommandHelper.AddDate(cmd, "@login_expires_utc", login.LoginExpiresUtc);
             SqlServerCommandHelper.AddDate(cmd, "@last_verified_utc", login.LastVerifiedUtc);
             SqlServerCommandHelper.AddDate(cmd, "@last_renewed_utc", login.LastRenewedUtc);
+            SqlServerCommandHelper.AddDate(cmd, "@last_renewal_attempt_utc", login.LastRenewalAttemptUtc);
+            SqlServerCommandHelper.Add(cmd, "@last_renewal_outcome", login.LastRenewalOutcome.HasValue ? login.LastRenewalOutcome.Value.ToString() : null);
+            SqlServerCommandHelper.Add(cmd, "@renewal_failure_streak", login.RenewalFailureStreak);
             SqlServerCommandHelper.Add(cmd, "@max_concurrent_missions", login.MaxConcurrentMissions);
             SqlServerCommandHelper.Add(cmd, "@notes", login.Notes);
             SqlServerCommandHelper.Add(cmd, "@active", login.Active);
@@ -316,6 +319,10 @@ namespace Armada.Core.Database.SqlServer.Implementations
             login.LoginExpiresUtc = SqlServerCommandHelper.ReadNullableDate(reader["login_expires_utc"]);
             login.LastVerifiedUtc = SqlServerCommandHelper.ReadNullableDate(reader["last_verified_utc"]);
             login.LastRenewedUtc = SqlServerCommandHelper.ReadNullableDate(reader["last_renewed_utc"]);
+            login.LastRenewalAttemptUtc = SqlServerCommandHelper.ReadNullableDate(reader["last_renewal_attempt_utc"]);
+            string? renewalOutcome = SqlServerCommandHelper.ReadString(reader["last_renewal_outcome"]);
+            login.LastRenewalOutcome = renewalOutcome != null && Enum.TryParse<RuntimeLoginRenewalOutcomeEnum>(renewalOutcome, true, out RuntimeLoginRenewalOutcomeEnum parsedOutcome) ? parsedOutcome : null;
+            login.RenewalFailureStreak = SqlServerCommandHelper.ReadInt(reader["renewal_failure_streak"], 0);
             login.MaxConcurrentMissions = SqlServerCommandHelper.ReadNullableInt(reader["max_concurrent_missions"]);
             login.Notes = SqlServerCommandHelper.ReadString(reader["notes"]);
             login.Active = SqlServerCommandHelper.ReadBool(reader["active"], true);

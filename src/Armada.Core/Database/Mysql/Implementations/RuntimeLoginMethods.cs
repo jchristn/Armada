@@ -279,6 +279,9 @@ namespace Armada.Core.Database.Mysql.Implementations
             MysqlCommandHelper.AddDate(cmd, "@login_expires_utc", login.LoginExpiresUtc);
             MysqlCommandHelper.AddDate(cmd, "@last_verified_utc", login.LastVerifiedUtc);
             MysqlCommandHelper.AddDate(cmd, "@last_renewed_utc", login.LastRenewedUtc);
+            MysqlCommandHelper.AddDate(cmd, "@last_renewal_attempt_utc", login.LastRenewalAttemptUtc);
+            MysqlCommandHelper.Add(cmd, "@last_renewal_outcome", login.LastRenewalOutcome.HasValue ? login.LastRenewalOutcome.Value.ToString() : null);
+            MysqlCommandHelper.Add(cmd, "@renewal_failure_streak", login.RenewalFailureStreak);
             MysqlCommandHelper.Add(cmd, "@max_concurrent_missions", login.MaxConcurrentMissions);
             MysqlCommandHelper.Add(cmd, "@notes", login.Notes);
             MysqlCommandHelper.Add(cmd, "@active", login.Active);
@@ -309,6 +312,10 @@ namespace Armada.Core.Database.Mysql.Implementations
             login.LoginExpiresUtc = MysqlCommandHelper.ReadNullableDate(reader["login_expires_utc"]);
             login.LastVerifiedUtc = MysqlCommandHelper.ReadNullableDate(reader["last_verified_utc"]);
             login.LastRenewedUtc = MysqlCommandHelper.ReadNullableDate(reader["last_renewed_utc"]);
+            login.LastRenewalAttemptUtc = MysqlCommandHelper.ReadNullableDate(reader["last_renewal_attempt_utc"]);
+            string? renewalOutcome = MysqlCommandHelper.ReadString(reader["last_renewal_outcome"]);
+            login.LastRenewalOutcome = renewalOutcome != null && Enum.TryParse<RuntimeLoginRenewalOutcomeEnum>(renewalOutcome, true, out RuntimeLoginRenewalOutcomeEnum parsedOutcome) ? parsedOutcome : null;
+            login.RenewalFailureStreak = MysqlCommandHelper.ReadInt(reader["renewal_failure_streak"], 0);
             login.MaxConcurrentMissions = MysqlCommandHelper.ReadNullableInt(reader["max_concurrent_missions"]);
             login.Notes = MysqlCommandHelper.ReadString(reader["notes"]);
             login.Active = MysqlCommandHelper.ReadBool(reader["active"], true);

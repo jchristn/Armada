@@ -48,6 +48,12 @@ namespace Armada.Server.Routes
         /// </summary>
         public Armada.Core.BlackBox.BlackBoxRuntime? BlackBox { get; set; } = null;
 
+        /// <summary>
+        /// Called after a settings update replaced <c>RuntimeLogins</c>, so the host can rebuild its login planner and
+        /// Antigravity probe. Null does nothing.
+        /// </summary>
+        public Action<Armada.Core.Settings.RuntimeLoginSettings>? RuntimeLoginsChanged { get; set; } = null;
+
         /// <summary>Cancel capture work and rebuild schedules after persisted usage settings change.</summary>
         public Func<Task>? OnUsageCaptureSettingsChanged { get; set; }
 
@@ -708,6 +714,11 @@ namespace Armada.Server.Routes
                 if (body.MaxEscalations.HasValue) _settings.MaxEscalations = body.MaxEscalations.Value;
                 if (body.EscalateOnOpenEndpointBreaker.HasValue) _settings.EscalateOnOpenEndpointBreaker = body.EscalateOnOpenEndpointBreaker.Value;
                 if (body.RoutingData != null) _settings.RoutingData = body.RoutingData;
+                if (body.RuntimeLogins != null)
+                {
+                    _settings.RuntimeLogins = body.RuntimeLogins;
+                    RuntimeLoginsChanged?.Invoke(_settings.RuntimeLogins);
+                }
 
                 if (body.Concurrency != null)
                 {
@@ -985,6 +996,7 @@ namespace Armada.Server.Routes
                 MaxEscalations = _settings.MaxEscalations,
                 EscalateOnOpenEndpointBreaker = _settings.EscalateOnOpenEndpointBreaker,
                 RoutingData = _settings.RoutingData,
+                RuntimeLogins = _settings.RuntimeLogins,
                 RemoteControl = RedactRemoteControl(_settings.RemoteControl),
                 Import = _settings.Import,
                 FleetActions = _settings.FleetActions,

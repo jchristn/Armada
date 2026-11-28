@@ -314,6 +314,55 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(result.Persisted, "the re-enabled captain's capture commits");
             }));
 
+            cases.Add(CaseAsync("scheduler_refreshes_bound_login_without_capture", "ML-4.8: a runtime login whose captains do not capture is still refreshed on UsageRefreshMinutes, even with the capture switch off, until usage selection is Disabled", TestTags.Positive, async () =>
+            {
+                using TestDatabaseFixture fixture = await TestDatabaseFixture.CreateAsync(capture: new UsageCaptureSettings { Enabled = false, MinimumIntervalSeconds = 60 }).ConfigureAwait(false);
+                fixture.Accounts.RuntimeLogins = new DatabaseRuntimeLoginReader(fixture.Database);
+                RuntimeLogin login = await fixture.Database.RuntimeLogins.CreateAsync(new RuntimeLogin
+                {
+                    TenantId = TenantId,
+                    Name = "personal@example.com",
+                    Runtime = AgentRuntimeEnum.ClaudeCode,
+                    Mode = RuntimeLoginModeEnum.ConfigDirectory,
+                    ConfigDirectory = "~/.armada/logins/refresh-test",
+                    Status = RuntimeLoginStatusEnum.SignedIn
+                }).ConfigureAwait(false);
+                Captain bound = new Captain("bound-no-capture", AgentRuntimeEnum.ClaudeCode)
+                {
+                    TenantId = TenantId,
+                    LoginId = login.Id,
+                    UsageCaptureEnabled = false,
+                    UsageCaptureIntervalSeconds = 3600,
+                    UsageCaptureMode = UsageCaptureModeEnum.Disabled
+                };
+                bound = await CaptainAssignmentFixture.CreateAsync(fixture.Database, bound).ConfigureAwait(false);
+                Captain unbound = await fixture.CreateCaptainAsync("unbound", 300).ConfigureAwait(false);
+
+                UsageCaptureScheduler scheduler = fixture.CreateScheduler();
+                await scheduler.RebuildAsync().ConfigureAwait(false);
+                AssertEqual(1, scheduler.Groups().Count, "only the login's group forms while the capture switch is off");
+                UsageCaptureGroup group = scheduler.Groups()[0];
+                AssertEqual(login.Id, group.LoginId, "the group is the login's");
+                AssertEqual(UsageCaptureModeEnum.Auto, group.Mode, "login refresh uses the verified Auto probe");
+                AssertTrue(group.MemberCaptainIds.Contains(bound.Id) && !group.MemberCaptainIds.Contains(unbound.Id), "the bound captain is a member; the unbound one waits for the switch");
+                AssertEqual(fixture.Settings.RuntimeLogins.UsageRefreshMinutes * 60, group.RequestedIntervalSeconds, "the login refreshes on UsageRefreshMinutes");
+
+                fixture.Clock.Set(fixture.Service.NextEligibleUtc(group.GroupKey) ?? fixture.Clock.Now());
+                List<UsageCaptureAttempt> due = await scheduler.TickAsync().ConfigureAwait(false);
+                AssertEqual(1, due.Count, "the login is refreshed with no activity and the switch off");
+                AssertTrue(due[0].Started, "the refresh started");
+                UsageCaptureAttemptResult result = await AwaitAsync(due[0].Completion).ConfigureAwait(false);
+                AssertTrue(result.Persisted, "the refresh commits for the bound captain");
+
+                fixture.Settings.UsageSelection.Mode = UsageSelectionModeEnum.Disabled;
+                UsageCaptureScheduler disabled = fixture.CreateScheduler();
+                fixture.Clock.Advance(TimeSpan.FromHours(2));
+                List<UsageCaptureAttempt> none = await disabled.TickAsync().ConfigureAwait(false);
+                AssertEqual(0, none.Count, "usage selection Disabled stops login refresh");
+                await disabled.RebuildAsync().ConfigureAwait(false);
+                AssertEqual(0, disabled.Groups().Count, "no group forms when usage selection is Disabled and capture is off");
+            }));
+
             cases.Add(CaseAsync("scheduler_manual_capture_respects_cooldown_and_server_switch", "Manual capture respects the cooldown and the server switch; it is not an interval bypass", TestTags.Negative, async () =>
             {
                 using TestDatabaseFixture fixture = await TestDatabaseFixture.CreateAsync().ConfigureAwait(false);

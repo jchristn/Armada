@@ -69,6 +69,8 @@ namespace Test.Shared.Suites.Services
                             AssertEqual(kvp.Value, plan.EnvironmentOverrides[kvp.Key], runtime + " " + kvp.Key);
                         if (runtime == AgentRuntimeEnum.Codex)
                             AssertEqual("-c|cli_auth_credentials_store=\"file\"", String.Join("|", plan.ExtraArguments), "Codex keeps the login in its file store");
+                        else if (runtime == AgentRuntimeEnum.OpenCode)
+                            AssertEqual("--standalone", String.Join("|", plan.ExtraArguments), "OpenCode runs a private server, never the host's shared service");
                         else
                             AssertEqual(0, plan.ExtraArguments.Count, runtime + " adds no arguments");
                         AssertEqual(0, plan.SensitiveVariables.Count, runtime + " has no secret in subscription mode");
@@ -91,6 +93,116 @@ namespace Test.Shared.Suites.Services
                     RuntimeLoginLaunchPlan plan = planner.Plan(AgentRuntimeEnum.Gemini, RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.Gemini, RuntimeLoginModeEnum.ConfigDirectory));
                     AssertFalse(plan.EnvironmentOverrides.ContainsKey("GEMINI_FORCE_FILE_STORAGE"), "off when disabled");
                     AssertTrue(plan.RemoveVariables.Contains("GEMINI_FORCE_FILE_STORAGE"), "an inherited value is still stripped");
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("gemini_never_uses_shared_keychain", "A Gemini login always removes GEMINI_FORCE_ENCRYPTED_FILE_STORAGE, even when the stripped list is replaced", TestTags.Positive, ct =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-login-gemini-keychain");
+                try
+                {
+                    RuntimeLoginLaunchSettings settings = new RuntimeLoginLaunchSettings { InheritedCredentialVariables = new List<string> { "ACME_TOKEN" } };
+                    RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner(settings);
+                    RuntimeLoginLaunchPlan plan = planner.Plan(AgentRuntimeEnum.Gemini, RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.Gemini, RuntimeLoginModeEnum.ConfigDirectory));
+                    Dictionary<string, string?> environment = new Dictionary<string, string?> { ["GEMINI_FORCE_ENCRYPTED_FILE_STORAGE"] = "true" };
+                    plan.StripInherited(environment);
+                    plan.ApplyOverrides(environment);
+                    AssertFalse(environment.ContainsKey("GEMINI_FORCE_ENCRYPTED_FILE_STORAGE"), "the shared keychain switch is removed");
+                    AssertEqual("true", environment["GEMINI_FORCE_FILE_STORAGE"], "the file store guard is set");
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("antigravity_google_account_contract", "An Antigravity Google-account login gets --gemini_dir, the file token store, SSH_CONNECTION and the updater off, and needs the capability check", TestTags.Positive, ct =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-login-agy");
+                try
+                {
+                    RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner();
+                    AssertTrue(RuntimeLoginEnvironmentPlanner.SupportsLogins(AgentRuntimeEnum.Antigravity), "Antigravity supports logins");
+                    RuntimeLoginLaunchPlan plan = planner.Plan(AgentRuntimeEnum.Antigravity, RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.Antigravity, RuntimeLoginModeEnum.ConfigDirectory));
+                    string dir = plan.ConfigDirectory!;
+                    AssertTrue(plan.RequiresAccountIsolation, "a Google account needs the capability check");
+                    AssertEqual("true", plan.EnvironmentOverrides["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"], "file token store forced (agy 1.5.18)");
+                    AssertEqual("true", plan.EnvironmentOverrides["AGY_CLI_DISABLE_AUTO_UPDATE"], "updater off");
+                    AssertFalse(String.IsNullOrWhiteSpace(plan.EnvironmentOverrides["SSH_CONNECTION"]), "SSH indicator set (agy 1.5.7)");
+                    int at = plan.ExtraArguments.IndexOf("--gemini_dir");
+                    AssertTrue(at >= 0 && plan.ExtraArguments[at + 1] == dir, "--gemini_dir names the login directory");
+                    AssertTrue(plan.ExtraArguments.Contains("--settings"), "the persisted model provider is overridden");
+                    AssertTrue(plan.RemoveVariablePrefixes.Contains("ANTIGRAVITY_"), "profile-moving variables are stripped by prefix");
+                    Dictionary<string, string?> environment = new Dictionary<string, string?> { ["ANTIGRAVITY_GEMINI_DIR"] = "/elsewhere", ["AGY_LLM_GATEWAY_URL"] = "http://x", ["PATH"] = "/bin" };
+                    plan.StripInherited(environment);
+                    AssertFalse(environment.ContainsKey("ANTIGRAVITY_GEMINI_DIR") || environment.ContainsKey("AGY_LLM_GATEWAY_URL"), "inherited agy selectors removed");
+                    AssertEqual("/bin", environment["PATH"], "other variables kept");
+                    AssertEqual(0, plan.SensitiveVariables.Count, "no secret for a Google account");
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("antigravity_api_key_contract", "An Antigravity API-key login sets GEMINI_API_KEY from the key file and selects the gemini provider, with no capability check", TestTags.Positive, ct =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-login-agy-key");
+                try
+                {
+                    RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner();
+                    RuntimeLogin login = RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.Antigravity, RuntimeLoginModeEnum.ApiKey);
+                    File.WriteAllText(planner.ApiKeyFilePath(login.ConfigDirectory!), "agy-test-key-1234");
+                    RuntimeLoginLaunchPlan plan = planner.Plan(AgentRuntimeEnum.Antigravity, login);
+                    AssertFalse(plan.RequiresAccountIsolation, "an API key needs no account isolation");
+                    AssertEqual("agy-test-key-1234", plan.EnvironmentOverrides["GEMINI_API_KEY"]);
+                    AssertTrue(plan.SensitiveVariables.Contains("GEMINI_API_KEY"), "the key is marked sensitive");
+                    AssertTrue(plan.ExtraArguments.Contains("{\"modelProvider\":\"gemini\"}"), "the gemini provider is selected");
+                    AssertFalse(plan.ExtraArguments.Any(a => a.Contains("agy-test-key-1234")), "the key is never an argument");
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("antigravity_arguments_checked", "Antigravity flags that move the profile or provider are refused for a login launch; the prompt is free text", TestTags.Negative, ct =>
+            {
+                RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner();
+                planner.ValidateArguments(AgentRuntimeEnum.Antigravity, new[] { "--output-format", "stream-json", "--print", "update the settings" });
+                planner.ValidateArguments(AgentRuntimeEnum.Antigravity, new[] { "--print=--settings is a prompt" });
+                AssertThrows<RuntimeLoginConflictException>(() => planner.ValidateArguments(AgentRuntimeEnum.Antigravity, new[] { "--gemini_dir=/other" }), "profile override");
+                AssertThrows<RuntimeLoginConflictException>(() => planner.ValidateArguments(AgentRuntimeEnum.Antigravity, new[] { "--settings", "{}" }), "settings override");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("helper_environment_matches_launch", "Usage helper processes get the same directory variables a launch gets, from the one planner, and the same resolved directory", TestTags.Positive, ct =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-login-helper");
+                try
+                {
+                    RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner();
+                    List<AgentRuntimeEnum> runtimes = new List<AgentRuntimeEnum>(RuntimeLoginTestKit.LoginRuntimes) { AgentRuntimeEnum.Antigravity };
+                    foreach (AgentRuntimeEnum runtime in runtimes)
+                    {
+                        RuntimeLogin login = RuntimeLoginTestKit.NewLogin(root, runtime, RuntimeLoginModeEnum.ConfigDirectory);
+                        RuntimeLoginLaunchPlan plan = planner.Plan(runtime, login);
+                        AssertEqual(plan.ConfigDirectory, RuntimeLoginDirectory.Resolve(login.ConfigDirectory, planner.Platform), runtime + " resolves to one string");
+                        Dictionary<string, string?> helper = planner.HelperEnvironment(runtime, plan.ConfigDirectory!);
+                        foreach (KeyValuePair<string, string> kvp in plan.EnvironmentOverrides)
+                            AssertEqual(kvp.Value, helper[kvp.Key], runtime + " helper " + kvp.Key);
+                        AssertTrue(helper.ContainsKey("ANTHROPIC_API_KEY") && helper["ANTHROPIC_API_KEY"] == null, runtime + " helper strips inherited keys");
+                    }
+                    AssertEqual("-c|cli_auth_credentials_store=\"file\"", String.Join("|", planner.HelperArguments(AgentRuntimeEnum.Codex)), "Codex helpers keep the file store");
+                    AssertEqual(0, planner.HelperArguments(AgentRuntimeEnum.ClaudeCode).Count, "other helpers add no arguments");
                 }
                 finally
                 {
@@ -204,6 +316,35 @@ namespace Test.Shared.Suites.Services
                     Directory.CreateDirectory(work);
                     await AssertThrowsAsync<RuntimeLoginConflictException>(() => runtime.StartAsync(work, "hi", captain: captain, token: ct), "the option would replace the login's directory").ConfigureAwait(false);
                     AssertFalse(File.Exists(record), "nothing was launched");
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+            }));
+
+            cases.Add(Case("bound_mux_with_own_directory_option_launches", "ML-2.6: a Mux captain bound by the upgrade keeps its configDirectory option; when it names the login's own directory the launch runs, with MUX_CONFIG_DIR and no --config-dir", TestTags.Process, async ct =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-login-mux-upgraded");
+                try
+                {
+                    RuntimeLogin login = RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.Mux, RuntimeLoginModeEnum.ConfigDirectory);
+                    string record = Path.Combine(root, "record.txt");
+                    MuxRuntime runtime = new MuxRuntime(RuntimeLoginTestKit.QuietLogging()) { ExecutablePath = EnvironmentEchoHarness.Write(Path.Combine(root, "bin"), "mux", record) };
+                    runtime.LoginLeases = new RuntimeLoginLeases();
+                    string option = login.ConfigDirectory!.Replace("\\", "\\\\");
+                    Captain captain = new Captain("mux-upgraded") { Runtime = AgentRuntimeEnum.Mux, LoginId = login.Id, RuntimeOptionsJson = "{\"schemaVersion\":1,\"configDirectory\":\"" + option + "\"}" };
+                    RuntimeLoginBinding.Bind(runtime, captain, login);
+                    string work = Path.Combine(root, "work");
+                    Directory.CreateDirectory(work);
+                    TaskCompletionSource<bool> exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    runtime.OnProcessExited += (int pid, int? code) => exited.TrySetResult(true);
+                    await runtime.StartAsync(work, "hi", captain: captain, token: ct).ConfigureAwait(false);
+                    Task finished = await Task.WhenAny(exited.Task, Task.Delay(30000, ct)).ConfigureAwait(false);
+                    AssertTrue(finished == exited.Task, "the harness ran");
+                    EnvironmentEchoRecord echoed = await EnvironmentEchoHarness.ReadAsync(record, ct).ConfigureAwait(false);
+                    AssertEqual(new RuntimeLoginEnvironmentPlanner().Plan(AgentRuntimeEnum.Mux, login).ConfigDirectory, echoed.Get("MUX_CONFIG_DIR"), "the login supplies the directory");
+                    AssertFalse(echoed.Arguments.Contains("--config-dir"), "the option is not passed again");
                 }
                 finally
                 {
@@ -357,6 +498,8 @@ namespace Test.Shared.Suites.Services
                 case AgentRuntimeEnum.OpenCode:
                     expected["XDG_DATA_HOME"] = Path.Combine(dir, "data");
                     expected["XDG_CONFIG_HOME"] = Path.Combine(dir, "config");
+                    expected["XDG_STATE_HOME"] = Path.Combine(dir, "state");
+                    expected["XDG_CACHE_HOME"] = Path.Combine(dir, "cache");
                     break;
                 case AgentRuntimeEnum.Pi:
                     expected["PI_CODING_AGENT_DIR"] = dir;

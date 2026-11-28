@@ -6,6 +6,13 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
+### Deprecated
+
+- **`configDirectory` in Mux captain runtime options (D-028).** The Mux config directory folds into runtime logins: migration 145 creates one Mux
+  runtime login per distinct captain config directory (per tenant and launch host) and binds those captains. The
+  option is still read for one release when it names the bound login's own directory; a different directory on a
+  bound captain is refused. Removed in 2.0.
+
 ### Removed
 
 - **`[ARMADA:MISSION]` plan markers and the `AcceptLegacyMissionMarkers` setting (D-027).** An Architect plan is read

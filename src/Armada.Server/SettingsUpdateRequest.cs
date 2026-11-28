@@ -257,5 +257,14 @@ namespace Armada.Server
         /// Routing from outcome data (RankByOutcomes, SuggestTiers, MinimumSamples 5..1000, HalfLifeDays 1..365). When supplied, replaces the full object; omitted fields take their defaults and out-of-range values are clamped. Applied live.
         /// </summary>
         public RoutingDataSettings? RoutingData { get; set; }
+
+        /// <summary>
+        /// Runtime login settings (ManagedRoot, VerifyIntervalMinutes 5..1440, ProbeTimeoutSeconds 5..120, ExpiryWarningDays
+        /// 1..90, IdentityDisplay, RenewalLeadMinutes 5..240, UsageRefreshMinutes 5..120, Launch, AntigravityMinimumVersion,
+        /// AntigravityKnownGoodVersions, AntigravityProbeTimeoutSeconds 1..120). When supplied, replaces the full object;
+        /// omitted fields take their defaults and out-of-range values are clamped. Applies to launches on the Admiral host
+        /// at once; a Harbor reads its own copy at startup.
+        /// </summary>
+        public RuntimeLoginSettings? RuntimeLogins { get; set; }
     }
 }

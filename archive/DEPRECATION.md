@@ -30,10 +30,9 @@ markers were deprecated in 1.5.0 as D-027 and are now removed (see [Removed](#re
 
 ## Active deprecations
 
-None. Every item deprecated here has been removed; see [Removed](#removed).
-
 | ID | Surface | Item | Replacement | Deprecated in | Removed in | First-party clients |
 |---|---|---|---|---|---|---|
+| D-028 | Model | `configDirectory` in Mux captain runtime options | A Mux runtime login (`Captain.LoginId`, mode `ConfigDirectory`); migration 145 creates one login per distinct directory and binds those captains, and the option is still read for one release when it names the bound login's directory | Unreleased | 2.0 | Migrated: existing captains are bound by migration 145; new Mux captains bind a runtime login |
 
 ## Bounded, not retired
 

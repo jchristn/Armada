@@ -286,6 +286,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.AddDate(cmd, "@login_expires_utc", login.LoginExpiresUtc);
             PostgresqlCommandHelper.AddDate(cmd, "@last_verified_utc", login.LastVerifiedUtc);
             PostgresqlCommandHelper.AddDate(cmd, "@last_renewed_utc", login.LastRenewedUtc);
+            PostgresqlCommandHelper.AddDate(cmd, "@last_renewal_attempt_utc", login.LastRenewalAttemptUtc);
+            PostgresqlCommandHelper.Add(cmd, "@last_renewal_outcome", login.LastRenewalOutcome.HasValue ? login.LastRenewalOutcome.Value.ToString() : null);
+            PostgresqlCommandHelper.Add(cmd, "@renewal_failure_streak", login.RenewalFailureStreak);
             PostgresqlCommandHelper.Add(cmd, "@max_concurrent_missions", login.MaxConcurrentMissions);
             PostgresqlCommandHelper.Add(cmd, "@notes", login.Notes);
             PostgresqlCommandHelper.Add(cmd, "@active", login.Active);
@@ -316,6 +319,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
             login.LoginExpiresUtc = PostgresqlCommandHelper.ReadNullableDate(reader["login_expires_utc"]);
             login.LastVerifiedUtc = PostgresqlCommandHelper.ReadNullableDate(reader["last_verified_utc"]);
             login.LastRenewedUtc = PostgresqlCommandHelper.ReadNullableDate(reader["last_renewed_utc"]);
+            login.LastRenewalAttemptUtc = PostgresqlCommandHelper.ReadNullableDate(reader["last_renewal_attempt_utc"]);
+            string? renewalOutcome = PostgresqlCommandHelper.ReadString(reader["last_renewal_outcome"]);
+            login.LastRenewalOutcome = renewalOutcome != null && Enum.TryParse<RuntimeLoginRenewalOutcomeEnum>(renewalOutcome, true, out RuntimeLoginRenewalOutcomeEnum parsedOutcome) ? parsedOutcome : null;
+            login.RenewalFailureStreak = PostgresqlCommandHelper.ReadInt(reader["renewal_failure_streak"], 0);
             login.MaxConcurrentMissions = PostgresqlCommandHelper.ReadNullableInt(reader["max_concurrent_missions"]);
             login.Notes = PostgresqlCommandHelper.ReadString(reader["notes"]);
             login.Active = PostgresqlCommandHelper.ReadBool(reader["active"], true);

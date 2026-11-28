@@ -1,0 +1,282 @@
+namespace Test.Shared.Suites.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Interfaces;
+    using Armada.Core.Settings;
+    using Armada.Runtimes.Logins;
+    using Armada.Server;
+    using SyslogLogging;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// The runtime login composition (1.6.0 wave 2): the database-backed login resolver (tenant, runtime and host checks),
+    /// the database-backed routing facts (status, running missions across every captain on a login, the login's
+    /// MaxConcurrentMissions), the renewal recorder (login saved, login.changed raised, a notification after two
+    /// failures in a row), the per-login admission hold (typed blocker LoginConcurrencyLimit), and the host channel that
+    /// writes API keys on the login's host and removes a deleted login's scoped Keychain item. Never touches a real login
+    /// or Keychain: directories are temporary and the Keychain is a fake.
+    /// </summary>
+    public sealed class RuntimeLoginWiringSuite : IArmadaTestSuite
+    {
+        #region Private-Members
+
+        private const string _SuiteId = "Services.RuntimeLoginWiring";
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Build the descriptors.
+        /// </summary>
+        /// <returns>The suite descriptor.</returns>
+        public TestSuiteDescriptor Build()
+        {
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+
+            cases.Add(Case("resolver_checks_tenant_runtime_and_host", "The database resolver returns a bound captain's login and refuses another tenant's, runtime's or host's login with RuntimeLoginUnavailable", TestTags.Negative, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                DatabaseRuntimeLoginResolver resolver = new DatabaseRuntimeLoginResolver(db);
+                RuntimeLogin claude = await db.RuntimeLogins.CreateAsync(Login("ten_wire_a", "personal@example.com", AgentRuntimeEnum.ClaudeCode, null)).ConfigureAwait(false);
+                RuntimeLogin codex = await db.RuntimeLogins.CreateAsync(Login("ten_wire_a", "codex-a@example.com", AgentRuntimeEnum.Codex, null)).ConfigureAwait(false);
+                RuntimeLogin foreign = await db.RuntimeLogins.CreateAsync(Login("ten_wire_b", "work@example.net", AgentRuntimeEnum.ClaudeCode, null)).ConfigureAwait(false);
+                RuntimeLogin harbor = await db.RuntimeLogins.CreateAsync(Login("ten_wire_a", "foundation@example.org", AgentRuntimeEnum.ClaudeCode, "hbr_wire")).ConfigureAwait(false);
+
+                AssertNull(await resolver.ResolveAsync(new Captain("unbound") { TenantId = "ten_wire_a" }, token).ConfigureAwait(false), "no login is the host default");
+                RuntimeLogin? resolved = await resolver.ResolveAsync(new Captain("bound") { TenantId = "ten_wire_a", LoginId = claude.Id }, token).ConfigureAwait(false);
+                AssertEqual(claude.Id, resolved?.Id, "a bound captain resolves its login");
+                await AssertThrowsAsync<RuntimeLoginUnavailableException>(() => resolver.ResolveAsync(new Captain("runtime") { TenantId = "ten_wire_a", LoginId = codex.Id }, token), "another runtime's login").ConfigureAwait(false);
+                await AssertThrowsAsync<RuntimeLoginUnavailableException>(() => resolver.ResolveAsync(new Captain("tenant") { TenantId = "ten_wire_a", LoginId = foreign.Id }, token), "another tenant's login").ConfigureAwait(false);
+                await AssertThrowsAsync<RuntimeLoginUnavailableException>(() => resolver.ResolveAsync(new Captain("host") { TenantId = "ten_wire_a", LoginId = harbor.Id }, token), "a login on another host").ConfigureAwait(false);
+                await AssertThrowsAsync<RuntimeLoginUnavailableException>(() => resolver.ResolveAsync(new Captain("gone") { TenantId = "ten_wire_a", LoginId = "rlg_missing" }, token), "a missing login").ConfigureAwait(false);
+            }));
+
+            cases.Add(Case("routing_facts_count_missions_across_captains", "Routing facts sum running missions over every captain on a login and report status, limit and mode", TestTags.Positive, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                RuntimeLogin shared = Login(null, "personal@example.com", AgentRuntimeEnum.ClaudeCode, null);
+                shared.MaxConcurrentMissions = 2;
+                shared.Status = RuntimeLoginStatusEnum.SignedIn;
+                shared = await db.RuntimeLogins.CreateAsync(shared).ConfigureAwait(false);
+                RuntimeLogin signedOut = Login(null, "work@example.net", AgentRuntimeEnum.ClaudeCode, null);
+                signedOut.Status = RuntimeLoginStatusEnum.SignedOut;
+                signedOut = await db.RuntimeLogins.CreateAsync(signedOut).ConfigureAwait(false);
+                RuntimeLogin apiKey = Login(null, "codex-b@example.com", AgentRuntimeEnum.Codex, null);
+                apiKey.Mode = RuntimeLoginModeEnum.ApiKey;
+                apiKey = await db.RuntimeLogins.CreateAsync(apiKey).ConfigureAwait(false);
+
+                Captain first = await db.Captains.CreateAsync(new Captain("first", AgentRuntimeEnum.ClaudeCode) { TenantId = null, LoginId = shared.Id, MaxConcurrency = 2 }).ConfigureAwait(false);
+                Captain second = await db.Captains.CreateAsync(new Captain("second", AgentRuntimeEnum.ClaudeCode) { TenantId = null, LoginId = shared.Id, MaxConcurrency = 2 }).ConfigureAwait(false);
+                Mission one = await db.Missions.CreateAsync(new Mission("one") { TenantId = null }).ConfigureAwait(false);
+                Mission two = await db.Missions.CreateAsync(new Mission("two") { TenantId = null }).ConfigureAwait(false);
+                AssertTrue(await db.Captains.TryClaimAsync(first.Id, one.Id, null, token).ConfigureAwait(false), "first claims one");
+                AssertTrue(await db.Captains.TryClaimAsync(second.Id, two.Id, null, token).ConfigureAwait(false), "second claims two");
+
+                DatabaseRuntimeLoginRoutingFacts reader = new DatabaseRuntimeLoginRoutingFacts(db);
+                Dictionary<string, RuntimeLoginRoutingFact> facts = await reader.ReadAsync(null, new List<string> { shared.Id, signedOut.Id, apiKey.Id, "rlg_missing" }, token).ConfigureAwait(false);
+                AssertEqual(4, facts.Count, "every requested login has a fact");
+                AssertEqual(2, facts[shared.Id].ActiveMissionCount, "missions counted across both captains");
+                AssertEqual(2, facts[shared.Id].MaxConcurrentMissions);
+                AssertEqual(UsageSelectionReasonCodes.LoginConcurrencyLimit, facts[shared.Id].BlockingReason(DateTime.UtcNow), "the shared login is full");
+                AssertEqual(UsageSelectionReasonCodes.LoginSignedOut, facts[signedOut.Id].BlockingReason(DateTime.UtcNow), "a signed-out login blocks");
+                AssertTrue(facts[apiKey.Id].IsApiKey, "API-key mode reported");
+                AssertEqual(0L, facts[apiKey.Id].ApiKeyTokensInWindow ?? -1L, "no spend yet");
+                AssertFalse(facts["rlg_missing"].Active, "a missing login is held, never run as the host default");
+                Dictionary<string, RuntimeLoginRoutingFact> foreign = await reader.ReadAsync("ten_wire_other", new List<string> { shared.Id }, token).ConfigureAwait(false);
+                AssertFalse(foreign[shared.Id].Active, "another tenant cannot read the login");
+            }));
+
+            cases.Add(Case("admission_holds_full_login", "A mission whose only captains share a login at MaxConcurrentMissions waits with the typed blocker LoginConcurrencyLimit; raising the limit admits it", TestTags.Positive, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                MissionService missions = BuildMissions(db);
+                missions.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(db);
+                Vessel vessel = await AddVesselAsync(db).ConfigureAwait(false);
+                RuntimeLogin login = Login(null, "personal@example.com", AgentRuntimeEnum.ClaudeCode, null);
+                login.MaxConcurrentMissions = 1;
+                login.Status = RuntimeLoginStatusEnum.SignedIn;
+                login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                Captain busy = await db.Captains.CreateAsync(new Captain("busy", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, MaxConcurrency = 2 }).ConfigureAwait(false);
+                await db.Captains.CreateAsync(new Captain("idle", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, MaxConcurrency = 1 }).ConfigureAwait(false);
+                Vessel elsewhere = await AddVesselAsync(db).ConfigureAwait(false);
+                Mission running = await db.Missions.CreateAsync(new Mission("running") { VesselId = elsewhere.Id }).ConfigureAwait(false);
+                AssertTrue(await db.Captains.TryClaimAsync(busy.Id, running.Id, null, token).ConfigureAwait(false), "the login's one slot is taken");
+                running.CaptainId = busy.Id;
+                running.Status = MissionStatusEnum.InProgress;
+                await db.Missions.UpdateAsync(running).ConfigureAwait(false);
+
+                Mission waiting = await db.Missions.CreateAsync(new Mission("waiting") { VesselId = vessel.Id }).ConfigureAwait(false);
+                MissionAssignmentBlocker? blocker = await missions.GetAssignmentBlockerAsync(waiting, token).ConfigureAwait(false);
+                AssertNotNull(blocker, "the mission is waiting");
+                AssertEqual(MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit, blocker!.Reason, blocker.Summary);
+                AssertEqual(MissionWaitGateEnum.CaptainSlot, MissionWaitGates.FromBlocker(blocker.Reason), "a capacity hold");
+                AssertTrue(blocker.Advice.Any(a => a.TargetId == login.Id && a.Setting == "MaxConcurrentMissions" && a.SuggestedValue == 2), "advice names the login's limit");
+
+                login.MaxConcurrentMissions = 2;
+                await db.RuntimeLogins.UpdateAsync(login).ConfigureAwait(false);
+                MissionAssignmentBlocker? after = await missions.GetAssignmentBlockerAsync(waiting, token).ConfigureAwait(false);
+                AssertTrue(after == null || after.Reason != MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit, "a free login slot lifts the hold (" + after?.Reason + ")");
+            }));
+
+            cases.Add(Case("renewal_recorder_notifies_after_two_failures", "Renewal reports are saved on the login, raise login.changed, and notify once after two failures in a row", TestTags.Positive, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                RuntimeLoginService service = new RuntimeLoginService(db, RuntimeLoginTestKit.QuietLogging());
+                List<RuntimeLoginChange> changes = new List<RuntimeLoginChange>();
+                List<ArmadaEvent> notices = new List<ArmadaEvent>();
+                service.OnLoginChanged = change => { lock (changes) changes.Add(change); return Task.CompletedTask; };
+                service.OnRenewalFailing = evt => { lock (notices) notices.Add(evt); };
+                RuntimeLogin login = Login("ten_wire_r", "personal@example.com", AgentRuntimeEnum.ClaudeCode, null);
+                login.Status = RuntimeLoginStatusEnum.SignedIn;
+                login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                RuntimeLoginRenewalRecorder recorder = new RuntimeLoginRenewalRecorder(service);
+                DateTime at = DateTime.UtcNow;
+
+                await recorder.RecordRenewalAsync("ten_wire_r", login.Id, RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.NotNeeded, at, null), token).ConfigureAwait(false);
+                AssertEqual(0, changes.Count, "nothing attempted changes nothing");
+
+                await recorder.RecordRenewalAsync("ten_wire_r", login.Id, RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.Failed, at, null), token).ConfigureAwait(false);
+                RuntimeLogin? once = await db.RuntimeLogins.ReadAsync(login.Id).ConfigureAwait(false);
+                AssertEqual(1, once!.RenewalFailureStreak, "first failure stored");
+                AssertEqual(RuntimeLoginRenewalOutcomeEnum.Failed, once.LastRenewalOutcome);
+                AssertEqual(0, notices.Count, "no notification after one failure");
+
+                await recorder.RecordRenewalAsync("ten_wire_r", login.Id, RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.Failed, at.AddMinutes(15), null), token).ConfigureAwait(false);
+                AssertEqual(2, (await db.RuntimeLogins.ReadAsync(login.Id).ConfigureAwait(false))!.RenewalFailureStreak, "second failure stored");
+                AssertEqual(1, notices.Count, "one notification after two failures in a row");
+                AssertEqual(RuntimeLoginService.RenewalFailingEventType, notices[0].EventType);
+                AssertEqual(login.Id, notices[0].EntityId);
+
+                await recorder.RecordRenewalAsync("ten_wire_r", login.Id, RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.Failed, at.AddMinutes(30), null), token).ConfigureAwait(false);
+                AssertEqual(1, notices.Count, "no repeat while the streak continues");
+                await recorder.RecordRenewalAsync("ten_wire_r", login.Id, RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.Renewed, at.AddMinutes(45), at.AddHours(8)), token).ConfigureAwait(false);
+                RuntimeLogin? renewed = await db.RuntimeLogins.ReadAsync(login.Id).ConfigureAwait(false);
+                AssertEqual(0, renewed!.RenewalFailureStreak, "a renewal resets the streak");
+                AssertNotNull(renewed.LastRenewedUtc, "renewal time stored");
+                AssertTrue(changes.Count >= 4 && changes.All(c => c.LoginId == login.Id), "login.changed raised for each recorded report");
+            }));
+
+            cases.Add(Case("host_channel_writes_local_key_and_removes_scoped_item", "API keys of Admiral-host logins are written locally; a Harbor login needs its Harbor; deleting a Claude login removes only its scoped Keychain item", TestTags.Positive, async token =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-wire-channel");
+                try
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    DatabaseDriver db = testDb.Driver;
+                    LoggingModule logging = RuntimeLoginTestKit.QuietLogging();
+                    HarborConnectionManager harbors = new HarborConnectionManager(new HarborService(db, logging), logging, null);
+                    FakeClaudeKeychain keychain = new FakeClaudeKeychain();
+                    RuntimeLoginHostChannel channel = new RuntimeLoginHostChannel(harbors, logging, new RuntimeLoginHostCleanup(new ClaudeKeychainBridge(keychain)));
+                    RuntimeLoginService service = new RuntimeLoginService(db, logging) { ApiKeyWriter = channel.WriteApiKeyAsync, HostCredentialRemover = channel.RemoveHostCredentialsAsync };
+
+                    string keyDirectory = Path.Combine(root, "codex-key");
+                    RuntimeLogin keyed = Login("ten_wire_c", "codex-a@example.com", AgentRuntimeEnum.Codex, null);
+                    keyed.Mode = RuntimeLoginModeEnum.ApiKey;
+                    keyed.ConfigDirectory = keyDirectory;
+                    keyed.ApiKeyInput = "sk-wire-test-7788";
+                    RuntimeLogin created = await service.CreateAsync(keyed, token).ConfigureAwait(false);
+                    AssertTrue(created.HasApiKey, "the key was accepted");
+                    AssertEqual("7788", created.ApiKeyPreview);
+                    AssertEqual("sk-wire-test-7788", File.ReadAllText(Path.Combine(keyDirectory, new RuntimeLoginLaunchSettings().ApiKeyFileName)).Trim(), "the key is in the login directory on this host");
+
+                    Harbor harbor = await db.Harbors.CreateAsync(new Harbor { TenantId = "ten_wire_c", Name = "Laptop" }).ConfigureAwait(false);
+                    RuntimeLogin remote = Login("ten_wire_c", "codex-b@example.com", AgentRuntimeEnum.Codex, harbor.Id);
+                    remote.Mode = RuntimeLoginModeEnum.ApiKey;
+                    remote.ConfigDirectory = "~/.armada/logins/codex-b";
+                    remote.ApiKeyInput = "sk-wire-remote-1122";
+                    await AssertThrowsAsync<InvalidOperationException>(() => service.CreateAsync(remote, token), "an offline Harbor cannot take the key").ConfigureAwait(false);
+
+                    string claudeDirectory = Path.Combine(root, "claude");
+                    Directory.CreateDirectory(claudeDirectory);
+                    RuntimeLogin claude = Login("ten_wire_c", "personal@example.com", AgentRuntimeEnum.ClaudeCode, null);
+                    claude.ConfigDirectory = claudeDirectory;
+                    claude = await service.CreateAsync(claude, token).ConfigureAwait(false);
+                    string scoped = ClaudeCredentialStore.ServiceName(RuntimeLoginDirectory.Resolve(claudeDirectory)!);
+                    keychain.Items[scoped] = "{}";
+                    keychain.Items[ClaudeCredentialStore.DefaultServiceName] = "{}";
+                    await service.DeleteAsync("ten_wire_c", claude.Id, null, token).ConfigureAwait(false);
+                    AssertFalse(keychain.Items.ContainsKey(scoped), "the scoped item is removed");
+                    AssertTrue(keychain.Items.ContainsKey(ClaudeCredentialStore.DefaultServiceName), "the default login is untouched");
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+            }));
+
+            cases.Add(Case("launch_record_names_login_account_and_version", "ML-2.8: a bound launch's captain.launched payload names the login, its account per IdentityDisplay and the harness version; an unbound launch has none", TestTags.Positive, token =>
+            {
+                AssertEqual("personal@example.com", RuntimeLoginIdentity.Display(" personal@example.com ", RuntimeLoginIdentityDisplayEnum.Full));
+                AssertEqual("p***@example.com", RuntimeLoginIdentity.Display("personal@example.com", RuntimeLoginIdentityDisplayEnum.Masked));
+                AssertNull(RuntimeLoginIdentity.Display(null, RuntimeLoginIdentityDisplayEnum.Masked), "no email, nothing shown");
+
+                Armada.Runtimes.ClaudeCodeRuntime runtime = new Armada.Runtimes.ClaudeCodeRuntime(RuntimeLoginTestKit.QuietLogging());
+                AssertNull(AgentLifecycleHandler.BuildLaunchPayload(null, runtime, RuntimeLoginIdentityDisplayEnum.Full), "a host default launch carries no login payload");
+                RuntimeLogin login = new RuntimeLogin { Name = "work", Runtime = AgentRuntimeEnum.ClaudeCode, AccountEmail = "work@example.net", HarborId = "hbr_launch", ConfigDirectory = "~/.armada/logins/launch-record-dir" };
+                CaptainLaunchedPayload? payload = AgentLifecycleHandler.BuildLaunchPayload(login, runtime, RuntimeLoginIdentityDisplayEnum.Masked);
+                AssertEqual(login.Id, payload?.LoginId);
+                AssertEqual("w***@example.net", payload!.AccountEmail, "masked per IdentityDisplay");
+                AssertEqual("hbr_launch", payload.HarborId);
+                AssertNull(payload.HarnessVersion, "no version read for a Claude launch");
+                string json = System.Text.Json.JsonSerializer.Serialize(payload);
+                AssertFalse(json.Contains("launch-record-dir", StringComparison.Ordinal), "the payload never carries the directory");
+                return Task.CompletedTask;
+            }));
+
+            return new TestSuiteDescriptor(suiteId: _SuiteId, displayName: "Runtime Login Wiring", cases: cases);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static RuntimeLogin Login(string? tenantId, string name, AgentRuntimeEnum runtime, string? harborId)
+        {
+            return new RuntimeLogin { TenantId = tenantId, Name = name, Runtime = runtime, HarborId = harborId, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = "~/.armada/logins/" + Guid.NewGuid().ToString("N") };
+        }
+
+        private static MissionService BuildMissions(DatabaseDriver db)
+        {
+            LoggingModule logging = RuntimeLoginTestKit.QuietLogging();
+            ArmadaSettings settings = new ArmadaSettings();
+            settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_wire_docks_" + Guid.NewGuid().ToString("N"));
+            settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_wire_repos_" + Guid.NewGuid().ToString("N"));
+            DirCreatingGitService git = new DirCreatingGitService();
+            IDockService docks = new DockService(logging, db, settings, git);
+            CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+            return new MissionService(logging, db, settings, docks, captains, git: git);
+        }
+
+        private static async Task<Vessel> AddVesselAsync(DatabaseDriver db)
+        {
+            Vessel vessel = new Vessel("wire-vessel-" + Guid.NewGuid().ToString("N").Substring(0, 8), "https://github.com/test/repo.git");
+            vessel.LocalPath = Path.Combine(Path.GetTempPath(), "armada_wire_bare_" + Guid.NewGuid().ToString("N"));
+            vessel.WorkingDirectory = Path.Combine(Path.GetTempPath(), "armada_wire_work_" + Guid.NewGuid().ToString("N"));
+            vessel.DefaultBranch = "main";
+            return await db.Vessels.CreateAsync(vessel).ConfigureAwait(false);
+        }
+
+        private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<CancellationToken, Task> body)
+        {
+            return new TestCaseDescriptor(suiteId: _SuiteId, caseId: caseId, displayName: displayName, executeAsync: body, tags: new List<string> { tag });
+        }
+
+        #endregion
+    }
+}

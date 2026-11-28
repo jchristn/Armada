@@ -102,6 +102,12 @@ namespace Armada.Core.Enums
         /// <summary>An eligible endpoint is disabled, unhealthy or temporarily circuit-broken.</summary>
         EndpointUnavailable,
         /// <summary>The mission's hierarchy parent (its terminal pipeline stage) has not finished.</summary>
-        ParentNotFinished
+        ParentNotFinished,
+
+        /// <summary>
+        /// Every captain that may take the mission is bound to a runtime login already running its MaxConcurrentMissions
+        /// (ML-2.9). The mission waits for a mission on that login to finish; the login's other captains are held too.
+        /// </summary>
+        LoginConcurrencyLimit
     }
 }

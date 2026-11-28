@@ -166,6 +166,12 @@ namespace Armada.Runtimes
         public Armada.Core.Models.RuntimeLogin? Login { get; set; } = null;
 
         /// <summary>
+        /// The harness version the last launch observed (set by a runtime that checks its CLI before a login session, such
+        /// as Antigravity), or null. Reset at the start of every launch.
+        /// </summary>
+        public string? LaunchedHarnessVersion { get; protected set; } = null;
+
+        /// <summary>
         /// Planner that turns <see cref="Login"/> into the launch's environment and arguments. Default
         /// <see cref="RuntimeLoginHost.Planner"/>.
         /// </summary>
@@ -271,6 +277,7 @@ namespace Armada.Runtimes
             if (String.IsNullOrEmpty(prompt)) throw new ArgumentNullException(nameof(prompt));
 
             ShowThinking = showThinking;
+            LaunchedHarnessVersion = null;
             BeginLaunch(finalMessageFilePath);
             string command = GetCommand();
 
@@ -416,18 +423,11 @@ namespace Armada.Runtimes
 
             // The login's variables are applied last, so the login always wins for credential locations.
             loginPlan.ApplyOverrides(startInfo.Environment);
-            // Credential preparation for the login this launch runs as (the macOS Keychain bridge for a Claude Code login).
-            // A failure stops the launch before anything starts.
-            Armada.Runtimes.Interfaces.IRuntimeCredentialSession? credentialSession;
-            try
-            {
-                credentialSession = await BeginCredentialSessionAsync(startInfo, captain, token).ConfigureAwait(false);
-            }
-            catch
-            {
-                RemoveLaunchFiles(workingDirectory, removeAfterExit);
-                throw;
-            }
+
+            // Credential session of the login this launch runs as (the macOS Keychain bridge for a Claude Code login, the
+            // agy capability check for an Antigravity Google account). It begins below, once the login's shared lease is
+            // held, and ends after the process exits and before the lease is released.
+            Armada.Runtimes.Interfaces.IRuntimeCredentialSession? credentialSession = null;
 
             // Set up optional log file writer
             StreamWriter? logWriter = null;
@@ -609,12 +609,7 @@ namespace Armada.Runtimes
                         catch { }
                     }
 
-                    // Login hook (for example saving a refreshed credential), then release the login's shared lease.
-                    if (loginPlan.IsBound)
-                    {
-                        try { await CompleteLoginLaunchAsync(loginPlan, CancellationToken.None).ConfigureAwait(false); }
-                        catch (Exception ex) { _Logging.Warn(_Header + "login exit hook failed for process " + processId + ": " + ex.Message); }
-                    }
+                    // The credential session ended above, while the lease was still held; now release the login's shared lease.
                     loginLease?.Dispose();
 
                     // Dispose the Process object to release the working directory handle.
@@ -630,22 +625,22 @@ namespace Armada.Runtimes
             };
             process.EnableRaisingEvents = true;
 
-            if (loginPlan.IsBound && loginPlan.LoginId != null)
+            // Take the login's shared lease, then begin the credential session with the final environment. A failure stops
+            // the launch before anything starts.
+            try
             {
-                try
-                {
+                if (loginPlan.IsBound && loginPlan.LoginId != null)
                     loginLease = await LoginLeases.AcquireSharedAsync(loginPlan.LoginId, token).ConfigureAwait(false);
-                    await PrepareLoginLaunchAsync(loginPlan, token).ConfigureAwait(false);
-                }
-                catch
-                {
-                    loginLease?.Dispose();
-                    logWriter?.Dispose();
-                    RemoveLaunchFiles(workingDirectory, removeAfterExit);
-                    throw;
-                }
-                _Logging.Debug(_Header + RuntimeType + " launch runs as " + loginPlan);
+                credentialSession = await BeginCredentialSessionAsync(startInfo, captain, loginPlan, token).ConfigureAwait(false);
             }
+            catch
+            {
+                loginLease?.Dispose();
+                logWriter?.Dispose();
+                RemoveLaunchFiles(workingDirectory, removeAfterExit);
+                throw;
+            }
+            if (loginPlan.IsBound) _Logging.Debug(_Header + RuntimeType + " launch runs as " + loginPlan);
 
             bool started;
             try
@@ -656,10 +651,10 @@ namespace Armada.Runtimes
             {
                 // "File not found" is reported for a missing executable and for a missing working directory alike; tell
                 // them apart so the caller can say which one (the CLI not installed on this host, or a bad directory).
-                loginLease?.Dispose();
                 logWriter?.Dispose();
                 RemoveLaunchFiles(workingDirectory, removeAfterExit);
                 await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
+                loginLease?.Dispose();
                 if (!Directory.Exists(workingDirectory))
                     throw new DirectoryNotFoundException("The working directory '" + workingDirectory + "' does not exist on this host.", startFailure);
                 throw new Armada.Core.Services.AgentRuntimeNotInstalledException(RuntimeType, command, startFailure);
@@ -667,15 +662,16 @@ namespace Armada.Runtimes
 
             catch
             {
+                await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
                 loginLease?.Dispose();
                 throw;
             }
 
             if (!started)
             {
-                loginLease?.Dispose();
                 RemoveLaunchFiles(workingDirectory, removeAfterExit);
                 await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
+                loginLease?.Dispose();
                 throw new InvalidOperationException("Failed to start agent process: " + command);
             }
             launchedPid = process.Id;
@@ -970,42 +966,23 @@ namespace Armada.Runtimes
         }
 
         /// <summary>
-        /// Prepare the credentials of the login a launch runs as, after its environment is final and before the process
-        /// starts. The returned session is ended once the process exits or fails to start. The default does nothing.
+        /// Begin the credential session of the login a launch runs as. Called once per launch after the login's environment
+        /// is applied to <paramref name="startInfo"/> (so it is final) and while the login's shared lease is held, before the
+        /// process starts. The returned session is ended after the process exits (or fails to start) and before the lease
+        /// is released. A runtime overrides it to prepare the login's credential on this host (the macOS Claude Code
+        /// Keychain bridge, ML-2.16) or to check the harness first (the Antigravity capability probe, ML-2.21). The
+        /// default does nothing.
         /// </summary>
         /// <param name="startInfo">The launch's final start info (environment included).</param>
         /// <param name="captain">Captain being launched, or null.</param>
+        /// <param name="loginPlan">The launch's login plan; unbound for a captain with no login or a host default login.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A session to end after exit, or null when there is nothing to finish.</returns>
         /// <exception cref="InvalidOperationException">The credentials could not be prepared; the launch must not start.</exception>
-        protected virtual Task<Armada.Runtimes.Interfaces.IRuntimeCredentialSession?> BeginCredentialSessionAsync(ProcessStartInfo startInfo, Captain? captain, CancellationToken token)
+        /// <exception cref="Armada.Core.Services.RuntimeLoginUnavailableException">The login cannot run on this host's harness.</exception>
+        protected virtual Task<Armada.Runtimes.Interfaces.IRuntimeCredentialSession?> BeginCredentialSessionAsync(ProcessStartInfo startInfo, Captain? captain, RuntimeLoginLaunchPlan loginPlan, CancellationToken token)
         {
             return Task.FromResult<Armada.Runtimes.Interfaces.IRuntimeCredentialSession?>(null);
-        }
-
-        /// <summary>
-        /// Hook run before a launch bound to a runtime login starts its process, after the login's shared lease is taken. A
-        /// runtime overrides it to prepare the login's credential on this host (for example the macOS Claude Code Keychain
-        /// bridge, ML-2.16). Throwing fails the launch. The default does nothing.
-        /// </summary>
-        /// <param name="loginPlan">The launch's login plan (bound).</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>A task.</returns>
-        protected virtual Task PrepareLoginLaunchAsync(RuntimeLoginLaunchPlan loginPlan, CancellationToken token)
-        {
-            return Task.CompletedTask;
-        }
-
-        /// <summary>
-        /// Hook run after a launch bound to a runtime login exits, before its shared lease is released (for example saving a
-        /// refreshed credential back, ML-2.16). Failures are logged, never thrown. The default does nothing.
-        /// </summary>
-        /// <param name="loginPlan">The launch's login plan (bound).</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>A task.</returns>
-        protected virtual Task CompleteLoginLaunchAsync(RuntimeLoginLaunchPlan loginPlan, CancellationToken token)
-        {
-            return Task.CompletedTask;
         }
 
         /// <summary>

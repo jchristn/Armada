@@ -12,5 +12,11 @@ namespace Armada.Runtimes.Interfaces
         /// The login the next launch runs as, or null for the host default login (1.5.0 behavior).
         /// </summary>
         RuntimeLogin? Login { get; set; }
+
+        /// <summary>
+        /// The harness version the last launch observed on its host (for example <c>agy --version</c> before an Antigravity
+        /// Google-account session), or null when the launch did not read one.
+        /// </summary>
+        string? LaunchedHarnessVersion { get; }
     }
 }

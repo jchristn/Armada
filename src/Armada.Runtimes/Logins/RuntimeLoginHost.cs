@@ -26,11 +26,53 @@ namespace Armada.Runtimes.Logins
             set => _Planner = value ?? throw new ArgumentNullException(nameof(Planner));
         }
 
+        /// <summary>
+        /// The Antigravity capability check run before every Google-account session on this host, cached per executable and
+        /// version. Default: default settings; a host replaces it at startup with its configured settings.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public static AntigravityCompatibilityProbe AntigravityProbe
+        {
+            get => _AntigravityProbe;
+            set => _AntigravityProbe = value ?? throw new ArgumentNullException(nameof(AntigravityProbe));
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Rebuild <see cref="Planner"/> and <see cref="AntigravityProbe"/> from this host's runtime login settings (the
+        /// Admiral at startup and after a settings update, a Harbor at startup). <see cref="Leases"/> is kept, so leases held
+        /// by running launches stay valid.
+        /// </summary>
+        /// <param name="settings">The host's runtime login settings.</param>
+        /// <exception cref="ArgumentNullException">settings is null.</exception>
+        public static void Configure(Armada.Core.Settings.RuntimeLoginSettings settings)
+        {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            IRuntimeLoginPlatform platform = RuntimeLoginPlatforms.For(RuntimeLoginPlatforms.CurrentPlatform());
+            if (platform is RuntimeLoginPlatformBase configurable)
+            {
+                try { configurable.ManagedRoot = configurable.ExpandPath(settings.ManagedRoot); }
+                catch (ArgumentException) { }
+            }
+
+            _Planner = new RuntimeLoginEnvironmentPlanner(settings.Launch, platform);
+            _AntigravityProbe = new AntigravityCompatibilityProbe
+            {
+                MinimumVersion = settings.AntigravityMinimumVersion,
+                KnownGoodVersions = new System.Collections.Generic.List<string>(settings.AntigravityKnownGoodVersions),
+                ProbeTimeout = TimeSpan.FromSeconds(settings.AntigravityProbeTimeoutSeconds)
+            };
+        }
+
         #endregion
 
         #region Private-Members
 
         private static RuntimeLoginEnvironmentPlanner _Planner = new RuntimeLoginEnvironmentPlanner();
+        private static AntigravityCompatibilityProbe _AntigravityProbe = new AntigravityCompatibilityProbe();
 
         #endregion
     }

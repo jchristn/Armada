@@ -147,6 +147,7 @@ export const ASSIGNMENT_BLOCKER_TITLES: Record<MissionAssignmentBlockerReason, s
   CaptainConcurrencyLimit: 'Captain mission limit',
   RuntimeMissionLimit: 'Runtime mission limit',
   EndpointMissionLimit: 'Endpoint mission limit',
+  LoginConcurrencyLimit: 'Runtime login mission limit',
   EndpointUnavailable: 'Endpoint unavailable',
   NoCaptains: 'No captains',
   NoIdleCaptain: 'Waiting for a captain',

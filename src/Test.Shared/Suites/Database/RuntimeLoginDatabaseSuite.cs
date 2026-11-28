@@ -58,6 +58,9 @@ namespace Test.Shared.Suites.Database
                 login.LoginExpiresUtc = at.AddDays(30);
                 login.LastVerifiedUtc = at;
                 login.LastRenewedUtc = at.AddHours(1);
+                login.LastRenewalAttemptUtc = at.AddHours(2);
+                login.LastRenewalOutcome = RuntimeLoginRenewalOutcomeEnum.Rejected;
+                login.RenewalFailureStreak = 2;
                 login.MaxConcurrentMissions = 3;
                 login.Notes = "primary";
                 login.Active = false;
@@ -88,6 +91,9 @@ namespace Test.Shared.Suites.Database
                 AssertClose(at.AddDays(30), read.LoginExpiresUtc, "expires");
                 AssertClose(at, read.LastVerifiedUtc, "verified");
                 AssertClose(at.AddHours(1), read.LastRenewedUtc, "renewed");
+                AssertClose(at.AddHours(2), read.LastRenewalAttemptUtc, "renewal attempted");
+                AssertEqual(RuntimeLoginRenewalOutcomeEnum.Rejected, read.LastRenewalOutcome);
+                AssertEqual(2, read.RenewalFailureStreak);
                 AssertEqual(3, read.MaxConcurrentMissions);
                 AssertEqual("primary", read.Notes);
                 AssertFalse(read.Active, "active");
@@ -111,6 +117,9 @@ namespace Test.Shared.Suites.Database
                 AssertNull(read.AccountEmail, "email");
                 AssertNull(read.LastVerifiedUtc, "verified");
                 AssertNull(read.MaxConcurrentMissions, "unlimited");
+                AssertNull(read.LastRenewalAttemptUtc, "never renewed");
+                AssertNull(read.LastRenewalOutcome, "no renewal outcome");
+                AssertEqual(0, read.RenewalFailureStreak);
                 AssertFalse(read.HasApiKey, "no key");
                 AssertTrue(read.Active, "active by default");
                 AssertEqual(RuntimeLoginStatusEnum.Unverified, read.Status);
@@ -128,6 +137,8 @@ namespace Test.Shared.Suites.Database
                 login.AccountEmail = "codex-b@example.com";
                 login.MaxConcurrentMissions = null;
                 login.Notes = null;
+                login.LastRenewalOutcome = RuntimeLoginRenewalOutcomeEnum.Renewed;
+                login.RenewalFailureStreak = 0;
                 await testDb.Driver.RuntimeLogins.UpdateAsync(login).ConfigureAwait(false);
 
                 RuntimeLogin? read = await testDb.Driver.RuntimeLogins.ReadAsync(login.Id).ConfigureAwait(false);
@@ -136,6 +147,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual("hbr_rl_u", read.HarborId);
                 AssertEqual(RuntimeLoginStatusEnum.Expired, read.Status);
                 AssertEqual("codex-b@example.com", read.AccountEmail);
+                AssertEqual(RuntimeLoginRenewalOutcomeEnum.Renewed, read.LastRenewalOutcome, "renewal outcome updates");
                 RuntimeLogin? byName = await testDb.Driver.RuntimeLogins.ReadByNameAsync("ten_rl_u", "hbr_rl_u", AgentRuntimeEnum.Codex, "codex-b@example.com").ConfigureAwait(false);
                 AssertNotNull(byName, "host key follows the Harbor on update");
             }));
