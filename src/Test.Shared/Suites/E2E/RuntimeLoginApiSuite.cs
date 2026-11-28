@@ -613,7 +613,7 @@ namespace Test.Shared.Suites.E2E
                     string boundText = await bound.Content.ReadAsStringAsync().ConfigureAwait(false);
                     AssertTrue(bound.IsSuccessStatusCode, "bind a captain: " + boundText);
                     Captain captain = JsonHelper.Deserialize<Captain>(boundText);
-                    UsageSnapshot snapshot = new UsageSnapshot { TenantId = admin.TenantId, HostId = "admiral", AccountKey = "sum-" + entry.Key.Id, Provider = "anthropic", CapturedUtc = now, ReceivedUtc = now, Status = UsageSnapshotStatusEnum.Ok, WindowsJson = UsageWindowsJson.Serialize(entry.Value) };
+                    UsageSnapshot snapshot = new UsageSnapshot { TenantId = admin.TenantId, HostId = "admiral", AccountKey = "sum-" + entry.Key.Id, LoginId = entry.Key.Id, Provider = "anthropic", CapturedUtc = now, ReceivedUtc = now, Status = UsageSnapshotStatusEnum.Ok, WindowsJson = UsageWindowsJson.Serialize(entry.Value) };
                     UsageLatestState state = new UsageLatestState { TenantId = admin.TenantId, HostId = "admiral", Runtime = snapshot.Runtime, AccountKey = snapshot.AccountKey, Provider = "anthropic", LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = now, LastGoodWindowsJson = snapshot.WindowsJson };
                     await db.UsageSnapshots.CreateWithLatestStateAsync(snapshot, new List<string> { captain.Id }, state).ConfigureAwait(false);
                 }
