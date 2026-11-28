@@ -4,7 +4,7 @@
 
 `POST /api/v1/missions/{id}/captain-selection/recovery` authorizes or revokes mission-specific recovery permissions. It requires a tenant/system administrator with a user identity, a visible Pending mission, and `{ "ExpectedRevision": 0, "AllowFallback": false, "ReserveException": false, "Reason": "Operator explanation" }`. Read the current revision from the selection summary first. A stale revision or already-admitted mission returns 409; viewers receive 403 and foreign resources remain 404. Every revision retains actor, reason and time. An admitted decision references its exact authorization, available as `Recovery` in historical detail. Neither permission overrides hard quota, cooldown, strict routing, scope or capacity. Summary also returns role-aware `CanManageRecovery`.
 
-The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemainingAllowance` and `MostUsedAllowance` strategies. GET settings reports the current revision/capabilities; PUT accepts `ExpectedUsageSelectionRevision` and returns 409 for stale revisions. Enforce is available as an explicit opt-in; Observe/FirstAvailable remains the default. New authenticated mission selection summary/history/preview and retained decision/candidate routes are documented in [live configuration and Observe history](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md). Observe preserves actual legacy routing and records the configured strategy’s hypothetical choice. See the [enforcement and inspection guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for operational behavior. Preview is read-only; internal account keys are excluded from selection DTOs.
+The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage) and `MostUsedAllowance` (shown as Drain one login first) strategies. GET settings reports the current revision/capabilities; PUT accepts `ExpectedUsageSelectionRevision` and returns 409 for stale revisions. Enforce is available as an explicit opt-in; Observe/FirstAvailable remains the default. New authenticated mission selection summary/history/preview and retained decision/candidate routes are documented in [live configuration and Observe history](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md). Observe preserves actual legacy routing and records the configured strategy’s hypothetical choice. See the [enforcement and inspection guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for operational behavior. Preview is read-only; internal account keys are excluded from selection DTOs.
 
 
 ### v1.3.0 concurrency schema boundary
@@ -8956,7 +8956,7 @@ Create a new persona.
 | `PriorityAvailability` | enum | no | FallThrough (default) or WaitForFirstPriority |
 | `PriorityExhaustion` | enum | no | Wait (default) or UseEligibleCaptain; ignored by first-priority wait |
 | `EscalationLadder` | object[] | no | Escalation ladder, lowest rung first (at most 256), with the same matcher shape as a priority; defaults empty |
-| `SelectionStrategy` | enum? | no | Selection strategy for this persona's missions (1.6.0): `FirstAvailable`, `MostRemainingAllowance` (lowest usage per login) or `MostUsedAllowance`; null uses the server setting |
+| `SelectionStrategy` | enum? | no | Selection strategy for this persona's missions (1.6.0): `FirstAvailable`, `MostRemainingAllowance` (Lowest usage, measured per login) or `MostUsedAllowance` (Drain one login first); null uses the server setting |
 
 Each priority has optional Runtime (AgentRuntimeEnum), Model (exact case-insensitive identifier, maximum 1024 characters), Endpoint (Mux endpoint name, case-insensitive, when Runtime is Mux; exact case-sensitive managed inference endpoint ID matching Captain.ModelEndpointId when Runtime is ApiEndpoint; maximum 1024 characters), MinimumTier (Economy, Standard, Premium), CaptainId (an exact captain, 1.6.0) and LoginId (an exact runtime login, 1.6.0). At least one field is required. Entries combine their fields with AND; array order defines priority. Other runtimes cannot specify Endpoint. For example, `{ "Runtime": "ApiEndpoint", "Endpoint": "mep_your_endpoint" }` restricts the priority to captains bound to that endpoint. Runtime ApiEndpoint without Endpoint preserves the legacy any-API-captain match. Invalid routing returns 400. Persona reads and enumerations return these fields, including an empty CaptainPriorities array for legacy personas.
 
@@ -12964,7 +12964,7 @@ What a dispatch, mission, voyage, pipeline stage or preview asks for when choosi
 | `LoginId` | string? | null | Runtime login for kind `Login` |
 | `Runtime` | string? | null | Runtime for kind `Runtime` |
 | `Model` | string? | null | Exact model (case-insensitive) narrowing a `Runtime` target |
-| `Strategy` | string? | null | `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or `MostUsedAllowance`; null uses the server setting |
+| `Strategy` | string? | null | `FirstAvailable`, `MostRemainingAllowance` (Lowest usage, measured per login) or `MostUsedAllowance` (Drain one login first); null uses the server setting |
 | `Strict` | bool | false | Wait for a matching captain instead of falling back to other routing |
 
 A field the kind does not use, or a missing required one, is `400`. A `Captain` or `Login` target whose id does not

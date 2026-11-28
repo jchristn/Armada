@@ -89,7 +89,7 @@ namespace Armada.Server.Mcp.Tools
                         escalationLadder = _LadderSchema,
                         priorityAvailability = new { type = "string", @enum = Enum.GetNames<PersonaPriorityAvailabilityEnum>() },
                         priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() },
-                        selectionStrategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is lowest usage per login. Omit for the server setting" }
+                        selectionStrategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" }
                     },
                     required = new[] { "name", "promptTemplateName" }
                 },
@@ -151,7 +151,7 @@ namespace Armada.Server.Mcp.Tools
                         escalationLadder = _LadderSchema,
                         priorityAvailability = new { type = "string", @enum = Enum.GetNames<PersonaPriorityAvailabilityEnum>() },
                         priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() },
-                        selectionStrategy = new { type = new[] { "string", "null" }, @enum = Enum.GetNames<CaptainSelectionStrategyEnum>().Cast<object?>().Append(null).ToArray(), description = "Selection strategy for this persona; MostRemainingAllowance is lowest usage per login. Omit to keep, null to return to the server setting" }
+                        selectionStrategy = new { type = new[] { "string", "null" }, @enum = Enum.GetNames<CaptainSelectionStrategyEnum>().Cast<object?>().Append(null).ToArray(), description = "Selection strategy for this persona; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit to keep, null to return to the server setting" }
                     },
                     required = new[] { "name" }
                 },

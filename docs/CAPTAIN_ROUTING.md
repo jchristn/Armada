@@ -422,7 +422,7 @@ explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 A login's identity is its `LoginId`; a captain on its host default login is grouped by its existing usage account.
 With no explicit strategy, the server-wide strategy ranks exactly as in 1.5.0.
 
-`MostUsedAllowance` is the drain strategy: it spends one login before touching the next. Candidates in the
+`MostUsedAllowance` is the drain strategy, shown as Drain one login first: it spends one login before touching the next. Candidates in the
 `Constrained` band rank ahead of `Comfortable` ones, and inside a band the login with the least remaining allowance
 wins, measured by the same binding window. Logins with unknown usage come after both bands, and blocked ones last. Use it when one subscription resets
 sooner than the others and its remaining headroom would otherwise go unused; use `MostRemainingAllowance` when the
