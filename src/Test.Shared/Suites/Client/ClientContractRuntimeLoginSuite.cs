@@ -58,6 +58,13 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(0, (int)codex.TotalRecords, "runtime filter sent");
                 EnumerationResult<RuntimeLogin> enumerated = (await c.RuntimeLogins.EnumerateAsync(new RuntimeLoginQuery { Name = name, Active = true }))!;
                 AssertEqual(created.Id, enumerated.Objects.Single().Id, "enumerate body filters");
+                AssertEqual("Admiral", listed.Objects.Single().HostName, "list rows carry HostName");
+                AssertEqual("Admiral", (await c.RuntimeLogins.GetAsync(created.Id))?.HostName, "get carries HostName");
+                EnumerationResult<RuntimeLogin> byUsage = (await c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { Name = name, SortBy = RuntimeLoginSortEnum.Usage, IncludeUsage = true }))!;
+                AssertEqual(created.Id, byUsage.Objects.Single().Id, "sortBy Usage sent on the querystring");
+                AssertNotNull(byUsage.Objects.Single().Usage, "usage attached");
+                EnumerationResult<RuntimeLogin> byExpiry = (await c.RuntimeLogins.EnumerateAsync(new RuntimeLoginQuery { Name = name, SortBy = RuntimeLoginSortEnum.LoginExpiresUtc }))!;
+                AssertEqual(created.Id, byExpiry.Objects.Single().Id, "SortBy LoginExpiresUtc sent in the body");
                 AssertNotNull(await c.RuntimeLogins.ListAsync(), "no query");
                 AssertNotNull(await c.RuntimeLogins.EnumerateAsync(), "no body");
 

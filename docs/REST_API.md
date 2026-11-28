@@ -4604,8 +4604,20 @@ One page of logins in the caller's scope.
 | `name` | string | Name contains, without regard to case |
 | `accountEmail` | string | Account email equals, without regard to case |
 | `active` | bool | Only active (`true`) or inactive (`false`) logins |
-| `sortBy` | string | `CreatedUtc` (default), `Name` or `LastVerifiedUtc`; `order` sets the direction |
+| `sortBy` | string | `CreatedUtc` (default), `Name`, `LastVerifiedUtc`, `LoginExpiresUtc` or `Usage`; `order` sets the direction (`CreatedAscending` ascending, `CreatedDescending` descending). See [runtime login sort keys](#runtime-login-sort-keys) |
 | `includeUsage` | bool | `true` adds `Usage` (a [RuntimeLoginUsageSummary](#runtimeloginusagesummary)) to each row, so one call shows every login's plan usage; default `false` (rows carry no `Usage` field) |
+
+##### Runtime login sort keys
+
+| `sortBy` | Orders by | Unknown values | Notes |
+|---|---|---|---|
+| `CreatedUtc` | Creation time | | Default |
+| `Name` | Display name | | |
+| `LastVerifiedUtc` | Last successful verification | First ascending, last descending | |
+| `LoginExpiresUtc` | Sign-in expiry | Last in both directions | Soonest first with `order=CreatedAscending` (1.6.0) |
+| `Usage` | Percent used of the binding plan window: the higher of `Usage.FiveHourUsedPercent` and `Usage.WeeklyUsedPercent` | Last in both directions (nothing captured, or an API-key login without plan windows) | Most used first by default, least used first with `order=CreatedAscending`. The Admiral ranks every login that matches the filters before paging, so pages are stable; rows carry `Usage` only with `includeUsage=true`. More than 10,000 matching logins is `400` (narrow the filters) (1.6.0) |
+
+The login id breaks ties in the same direction, so consecutive pages never overlap or skip a row.
 
 **Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[RuntimeLogin](#runtimelogin)\>
 
@@ -4617,7 +4629,8 @@ curl "http://127.0.0.1:7890/api/v1/runtime-logins?runtime=ClaudeCode&status=Sign
 
 The same page with a JSON body. `RuntimeLoginEnumerateRequest` is the shared [EnumerationQuery](#enumerationquery)
 (`PageNumber`, `PageSize`, `Order`, `CreatedAfter`, `CreatedBefore`, `Status` as the login status) plus `Runtime`,
-`HarborId`, `AdmiralHostOnly`, `Name`, `AccountEmail`, `Active`, `SortBy` and `IncludeUsage` (as on the list route).
+`HarborId`, `AdmiralHostOnly`, `Name`, `AccountEmail`, `Active`, `SortBy` (any [sort key](#runtime-login-sort-keys)) and
+`IncludeUsage` (as on the list route).
 Querystring values override the body.
 
 ```json
@@ -4892,10 +4905,11 @@ key or delete. Reactivate with `PUT` and `"Active": true`, which wakes dispatch 
 | `Name` | string | Display name, unique per tenant, host and runtime |
 | `Runtime` | [AgentRuntimeEnum](#agentruntimeenum) | Harness |
 | `HarborId` | string? | Harbor that hosts the login; null for the Admiral host |
+| `HostName` | string | Host label for display (1.6.0): the Harbor's name, or `Admiral` for the Admiral host (the Harbor id when the Harbor no longer exists). On every list, enumerate and read response; ignored on input |
 | `HostPlatform` | string | Host platform observed at the last probe (`Unknown` until then) |
 | `Mode` | string | `HostDefault`, `ConfigDirectory` or `ApiKey` |
 | `ConfigDirectory` | string? | Config directory on the host, in the host's form |
-| `HasApiKey`, `ApiKeyPreview`, `ApiKeyUpdatedUtc` | bool, string?, datetime? | Whether a key is stored on the host, its last four characters, and when it was set. `apiKey` is accepted on input only and is always null in responses |
+| `HasApiKey`, `ApiKeyPreview`, `ApiKeyUpdatedUtc` | bool, string?, datetime? | Whether a key is stored on the host, its last four characters, and when it was set. `apiKey` is accepted on input only and is never present in a response (not even as null) |
 | `AccountEmail`, `AccountOrganization`, `AccountPlan` | string? | What the harness reported; the email follows `RuntimeLogins.IdentityDisplay` |
 | `Status` | string | `Unverified`, `SignedIn`, `SignedOut`, `Expired`, `Unreachable` or `Error` |
 | `StatusDetail` | string? | Detail of the last observation |

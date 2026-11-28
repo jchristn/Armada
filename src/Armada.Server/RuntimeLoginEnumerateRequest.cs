@@ -43,7 +43,7 @@ namespace Armada.Server
         public bool? Active { get; set; } = null;
 
         /// <summary>
-        /// Field the page is ordered by: CreatedUtc (default), Name or LastVerifiedUtc. Order sets the direction.
+        /// Field the page is ordered by: CreatedUtc (default), Name, LastVerifiedUtc, LoginExpiresUtc (unknown expiry last) or Usage (binding window percent used, unknown usage last). Order sets the direction: CreatedAscending is ascending, CreatedDescending descending.
         /// </summary>
         public RuntimeLoginSortEnum SortBy { get; set; } = RuntimeLoginSortEnum.CreatedUtc;
 
@@ -78,7 +78,7 @@ namespace Armada.Server
             if (!String.IsNullOrEmpty(val)) Active = Boolean.TryParse(val, out bool active) ? active : throw new ArgumentException("active must be true or false.");
             val = queryGetter("sortBy");
             if (!String.IsNullOrEmpty(val))
-                SortBy = Enum.TryParse(val, true, out RuntimeLoginSortEnum sort) && Enum.IsDefined(sort) ? sort : throw new ArgumentException("sortBy must be CreatedUtc, Name or LastVerifiedUtc.");
+                SortBy = Enum.TryParse(val, true, out RuntimeLoginSortEnum sort) && Enum.IsDefined(sort) ? sort : throw new ArgumentException("sortBy must be CreatedUtc, Name, LastVerifiedUtc, LoginExpiresUtc or Usage.");
             val = queryGetter("includeUsage");
             if (!String.IsNullOrEmpty(val)) IncludeUsage = Boolean.TryParse(val, out bool usage) ? usage : throw new ArgumentException("includeUsage must be true or false.");
         }

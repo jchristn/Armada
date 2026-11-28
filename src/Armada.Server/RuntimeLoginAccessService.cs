@@ -33,6 +33,22 @@ namespace Armada.Server
         /// </summary>
         public RuntimeLoginService Logins => _Logins;
 
+        /// <summary>
+        /// Most logins a <see cref="RuntimeLoginSortEnum.Usage"/> sort reads and ranks in one request (it orders every
+        /// login that matches the filters before paging). Default 10,000, minimum 1, maximum 100,000. A larger match is
+        /// a 400 asking for narrower filters.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">The value is outside 1 to 100,000.</exception>
+        public int UsageSortLimit
+        {
+            get => _UsageSortLimit;
+            set
+            {
+                if (value < 1 || value > 100000) throw new ArgumentOutOfRangeException(nameof(UsageSortLimit), "UsageSortLimit must be 1 to 100000.");
+                _UsageSortLimit = value;
+            }
+        }
+
         #endregion
 
         #region Private-Members
@@ -43,6 +59,8 @@ namespace Armada.Server
         private readonly UsageAccessService? _Usage;
         private const int _UsageBatch = 100;
         private const int _UsageMaxPages = 50;
+        private const int _UsageSortReadPage = 1000;
+        private int _UsageSortLimit = 10000;
 
         #endregion
 
@@ -102,9 +120,13 @@ namespace Armada.Server
             if (request.PageNumber < 1 || request.PageSize < 1 || request.PageSize > 1000) throw new ArgumentException("pageNumber must be positive and pageSize must be 1..1000.");
             RuntimeLoginFilter filter = request.ToFilter();
             System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
-            EnumerationResult<RuntimeLogin> page = await _Logins.EnumerateAsync(tenant, request, filter, token).ConfigureAwait(false);
-            foreach (RuntimeLogin login in page.Objects) Render(login);
-            if (request.IncludeUsage) await AttachUsageAsync(caller, page.Objects, token).ConfigureAwait(false);
+            EnumerationResult<RuntimeLogin> page = filter.SortBy == RuntimeLoginSortEnum.Usage
+                ? await EnumerateByUsageAsync(caller, tenant, request, filter, token).ConfigureAwait(false)
+                : await _Logins.EnumerateAsync(tenant, request, filter, token).ConfigureAwait(false);
+            Dictionary<string, string> hosts = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (RuntimeLogin login in page.Objects) await RenderAsync(login, hosts, token).ConfigureAwait(false);
+            if (request.IncludeUsage && filter.SortBy != RuntimeLoginSortEnum.Usage) await AttachUsageAsync(caller, page.Objects, token).ConfigureAwait(false);
+            if (!request.IncludeUsage) foreach (RuntimeLogin login in page.Objects) login.Usage = null;
             page.TotalMs = Math.Round(timer.Elapsed.TotalMilliseconds, 2);
             return page;
         }
@@ -119,7 +141,7 @@ namespace Armada.Server
         /// <exception cref="KeyNotFoundException">Thrown when the login does not exist in the caller's scope.</exception>
         public async Task<RuntimeLogin> ReadAsync(AuthContext caller, string id, CancellationToken token = default)
         {
-            return Render(await RequireAsync(caller, id, token).ConfigureAwait(false));
+            return await RenderAsync(await RequireAsync(caller, id, token).ConfigureAwait(false), null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -142,7 +164,7 @@ namespace Armada.Server
             await EnsureHarborVisibleAsync(caller, login.HarborId, token).ConfigureAwait(false);
             RuntimeLogin created = await _Logins.CreateAsync(login, token).ConfigureAwait(false);
             await PublishTelemetryAsync(token).ConfigureAwait(false);
-            return Render(created);
+            return await RenderAsync(created, null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -168,7 +190,7 @@ namespace Armada.Server
             await EnsureHarborVisibleAsync(caller, existing.HarborId, token).ConfigureAwait(false);
             RuntimeLogin updated = await _Logins.UpdateAsync(ScopeOf(caller), existing, token).ConfigureAwait(false);
             await PublishTelemetryAsync(token).ConfigureAwait(false);
-            return Render(updated);
+            return await RenderAsync(updated, null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -376,7 +398,7 @@ namespace Armada.Server
             }
             RuntimeLoginTelemetry.Verification(verified.Runtime, verified.Status.ToString());
             await PublishTelemetryAsync(token).ConfigureAwait(false);
-            return Render(verified);
+            return await RenderAsync(verified, null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -454,7 +476,7 @@ namespace Armada.Server
             // Adopted logins belong to the caller's own tenant, also for a global administrator.
             RuntimeLogin adopted = await operations.AdoptAsync(caller.TenantId, request, token).ConfigureAwait(false);
             await PublishTelemetryAsync(token).ConfigureAwait(false);
-            return Render(adopted);
+            return await RenderAsync(adopted, null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -476,7 +498,7 @@ namespace Armada.Server
             IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("import");
             RuntimeLogin imported = await operations.ImportAsync(ScopeOf(caller), login.Id, request, token).ConfigureAwait(false);
             await PublishTelemetryAsync(token).ConfigureAwait(false);
-            return Render(imported);
+            return await RenderAsync(imported, null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -576,9 +598,48 @@ namespace Armada.Server
             return login ?? throw new KeyNotFoundException("Runtime login " + id + " was not found.");
         }
 
-        private RuntimeLogin Render(RuntimeLogin login)
+        private async Task<RuntimeLogin> RenderAsync(RuntimeLogin login, Dictionary<string, string>? hosts, CancellationToken token)
         {
-            return RuntimeLoginIdentityMask.Apply(login, _Settings.RuntimeLogins.IdentityDisplay);
+            RuntimeLoginIdentityMask.Apply(login, _Settings.RuntimeLogins.IdentityDisplay);
+            string key = login.HarborId ?? String.Empty;
+            if (hosts == null || !hosts.TryGetValue(key, out string? name))
+            {
+                name = await HostNameAsync(login.HarborId, token).ConfigureAwait(false);
+                if (hosts != null) hosts[key] = name;
+            }
+            login.HostName = name;
+            return login;
+        }
+
+        private async Task<EnumerationResult<RuntimeLogin>> EnumerateByUsageAsync(AuthContext caller, string? tenant, RuntimeLoginEnumerateRequest request, RuntimeLoginFilter filter, CancellationToken token)
+        {
+            // Usage is not a column: read every matching login in a stable order (name, then id), attach usage, rank, page.
+            RuntimeLoginFilter readFilter = new RuntimeLoginFilter
+            {
+                Runtime = filter.Runtime, HarborId = filter.HarborId, AdmiralHostOnly = filter.AdmiralHostOnly, Status = filter.Status,
+                Name = filter.Name, AccountEmail = filter.AccountEmail, Active = filter.Active, SortBy = RuntimeLoginSortEnum.Name
+            };
+            List<RuntimeLogin> all = new List<RuntimeLogin>();
+            for (int pageNumber = 1; ; pageNumber++)
+            {
+                token.ThrowIfCancellationRequested();
+                EnumerationQuery read = new EnumerationQuery
+                {
+                    PageNumber = pageNumber, PageSize = _UsageSortReadPage, Order = EnumerationOrderEnum.CreatedAscending,
+                    CreatedAfter = request.CreatedAfter, CreatedBefore = request.CreatedBefore,
+                    UpdatedAfter = request.UpdatedAfter, UpdatedBefore = request.UpdatedBefore, Status = request.Status
+                };
+                EnumerationResult<RuntimeLogin> chunk = await _Logins.EnumerateAsync(tenant, read, readFilter, token).ConfigureAwait(false);
+                if (chunk.TotalRecords > _UsageSortLimit)
+                    throw new ArgumentException("sortBy Usage ranks at most " + _UsageSortLimit + " logins and " + chunk.TotalRecords + " match; narrow the filters (runtime, harborId, status, name, active).");
+                all.AddRange(chunk.Objects);
+                if (chunk.Objects.Count < _UsageSortReadPage || pageNumber >= chunk.TotalPages) break;
+            }
+
+            await AttachUsageAsync(caller, all, token).ConfigureAwait(false);
+            List<RuntimeLogin> ordered = RuntimeLoginUsageOrder.Sort(all, request.Order != EnumerationOrderEnum.CreatedAscending);
+            List<RuntimeLogin> objects = ordered.Skip(request.Offset).Take(request.PageSize).ToList();
+            return EnumerationResult<RuntimeLogin>.Create(request, objects, ordered.Count);
         }
 
         private async Task EnsureHarborVisibleAsync(AuthContext caller, string? harborId, CancellationToken token)

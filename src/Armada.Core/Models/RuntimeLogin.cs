@@ -76,6 +76,13 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Host label for display: the Harbor's name, or "Admiral" for the Admiral host (the Harbor id when the Harbor no
+        /// longer exists). Set on every list, enumerate and read response; never persisted, and ignored on input.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? HostName { get; set; } = null;
+
+        /// <summary>
         /// Operating system of the login's host, as last reported by that host.
         /// </summary>
         public HostPlatformEnum HostPlatform { get; set; } = HostPlatformEnum.Unknown;

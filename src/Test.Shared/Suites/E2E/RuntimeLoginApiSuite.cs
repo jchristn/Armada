@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Runtimes.Mcp;
@@ -491,6 +492,93 @@ namespace Test.Shared.Suites.E2E
                 McpToolCallResult with = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", name = "usage-personal", includeUsage = true })).ConfigureAwait(false);
                 AssertContains("SnapshotCount", with.Text, "MCP includeUsage");
                 AssertContains("Unknown", with.Text, "MCP band");
+            }));
+
+            cases.Add(CaseAsync("list_sorts_by_usage_and_expiry_and_names_hosts", "sortBy Usage and LoginExpiresUtc order the whole match in both directions with unknowns last and stable pages, on REST and MCP; rows and captain summaries carry HostName (UX1-23, UX1-T24)", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-sort-a", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                using DatabaseDriver db = await UsageTestData.OpenAsync(fx).ConfigureAwait(false);
+                string tag = Guid.NewGuid().ToString("N").Substring(0, 6);
+                DateTime now = DateTime.UtcNow;
+
+                // Binding window used: heavy 80 (five-hour), weekly 55 (weekly wins over five-hour 10), light 20, idle none.
+                RuntimeLogin heavy = await CreateAsync(a, new { Name = "sort-heavy-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sort-heavy-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin weekly = await CreateAsync(a, new { Name = "sort-weekly-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sort-weekly-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin light = await CreateAsync(a, new { Name = "sort-light-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sort-light-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin idle = await CreateAsync(a, new { Name = "sort-idle-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sort-idle-" + tag) }).ConfigureAwait(false);
+                Dictionary<RuntimeLogin, List<UsageWindow>?> windows = new Dictionary<RuntimeLogin, List<UsageWindow>?>
+                {
+                    [heavy] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 80 }, new UsageWindow { Name = "seven_day", UsedPercent = 30 } },
+                    [weekly] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 10 }, new UsageWindow { Name = "seven_day", UsedPercent = 55 } },
+                    [light] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 20 } },
+                    [idle] = null
+                };
+                foreach (KeyValuePair<RuntimeLogin, List<UsageWindow>?> entry in windows)
+                {
+                    HttpResponseMessage bound = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = entry.Key.Name + "-captain", Runtime = "ClaudeCode", LoginId = entry.Key.Id })).ConfigureAwait(false);
+                    string boundText = await bound.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertTrue(bound.IsSuccessStatusCode, "bind a captain: " + boundText);
+                    Captain captain = JsonHelper.Deserialize<Captain>(boundText);
+                    AssertEqual("Admiral", (await GetAsync<Captain>(a, "/api/v1/captains/" + captain.Id).ConfigureAwait(false)).Login?.HostName, "captain Login summary names the Admiral host");
+                    if (entry.Value == null) continue;
+                    UsageSnapshot snapshot = new UsageSnapshot { TenantId = admin.TenantId, HostId = "admiral", AccountKey = "sort-" + entry.Key.Id, Provider = "anthropic", CapturedUtc = now, ReceivedUtc = now, Status = UsageSnapshotStatusEnum.Ok, WindowsJson = UsageWindowsJson.Serialize(entry.Value) };
+                    UsageLatestState state = new UsageLatestState { TenantId = admin.TenantId, HostId = "admiral", Runtime = snapshot.Runtime, AccountKey = snapshot.AccountKey, Provider = "anthropic", LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = now, LastGoodWindowsJson = snapshot.WindowsJson };
+                    await db.UsageSnapshots.CreateWithLatestStateAsync(snapshot, new List<string> { captain.Id }, state).ConfigureAwait(false);
+                }
+
+                EnumerationResult<RuntimeLogin> mostUsed = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=Usage&includeUsage=true").ConfigureAwait(false);
+                AssertEqual(String.Join(",", heavy.Name, weekly.Name, light.Name, idle.Name), String.Join(",", mostUsed.Objects.Select(l => l.Name)), "descending: most used first, unknown usage last");
+                AssertEqual(80.0, mostUsed.Objects[0].Usage?.FiveHourUsedPercent, "usage attached");
+                EnumerationResult<RuntimeLogin> leastUsed = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=usage&order=CreatedAscending").ConfigureAwait(false);
+                AssertEqual(String.Join(",", light.Name, weekly.Name, heavy.Name, idle.Name), String.Join(",", leastUsed.Objects.Select(l => l.Name)), "ascending: least used first, unknown usage still last");
+                AssertTrue(leastUsed.Objects.All(l => l.Usage == null), "no Usage on rows unless includeUsage");
+                AssertEqual(4L, leastUsed.TotalRecords, "total is the whole match");
+                List<string> walked = new List<string>();
+                for (int pageNumber = 1; pageNumber <= 4; pageNumber++)
+                {
+                    EnumerationResult<RuntimeLogin> page = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=Usage&order=CreatedAscending&pageSize=1&pageNumber=" + pageNumber).ConfigureAwait(false);
+                    AssertEqual(4, page.TotalPages, "four one-row pages");
+                    walked.AddRange(page.Objects.Select(l => l.Name));
+                }
+                AssertEqual(String.Join(",", leastUsed.Objects.Select(l => l.Name)), String.Join(",", walked), "pages walk the same order without overlap");
+                HttpResponseMessage enumerated = await a.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { Name = tag, SortBy = "Usage", PageSize = 2 })).ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> enumeratedBody = await JsonHelper.DeserializeAsync<EnumerationResult<RuntimeLogin>>(enumerated).ConfigureAwait(false);
+                AssertEqual(String.Join(",", heavy.Name, weekly.Name), String.Join(",", enumeratedBody.Objects.Select(l => l.Name)), "enumerate body SortBy Usage");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/runtime-logins?sortBy=Popularity").ConfigureAwait(false), "unknown sort key");
+
+                RuntimeLogin soonRow = (await db.RuntimeLogins.ReadAsync(light.Id).ConfigureAwait(false))!;
+                soonRow.LoginExpiresUtc = now.AddDays(2);
+                await db.RuntimeLogins.UpdateAsync(soonRow).ConfigureAwait(false);
+                RuntimeLogin laterRow = (await db.RuntimeLogins.ReadAsync(heavy.Id).ConfigureAwait(false))!;
+                laterRow.LoginExpiresUtc = now.AddDays(20);
+                await db.RuntimeLogins.UpdateAsync(laterRow).ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> expirySoonest = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=LoginExpiresUtc&order=CreatedAscending").ConfigureAwait(false);
+                AssertEqual(light.Name, expirySoonest.Objects[0].Name, "soonest expiry first");
+                AssertEqual(heavy.Name, expirySoonest.Objects[1].Name, "then the later expiry");
+                AssertTrue(expirySoonest.Objects.Skip(2).All(l => l.LoginExpiresUtc == null), "unknown expiry last ascending");
+                EnumerationResult<RuntimeLogin> expiryLatest = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=LoginExpiresUtc").ConfigureAwait(false);
+                AssertEqual(heavy.Name, expiryLatest.Objects[0].Name, "latest expiry first descending");
+                AssertTrue(expiryLatest.Objects.Skip(2).All(l => l.LoginExpiresUtc == null), "unknown expiry last descending");
+
+                Harbor harbor = await db.Harbors.CreateAsync(new Harbor { TenantId = admin.TenantId, Name = "studio-mac-" + tag }).ConfigureAwait(false);
+                RuntimeLogin onHarbor = await db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = admin.TenantId, Name = "sort-harbor-" + tag, Runtime = AgentRuntimeEnum.Codex, HarborId = harbor.Id, ConfigDirectory = TestLoginPaths.For("sort-harbor-" + tag) }).ConfigureAwait(false);
+                AssertEqual(harbor.Name, (await GetAsync<RuntimeLogin>(a, "/api/v1/runtime-logins/" + onHarbor.Id).ConfigureAwait(false)).HostName, "get names the Harbor");
+                EnumerationResult<RuntimeLogin> named = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&pageSize=100").ConfigureAwait(false);
+                AssertEqual(harbor.Name, named.Objects.Single(l => l.Id == onHarbor.Id).HostName, "list names the Harbor");
+                AssertTrue(named.Objects.Where(l => l.HarborId == null).All(l => l.HostName == "Admiral"), "Admiral-host rows say Admiral");
+                AssertEqual("Admiral", (await GetAsync<RuntimeLogin>(a, "/api/v1/runtime-logins/" + idle.Id).ConfigureAwait(false)).HostName, "get on the Admiral host");
+
+                using McpToolClient mcp = Mcp(fx, admin);
+                await mcp.InitializeAsync().ConfigureAwait(false);
+                McpToolCallResult byUsage = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", name = tag, runtime = "ClaudeCode", sortBy = "Usage", order = "CreatedAscending" })).ConfigureAwait(false);
+                AssertFalse(byUsage.IsError, byUsage.Text);
+                EnumerationResult<RuntimeLogin> mcpRows = JsonHelper.Deserialize<EnumerationResult<RuntimeLogin>>(byUsage.Text);
+                AssertEqual(String.Join(",", light.Name, weekly.Name, heavy.Name, idle.Name), String.Join(",", mcpRows.Objects.Select(l => l.Name)), "MCP sortBy Usage");
+                AssertTrue(mcpRows.Objects.All(l => l.HostName == "Admiral"), "MCP rows carry HostName");
+                RuntimeLogin mcpHarbor = await OkAsync<RuntimeLogin>(mcp, "get_runtime_login", new { loginId = onHarbor.Id }).ConfigureAwait(false);
+                AssertEqual(harbor.Name, mcpHarbor.HostName, "MCP get names the Harbor");
             }));
 
             return new TestSuiteDescriptor(SuiteId, "Runtime login REST and MCP surfaces", cases);

@@ -855,7 +855,8 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "name": { "type": "string", "description": "Return only runtime logins whose name contains this text (runtime_logins only)" },
     "active": { "type": "boolean", "description": "Return only active (true) or inactive (false) runtime logins (runtime_logins only)" },
     "includeNotes": { "type": "boolean", "description": "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" },
-    "includeUsage": { "type": "boolean", "description": "Include each runtime_logins row's compact usage summary (usage: five-hour and weekly percent used, reset times, remaining percent, band, observedUtc, stale); default false" }
+    "includeUsage": { "type": "boolean", "description": "Include each runtime_logins row's compact usage summary (usage: five-hour and weekly percent used, reset times, remaining percent, band, observedUtc, stale); default false" },
+    "sortBy": { "type": "string", "enum": ["CreatedUtc", "Name", "LastVerifiedUtc", "LoginExpiresUtc", "Usage"], "description": "Order runtime_logins rows by CreatedUtc (default), Name, LastVerifiedUtc, LoginExpiresUtc (unknown expiry last) or Usage (binding window percent used, unknown usage last); order sets the direction (runtime_logins only)" }
   },
   "required": ["entityType"]
 }
@@ -870,7 +871,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `fleets` | `createdAfter`, `createdBefore` |
 | `vessels` | `fleetId`, `createdAfter`, `createdBefore` |
 | `captains` | `status` (Idle/Working/Planning/Refining/Stalled/Stopping/Quarantined/Analyzing), `loginId` (captains bound to that runtime login), `createdAfter`, `createdBefore`. Rows carry `LoginId` |
-| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key. `includeUsage` true adds `Usage`, the compact usage summary (`FiveHourUsedPercent`, `FiveHourResetsUtc`, `WeeklyUsedPercent`, `WeeklyResetsUtc`, `RemainingPercent`, `Band`, `ObservedUtc`, `Stale`, `Status`, `SnapshotCount`; see REST_API.md RuntimeLoginUsageSummary), null otherwise |
+| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key. `includeUsage` true adds `Usage`, the compact usage summary (`FiveHourUsedPercent`, `FiveHourResetsUtc`, `WeeklyUsedPercent`, `WeeklyResetsUtc`, `RemainingPercent`, `Band`, `ObservedUtc`, `Stale`, `Status`, `SnapshotCount`; see REST_API.md RuntimeLoginUsageSummary), null otherwise. `sortBy` (1.6.0) orders by `CreatedUtc` (default), `Name`, `LastVerifiedUtc`, `LoginExpiresUtc` (unknown expiry last in both directions) or `Usage` (the higher of the five-hour and weekly percent used, unknown usage last in both directions, ranked over the whole match so pages are stable); `order` `CreatedAscending` is ascending. Every row carries `HostName`: the Harbor name, or `Admiral` |
 | `missions` | `status`, `vesselId`, `captainId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `voyages` | `status` (Building/Open/InProgress/Complete/Failed/Cancelled), `createdAfter`, `createdBefore` |
 | `docks` | `vesselId`, `createdAfter`, `createdBefore` |
@@ -1153,7 +1154,8 @@ bound to it (`loginId`) runs as that account, and a captain without one uses the
 tools mirror the [REST runtime login routes](REST_API.md#runtime-logins) through the same tenant-scoped service: a login
 of another tenant is the structured not-found error. Account emails follow `RuntimeLogins.IdentityDisplay` (`Full`, or
 `Masked` such as `p***@example.com`). No tool returns an API key: `apiKey` is write-only, and responses carry only
-`HasApiKey` and the four-character `ApiKeyPreview`. List logins with `enumerate` and `entityType` `runtime_logins`.
+`HasApiKey` and the four-character `ApiKeyPreview` (the `apiKey` property is absent, not null). Every login carries
+`HostName` (the Harbor name, or `Admiral`). List logins with `enumerate` and `entityType` `runtime_logins`.
 
 All of these are operator tools (see [Captain tools and operator tools](#captain-tools-and-operator-tools)).
 `get_runtime_login` needs captain read permission; the others need tenant admin (captain write).

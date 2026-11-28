@@ -32,7 +32,7 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
-| CLI commands | 124 | 0 |
+| CLI commands | 126 | 0 |
 | Settings keys | 388 | 12 |
 
 ## REST API
@@ -703,7 +703,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `draft_failure_cause_rule` | Authenticated | `outcomeId*: string` |  |
 | `duplicate_model_endpoint` | Authenticated | `configuration*: object`, `endpointId*: string` |  |
 | `enqueue_merge` | TenantAdmin | `branchName*: string`, `missionId: string`, `priority: integer`, `targetBranch: string`, `testCommand: string`, `vesselId*: string` |  |
-| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `loginId: string`, `maxConcurrency: integer`, `missionId: string`, `name: string`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
+| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `loginId: string`, `maxConcurrency: integer`, `missionId: string`, `name: string`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `sortBy: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
 | `evaluate_autoland` | Authenticated | `missionId*: string` |  |
 | `evaluate_captain` | Authenticated | `captainId: string`, `depth: string`, `evaluatorCaptainId: string`, `modelEndpointId: string`, `packs: array<string>`, `personas: array<string>`, `runCount: integer` |  |
 | `evaluate_model_alerts` | Authenticated |  |  |
@@ -1106,6 +1106,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada persona list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada persona priorities` | `<name>*` | `--clear`, `--json`, `--page`, `--page-size`, `--priority`, `--profile`, `--server`, `--strategy`, `--token`, `--verbose` |
 | `armada persona show` | `<name>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada pipeline stage-target` | `<pipeline>*` `<stage-order>` | `--captain`, `--clear`, `--json`, `--login`, `--model`, `--no-strict`, `--page`, `--page-size`, `--profile`, `--runtime`, `--server`, `--strategy`, `--strict`, `--token`, `--verbose` |
 | `armada playbook add` | `<file-name>*` | `--content\|-c`, `--description\|-d`, `--from-file\|-f`, `--inactive`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada playbook list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada playbook remove` | `<playbook>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1121,6 +1122,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada runtime-login drain` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login import` | `<login>*` | `--file`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login list` |  | `--admiral-host`, `--harbor`, `--json`, `--name`, `--page`, `--page-size`, `--profile`, `--runtime`, `--server`, `--status`, `--token`, `--verbose` |
+| `armada runtime-login open-terminal` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login remove` | `<login>*` | `--json`, `--profile`, `--replacement`, `--server`, `--token`, `--unbind`, `--verbose`, `--yes\|-y` |
 | `armada runtime-login set-key` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login show` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
