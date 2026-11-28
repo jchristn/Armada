@@ -3531,7 +3531,9 @@ yet. `Reason` is one of `AwaitingDispatch`, `VesselMissing`, `VesselMisconfigure
 `VesselVoyageLimit`, `VoyageMissionLimit`, `GlobalMissionLimit`, `CaptainConcurrencyLimit`, `RuntimeMissionLimit`,
 `EndpointMissionLimit`, `EndpointUnavailable`, `NoCaptains`, `NoIdleCaptain`, `NoEligibleCaptain`, `LaunchFailing`,
 `PlacementWaiting`, `BranchInUse`, or (1.6.0) `LoginConcurrencyLimit` (every captain that may take it is bound to a runtime
-login already running its `MaxConcurrentMissions`); `Summary` is an English sentence;
+login already running its `MaxConcurrentMissions`), `HarborLacksRuntimeLogins` (the captain's login is on a connected
+Harbor that does not advertise the `runtime-logins` capability; update the Harbor) or `LoginInactive` (the captain's
+login is inactive or drained; reactivate it); `Summary` is an English sentence;
 `UntilUtc` is when it clears on its own (for example when the only captain's quarantine ends); `DependsOnMissionId` and
 `BlockingMissionIds` name the missions it waits for (the first 25; `BlockingMissionCount` is the full count); and
 `Captains` lists what each captain in the tenant is doing (the first 25 by name; `CaptainCount` is the full count:
@@ -4806,14 +4808,31 @@ and `ApiKeyUpdatedUtc`. Never the key.
 
 #### POST /api/v1/runtime-logins/{id}/drain
 
-Stop new missions on the login (it becomes inactive) and report the missions still running. When `Idle` is true,
-sign-in, import, key rotation and delete can proceed. Reactivate with `PUT` and `"Active": true`. Draining an already
-inactive login only reports.
+Stop new missions on the login (it becomes inactive) and report the missions still running. While the login is
+inactive, admission holds every new mission whose captains are all on it with the blocker `LoginInactive` (the one
+dispatcher re-evaluates it on every pass; nothing is cancelled). The call is idempotent: draining an already inactive
+login changes nothing and reports the current state, so poll it until `Idle` is true, then sign in, import, rotate the
+key or delete. Reactivate with `PUT` and `"Active": true`, which wakes dispatch so held missions are admitted.
 
 **Permission:** TenantAdmin
 
-**Response:** `200 OK` - `RuntimeLoginDrainResult`: `LoginId`, `Active` (false), `RunningMissionIds` (at most 1000)
-and `Idle`.
+**Response:** `200 OK` - `RuntimeLoginDrainResult`:
+
+| Field | Type | Description |
+|---|---|---|
+| `LoginId` | string | `rlg_` prefix |
+| `Active` | bool | Always false after a drain |
+| `Changed` | bool | True when this call made the login inactive, false when it already was |
+| `RunningMissionIds` | string[] | Missions still running on the login's captains (at most 1000) |
+| `RunningMissionCount` | int | Full count of running missions, even when the list is truncated |
+| `Idle` | bool | True when no mission runs on the login |
+| `HoldReasonCode` | string | `LoginInactive`, the reason new missions on the login wait with |
+| `CheckedUtc` | datetime | When the running missions were counted |
+
+```json
+{ "LoginId": "rlg_work", "Active": false, "Changed": true, "RunningMissionIds": ["msn_a1"], "RunningMissionCount": 1,
+  "Idle": false, "HoldReasonCode": "LoginInactive", "CheckedUtc": "2026-11-28T10:00:00Z" }
+```
 
 #### RuntimeLogin
 

@@ -290,8 +290,14 @@ share the hold, which is the point: they share the quota.
 that login with the blocker `LoginConcurrencyLimit` until a mission finishes.
 
 **Drain.** `POST /api/v1/runtime-logins/{id}/drain` makes the login inactive so it takes no new missions, and reports
-the missions still running. When the response says `Idle`, sign-in, import, key rotation and delete can proceed.
-`PUT` with `"Active": true` brings it back.
+the missions still running (`RunningMissionIds`, `RunningMissionCount`, `Idle`, `Changed`). While it is inactive,
+admission holds new missions whose captains are all on it with the blocker `LoginInactive`, which lists the missions
+still running on the login. Drain is idempotent: call it again (or read the login) until `Idle` is true, then sign in,
+import, rotate the key or delete. `PUT` with `"Active": true` brings it back and wakes dispatch.
+
+**Harbor too old.** A captain bound to a login on a connected Harbor that does not advertise `runtime-logins` (a
+Harbor older than 1.6.0) is held at admission with the blocker `HarborLacksRuntimeLogins` and the advice to update the
+Harbor. A host default login still runs there as in 1.5.0.
 
 **Delete.** Deleting a login with captains bound needs either `replacementLoginId` (same runtime and host) or
 `unbind=true`; without one the request is `409` and lists the captains. Deleting a Claude Code login also removes its

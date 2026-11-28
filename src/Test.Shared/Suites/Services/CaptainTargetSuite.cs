@@ -197,7 +197,9 @@ namespace Test.Shared.Suites.Services
                 DateTime now = DateTime.UtcNow;
                 AssertNull(new RuntimeLoginRoutingFact { LoginId = "rlg_a" }.BlockingReason(now), "default facts impose no constraint");
                 AssertEqual(UsageSelectionReasonCodes.LoginSignedOut, new RuntimeLoginRoutingFact { LoginId = "rlg_a", Status = RuntimeLoginStatusEnum.SignedOut }.BlockingReason(now));
-                AssertEqual(UsageSelectionReasonCodes.LoginSignedOut, new RuntimeLoginRoutingFact { LoginId = "rlg_a", Active = false }.BlockingReason(now));
+                AssertEqual(UsageSelectionReasonCodes.LoginInactive, new RuntimeLoginRoutingFact { LoginId = "rlg_a", Active = false }.BlockingReason(now), "an inactive (drained) login");
+                AssertEqual(UsageSelectionReasonCodes.LoginSignedOut, new RuntimeLoginRoutingFact { LoginId = "rlg_a", Exists = false, Active = false }.BlockingReason(now), "a missing login");
+                AssertEqual(UsageSelectionReasonCodes.HarborLacksRuntimeLogins, new RuntimeLoginRoutingFact { LoginId = "rlg_a", HarborLacksRuntimeLogins = true, Status = RuntimeLoginStatusEnum.Unreachable }.BlockingReason(now), "an old Harbor wins over the unreachable status it causes");
                 AssertEqual(UsageSelectionReasonCodes.LoginCooldown, new RuntimeLoginRoutingFact { LoginId = "rlg_a", CooldownUntilUtc = now.AddMinutes(5) }.BlockingReason(now));
                 AssertNull(new RuntimeLoginRoutingFact { LoginId = "rlg_a", CooldownUntilUtc = now.AddMinutes(-5) }.BlockingReason(now), "an expired cooldown");
                 AssertEqual(UsageSelectionReasonCodes.LoginConcurrencyLimit, new RuntimeLoginRoutingFact { LoginId = "rlg_a", MaxConcurrentMissions = 2, ActiveMissionCount = 2 }.BlockingReason(now));

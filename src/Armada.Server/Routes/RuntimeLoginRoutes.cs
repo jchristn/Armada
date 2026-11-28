@@ -209,7 +209,7 @@ namespace Armada.Server.Routes
             app.Post("/api/v1/runtime-logins/{id}/drain", req => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Logins.DrainAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false)),
                 api => Errors(Id(api.WithTag(Tag).WithSummary("Drain a runtime login")
-                .WithDescription("Stop new missions on this login (it becomes inactive) and report the missions still running. When Idle is true, sign-in, import, key rotation and delete can proceed. Reactivate with PUT and Active true.")))
+                .WithDescription("Stop new missions on this login (it becomes inactive; admission holds new missions whose captains are all on it with the blocker LoginInactive) and report the missions still running: RunningMissionIds (at most 1000), RunningMissionCount (the full count), Idle, Changed (false when it was already inactive), HoldReasonCode and CheckedUtc. Idempotent: poll it until Idle is true, then sign-in, import, key rotation and delete can proceed. Reactivate with PUT and Active true, which wakes dispatch.")))
                 .WithResponse(200, OpenApiJson.For<RuntimeLoginDrainResult>("Drain state")));
 
             app.Post("/api/v1/captain-selection/preview", req => HandleAsync(req, authenticate, authz, async ctx =>

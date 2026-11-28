@@ -52,6 +52,22 @@ namespace Armada.Core.Models
         /// <summary>Tokens spent through the login's API key over the API-key window, or null when unknown or not an API-key login.</summary>
         public long? ApiKeyTokensInWindow { get; set; } = null;
 
+        /// <summary>
+        /// Whether the login exists in the routed mission's tenant. A missing or foreign login reports as signed out so its
+        /// captains are held rather than run as the host default. Default true.
+        /// </summary>
+        public bool Exists { get; set; } = true;
+
+        /// <summary>Harbor the login lives on, or null for the Admiral host.</summary>
+        public string? HarborId { get; set; } = null;
+
+        /// <summary>
+        /// Whether the login's host is a connected Harbor that does not advertise the <c>runtime-logins</c> capability
+        /// (a Harbor older than 1.6.0) while the login needs its own directory or key. Such a Harbor cannot launch the
+        /// login's captains, so they are held at admission until the Harbor is updated. Default false.
+        /// </summary>
+        public bool HarborLacksRuntimeLogins { get; set; } = false;
+
         #endregion
 
         #region Private-Members
@@ -65,14 +81,17 @@ namespace Armada.Core.Models
         #region Public-Methods
 
         /// <summary>
-        /// Why the login cannot take new work now, as a stable reason code (LoginSignedOut, LoginCooldown,
-        /// LoginConcurrencyLimit), or null when it can.
+        /// Why the login cannot take new work now, as a stable reason code (LoginSignedOut, LoginInactive,
+        /// HarborLacksRuntimeLogins, LoginCooldown, LoginConcurrencyLimit), or null when it can. A missing login is
+        /// LoginSignedOut; an inactive (drained) login is LoginInactive.
         /// </summary>
         /// <param name="nowUtc">Current UTC time.</param>
         /// <returns>The reason code, or null.</returns>
         public string? BlockingReason(DateTime nowUtc)
         {
-            if (!Active) return UsageSelectionReasonCodes.LoginSignedOut;
+            if (!Exists) return UsageSelectionReasonCodes.LoginSignedOut;
+            if (!Active) return UsageSelectionReasonCodes.LoginInactive;
+            if (HarborLacksRuntimeLogins) return UsageSelectionReasonCodes.HarborLacksRuntimeLogins;
             if (Status == RuntimeLoginStatusEnum.SignedOut || Status == RuntimeLoginStatusEnum.Expired
                 || Status == RuntimeLoginStatusEnum.Unreachable || Status == RuntimeLoginStatusEnum.Error)
                 return UsageSelectionReasonCodes.LoginSignedOut;

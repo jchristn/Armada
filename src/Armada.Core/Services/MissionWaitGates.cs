@@ -43,6 +43,9 @@ namespace Armada.Core.Services
                     return MissionWaitGateEnum.Placement;
                 case MissionAssignmentBlockerReasonEnum.LaunchFailing:
                     return MissionWaitGateEnum.LaunchBackoff;
+                case MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins:
+                case MissionAssignmentBlockerReasonEnum.LoginInactive:
+                    return MissionWaitGateEnum.Other;
                 default:
                     return MissionWaitGateEnum.Other;
             }

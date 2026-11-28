@@ -213,7 +213,8 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Drain a login: stop new admissions on it (it becomes inactive) and report the missions still running.
+        /// Drain a login: stop new admissions on it (it becomes inactive, so admission holds new missions on it with
+        /// <c>LoginInactive</c>) and report the missions still running. Idempotent: an inactive login is only reported.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="id">Login id.</param>
@@ -223,15 +224,26 @@ namespace Armada.Server
         public async Task<RuntimeLoginDrainResult> DrainAsync(AuthContext caller, string id, CancellationToken token = default)
         {
             RuntimeLogin existing = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            bool changed = false;
             if (existing.Active)
             {
                 existing.Active = false;
                 existing = await _Logins.UpdateAsync(ScopeOf(caller), existing, token).ConfigureAwait(false);
                 await PublishTelemetryAsync(token).ConfigureAwait(false);
+                changed = true;
             }
             List<Captain> bound = await _Logins.EnumerateCaptainsAsync(existing.TenantId, existing.Id, token).ConfigureAwait(false);
-            List<string> running = bound.SelectMany(c => c.ActiveMissionIds ?? new List<string>()).Distinct(StringComparer.Ordinal).Take(CollectionLimits.MaxLinkedIds).ToList();
-            return new RuntimeLoginDrainResult { LoginId = existing.Id, Active = existing.Active, RunningMissionIds = running, Idle = running.Count == 0 };
+            List<string> running = bound.SelectMany(c => c.ActiveMissionIds ?? new List<string>()).Distinct(StringComparer.Ordinal).ToList();
+            return new RuntimeLoginDrainResult
+            {
+                LoginId = existing.Id,
+                Active = existing.Active,
+                Changed = changed,
+                RunningMissionIds = running.Take(CollectionLimits.MaxLinkedIds).ToList(),
+                RunningMissionCount = running.Count,
+                Idle = running.Count == 0,
+                CheckedUtc = DateTime.UtcNow
+            };
         }
 
         /// <summary>

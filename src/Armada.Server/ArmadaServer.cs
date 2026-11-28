@@ -386,12 +386,25 @@ namespace Armada.Server
             // routing reads each login's status, running missions, MaxConcurrentMissions, cooldown and API key spend.
             Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins);
             _RuntimeFactory.LoginResolver = new DatabaseRuntimeLoginResolver(_Database);
-            missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database);
+            // ML-2.7: a bound captain on a connected Harbor without the runtime-logins capability is held at admission
+            // (HarborLacksRuntimeLogins) instead of failing at launch. The connection manager is created later, so read it lazily.
+            missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database)
+            {
+                HarborSupportsRuntimeLogins = harborId =>
+                {
+                    HarborConnectionManager? connections = _HarborConnectionManager;
+                    if (connections == null || !connections.IsConnected(harborId)) return null;
+                    return connections.Supports(harborId, Armada.Core.Harbor.HarborCapabilityFlags.RuntimeLogins);
+                }
+            };
             _RuntimeLogins = new RuntimeLoginService(_Database, _Logging);
             _RuntimeLogins.OnLoginChanged = async change =>
             {
                 _WebSocketHub?.BroadcastRuntimeLoginChange(change);
                 if (_RuntimeLoginAccess != null) await _RuntimeLoginAccess.PublishTelemetryAsync().ConfigureAwait(false);
+                // A reactivated, re-verified or reconfigured login can release missions held on it (LoginInactive and the
+                // other login holds): wake the one dispatcher instead of waiting for its next interval.
+                admiralService.RequestDispatch();
             };
             _RuntimeLogins.OnRenewalFailing = evt => _WebSocketHub?.BroadcastRuntimeLoginRenewalFailed(evt);
             _FleetCategorizationService = new FleetCategorizationService(_Database, _Settings, _JobService, new CaptainPromptRunner(_RuntimeFactory, _Logging) { Settings = _Settings }, _PromptTemplateService, _Logging);

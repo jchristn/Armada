@@ -167,7 +167,7 @@ namespace Armada.Core.Services
                 && c.CurrentSessionId == null && MissionCaptainRouter.CaptainIneligibilityReason(c, routingView, selection.Eligibility) == null).ToList();
             if (full.Count == 0 && selection.Available.Count > 0)
             {
-                MissionAssignmentBlocker? loginHold = LoginConcurrencyBlocker(routingView, selection);
+                MissionAssignmentBlocker? loginHold = LoginConcurrencyBlocker(routingView, selection) ?? LoginHostBlocker(routingView, selection);
                 if (loginHold != null) return loginHold;
                 blocker.Reason = MissionAssignmentBlockerReasonEnum.NoEligibleCaptain;
                 blocker.Summary = "Waiting for a captain: no available captain may take this mission"
@@ -420,6 +420,87 @@ namespace Armada.Core.Services
                 });
             }
             return blocker;
+        }
+
+        // ML-2.7 and ML-2.19: when no captain may take the mission and some are held only because their runtime login's
+        // Harbor predates runtime logins, or because the login is inactive (drained), the mission is held with that typed
+        // reason and the action that clears it, instead of the generic "no eligible captain" (or a launch failure).
+        internal static MissionAssignmentBlocker? LoginHostBlocker(Mission mission, CaptainAdmissionSelection selection)
+        {
+            List<Captain> oldHarbor = HeldBy(mission, selection, UsageSelectionReasonCodes.HarborLacksRuntimeLogins);
+            if (oldHarbor.Count > 0)
+            {
+                List<RuntimeLoginRoutingFact> logins = FactsOf(oldHarbor, selection);
+                List<string> harbors = logins.Where(f => !String.IsNullOrEmpty(f.HarborId)).Select(f => f.HarborId!).Distinct(StringComparer.Ordinal)
+                    .OrderBy(h => h, StringComparer.Ordinal).ToList();
+                MissionAssignmentBlocker blocker = new MissionAssignmentBlocker
+                {
+                    Reason = MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins,
+                    SelectionReasonCode = UsageSelectionReasonCodes.HarborLacksRuntimeLogins,
+                    Summary = "Waiting for a Harbor update: " + String.Join("; ", logins.Take(MissionAssignmentBlocker.MaxListed)
+                        .Select(f => "login " + f.LoginId + " is on Harbor " + (f.HarborId ?? "(unknown)")))
+                        + ", which does not support runtime logins (capability '" + Armada.Core.Harbor.HarborCapabilityFlags.RuntimeLogins
+                        + "'). Update the Harbor, or bind the captain to a login it can run."
+                };
+                foreach (string harbor in harbors.Take(MissionAssignmentBlocker.MaxListed))
+                {
+                    blocker.Advice.Add(new AssignmentBlockerAdvice
+                    {
+                        Text = "Update the Harbor " + harbor + " to Armada 1.6.0 or later so it can run captains as their runtime logins.",
+                        TargetType = "harbor",
+                        TargetId = harbor
+                    });
+                }
+                return blocker;
+            }
+
+            List<Captain> inactive = HeldBy(mission, selection, UsageSelectionReasonCodes.LoginInactive);
+            if (inactive.Count > 0)
+            {
+                List<RuntimeLoginRoutingFact> logins = FactsOf(inactive, selection);
+                HashSet<string> loginIds = new HashSet<string>(logins.Select(f => f.LoginId), StringComparer.Ordinal);
+                MissionAssignmentBlocker blocker = new MissionAssignmentBlocker
+                {
+                    Reason = MissionAssignmentBlockerReasonEnum.LoginInactive,
+                    SelectionReasonCode = UsageSelectionReasonCodes.LoginInactive,
+                    Summary = "Waiting for a runtime login: " + String.Join("; ", logins.Take(MissionAssignmentBlocker.MaxListed)
+                        .Select(f => "login " + f.LoginId + " is inactive (drained)" + (f.ActiveMissionCount > 0 ? ", " + f.ActiveMissionCount + " mission(s) still running" : ", idle")))
+                        + ". Reactivate the login, or bind its captains to another login."
+                };
+                blocker.SetBlockingMissions(selection.Visible.Where(c => c.LoginId != null && loginIds.Contains(c.LoginId)).SelectMany(c => c.ActiveMissionIds));
+                foreach (RuntimeLoginRoutingFact login in logins.Take(MissionAssignmentBlocker.MaxListed))
+                {
+                    blocker.Advice.Add(new AssignmentBlockerAdvice
+                    {
+                        Text = "Reactivate login " + login.LoginId + " (update it with Active true) once its maintenance is done, or bind another login.",
+                        TargetType = "runtime_login",
+                        TargetId = login.LoginId,
+                        Setting = "Active"
+                    });
+                }
+                return blocker;
+            }
+
+            return null;
+        }
+
+        private static List<Captain> HeldBy(Mission mission, CaptainAdmissionSelection selection, string code)
+        {
+            return selection.Available
+                .Where(c => MissionCaptainRouter.EvaluateCaptainIneligibility(c, mission, selection.Eligibility)?.Code == code)
+                .ToList();
+        }
+
+        private static List<RuntimeLoginRoutingFact> FactsOf(List<Captain> held, CaptainAdmissionSelection selection)
+        {
+            return held
+                .Select(c => selection.Eligibility.LoginFacts.TryGetValue(c.LoginId!, out RuntimeLoginRoutingFact? fact) ? fact : null)
+                .Where(f => f != null)
+                .Select(f => f!)
+                .GroupBy(f => f.LoginId, StringComparer.Ordinal)
+                .Select(g => g.First())
+                .OrderBy(f => f.LoginId, StringComparer.Ordinal)
+                .ToList();
         }
 
         private void AddCaptainCapacityAdvice(MissionAssignmentBlocker blocker, List<Captain> full)

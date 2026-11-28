@@ -231,8 +231,9 @@ key file in the login directory at launch and passes it only in the harness's ke
 once, in a `runtimeLoginSetSecret` request, and the Harbor answers with the preview only.
 
 A Harbor advertises `runtime-logins` when it applies logins. The Admiral never sends a bound captain to a Harbor without
-it: the launch fails on the Admiral with `RuntimeLoginUnavailable` ("update the Harbor"), not as the Harbor's default
-login. A 1.5.0 Harbor ignores the fields it does not know, so the Admiral does not send them to one; a 1.5.0 Admiral never
+it: while such a Harbor is connected, admission holds the captain's missions with the blocker `HarborLacksRuntimeLogins`
+("update the Harbor"), and a launch that still reaches it fails on the Admiral with `RuntimeLoginUnavailable`, never as
+the Harbor's default login. A host default login is not held; it runs on an older Harbor as before. A 1.5.0 Harbor ignores the fields it does not know, so the Admiral does not send them to one; a 1.5.0 Admiral never
 sends them, so a 1.6.0 Harbor runs its default login for every launch from it.
 
 #### Login operations on the Harbor host

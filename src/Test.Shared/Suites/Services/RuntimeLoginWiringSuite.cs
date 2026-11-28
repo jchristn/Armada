@@ -133,6 +133,93 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(after == null || after.Reason != MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit, "a free login slot lifts the hold (" + after?.Reason + ")");
             }));
 
+            cases.Add(Case("admission_holds_login_on_old_harbor", "A captain bound to a login on a connected Harbor without the runtime-logins capability is held with HarborLacksRuntimeLogins and the advice to update the Harbor; a capable or disconnected Harbor lifts that hold", TestTags.Positive, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                MissionService missions = BuildMissions(db);
+                bool? support = false;
+                missions.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(db) { HarborSupportsRuntimeLogins = harborId => harborId == "hbr_old" ? support : null };
+                Vessel vessel = await AddVesselAsync(db).ConfigureAwait(false);
+                RuntimeLogin login = Login(null, "personal@example.com", AgentRuntimeEnum.ClaudeCode, "hbr_old");
+                login.Status = RuntimeLoginStatusEnum.SignedIn;
+                login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                await db.Captains.CreateAsync(new Captain("old-harbor", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, UsageCaptureHarborId = "hbr_old", MaxConcurrency = 1 }).ConfigureAwait(false);
+
+                Mission waiting = await db.Missions.CreateAsync(new Mission("waiting") { VesselId = vessel.Id }).ConfigureAwait(false);
+                MissionAssignmentBlocker? blocker = await missions.GetAssignmentBlockerAsync(waiting, token).ConfigureAwait(false);
+                AssertNotNull(blocker, "the mission is held");
+                AssertEqual(MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins, blocker!.Reason, blocker.Summary);
+                AssertEqual(UsageSelectionReasonCodes.HarborLacksRuntimeLogins, blocker.SelectionReasonCode);
+                AssertTrue(blocker.Summary.Contains("Update the Harbor", StringComparison.Ordinal), blocker.Summary);
+                AssertTrue(blocker.Advice.Any(a => a.TargetType == "harbor" && a.TargetId == "hbr_old" && a.Text.StartsWith("Update the Harbor", StringComparison.Ordinal)), "advice names the Harbor to update");
+
+                support = true;
+                MissionAssignmentBlocker? capable = await missions.GetAssignmentBlockerAsync(waiting, token).ConfigureAwait(false);
+                AssertTrue(capable == null || capable.Reason != MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins, "an updated Harbor lifts the hold (" + capable?.Reason + ")");
+                support = null;
+                MissionAssignmentBlocker? disconnected = await missions.GetAssignmentBlockerAsync(waiting, token).ConfigureAwait(false);
+                AssertTrue(disconnected == null || disconnected.Reason != MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins, "a disconnected Harbor is not judged by its capabilities (" + disconnected?.Reason + ")");
+
+                login.Mode = RuntimeLoginModeEnum.HostDefault;
+                login.ConfigDirectory = null;
+                await db.RuntimeLogins.UpdateAsync(login).ConfigureAwait(false);
+                support = false;
+                Dictionary<string, RuntimeLoginRoutingFact> facts = await new DatabaseRuntimeLoginRoutingFacts(db) { HarborSupportsRuntimeLogins = harborId => false }.ReadAsync(null, new List<string> { login.Id }, token).ConfigureAwait(false);
+                AssertFalse(facts[login.Id].HarborLacksRuntimeLogins, "a host default login runs on an older Harbor as in 1.5.0");
+            }));
+
+            cases.Add(Case("drained_login_holds_admission_until_reactivated", "An inactive (drained) login holds new missions with LoginInactive naming the missions still running; reactivating it lifts the hold", TestTags.Positive, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                MissionService missions = BuildMissions(db);
+                missions.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(db);
+                Vessel vessel = await AddVesselAsync(db).ConfigureAwait(false);
+                RuntimeLogin login = Login(null, "work@example.net", AgentRuntimeEnum.ClaudeCode, null);
+                login.Status = RuntimeLoginStatusEnum.SignedIn;
+                login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                Captain busy = await db.Captains.CreateAsync(new Captain("busy", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, MaxConcurrency = 2 }).ConfigureAwait(false);
+                Vessel elsewhere = await AddVesselAsync(db).ConfigureAwait(false);
+                Mission running = await db.Missions.CreateAsync(new Mission("running") { VesselId = elsewhere.Id }).ConfigureAwait(false);
+                AssertTrue(await db.Captains.TryClaimAsync(busy.Id, running.Id, null, token).ConfigureAwait(false), "a mission runs on the login");
+                running.CaptainId = busy.Id;
+                running.Status = MissionStatusEnum.InProgress;
+                await db.Missions.UpdateAsync(running).ConfigureAwait(false);
+
+                RuntimeLoginService service = new RuntimeLoginService(db, RuntimeLoginTestKit.QuietLogging());
+                RuntimeLoginAccessService access = new RuntimeLoginAccessService(db, service, new ArmadaSettings());
+                AuthContext admin = AuthContext.Authenticated(null!, "usr_admin", true, true, "Test");
+                RuntimeLoginDrainResult drained = await access.DrainAsync(admin, login.Id, token).ConfigureAwait(false);
+                AssertFalse(drained.Active, "drain deactivates");
+                AssertTrue(drained.Changed, "this call drained it");
+                AssertFalse(drained.Idle, "a mission still runs");
+                AssertEqual(1, drained.RunningMissionCount);
+                AssertTrue(drained.RunningMissionIds.Contains(running.Id), "the running mission is listed");
+                AssertEqual(UsageSelectionReasonCodes.LoginInactive, drained.HoldReasonCode);
+
+                Mission waiting = await db.Missions.CreateAsync(new Mission("waiting") { VesselId = vessel.Id }).ConfigureAwait(false);
+                MissionAssignmentBlocker? blocker = await missions.GetAssignmentBlockerAsync(waiting, token).ConfigureAwait(false);
+                AssertNotNull(blocker, "the mission is held");
+                AssertEqual(MissionAssignmentBlockerReasonEnum.LoginInactive, blocker!.Reason, blocker.Summary);
+                AssertTrue(blocker.BlockingMissionIds.Contains(running.Id), "the hold names the mission still running on the login");
+                AssertTrue(blocker.Advice.Any(a => a.TargetId == login.Id && a.Setting == "Active"), "advice says to reactivate the login");
+
+                AssertTrue(await db.Captains.TryReleaseFromMissionAsync(busy.Id, running.Id, token).ConfigureAwait(false), "the running mission finishes");
+                RuntimeLoginDrainResult again = await access.DrainAsync(admin, login.Id, token).ConfigureAwait(false);
+                AssertFalse(again.Changed, "draining an inactive login only reports");
+                AssertTrue(again.Idle, "idle once nothing runs");
+                AssertEqual(0, again.RunningMissionCount);
+                MissionAssignmentBlocker? stillHeld = await missions.GetAssignmentBlockerAsync(waiting, token).ConfigureAwait(false);
+                AssertEqual(MissionAssignmentBlockerReasonEnum.LoginInactive, stillHeld?.Reason, "an idle drained login still takes no new work");
+
+                login = (await db.RuntimeLogins.ReadAsync(login.Id, token).ConfigureAwait(false))!;
+                login.Active = true;
+                await db.RuntimeLogins.UpdateAsync(login).ConfigureAwait(false);
+                MissionAssignmentBlocker? after = await missions.GetAssignmentBlockerAsync(waiting, token).ConfigureAwait(false);
+                AssertTrue(after == null || after.Reason != MissionAssignmentBlockerReasonEnum.LoginInactive, "reactivating lifts the hold (" + after?.Reason + ")");
+            }));
+
             cases.Add(Case("renewal_recorder_notifies_after_two_failures", "Renewal reports are saved on the login, raise login.changed, and notify once after two failures in a row", TestTags.Positive, async token =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -248,7 +335,7 @@ namespace Test.Shared.Suites.Services
 
         private static RuntimeLogin Login(string? tenantId, string name, AgentRuntimeEnum runtime, string? harborId)
         {
-            return new RuntimeLogin { TenantId = tenantId, Name = name, Runtime = runtime, HarborId = harborId, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = "~/.armada/logins/" + Guid.NewGuid().ToString("N") };
+            return new RuntimeLogin { TenantId = tenantId, Name = name, Runtime = runtime, HarborId = harborId, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = Path.Combine(Path.GetTempPath(), "armada-test-logins", Guid.NewGuid().ToString("N")) };
         }
 
         private static MissionService BuildMissions(DatabaseDriver db)
