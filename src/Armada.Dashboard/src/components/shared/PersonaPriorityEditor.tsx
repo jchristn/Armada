@@ -17,7 +17,7 @@ const MODEL_TIP = 'Match only captains whose Model is exactly this, ignoring cas
 const ENDPOINT_TIP = 'For Mux, match an endpoint name ignoring case. For API Endpoint, choose a specific configured inference endpoint.';
 const CAPTAIN_TIP = 'Match only this one captain (1.6.0). Combined with the other fields, which must also match. Any matches every captain.';
 const LOGIN_TIP = 'Match only captains bound to this runtime login (1.6.0), so this priority uses that account. Any matches every login, including the host default.';
-const STRATEGY_TIP = 'How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Use one login up first drains one login before the next. Server setting uses Settings > Usage selection.';
+const STRATEGY_TIP = 'How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.';
 const AVAILABILITY_TIP = 'Try lower priorities: if no captain in a priority is idle, try the next one. Wait for the first priority: only ever use priority 1 and keep missions Pending until one is free.';
 const EXHAUSTION_TIP = 'When no priority has a free captain: Wait keeps the mission Pending and retries later; Use any eligible captain falls back to normal persona and tier routing. Not used when waiting for the first priority.';
 

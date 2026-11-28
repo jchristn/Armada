@@ -30,7 +30,8 @@ export default function AssignmentBlockerCard({ blocker }: AssignmentBlockerCard
         <span className={`readiness-pill ${blocker.reason === 'AwaitingDispatch' ? 'ready' : 'warning'}`} title={blocker.reason === 'AwaitingDispatch' ? t('Nothing is blocking this mission; it will be assigned on the next dispatch pass.') : t('Something is holding this mission back. The reason and details are shown in this card.')}>{t('Pending')}</span>
       </div>
       <p style={{ margin: '0.5rem 0' }}>{blocker.selectionReasonCode ? t(selectionReasonKey(blocker.selectionReasonCode)) : blocker.summary}</p>
-      {blocker.selectionReasonCode && <Link className="btn btn-sm" to="/activity?source=usage-overview">{t('Captain Usage')}</Link>}
+      {/* A login reason has its own fix below (Open Logins); Captain Usage would only be a second, weaker way out. */}
+      {blocker.selectionReasonCode && loginActions.length === 0 && <Link className="btn btn-sm" to="/activity?source=usage-overview">{t('Captain Usage')}</Link>}
       {blocker.selectionNextReconsiderUtc && <p className="text-dim">{t('usageSelection.reconsiderAt', { time: formatDateTime(blocker.selectionNextReconsiderUtc) })}</p>}
       {loginActions.length > 0 && (
         <section className="assignment-blocker-next-steps assignment-blocker-login" aria-label={t('Runtime login')}>

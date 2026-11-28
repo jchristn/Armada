@@ -5496,6 +5496,8 @@ export interface RuntimeLogin {
   runtime: string;
   /** Harbor that hosts the login; null for the Admiral host. */
   harborId?: string | null;
+  /** The Harbor's name, or Admiral; sent by newer servers so a row needs no Harbor lookup. */
+  hostName?: string | null;
   hostPlatform: HostPlatform;
   mode: RuntimeLoginMode;
   configDirectory?: string | null;
@@ -5642,7 +5644,14 @@ export interface RuntimeLoginSignIn {
   hostPlatform: HostPlatform;
   configDirectory?: string | null;
   commands: RuntimeLoginShellCommand[];
+  /** English notes; shown as is when the server sends no catalog key for a note. */
   notes: string[];
+  /**
+   * Catalog keys of the notes, in the same order (newer servers). A key the catalog knows is shown translated
+   * with `noteValues` filled in; an unknown or null key falls back to the English note.
+   */
+  noteKeys?: (string | null)[] | null;
+  noteValues?: Record<string, string>[] | null;
   canOpenTerminal: boolean;
 }
 

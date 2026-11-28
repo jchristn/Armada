@@ -18,6 +18,7 @@ import type {
   RuntimeLoginMode,
   RuntimeLoginRequest,
   RuntimeLoginShellCommand,
+  RuntimeLoginSignIn,
   RuntimeLoginStatus,
   RuntimeLoginSummary,
   UsageSnapshotView,
@@ -149,9 +150,9 @@ export const LOGIN_MODE_HINT: Record<RuntimeLoginMode, string> = {
 };
 
 /** Host label: the Harbor's name (or its id when the Harbor is not visible), else "Admiral host". */
-export function loginHostLabel(harborId: string | null | undefined, harbors: Pick<Harbor, 'id' | 'name'>[], t: Translate): string {
+export function loginHostLabel(harborId: string | null | undefined, harbors: Pick<Harbor, 'id' | 'name'>[], t: Translate, hostName?: string | null): string {
   if (!harborId) return t('Admiral host');
-  return harbors.find((h) => h.id === harborId)?.name ?? harborId;
+  return harbors.find((h) => h.id === harborId)?.name ?? (hostName || harborId);
 }
 
 /** Product names of the host platforms. */
@@ -192,6 +193,20 @@ export function signInHints(runtime: string): string[] {
     case 'Gemini': return ['Gemini signs in with a Google account in the browser. Confirm the account before you finish.'];
     default: return [];
   }
+}
+
+/**
+ * The server's sign-in notes in the operator's language: a note whose catalog key (`noteKeys`, newer servers) the
+ * catalog translates is shown translated with its values; any other note is shown in the server's English.
+ */
+export function localizedSignInNotes(signIn: Pick<RuntimeLoginSignIn, 'notes' | 'noteKeys' | 'noteValues'>, t: Translate): string[] {
+  const notes = signIn.notes ?? [];
+  return notes.map((note, index) => {
+    const key = signIn.noteKeys?.[index];
+    if (!key) return note;
+    const text = t(key, signIn.noteValues?.[index] ?? undefined);
+    return text && text !== key ? text : note;
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

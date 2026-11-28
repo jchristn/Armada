@@ -132,7 +132,7 @@ export function targetToAssignment(persona: string, draft: CaptainTargetDraft, f
 export const STRATEGY_TEXT: Record<CaptainSelectionStrategy, string> = {
   FirstAvailable: 'First available',
   MostRemainingAllowance: 'Lowest usage',
-  MostUsedAllowance: 'Use one login up first',
+  MostUsedAllowance: 'Drain one login first',
 };
 
 /** Lookups a description uses to show names instead of ids. */
@@ -154,7 +154,7 @@ export function describeCaptainTarget(target: CaptainTarget | null | undefined, 
       const base = target.strategy === 'MostRemainingAllowance'
         ? t('Lowest usage of {{runtime}}', { runtime: withModel })
         : target.strategy === 'MostUsedAllowance'
-          ? t('{{runtime}}, one login used up first', { runtime: withModel })
+          ? t('{{runtime}}, drain one login first', { runtime: withModel })
           : t('Any {{runtime}}', { runtime: withModel });
       return base + strict;
     }

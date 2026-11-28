@@ -95,7 +95,7 @@ describe('CaptainTargetPicker', () => {
     fireEvent.change(screen.getByLabelText('Login', { selector: 'select' }), { target: { value: 'rlg_f' } });
     expect(lastDraft).toMatchObject({ mode: 'login', loginId: 'rlg_f', strict: true });
     fireEvent.click(screen.getByLabelText('Lowest usage of a runtime'));
-    expect(screen.getByLabelText('Runtime', { selector: 'select' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Captain runtime', { selector: 'select' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Model (optional)'), { target: { value: 'opus' } });
     expect(lastDraft).toMatchObject({ mode: 'lowestUsage', model: 'opus' });
   });
@@ -144,7 +144,7 @@ describe('CaptainTargetPicker', () => {
     const area = document.querySelector('.target-picker-preview');
     expect(area).toHaveAttribute('data-status', 'idle');
     expect(area).toHaveTextContent('Choose who runs it to see where it will run.');
-    fireEvent.change(screen.getByLabelText('Runtime', { selector: 'select' }), { target: { value: 'ClaudeCode' } });
+    fireEvent.change(screen.getByLabelText('Captain runtime', { selector: 'select' }), { target: { value: 'ClaudeCode' } });
     await flushPreview();
     expect(document.querySelector('.target-picker-preview')).toBe(area);
     expect(area).toHaveTextContent('Will run on Claude Code, claude-2');

@@ -87,7 +87,7 @@ export default function DiscoveryCards({ harborId, runtime, onAdopted }: Discove
               </div>
               <div className="text-dim discovery-card-meta">
                 {runtimeLabel(candidate.runtime)} {'·'} {t(LOGIN_MODE_TEXT[candidate.mode] ?? candidate.mode)}
-                {candidate.accountPlan ? <> {'·'} {candidate.accountPlan}</> : null}
+                {candidate.accountPlan ? <> {'·'} <span data-i18n-skip="true" translate="no">{candidate.accountPlan}</span></> : null}
                 {' · '}{t('checked {{time}}', { time: formatRelativeTime(candidate.probedUtc) })}
               </div>
               {candidate.configDirectory && <code className="mono discovery-card-dir">{candidate.configDirectory}</code>}

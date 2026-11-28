@@ -111,7 +111,7 @@ describe('VoyageCreate landing mode', () => {
   it('runs every step on the lowest usage login of a runtime, strict by default', async () => {
     await fillForm();
     fireEvent.click(within(screen.getAllByRole('radiogroup')[0]).getByLabelText('Lowest usage of a runtime'));
-    fireEvent.change(screen.getAllByLabelText('Runtime', { selector: 'select' })[0], { target: { value: 'ClaudeCode' } });
+    fireEvent.change(screen.getAllByLabelText('Captain runtime', { selector: 'select' })[0], { target: { value: 'ClaudeCode' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Voyage' }));
     await waitFor(() => expect(createVoyage).toHaveBeenCalledTimes(1));
     expect(onlyCallArgs(vi.mocked(createVoyage))[0].captainAssignments)
@@ -130,7 +130,7 @@ describe('VoyageCreate landing mode', () => {
     await fillForm();
     fireEvent.click(screen.getByRole('button', { name: 'Choose who runs this mission' }));
     fireEvent.click(within(screen.getAllByRole('radiogroup')[1]).getByLabelText('Any captain of a runtime'));
-    fireEvent.change(screen.getAllByLabelText('Runtime', { selector: 'select' })[0], { target: { value: 'Codex' } });
+    fireEvent.change(screen.getAllByLabelText('Captain runtime', { selector: 'select' })[0], { target: { value: 'Codex' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Voyage' }));
     await waitFor(() => expect(createVoyage).toHaveBeenCalledTimes(1));
     const request = onlyCallArgs(vi.mocked(createVoyage))[0];

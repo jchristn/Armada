@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { apiErrorMessage, openRuntimeLoginTerminal } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import type { RuntimeLoginSignIn } from '../../types/models';
-import { HOST_PLATFORM_LABELS, SHELL_LABELS, orderSignInCommands, runtimeLoginErrorDetail, signInHints } from '../../lib/runtimeLogins';
+import { HOST_PLATFORM_LABELS, SHELL_LABELS, localizedSignInNotes, orderSignInCommands, runtimeLoginErrorDetail, signInHints } from '../../lib/runtimeLogins';
 import CopyButton from '../shared/CopyButton';
 import './LoginsPages.css';
 
@@ -37,7 +37,7 @@ export default function SignInCommands({ signIn, runtime, canManage = true }: Si
   const commands = useMemo(() => orderSignInCommands(signIn.commands, signIn.hostPlatform), [signIn]);
   const [selected, setSelected] = useState(0);
   const current = commands[Math.min(selected, commands.length - 1)];
-  const hints = [...signInHints(runtime).map((h) => t(h)), ...signIn.notes];
+  const hints = [...signInHints(runtime).map((h) => t(h)), ...localizedSignInNotes(signIn, t)];
 
   return (
     <div className="signin-commands">
