@@ -456,6 +456,15 @@ namespace Test.Shared.Suites.Services
                 AssertNull(RuntimeLoginBindingValidator.LaunchHostOf(new Captain()), "Admiral host");
                 AssertEqual("hbr_one", RuntimeLoginBindingValidator.LaunchHostOf(new Captain { UsageCaptureHarborId = "hbr_one" }));
                 AssertThrows<ArgumentNullException>(() => RuntimeLoginBindingValidator.LaunchHostOf(null!), "null captain");
+                Captain onHarbor = new Captain { UsageCaptureHarborId = "hbr_one" };
+                AssertEqual("hbr_one", onHarbor.LaunchHarborId, "the captain reports its launch Harbor");
+                AssertFalse(onHarbor.LaunchesOnAdmiral);
+                AssertTrue(new Captain().LaunchesOnAdmiral, "no Harbor means the Admiral host");
+                string json = System.Text.Json.JsonSerializer.Serialize(onHarbor);
+                AssertContains("\"LaunchHarborId\":\"hbr_one\"", json, "serialized on captain responses");
+                AssertContains("\"LaunchesOnAdmiral\":false", json);
+                Captain parsed = System.Text.Json.JsonSerializer.Deserialize<Captain>("{\"LaunchHarborId\":\"hbr_other\",\"LaunchesOnAdmiral\":false}")!;
+                AssertTrue(parsed.LaunchesOnAdmiral, "input cannot set the launch host");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Runtime Login Service", cases: cases);
