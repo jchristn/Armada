@@ -1,5 +1,6 @@
 import type { MissionAttemptHistory, StageSubmission } from '../types/models';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models';
+import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, CaptainTargetPreviewRequest } from '../types/models';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability';
 import type {
   ScopeEnum,
@@ -2772,3 +2773,55 @@ export const listBatteryRuns = (query: { captainId?: string; status?: string; pa
 /** Cancel a battery run: stops its open missions and releases their docks. A finished run comes back unchanged. */
 export const cancelBatteryRun = (id: string, reason?: string) =>
   post<BatteryRun>(`/api/v1/battery/runs/${encodeURIComponent(id)}/cancel`, reason ? { Reason: reason } : {});
+
+// ==================== Runtime logins (1.6.0) ====================
+function runtimeLoginQuery(query: RuntimeLoginQuery = {}): string {
+  return cliQuery({
+    pageNumber: query.pageNumber, pageSize: query.pageSize, order: query.order, runtime: query.runtime,
+    harborId: query.harborId,
+    admiralHostOnly: query.admiralHostOnly === undefined ? undefined : String(query.admiralHostOnly),
+    status: query.status, name: query.name, accountEmail: query.accountEmail,
+    active: query.active === undefined ? undefined : String(query.active),
+    sortBy: query.sortBy,
+  });
+}
+const loginPath = (id: string) => `/api/v1/runtime-logins/${encodeURIComponent(id)}`;
+/** One page of logins in the caller's scope; filters go in the querystring. */
+export const listRuntimeLogins = (query: RuntimeLoginQuery = {}, opts?: RequestOptions) =>
+  get<EnumerationResult<RuntimeLogin>>(`/api/v1/runtime-logins${runtimeLoginQuery(query)}`, opts);
+/** The same page with a JSON body. */
+export const enumerateRuntimeLogins = (query: RuntimeLoginQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<RuntimeLogin>>('/api/v1/runtime-logins/enumerate', query, opts);
+export const getRuntimeLogin = (id: string, opts?: RequestOptions) => get<RuntimeLogin>(loginPath(id), opts);
+/** Create a login; it starts Unverified. An ApiKey login sends its key once here; responses never carry it. */
+export const createRuntimeLogin = (body: RuntimeLoginRequest) => post<RuntimeLogin>('/api/v1/runtime-logins', body);
+/** Update a login; omitted fields keep their values. */
+export const updateRuntimeLogin = (id: string, body: RuntimeLoginRequest) => put<RuntimeLogin>(loginPath(id), body);
+/** Delete a login; bound captains move to `replacementLoginId` or, with `unbind`, back to the host default login. */
+export const deleteRuntimeLogin = (id: string, options: RuntimeLoginDeleteOptions = {}) =>
+  del<RuntimeLoginDeleteResult>(`${loginPath(id)}${cliQuery({ replacementLoginId: options.replacementLoginId, unbind: options.unbind ? 'true' : undefined })}`);
+/** Probe the login on its host now. Probes can take tens of seconds on a slow CLI. */
+export const verifyRuntimeLogin = (id: string) => post<RuntimeLogin>(`${loginPath(id)}/verify`, {}, { timeout: 150000 });
+/** The sign-in commands for the login's host (Armada never runs them). */
+export const getRuntimeLoginSignIn = (id: string) => get<RuntimeLoginSignIn>(`${loginPath(id)}/sign-in`);
+/** Latest usage of the accounts the login's captains report. */
+export const getRuntimeLoginUsage = (id: string, opts?: RequestOptions) => get<RuntimeLoginUsage>(`${loginPath(id)}/usage`, opts);
+/** One page of the captains bound to the login, ordered by name. */
+export const listRuntimeLoginCaptains = (id: string, pageNumber = 1, pageSize = 25, opts?: RequestOptions) =>
+  get<EnumerationResult<Captain>>(`${loginPath(id)}/captains${cliQuery({ pageNumber, pageSize })}`, opts);
+/** Login locations on the Admiral host (no harborId) or a Harbor that Armada does not track yet. */
+export const discoverRuntimeLogins = (harborId?: string | null) =>
+  get<RuntimeLoginDiscoveryResult>(`/api/v1/runtime-logins/discover${cliQuery({ harborId: harborId || undefined })}`, { timeout: 150000 });
+/** Track a discovered login in place and verify it. */
+export const adoptRuntimeLogin = (body: RuntimeLoginAdoptRequest) => post<RuntimeLogin>('/api/v1/runtime-logins/adopt', body, { timeout: 150000 });
+/** Copy the host's current login (or a credential file on the host) into the login's directory, then verify. */
+export const importRuntimeLogin = (id: string, body: RuntimeLoginImportRequest = {}) =>
+  post<RuntimeLogin>(`${loginPath(id)}/import`, body, { timeout: 150000 });
+/** Write-only: set the login's API key on its host; returns only the preview. */
+export const setRuntimeLoginApiKey = (id: string, apiKey: string) =>
+  put<RuntimeLoginApiKeyResult>(`${loginPath(id)}/api-key`, { apiKey });
+/** Stop new missions on the login and report what still runs. */
+export const drainRuntimeLogin = (id: string) => post<RuntimeLoginDrainResult>(`${loginPath(id)}/drain`, {});
+/** Who would run work for a captain target (and optional persona) right now, and the runner-up; never writes. */
+export const previewCaptainTargetSelection = (body: CaptainTargetPreviewRequest, signal?: AbortSignal) =>
+  post<CaptainSelectionPreview>('/api/v1/captain-selection/preview', body, { signal });

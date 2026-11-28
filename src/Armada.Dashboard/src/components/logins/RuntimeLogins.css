@@ -1,0 +1,45 @@
+/* Runtime logins (1.6.0): status badges, identity, and the shared-scale usage bars. Theme tokens only. */
+
+.login-status-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.login-status {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.12rem 0.5rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 600; line-height: 1.35; white-space: nowrap;
+}
+.login-status-icon { font-size: 0.7rem; line-height: 1; }
+.login-status-ok { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
+.login-status-danger { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
+.login-status-warning { background: var(--tag-review-bg); color: var(--tag-review-fg); }
+.login-status-neutral { background: var(--tag-idle-bg); color: var(--tag-idle-fg); }
+
+/* Identity: the account is the most prominent text in a row; the login name sits under it. */
+.login-identity { display: flex; flex-direction: column; min-width: 0; gap: 0.1rem; }
+.login-identity-main { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; }
+.login-identity-account { font-weight: 650; font-size: 0.95rem; color: var(--text); overflow-wrap: anywhere; }
+.login-identity-sub { font-size: 0.8rem; color: var(--text-dim); overflow-wrap: anywhere; }
+
+/* Usage: both bars share one 0 to 100 scale and one column width so rows line up. */
+.login-usage { display: grid; gap: 0.25rem; min-width: 13rem; max-width: 24rem; }
+.login-usage-note { display: inline-block; min-height: 1.2rem; }
+.login-usage-row {
+  display: grid; grid-template-columns: minmax(3.6rem, auto) minmax(5rem, 1fr) minmax(5.2rem, auto);
+  align-items: center; column-gap: 0.5rem; row-gap: 0.1rem; font-size: 0.8rem;
+}
+.login-usage-label { color: var(--text-dim); white-space: nowrap; }
+.login-usage-track {
+  position: relative; display: block; height: 0.5rem; border-radius: 999px; overflow: hidden;
+  background: var(--bg-hover); border: 1px solid var(--border);
+}
+.login-usage-fill { display: block; height: 100%; background: var(--green); }
+.login-usage-track.usage-level-warning .login-usage-fill { background: var(--yellow); }
+.login-usage-track.usage-level-danger .login-usage-fill { background: var(--red); }
+.login-usage-track.usage-level-warning, .login-usage-track.usage-level-danger { font-weight: normal; }
+.login-usage-unknown { background: repeating-linear-gradient(90deg, var(--bg-hover) 0 6px, var(--border) 6px 8px); }
+.login-usage-value { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.login-usage-level { font-weight: 600; }
+.login-usage-reset { grid-column: 2 / -1; font-size: 0.75rem; }
+.login-usage-fresh { font-size: 0.75rem; }
+
+@media (max-width: 640px) {
+  .login-usage { min-width: 0; max-width: none; }
+  .login-usage-row { grid-template-columns: minmax(3.2rem, auto) minmax(3rem, 1fr) auto; }
+}
