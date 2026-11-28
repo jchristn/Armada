@@ -308,6 +308,13 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(login.Id, usage.LoginId, "usage login");
                 AssertEqual(0, usage.Snapshots.Count, "nothing captured");
 
+                HttpResponseMessage bound = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "drained-captain", Runtime = "ClaudeCode", LoginId = login.Id })).ConfigureAwait(false);
+                AssertTrue(bound.IsSuccessStatusCode, "bind a captain: " + await bound.Content.ReadAsStringAsync().ConfigureAwait(false));
+                AssertEqual(1, (await GetAsync<RuntimeLoginUsage>(a, "/api/v1/runtime-logins/" + login.Id + "/usage").ConfigureAwait(false)).CaptainIds.Count, "the tenant admin sees the bound captain");
+                E2ETenantUser member = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-drain-u", false, admin.TenantId).ConfigureAwait(false);
+                using (HttpClient m = member.CreateClient(fx.BaseUrl))
+                    AssertEqual(0, (await GetAsync<RuntimeLoginUsage>(m, "/api/v1/runtime-logins/" + login.Id + "/usage").ConfigureAwait(false)).CaptainIds.Count, "ML-13.7: a regular user sees only their own captains, as on the captains route");
+
                 await access.Logins.RecordObservationAsync(null, login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.SignedOut, StatusDetail = "sign in again" }).ConfigureAwait(false);
                 HttpResponseMessage health = await fx.UnauthClient.GetAsync("/api/v1/status/health").ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, health, "health stays 200");
