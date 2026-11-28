@@ -5,7 +5,7 @@
  * warning after sign-in.
  */
 import type { Captain, RuntimeLogin, RuntimeLoginQuery, RuntimeLoginSort, RuntimeLoginStatus } from '../types/models';
-import { bindingUsedPercent, type LoginUsageHeadline } from './runtimeLogins';
+import { bindingUsedPercent, loginAttention, remainingPercent, type LoginAttention, type LoginUsageHeadline } from './runtimeLogins';
 
 /** The filter bar. `host` is '' (any), 'admiral' (the Admiral host) or a Harbor id. */
 export interface LoginFilters {
@@ -152,4 +152,69 @@ export function accountMismatch(login: Pick<RuntimeLogin, 'name' | 'accountEmail
     return !(name.startsWith(local.replace(/\*+$/, '')) && name.endsWith('@' + domain));
   }
   return name !== email;
+}
+
+/** One login that needs an operator, with the reason, for the Logins summary strip. */
+export interface LoginNeedingAttention {
+  login: RuntimeLogin;
+  reason: LoginAttention;
+}
+
+/** The login closest to one of its limits, with how much is left and when the window resets. */
+export interface LoginClosestToLimit {
+  login: RuntimeLogin;
+  leftPercent: number;
+  resetsUtc: string | null;
+}
+
+/** What the Logins summary strip shows at a glance (the capacity strip pattern of Hydra's overview). */
+export interface LoginsSummary {
+  total: number;
+  signedIn: number;
+  /** Signed out, expired, unreachable, failing or expiring logins, most urgent first. */
+  attention: LoginNeedingAttention[];
+  closestWeekly: LoginClosestToLimit | null;
+  closestFiveHour: LoginClosestToLimit | null;
+}
+
+const ATTENTION_ORDER: Record<LoginAttention, number> = { signedOut: 0, expired: 1, unreachable: 2, error: 3, renewalFailing: 4, expiring: 5 };
+
+function closestToLimit(rows: readonly RuntimeLogin[], usage: Map<string, LoginUsageHeadline>, pick: (h: LoginUsageHeadline) => LoginUsageHeadline['weekly']): LoginClosestToLimit | null {
+  let best: LoginClosestToLimit | null = null;
+  for (const login of rows) {
+    if (!login.active) continue;
+    const headline = usage.get(login.id);
+    const window = headline ? pick(headline) : null;
+    const left = remainingPercent(window);
+    if (left === null) continue;
+    if (!best || left < best.leftPercent) best = { login, leftPercent: left, resetsUtc: window?.resetsUtc ?? null };
+  }
+  return best;
+}
+
+/**
+ * The summary strip of the Logins tab: how many are signed in, which need attention (most urgent first), and the
+ * active login closest to its weekly and to its five-hour limit. Drained logins are never the closest.
+ */
+export function summarizeLogins(rows: readonly RuntimeLogin[], usage: Map<string, LoginUsageHeadline>, nowMs: number = Date.now()): LoginsSummary {
+  const attention: LoginNeedingAttention[] = [];
+  for (const login of rows) {
+    const reason = loginAttention(login, nowMs);
+    if (reason) attention.push({ login, reason });
+  }
+  attention.sort((a, b) => ATTENTION_ORDER[a.reason] - ATTENTION_ORDER[b.reason]);
+  return {
+    total: rows.length,
+    signedIn: rows.filter((l) => l.status === 'SignedIn').length,
+    attention,
+    closestWeekly: closestToLimit(rows, usage, (h) => h.weekly),
+    closestFiveHour: closestToLimit(rows, usage, (h) => h.fiveHour),
+  };
+}
+
+const QUERY_STATUSES: readonly string[] = ['SignedIn', 'Unverified', 'SignedOut', 'Expired', 'Unreachable', 'Error'];
+
+/** A login status the Logins tab accepts from the URL (`?status=SignedOut`), or '' for anything else. */
+export function statusFromQuery(value: string | null | undefined): '' | RuntimeLoginStatus {
+  return value && QUERY_STATUSES.includes(value) ? value as RuntimeLoginStatus : '';
 }

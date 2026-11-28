@@ -200,7 +200,8 @@ export function runtimeLoginAlerts(counts: LoginAttentionCounts | null | undefin
       level: 'error',
       message: t('Runtime logins signed out or expired: {{count}}.', { count: out }),
       action: t('Captains on these logins wait. Sign them in again on their host, then verify.'),
-      link: LOGINS_TAB_LINK,
+      // Open the tab already filtered to the logins that need it, when they share one status.
+      link: counts.expired === 0 ? `${LOGINS_TAB_LINK}&status=SignedOut` : counts.signedOut === 0 ? `${LOGINS_TAB_LINK}&status=Expired` : LOGINS_TAB_LINK,
     });
   }
   if (counts.unreachable > 0) {

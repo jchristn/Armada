@@ -86,8 +86,9 @@ describe('Logins tab', () => {
   it('shows each login with its account first, status, host, usage and captain count', async () => {
     vi.mocked(listRuntimeLogins).mockResolvedValue(page([login({ usage: usageSummary }), login({ id: 'rlg_2', name: 'Work', accountEmail: 'work@example.net', harborId: 'hbr_1', status: 'SignedOut', usage: usageSummary })]));
     renderTab();
-    expect(await screen.findByText('personal@example.com')).toHaveClass('login-identity-account');
-    expect(screen.getByText('work@example.net')).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'Logins' });
+    expect(await within(table).findByText('personal@example.com')).toHaveClass('login-identity-account');
+    expect(within(table).getByText('work@example.net')).toBeInTheDocument();
     expect(screen.getByText('Signed out', { selector: '.login-status' })).toBeInTheDocument();
     expect(screen.getAllByText('studio-mac').length).toBeGreaterThan(0);
     expect(await screen.findAllByText('62% left')).toHaveLength(2);
@@ -106,13 +107,14 @@ describe('Logins tab', () => {
     }));
     vi.mocked(listRuntimeLogins).mockImplementation(async (q) => (q?.pageSize === 1000 ? { ...page(rows), pageSize: 1000 } : { ...page(rows.slice(0, 25)), totalPages: 2, totalRecords: 30 }));
     renderTab();
-    await screen.findByText('l0@example.com');
+    const table = await screen.findByRole('table', { name: 'Logins' });
+    await within(table).findByText('l0@example.com');
     fireEvent.click(screen.getByRole('button', { name: /Usage left/ }));
     // l27 has the least used and is on page 2 of the server order; a usage sort puts it first on page 1.
-    expect(await screen.findByText('l27@example.com')).toBeInTheDocument();
+    expect(await within(screen.getByRole('table', { name: 'Logins' })).findByText('l27@example.com')).toBeInTheDocument();
     expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, pageSize: 1000, includeUsage: true }));
     expect(screen.getAllByText('30 records').length).toBeGreaterThan(0);
-    expect(screen.queryByText('l24@example.com')).toBeNull();
+    expect(within(screen.getByRole('table', { name: 'Logins' })).queryByText('l24@example.com')).toBeNull();
   });
 
   it('shows the empty state with Add and Discover for admins', async () => {
@@ -137,7 +139,9 @@ describe('Logins tab', () => {
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('personal@example.com')).toBeInTheDocument();
-    expect(vi.mocked(listRuntimeLogins).mock.calls[0]).toEqual(vi.mocked(listRuntimeLogins).mock.calls[1]);
+    // The table's retry repeats the table's request (the summary strip reads every login on its own, in pages of 1000).
+    const tableCalls = vi.mocked(listRuntimeLogins).mock.calls.filter((c) => c[0]?.pageSize === 25);
+    expect(tableCalls[0]).toEqual(tableCalls[1]);
   });
 
   it('explains a host operations error in operator words', async () => {
@@ -179,10 +183,41 @@ describe('Logins tab', () => {
     await waitFor(() => expect(pushToast).toHaveBeenCalledWith('success', 'personal@example.com: Signed in'));
   });
 
+  it('answers the daily questions above the table: signed in, needs attention, closest to each limit', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([
+      login({ usage: usageSummary }),
+      login({ id: 'rlg_2', name: 'Work', accountEmail: 'work@example.net', status: 'SignedOut', usage: { ...usageSummary, weeklyUsedPercent: 96, fiveHourUsedPercent: 20 } }),
+    ]));
+    renderTab();
+    const signedIn = await screen.findByTestId('logins-summary-signed-in');
+    expect(signedIn).toHaveTextContent('1 of 2');
+    const attention = screen.getByTestId('logins-summary-attention');
+    expect(within(attention).getByRole('link', { name: 'work@example.net' })).toHaveAttribute('href', '/captains/logins/rlg_2');
+    expect(attention).toHaveTextContent('Signed out: sign in again on its host');
+    const weekly = screen.getByTestId('logins-summary-weekly');
+    expect(within(weekly).getByRole('link', { name: 'work@example.net' })).toBeInTheDocument();
+    expect(weekly).toHaveTextContent('4% of the weekly limit left');
+    expect(screen.getByTestId('logins-summary-five-hour')).toHaveTextContent('62% of the 5-hour limit left');
+    // The fix sits next to the signed-out status: one click to the login page.
+    const table = screen.getByRole('table', { name: 'Logins' });
+    expect(within(table).getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/captains/logins/rlg_2');
+  });
+
+  it('opens already filtered by the status in the URL', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
+    render(
+      <MemoryRouter initialEntries={['/captains?tab=logins&status=SignedOut']}>
+        <Routes><Route path="/captains" element={<RuntimeLogins />} /></Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenCalledWith(expect.objectContaining({ status: 'SignedOut', pageNumber: 1 })));
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('SignedOut');
+  });
+
   it('sends the select filters to the server at once and the name filter after a pause', async () => {
     vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
     renderTab();
-    await screen.findByText('personal@example.com');
+    await within(await screen.findByRole('table', { name: 'Logins' })).findByText('personal@example.com');
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'SignedOut' } });
     await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'SignedOut', pageNumber: 1 })));
     fireEvent.change(screen.getByRole('combobox', { name: 'Host' }), { target: { value: 'admiral' } });

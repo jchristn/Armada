@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiErrorMessage, listCaptains, listHarbors, listRuntimeLogins } from '../api/client';
 import type { Harbor, RuntimeLogin } from '../types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
@@ -13,19 +13,22 @@ import LoginIdentity from '../components/logins/LoginIdentity';
 import LoginStatusBadge from '../components/logins/LoginStatusBadge';
 import LoginUsageBars from '../components/logins/LoginUsageBars';
 import AddLoginWizard from '../components/logins/AddLoginWizard';
+import BindCaptainsDialog from '../components/logins/BindCaptainsDialog';
+import LoginsSummaryStrip from '../components/logins/LoginsSummaryStrip';
 import { useLoginActions } from '../components/logins/useLoginActions';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import {
-  HARNESS_RUNTIMES, HOST_PLATFORM_LABELS, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, LOGIN_STATUSES, LOGIN_STATUS_TEXT, loginAttention, loginHostLabel,
+  HARNESS_RUNTIMES, HOST_PLATFORM_LABELS, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, LOGIN_STATUSES, LOGIN_STATUS_TEXT, loginAttention, loginHostLabel, loginIdentity,
   runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText, usageSummaryHeadline, type LoginUsageHeadline,
 } from '../lib/runtimeLogins';
 import {
   ALL_LOGINS_MAX_PAGES, ALL_LOGINS_PAGE_SIZE, countCaptainsByLogin, emptyLoginFilters, isServerSort, loginListQuery, pageOfSorted, sortPageRows,
-  type LoginFilters, type LoginSortField,
+  statusFromQuery, summarizeLogins, type LoginFilters, type LoginSortField,
 } from '../lib/loginsTab';
+import { useNotifications } from '../context/NotificationContext';
 import '../components/logins/LoginsPages.css';
 
 /** Captains read per page when counting each login's captains. */
@@ -39,7 +42,9 @@ const FILTER_DEBOUNCE_MS = 350;
  */
 export default function RuntimeLogins() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t, formatRelativeTime, formatDateTime } = useLocale();
+  const { pushToast } = useNotifications();
   const { isTenantAdmin } = useAuth();
   const canWrite = !!isTenantAdmin;
 
@@ -52,7 +57,10 @@ export default function RuntimeLogins() {
   const [pageSize, setPageSize] = usePersistedPageSize('runtime-logins', 25);
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
-  const [filters, setFilters] = useState<LoginFilters>(emptyLoginFilters);
+  // A link can open the tab already filtered by status (Home's "signed out" alert sends ?status=SignedOut).
+  const [filters, setFilters] = useState<LoginFilters>(() => ({ ...emptyLoginFilters(), status: statusFromQuery(searchParams.get('status')) }));
+  const [summaryRows, setSummaryRows] = useState<RuntimeLogin[] | null>(null);
+  const [binding, setBinding] = useState<RuntimeLogin | null>(null);
   const [applied, setApplied] = useState<LoginFilters>(filters);
   const [sortField, setSortField] = useState<LoginSortField>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -60,6 +68,7 @@ export default function RuntimeLogins() {
   const [captainCounts, setCaptainCounts] = useState<Map<string, number> | null | undefined>(undefined);
   const [wizard, setWizard] = useState<{ open: boolean; step: 'host' | 'harness' }>({ open: false, step: 'host' });
   const loadRun = useRef(0);
+  const summaryRun = useRef(0);
 
   // Text filters are debounced; selects apply at once. Either way the table goes back to page 1.
   useEffect(() => {
@@ -82,6 +91,24 @@ export default function RuntimeLogins() {
       if (run === loadRun.current) setCaptainCounts(countCaptainsByLogin(captains));
     } catch {
       if (run === loadRun.current) setCaptainCounts(null);
+    }
+  }, []);
+
+  // The summary strip covers every login, whatever the filters and page. When the table already read every login
+  // (a client sort with no filter) it reuses those rows; otherwise one unfiltered read (pages of 1000) feeds it,
+  // on open and on each refresh or change, but not when only a filter, sort or page changes.
+  const loadSummary = useCallback(async () => {
+    const run = ++summaryRun.current;
+    try {
+      const all: RuntimeLogin[] = [];
+      for (let page = 1; page <= ALL_LOGINS_MAX_PAGES; page++) {
+        const result = await listRuntimeLogins(loginListQuery(emptyLoginFilters(), page, ALL_LOGINS_PAGE_SIZE, 'usage', 'asc'));
+        all.push(...(result.objects ?? []));
+        if (page >= (result.totalPages || 1)) break;
+      }
+      if (run === summaryRun.current) setSummaryRows(all);
+    } catch {
+      if (run === summaryRun.current) setSummaryRows(null);
     }
   }, []);
 
@@ -121,6 +148,7 @@ export default function RuntimeLogins() {
       setTotalRecords(total);
       setLoadError('');
       void loadCaptainCounts(run);
+      if (fetchPage === 0 && !Object.values(applied).some(Boolean)) { summaryRun.current++; setSummaryRows(objects); }
     } catch (err: unknown) {
       if (run !== loadRun.current) return;
       const detail = runtimeLoginErrorDetail(err);
@@ -131,14 +159,19 @@ export default function RuntimeLogins() {
     }
   }, [applied, fetchPage, fetchSize, sortField, fetchDir, loadCaptainCounts, t]);
 
+  const summaryFromTable = fetchPage === 0 && !Object.values(applied).some(Boolean);
   useEffect(() => { void load(); }, [load]);
-  useLiveRefresh(['login.', 'captain.'], () => { void load(); });
+  useEffect(() => { if (!summaryFromTable) void loadSummary(); }, [summaryFromTable, loadSummary]);
+  const reloadAll = useCallback(async () => {
+    await Promise.all([load(), summaryFromTable ? Promise.resolve() : loadSummary()]);
+  }, [load, loadSummary, summaryFromTable]);
+  useLiveRefresh(['login.', 'captain.'], () => { void reloadAll(); });
 
-  const hostLabel = useCallback((login: RuntimeLogin) => loginHostLabel(login.harborId, harbors, t), [harbors, t]);
+  const hostLabel = useCallback((login: RuntimeLogin) => loginHostLabel(login.harborId, harbors, t, login.hostName), [harbors, t]);
   const actions = useLoginActions({
     hostLabel,
-    onChanged: () => { void load(); },
-    onDeleted: () => { void load(); },
+    onChanged: () => { void reloadAll(); },
+    onDeleted: () => { void reloadAll(); },
     onError: setError,
   });
 
@@ -155,6 +188,11 @@ export default function RuntimeLogins() {
     [rows, serverSort, sortField, sortDir, usage, pageNumber, pageSize],
   );
   const shownTotalPages = serverSort ? totalPages : Math.max(1, Math.ceil(rows.length / pageSize));
+  const summary = useMemo(() => {
+    if (!summaryRows || summaryRows.length === 0) return null;
+    const headlines = new Map<string, LoginUsageHeadline>(summaryRows.map((l) => [l.id, usageSummaryHeadline(l.usage, l.mode)]));
+    return summarizeLogins(summaryRows, headlines);
+  }, [summaryRows]);
   const set = (patch: Partial<LoginFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
   function rowItems(login: RuntimeLogin): ActionMenuItem[] {
@@ -233,7 +271,17 @@ export default function RuntimeLogins() {
         </select>
       ),
       clearFilter: () => set({ status: '' }),
-      render: (l) => <LoginStatusBadge status={l.status} active={l.active} title={l.statusDetail} />,
+      render: (l) => {
+        const attention = loginAttention(l);
+        const needsSignIn = canWrite && (attention === 'signedOut' || attention === 'expired');
+        return (
+          <>
+            <LoginStatusBadge status={l.status} active={l.active} title={l.statusDetail} />
+            {/* The fix sits next to the problem: one click to the page with the sign-in command and Verify. */}
+            {needsSignIn && <div className="logins-status-fix"><Link to={`/captains/logins/${encodeURIComponent(l.id)}`} onClick={(e) => e.stopPropagation()}>{t('Sign in again')}</Link></div>}
+          </>
+        );
+      },
     },
     {
       key: 'usage', label: t('Usage left'), sortKey: 'usage', interactive: true,
@@ -332,8 +380,10 @@ export default function RuntimeLogins() {
       />
       <ErrorModal error={error} onClose={() => setError('')} />
       {loadError && rows.length > 0 && <ErrorState message={loadError} onRetry={() => void load()} />}
+      {summary && <LoginsSummaryStrip summary={summary} onShowSignedOut={() => set({ status: 'SignedOut' })} />}
       <DataTable
         tableKey="runtime-logins"
+        wrapClassName="logins-table-wrap"
         ariaLabel={t('Logins')}
         columns={columns}
         rows={shown}
@@ -345,7 +395,7 @@ export default function RuntimeLogins() {
           onPageChange: setPageNumber,
           onPageSizeChange: (size) => { setPageSize(size); setPageNumber(1); },
         }}
-        onRefresh={load}
+        onRefresh={reloadAll}
         refreshTitle="Reload the login list and usage now."
         loading={loading && !loaded}
         busy={loading && loaded}
@@ -356,7 +406,17 @@ export default function RuntimeLogins() {
         open={wizard.open}
         initialStep={wizard.step}
         onClose={() => setWizard((w) => ({ ...w, open: false }))}
-        onCreated={() => { void load(); }}
+        onCreated={() => { void reloadAll(); }}
+        onBindCaptains={(login) => { setWizard((w) => ({ ...w, open: false })); setBinding(login); }}
+      />
+      <BindCaptainsDialog
+        login={binding}
+        hostLabel={binding ? hostLabel(binding) : ''}
+        onClose={() => setBinding(null)}
+        onBound={(bound, failed) => {
+          if (bound > 0 && binding) pushToast(failed > 0 ? 'warning' : 'success', t('{{count}} captain(s) now run as {{name}}.', { count: bound, name: loginIdentity(binding) }));
+          void reloadAll();
+        }}
       />
       {actions.dialogs}
     </div>
