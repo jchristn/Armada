@@ -393,6 +393,48 @@ namespace Test.Shared.Suites.Services
                 AssertContains("No session was started", report.RefusalReason!);
             }));
 
+            cases.Add(Case("launch_runs_capability_probe", "A Google-account launch runs the capability probe under the login's lease: a leaking agy is refused with RuntimeLoginUnavailable before any session, an isolating one launches and records its version", TestTags.Negative, async () =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-agy-launch");
+                try
+                {
+                    RuntimeLogin login = RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.Antigravity, RuntimeLoginModeEnum.ConfigDirectory);
+                    string work = Path.Combine(root, "work");
+                    Directory.CreateDirectory(work);
+
+                    using (FakeAgy leaking = FakeAgy.Create("1.5.18", FakeAgyIsolationEnum.LeaksToKeyring))
+                    {
+                        AntigravityRuntime refused = new AntigravityRuntime(RuntimeLoginTestKit.QuietLogging()) { ExecutablePath = leaking.Path, CompatibilityProbe = new AntigravityCompatibilityProbe() };
+                        refused.LoginLeases = new Armada.Runtimes.RuntimeLoginLeases();
+                        Armada.Runtimes.Logins.RuntimeLoginBinding.Bind(refused, null, login);
+                        string? refusal = null;
+                        try { await refused.StartAsync(work, "hello", token: CancellationToken.None).ConfigureAwait(false); }
+                        catch (RuntimeLoginUnavailableException ex) { refusal = ex.Message; }
+                        AssertNotNull(refusal, "the launch is refused with RuntimeLoginUnavailable");
+                        AssertContains("file token store", refusal!);
+                        AssertEqual(0, refused.LoginLeases.SharedCount(login.Id), "the lease is released after the refusal");
+                        AssertEqual(1, leaking.IsolationRuns(), "only the probe ran; no session was started");
+                    }
+
+                    using (FakeAgy isolating = FakeAgy.Create("1.5.18", FakeAgyIsolationEnum.Isolates))
+                    {
+                        AntigravityRuntime runtime = new AntigravityRuntime(RuntimeLoginTestKit.QuietLogging()) { ExecutablePath = isolating.Path, CompatibilityProbe = new AntigravityCompatibilityProbe() };
+                        runtime.LoginLeases = new Armada.Runtimes.RuntimeLoginLeases();
+                        Armada.Runtimes.Logins.RuntimeLoginBinding.Bind(runtime, null, login);
+                        TaskCompletionSource<bool> exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                        runtime.OnProcessExited += (int pid, int? code) => exited.TrySetResult(true);
+                        await runtime.StartAsync(work, "hello", token: CancellationToken.None).ConfigureAwait(false);
+                        await Task.WhenAny(exited.Task, Task.Delay(30000)).ConfigureAwait(false);
+                        AssertEqual("1.5.18", runtime.LaunchedHarnessVersion, "the launch records the agy version");
+                        AssertEqual(2, isolating.IsolationRuns(), "the probe and then the session ran");
+                    }
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+            }));
+
             cases.Add(Case("probe_ignored_directory_refuses", "A CLI that ignores --gemini_dir is refused as missing the profile directory", TestTags.Negative, async () =>
             {
                 using FakeAgy fake = FakeAgy.Create("1.5.18", FakeAgyIsolationEnum.IgnoresDirectory);
