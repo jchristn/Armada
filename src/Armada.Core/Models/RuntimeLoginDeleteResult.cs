@@ -22,6 +22,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Captains that were bound to the deleted login and were moved or unbound.
         /// </summary>
+        [Armada.Core.Services.CollectionBound(Armada.Core.Services.CollectionLimits.MaxConfigItems, Reason = "Captains bound to one login; a login is a shared account, not a fleet")]
         public List<string> CaptainIds { get; set; } = new List<string>();
 
         #endregion

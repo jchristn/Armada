@@ -21,6 +21,7 @@ namespace Armada.Core.Settings
         /// login. Captains with no login (host default) keep 1.5.0 behavior and are not stripped. Null resets to
         /// <see cref="DefaultInheritedCredentialVariables"/>; names are compared case-insensitively on Windows.
         /// </summary>
+        [Armada.Core.Services.CollectionBound(Armada.Core.Services.CollectionLimits.MaxConfigItems, Reason = "Configured variable names; at most 256 (CollectionLimits.MaxConfigItems)")]
         public List<string> InheritedCredentialVariables
         {
             get => _InheritedCredentialVariables;
@@ -61,6 +62,7 @@ namespace Armada.Core.Settings
         /// CURSOR_API_KEY.
         /// Null resets to the defaults.
         /// </summary>
+        [Armada.Core.Services.CollectionBound(32, Reason = "At most one entry per AgentRuntimeEnum value")]
         public Dictionary<AgentRuntimeEnum, string> ApiKeyVariables
         {
             get => _ApiKeyVariables;

@@ -119,6 +119,7 @@ namespace Armada.Core.Settings
         /// verified with Armada" warning; a version outside the list still launches. Null restores the defaults; blank
         /// entries are dropped.
         /// </summary>
+        [Armada.Core.Services.CollectionBound(64, Reason = "Configured agy versions verified with Armada")]
         public List<string> AntigravityKnownGoodVersions
         {
             get => _AntigravityKnownGoodVersions;

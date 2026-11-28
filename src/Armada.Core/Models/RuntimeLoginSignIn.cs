@@ -26,11 +26,13 @@ namespace Armada.Core.Models
         /// <summary>
         /// Commands per shell, the host platform's preferred shell first.
         /// </summary>
+        [Armada.Core.Services.CollectionBound(8, Reason = "One command per supported shell (POSIX, PowerShell, cmd) with headroom")]
         public List<RuntimeLoginShellCommand> Commands { get; set; } = new List<RuntimeLoginShellCommand>();
 
         /// <summary>
         /// Operator-facing notes (for example: confirm the account in the browser; paste the code into the terminal).
         /// </summary>
+        [Armada.Core.Services.CollectionBound(16, Reason = "Fixed sign-in guidance lines per harness")]
         public List<string> Notes { get; set; } = new List<string>();
 
         /// <summary>

@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -239,6 +240,16 @@ namespace Armada.Core.Services
                         stillActive = String.Equals(LoginOf(_ActiveLogins, previously.Value), LoginOf(activeLogins, current.Value), StringComparison.Ordinal);
                         break;
                     }
+                }
+
+                // With the server switch off only runtime logins are rebuilt (ML-4.8). An unbound captain dropped only
+                // because the switch is off keeps its membership open, exactly as when 1.5.0 skipped the rebuild.
+                if (!stillActive && !_Settings.UsageCapture.EffectiveEnabled && String.IsNullOrEmpty(LoginOf(_ActiveLogins, previously.Value))
+                    && !active.Any(current => String.Equals(current.Value, previously.Value, StringComparison.Ordinal)))
+                {
+                    active.Add(previously);
+                    activeLogins[previously.Value] = String.Empty;
+                    continue;
                 }
 
                 if (!stillActive)
