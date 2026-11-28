@@ -176,6 +176,7 @@ namespace Armada.Server
             clock.Start();
             try
             {
+                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, token).ConfigureAwait(false);
                 processId = await runtime.StartAsync(
                     workingDirectory,
                     request.Prompt,

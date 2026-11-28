@@ -123,6 +123,33 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("every_launch_binds_runtime_login", "Every runtime StartAsync call site binds the captain's runtime login first (ML-2.5)", () =>
+            {
+                List<string> offenders = new List<string>();
+                int launchSites = 0;
+                foreach (SourceFile file in Sources(_ProductProjects))
+                {
+                    int lastBind = -1;
+                    int lastStart = -1;
+                    for (int i = 0; i < file.Code.Length; i++)
+                    {
+                        string code = file.Code[i];
+                        if (_LoginBindCall.IsMatch(code) && !_MethodDeclaration.IsMatch(code)) lastBind = i;
+                        if (!_RuntimeStartCall.IsMatch(code) || _MethodDeclaration.IsMatch(code)) continue;
+                        launchSites++;
+                        if (lastBind <= lastStart) offenders.Add(file.Location(i));
+                        lastStart = i;
+                    }
+                }
+
+                AssertEqual(0, offenders.Count, "runtime launches that skip RuntimeLoginBinding (call RuntimeLoginBinding.BindAsync with the factory's LoginResolver before StartAsync):\n" + String.Join("\n", offenders));
+                AssertTrue(launchSites >= 11, "the scan finds the known launch sites (" + launchSites + ")");
+                AssertTrue(_RuntimeStartCall.IsMatch("                processId = await runtime.StartAsync("), "the scan recognizes a launch");
+                AssertTrue(_LoginBindCall.IsMatch("                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, resolver, token).ConfigureAwait(false);"), "the scan recognizes a bind");
+                AssertFalse(_RuntimeStartCall.IsMatch("                await _FleetActionRunner.StartAsync(token).ConfigureAwait(false);"), "other StartAsync calls are not launches");
+                return Task.CompletedTask;
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Services.SourceGuards",
                 displayName: "Source Guards",
@@ -153,6 +180,8 @@ namespace Test.Shared.Suites.Services
         private static readonly Regex _DispatchPendingDeclaration = new Regex(@"\bTask(<[^>]+>)?\s+Dispatch\w*Pending\w*Async\s*\(", RegexOptions.Compiled);
         private static readonly Regex _PendingEnumeration = new Regex(@"EnumerateByStatusAsync\(\s*MissionStatusEnum\.Pending\b", RegexOptions.Compiled);
         private static readonly Regex _TryAssignCall = new Regex(@"\bTryAssignAsync\s*\(", RegexOptions.Compiled);
+        private static readonly Regex _RuntimeStartCall = new Regex(@"\b\w*[Rr]untime\w*\.StartAsync\s*\(", RegexOptions.Compiled);
+        private static readonly Regex _LoginBindCall = new Regex(@"\bRuntimeLoginBinding\.(BindAsync|Bind|BindHarborRequest)\s*\(", RegexOptions.Compiled);
         private static readonly Regex _MethodDeclaration = new Regex(@"^\s*(public|internal|private|protected)?\s*(static\s+)?(async\s+)?(Task|IDisposable|bool)\S*\s+\w+\s*\(", RegexOptions.Compiled);
 
         // Description reads that stay: the "Touch only <files>" scope line is the operator's own instruction in the brief,
