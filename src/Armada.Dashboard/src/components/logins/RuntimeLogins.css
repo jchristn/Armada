@@ -12,13 +12,14 @@
 .login-status-neutral { background: var(--tag-idle-bg); color: var(--tag-idle-fg); }
 
 /* Identity: the account is the most prominent text in a row; the login name sits under it. */
-.login-identity { display: flex; flex-direction: column; min-width: 0; gap: 0.1rem; }
+.login-identity { display: flex; flex-direction: column; min-width: min(13rem, 60vw); gap: 0.1rem; }
 .login-identity-main { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; }
-.login-identity-account { font-weight: 650; font-size: 0.95rem; color: var(--text); overflow-wrap: anywhere; }
-.login-identity-sub { font-size: 0.8rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.login-identity-account { font-weight: 650; font-size: 0.95rem; color: var(--text); overflow-wrap: break-word; word-break: normal; min-width: 0; }
+.login-identity-sub { font-size: 0.8rem; color: var(--text-dim); overflow-wrap: break-word; }
 
 /* Usage: both bars share one 0 to 100 scale and one column width so rows line up. */
-.login-usage { display: grid; gap: 0.25rem; min-width: 13rem; max-width: 24rem; }
+.login-usage { display: grid; gap: 0.25rem; min-width: 15rem; max-width: 24rem; }
+.login-usage-compact { min-width: 17.5rem; }
 .login-usage-note { display: inline-block; min-height: 1.2rem; }
 .login-usage-row {
   display: grid; grid-template-columns: minmax(3.6rem, auto) minmax(5rem, 1fr) minmax(5.2rem, auto);

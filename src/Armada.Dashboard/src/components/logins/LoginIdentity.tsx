@@ -22,7 +22,7 @@ export default function LoginIdentity({ login, link = false, detail }: LoginIden
     ? <Link className="login-identity-account" to={`/captains/logins/${encodeURIComponent(login.id)}`}>{identity}</Link>
     : <span className="login-identity-account">{identity}</span>;
   return (
-    <span className="login-identity">
+    <span className="login-identity" data-i18n-skip="true">
       <span className="login-identity-main">
         {account}
         {login.accountEmail && <CopyButton text={login.accountEmail} title="Copy account" onClick={(e) => e.stopPropagation()} />}

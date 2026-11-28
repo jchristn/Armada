@@ -1,0 +1,191 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import RuntimeLogins from './RuntimeLogins';
+import { ApiError, getRuntimeLoginUsage, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from '../api/client';
+import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
+import type { RuntimeLogin, WebSocketMessage } from '../types/models';
+
+vi.mock('../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/client')>()),
+  listRuntimeLogins: vi.fn(),
+  getRuntimeLoginUsage: vi.fn(),
+  listRuntimeLoginCaptains: vi.fn(),
+  listHarbors: vi.fn(),
+  verifyRuntimeLogin: vi.fn(),
+  getDoctor: vi.fn(async () => []),
+  discoverRuntimeLogins: vi.fn(async () => ({ discoveredUtc: '', candidates: [] })),
+}));
+
+vi.mock('../context/LocaleContext', async () => {
+  const { translateTemplate } = await import('../i18n/runtime');
+  const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
+  const value = { t, locale: 'en', formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => (v ? `ago(${v})` : '') };
+  return { useLocale: () => value };
+});
+
+const pushToast = vi.fn();
+vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast }) }));
+
+const auth = { isAdmin: false, isTenantAdmin: true };
+vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
+
+const handlers = new Set<(message: WebSocketMessage) => void>();
+vi.mock('../context/WebSocketContext', () => ({
+  useWebSocket: () => ({ connected: true, reconnectCount: 0, send: vi.fn(), subscribe: (h: (m: WebSocketMessage) => void) => { handlers.add(h); return () => handlers.delete(h); } }),
+}));
+
+function login(over: Partial<RuntimeLogin> = {}): RuntimeLogin {
+  return {
+    id: 'rlg_1', name: 'Personal', runtime: 'ClaudeCode', harborId: null, hostPlatform: 'MacOs', mode: 'ConfigDirectory', hasApiKey: false,
+    accountEmail: 'personal@example.com', status: 'SignedIn', active: true, createdUtc: '2026-11-01T00:00:00Z', lastUpdateUtc: '2026-11-01T00:00:00Z',
+    lastVerifiedUtc: '2026-11-28T00:00:00Z', ...over,
+  };
+}
+
+function page(objects: RuntimeLogin[]) {
+  return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
+}
+
+const usageSnap = {
+  id: 'u', tenantId: null, hostId: null, harborId: null, runtime: 'ClaudeCode', provider: null, accountKey: null, captainIds: [], capturedUtc: '2026-11-28T10:00:00Z',
+  status: 'Ok' as const, errorCode: null, stale: false, observedUtc: null, requestedIntervalSeconds: 300, effectiveIntervalSeconds: 300, capabilityReason: null,
+  windows: [
+    { name: 'five_hour', usedPercent: 38, used: null, limit: null, unit: null, windowMinutes: 300, resetsUtc: '2026-11-28T15:00:00Z', model: null, scope: null, coverageNote: null },
+    { name: 'seven_day', usedPercent: 10, used: null, limit: null, unit: null, windowMinutes: 10080, resetsUtc: '2026-12-02T00:00:00Z', model: null, scope: null, coverageNote: null },
+  ],
+};
+
+function renderTab() {
+  return render(
+    <MemoryRouter initialEntries={['/captains?tab=logins']}>
+      <Routes>
+        <Route path="/captains" element={<RuntimeLogins />} />
+        <Route path="/captains/logins/:id" element={<p>Detail page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  auth.isTenantAdmin = true;
+  vi.mocked(listHarbors).mockResolvedValue([{ id: 'hbr_1', name: 'studio-mac' } as never]);
+  vi.mocked(getRuntimeLoginUsage).mockResolvedValue({ loginId: 'rlg_1', captainIds: [], snapshots: [usageSnap], evaluatedUtc: '' });
+  vi.mocked(listRuntimeLoginCaptains).mockResolvedValue({ ...page([]), totalRecords: 2 } as never);
+});
+
+describe('Logins tab', () => {
+  it('shows each login with its account first, status, host, usage and captain count', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login(), login({ id: 'rlg_2', name: 'Work', accountEmail: 'work@example.net', harborId: 'hbr_1', status: 'SignedOut' })]));
+    renderTab();
+    expect(await screen.findByText('personal@example.com')).toHaveClass('login-identity-account');
+    expect(screen.getByText('work@example.net')).toBeInTheDocument();
+    expect(screen.getByText('Signed out', { selector: '.login-status' })).toBeInTheDocument();
+    expect(screen.getAllByText('studio-mac').length).toBeGreaterThan(0);
+    expect(await screen.findAllByText('62% left')).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByText('2')).toHaveLength(2));
+    expect(listRuntimeLogins).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 25, sortBy: 'Name', order: 'CreatedAscending' });
+  });
+
+  it('shows the empty state with Add and Discover for admins', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([]));
+    renderTab();
+    expect(await screen.findByText('No logins yet: captains use the host default login. Add a login or discover existing ones.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '+ Add login' }).length).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Discover existing logins' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/Which harness is the account for on/)).toBeInTheDocument();
+  });
+
+  it('shows loading, then an error with retry that sends the same request', async () => {
+    let fail = true;
+    vi.mocked(listRuntimeLogins).mockImplementation(async () => {
+      if (fail) throw new ApiError('boom', 500, null);
+      return page([login()]);
+    });
+    renderTab();
+    expect(screen.getByText('Loading logins...')).toBeInTheDocument();
+    expect(await screen.findByText('boom')).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('personal@example.com')).toBeInTheDocument();
+    expect(vi.mocked(listRuntimeLogins).mock.calls[0]).toEqual(vi.mocked(listRuntimeLogins).mock.calls[1]);
+  });
+
+  it('explains a host operations error in operator words', async () => {
+    vi.mocked(listRuntimeLogins).mockRejectedValue(new ApiError('x', 503, { code: 'RuntimeLoginOperationsUnavailable' }));
+    renderTab();
+    expect(await screen.findByText(/cannot run login operations on hosts/)).toBeInTheDocument();
+  });
+
+  it('hides every write action from a viewer', async () => {
+    auth.isTenantAdmin = false;
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
+    renderTab();
+    await screen.findByText('personal@example.com');
+    expect(screen.queryByRole('button', { name: '+ Add login' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    const menu = await screen.findByRole('menu');
+    const labels = within(menu).getAllByRole('menuitem').map((i) => i.textContent);
+    expect(labels).toEqual(['View', 'View JSON']);
+  });
+
+  it('a viewer row click opens the login page', async () => {
+    auth.isTenantAdmin = false;
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
+    renderTab();
+    fireEvent.click(await screen.findByText('Signed in', { selector: '.login-status' }));
+    expect(await screen.findByText('Detail page')).toBeInTheDocument();
+  });
+
+  it('offers the admin actions and verifies a login', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
+    vi.mocked(verifyRuntimeLogin).mockResolvedValue(login({ status: 'SignedIn' }));
+    renderTab();
+    await screen.findByText('personal@example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['View', 'Edit', 'Verify', 'Sign-in help', 'Drain', 'View JSON', 'Delete']);
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Verify' }));
+    await waitFor(() => expect(verifyRuntimeLogin).toHaveBeenCalledWith('rlg_1'));
+    await waitFor(() => expect(pushToast).toHaveBeenCalledWith('success', 'personal@example.com: Signed in'));
+  });
+
+  it('sends the select filters to the server at once and the name filter after a pause', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
+    renderTab();
+    await screen.findByText('personal@example.com');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'SignedOut' } });
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'SignedOut', pageNumber: 1 })));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Host' }), { target: { value: 'admiral' } });
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ admiralHostOnly: true })));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Harness' }), { target: { value: 'Codex' } });
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ runtime: 'Codex' })));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name contains' }), { target: { value: 'work' } });
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'work' })), { timeout: 2000 });
+  });
+
+  it('reloads when a login.changed event arrives', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
+    renderTab();
+    await screen.findByText('personal@example.com');
+    const before = vi.mocked(listRuntimeLogins).mock.calls.length;
+    vi.useFakeTimers();
+    try {
+      act(() => { for (const h of handlers) h({ type: 'login.changed', data: { loginId: 'rlg_1' } }); });
+      await act(async () => { vi.advanceTimersByTime(LIVE_REFRESH_DEBOUNCE_MS + 10); });
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(vi.mocked(listRuntimeLogins).mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it('shows a usage failure without breaking the row', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
+    vi.mocked(getRuntimeLoginUsage).mockRejectedValue(new Error('down'));
+    renderTab();
+    expect(await screen.findByText('Usage could not be loaded')).toBeInTheDocument();
+    expect(screen.getByText('personal@example.com')).toBeInTheDocument();
+  });
+});
