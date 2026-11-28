@@ -118,7 +118,12 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.MarkupLine($"[green]Captain updated:[/] [bold]{Markup.Escape(updated.Name)}[/] [dim]({Markup.Escape(updated.Id)})[/]");
-            AnsiConsole.MarkupLine("  Login: " + Markup.Escape(updated.Login != null ? RuntimeLoginRendering.SummaryText(updated.Login) : "host default"));
+            // The update reply may carry only LoginId; read the captain back so the confirmation names the login it now
+            // runs as instead of claiming the host default.
+            if (updated.Login == null && !String.IsNullOrEmpty(updated.LoginId))
+                updated = await GetAsync<Captain>("/api/v1/captains/" + updated.Id).ConfigureAwait(false) ?? updated;
+            AnsiConsole.MarkupLine("  Login: " + Markup.Escape(updated.Login != null ? RuntimeLoginRendering.SummaryText(updated.Login)
+                : String.IsNullOrEmpty(updated.LoginId) ? "host default" : updated.LoginId!));
             return 0;
         }
     }
