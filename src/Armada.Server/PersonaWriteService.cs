@@ -113,6 +113,7 @@ namespace Armada.Server
             if (update.EscalationLadder != null) existing.EscalationLadder = update.EscalationLadder;
             if (update.PriorityAvailability.HasValue) existing.PriorityAvailability = update.PriorityAvailability.Value;
             if (update.PriorityExhaustion.HasValue) existing.PriorityExhaustion = update.PriorityExhaustion.Value;
+            if (update.SelectionStrategy.HasValue) existing.SelectionStrategy = update.SelectionStrategy.Value;
             string? routingError = PersonaCaptainPrioritySelector.Validate(existing);
             if (routingError != null) return PersonaWriteResult.Fail(PersonaWriteStatusEnum.Invalid, routingError);
 

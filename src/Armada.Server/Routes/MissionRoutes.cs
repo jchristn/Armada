@@ -31,6 +31,9 @@ namespace Armada.Server.Routes
         /// <summary>Response header on a created mission no captain could take yet; the body is still the Mission.</summary>
         public const string MissionWaitingHeader = "X-Armada-Warning";
 
+        /// <summary>Response header set when a mission's CaptainTarget replaced a different RequestedCaptainId sent with it.</summary>
+        public const string CaptainTargetHeader = "X-Armada-Captain-Target";
+
         private readonly DatabaseDriver _database;
         private readonly IAdmiralService _admiral;
         private readonly IMissionService _missionService;
@@ -397,9 +400,13 @@ namespace Armada.Server.Routes
                     try { mission.WorkerEnvelope = WorkerEnvelopeRules.ValidateMissionEnvelope(envelopeVessel?.WorkerEnvelope, mission.WorkerEnvelope); }
                     catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
                 }
+                // ML-5.2: when a target and a different RequestedCaptainId are both sent, the target wins and the response says so.
+                bool targetWins = mission.CaptainTarget != null && !String.IsNullOrEmpty(mission.RequestedCaptainId)
+                    && !(mission.CaptainTarget.Kind == CaptainTargetKindEnum.Captain && String.Equals(mission.CaptainTarget.CaptainId, mission.RequestedCaptainId, StringComparison.Ordinal));
                 try { mission = await _admiral.DispatchMissionAsync(mission).ConfigureAwait(false); }
                 catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
                 req.Http.Response.StatusCode = 201;
+                if (targetWins) req.Http.Response.Headers.Add(CaptainTargetHeader, "CaptainTarget wins over RequestedCaptainId");
                 // Always the documented Mission body. The mission is saved even when no captain can take it yet, so this
                 // stays a 2xx (an error would invite a duplicate retry); the header and the Pending status say it waits.
                 if (mission.Status == MissionStatusEnum.Pending)
