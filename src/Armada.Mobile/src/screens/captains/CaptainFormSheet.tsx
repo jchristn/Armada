@@ -34,6 +34,7 @@ import { buildUsageCapturePayload, usageCaptureFormFromCaptain, usageCaptureForm
 import { MuxFields } from './MuxFields';
 import { CaptainLoginField } from './logins/CaptainLoginField';
 import { loginErrorText } from './logins/loginsModel';
+import type { CaptainWithLaunchHost } from './logins/loginsCompat';
 import { spacing } from '../../theme/typography';
 
 export interface CaptainFormSheetProps {
@@ -133,6 +134,7 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
       }} closeLabel={t('Close')} placeholder={t('Select runtime...')} testID="captain-form-runtime" />
       <CaptainLoginField
         runtime={form.runtime}
+        hostId={usage.harborId !== undefined ? usage.harborId : (captain as CaptainWithLaunchHost | null)?.launchHarborId ?? ''}
         value={form.loginId ?? ''}
         onChange={(loginId) => patch({ loginId })}
         logins={loginOptions.logins}
@@ -213,7 +215,12 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
         testID="captain-form-systemInstructions"
       />
       <AppText variant="subheading" muted accessibilityRole="header" style={styles.group}>{t('Usage capture')}</AppText>
-      <UsageCaptureFields tenantId={captain?.tenantId ?? user?.tenant?.id} value={usage} onChange={setUsage} />
+      <UsageCaptureFields tenantId={captain?.tenantId ?? user?.tenant?.id} value={usage} onChange={(next) => {
+        // A login belongs to one host: moving the captain to another host drops a login of the old one.
+        const current = loginOptions.logins.find((l) => l.id === form.loginId);
+        if (current && next.harborId !== undefined && (current.harborId ?? '') !== (next.harborId ?? '')) patch({ loginId: '' });
+        setUsage(next);
+      }} />
     </BottomSheet>
   );
 }
