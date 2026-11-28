@@ -6,9 +6,11 @@ import {
   emptyVoyageForm,
   newVoyageMissionRow,
   validateVoyageForm,
+  voyageWideAssignments,
   type VoyageFormState,
   type VoyageMissionRow,
 } from '@dashboard/lib/voyageForm';
+import { emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
 import type { Persona, Pipeline, Vessel } from '@dashboard/types/models';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -19,6 +21,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
 import { PlaybookPicker } from '../../components/app/PlaybookPicker';
+import { CaptainTargetPicker } from '../../components/app/CaptainTargetPicker';
 import { effectiveDefaultLandingMode, globalLandingModeFrom } from './voyage/landingDefault';
 import { DispatchWarningsSheet, OverlapPreviewPanel, useOverlapPreview } from '../blackbox/DispatchWarnings';
 import { dispatchWarningsOf, warningCount, type DispatchWarnings } from '../blackbox/insightModel';
@@ -31,7 +34,8 @@ function MissionRowPreview({ vesselId, title, description, testID }: { vesselId:
 
 /**
  * Create Voyage (the dashboard's /voyages/create): title, description, vessel, pipeline, landing mode, playbooks,
- * and one or more missions. The landing mode defaults to "Default" (inherit) exactly as on the dashboard; the hint
+ * who runs it (1.6.0: one captain target for every step of every mission, and optionally one per mission for its first
+ * step, each with its live preview), and one or more missions. The landing mode defaults to "Default" (inherit) exactly as on the dashboard; the hint
  * names what that resolves to (the vessel's mode, else the server's Default Landing Mode setting).
  */
 export function VoyageCreateScreen() {
@@ -47,6 +51,8 @@ export function VoyageCreateScreen() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<{ voyageId: string; warnings: DispatchWarnings } | null>(null);
+  const [voyageTarget, setVoyageTarget] = useState<CaptainTargetDraft>(() => emptyTargetDraft());
+  const [targetTried, setTargetTried] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -70,14 +76,17 @@ export function VoyageCreateScreen() {
 
   async function submit() {
     setError('');
-    const problem = validateVoyageForm(form);
+    const problem = validateVoyageForm(form) ?? targetDraftError(voyageTarget);
     if (problem) {
+      setTargetTried(true);
       setError(t(problem));
       return;
     }
     setSubmitting(true);
     try {
-      const voyage = await createVoyage(buildVoyageCreateRequest(form));
+      // The voyage-wide choice runs every step of every mission (the Dispatch page's "all steps" assignment).
+      const captainAssignments = voyageWideAssignments(voyageTarget);
+      const voyage = await createVoyage({ ...buildVoyageCreateRequest(form), ...(captainAssignments ? { captainAssignments } : {}) });
       pushToast('success', t('Voyage "{{title}}" created.', { title: form.title.trim() }), `/voyages/${voyage.id}`);
       const warnings = dispatchWarningsOf(voyage);
       if (warningCount(warnings) > 0) setCreated({ voyageId: voyage.id, warnings });
@@ -153,6 +162,12 @@ export function VoyageCreateScreen() {
         </View>
       </Section>
 
+      <Section title={t('Who runs it')} footer={t('Who runs every step of every mission in this voyage. It overrides the personas\' captain priorities. Automatic leaves the choice to normal routing by persona and tier.')}>
+        <View style={styles.body}>
+          <CaptainTargetPicker value={voyageTarget} onChange={setVoyageTarget} vesselId={form.vesselId || undefined} disabled={submitting} showValidation={targetTried} testID="voyage-target" />
+        </View>
+      </Section>
+
       <PlaybookPicker value={form.selectedPlaybooks} onChange={(selectedPlaybooks) => set({ selectedPlaybooks })} disabled={submitting} />
 
       <Section title={`${t('Missions')} (${form.missions.length})`}>
@@ -217,6 +232,23 @@ export function VoyageCreateScreen() {
                   { value: 'Research', label: t('Research (read-only report)') },
                 ]}
               />
+              {m.targetDraft ? (
+                <View style={styles.missionTarget}>
+                  <CaptainTargetPicker
+                    label={t('Who runs this mission')}
+                    value={m.targetDraft}
+                    onChange={(targetDraft) => updateMission(i, { targetDraft })}
+                    persona={m.persona || undefined}
+                    vesselId={form.vesselId || undefined}
+                    disabled={submitting}
+                    showValidation={targetTried}
+                    testID={`voyage-mission-target-${i}`}
+                  />
+                  <Button label={t('Use the voyage choice')} variant="ghost" onPress={() => updateMission(i, { targetDraft: undefined })} testID={`voyage-mission-target-clear-${i}`} />
+                </View>
+              ) : (
+                <Button label={t('Choose who runs this mission')} variant="ghost" icon="person-outline" onPress={() => updateMission(i, { targetDraft: emptyTargetDraft('captain') })} testID={`voyage-mission-target-add-${i}`} />
+              )}
               <MissionRowPreview vesselId={form.vesselId} title={m.title} description={m.description} testID={`voyage-mission-preview-${i}`} />
             </View>
           ))}
@@ -246,6 +278,7 @@ const styles = StyleSheet.create({
   body: { padding: spacing.md },
   mission: { gap: spacing.xs, marginBottom: spacing.md, paddingBottom: spacing.sm },
   missionHead: { flexDirection: 'row', alignItems: 'center' },
+  missionTarget: { gap: spacing.xs },
   flex: { flex: 1 },
   center: { textAlign: 'center', padding: spacing.lg },
 });
