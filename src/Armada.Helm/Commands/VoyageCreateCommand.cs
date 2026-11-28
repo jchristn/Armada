@@ -19,6 +19,13 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, VoyageCreateSettings settings, CancellationToken cancellationToken)
         {
+            CaptainTargetBuildResult target = await BuildCaptainTargetAsync(settings).ConfigureAwait(false);
+            if (target.Error != null)
+            {
+                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(target.Error) + "[/]");
+                return 1;
+            }
+
             // Resolve vessel by name
             string? vesselId = settings.VesselId;
             if (!string.IsNullOrEmpty(vesselId) && !vesselId.StartsWith("vsl_"))
@@ -59,7 +66,8 @@ namespace Armada.Helm.Commands
                 Title = settings.Title,
                 VesselId = vesselId,
                 Missions = missions,
-                SelectedPlaybooks = selectedPlaybooks
+                SelectedPlaybooks = selectedPlaybooks,
+                CaptainTarget = target.Target
             };
 
             Voyage? voyage = await PostAsync<Voyage>("/api/v1/voyages", body).ConfigureAwait(false);
@@ -68,6 +76,8 @@ namespace Armada.Helm.Commands
             {
                 AnsiConsole.MarkupLine($"[green]Voyage launched![/] [bold]{Markup.Escape(voyage.Title)}[/] [dim]({Markup.Escape(voyage.Id)})[/]");
                 AnsiConsole.MarkupLine($"  [dodgerblue1]{missions.Count} mission(s)[/] queued.");
+                if (target.Target != null)
+                    AnsiConsole.MarkupLine($"  [dodgerblue1]Target:[/] {Markup.Escape(CaptainTargetText.Describe(target.Target, target.DisplayName))}");
                 AnsiConsole.MarkupLine($"  Run [green]armada watch[/] to monitor progress.");
             }
 

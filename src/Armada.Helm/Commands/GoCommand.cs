@@ -36,6 +36,14 @@ namespace Armada.Helm.Commands
                 landingMode = parsedMode;
             }
 
+            // Who runs the work: no target option keeps default routing.
+            CaptainTargetBuildResult target = await BuildCaptainTargetAsync(settings).ConfigureAwait(false);
+            if (target.Error != null)
+            {
+                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(target.Error) + "[/]");
+                return 1;
+            }
+
             // Step 1: Resolve vessel
             string? vesselId = await ResolveVesselIdAsync(settings).ConfigureAwait(false);
             if (vesselId == null) return 1;
@@ -80,6 +88,7 @@ namespace Armada.Helm.Commands
                 VesselId = vesselId,
                 Missions = missions,
                 LandingMode = landingMode,
+                CaptainTarget = target.Target,
                 ApprovalOptions = RunApprovalArguments.Build(settings.ApproveAll, settings.ApprovalTimeoutSeconds, settings.ApprovalDefault)
             };
 
@@ -90,6 +99,8 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine($"[green]Dispatched![/]");
             AnsiConsole.MarkupLine($"  Voyage:   [bold]{Markup.Escape(voyage.Id)}[/]");
             AnsiConsole.MarkupLine($"  Missions: [bold]{missions.Count}[/]");
+            if (target.Target != null)
+                AnsiConsole.MarkupLine($"  Target:   {Markup.Escape(CaptainTargetText.Describe(target.Target, target.DisplayName))}");
             if (tasks.Count > 1)
             {
                 for (int i = 0; i < tasks.Count; i++)

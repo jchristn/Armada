@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the go (quick dispatch) command.
     /// </summary>
-    public class GoSettings : BaseSettings
+    public class GoSettings : CaptainTargetSettings
     {
         /// <summary>
         /// Mission prompt.

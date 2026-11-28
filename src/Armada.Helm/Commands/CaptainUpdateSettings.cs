@@ -41,6 +41,20 @@ namespace Armada.Helm.Commands
         [CommandOption("--model|-m <MODEL>")]
         public string? Model { get; set; }
 
+        /// <summary>
+        /// Bind the captain to this runtime login (ID or name).
+        /// </summary>
+        [Description("Bind the captain to this runtime login (ID or name)")]
+        [CommandOption("--login <LOGIN>")]
+        public string? Login { get; set; }
+
+        /// <summary>
+        /// Return the captain to the host default login.
+        /// </summary>
+        [Description("Return the captain to the host default login (clears --login)")]
+        [CommandOption("--host-default")]
+        public bool HostDefault { get; set; } = false;
+
         /// <summary>Managed inference endpoint for an API captain.</summary>
         [Description("Managed inference endpoint ID for an API captain")]
         [CommandOption("--model-endpoint <URL>")]
