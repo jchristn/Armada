@@ -2312,6 +2312,10 @@ unknown id is a `command.error` with code `InvalidArgument` naming the field and
 `create_pipeline` and `update_pipeline` apply the same check to every stage `CaptainTarget`, and `create_persona` and
 `update_persona` to the `CaptainId` and `LoginId` of `CaptainPriorities` and `EscalationLadder` rows.
 
+`update_pipeline` keeps a stage's stored `Description`, `CaptainTarget`, `IsOptional`, `RequiresReview` and
+`ReviewDenyAction` when the sent stage omits them (matched by `Id`, else `Order`, else position, for the same persona);
+an explicit `"CaptainTarget": null` clears the target. See `PUT /api/v1/pipelines/{name}` in REST_API.md.
+
 ---
 
 #### update_mission

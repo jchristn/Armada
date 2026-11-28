@@ -7060,7 +7060,9 @@ Get a pipeline by name.
 
 ### update_pipeline
 
-Update pipeline properties and stages. If `stages` is provided, it replaces all existing stages.
+Update pipeline properties and stages. If `stages` is provided, it replaces all existing stages, but a stage argument
+left out (`description`, `captainTarget`, `isOptional`, `requiresReview`, `reviewDenyAction`) keeps the stored value of
+the stage at the same position when its persona is the same. Send `description: ""` to clear a description.
 
 **Input Schema:**
 

@@ -9032,7 +9032,12 @@ curl -X POST http://localhost:7890/api/v1/pipelines \
 
 #### PUT /api/v1/pipelines/{name}
 
-Update an existing pipeline.
+Update an existing pipeline. A non-empty `Stages` list replaces the stages, but a member a stage omits (`Description`,
+`CaptainTarget`, `IsOptional`, `RequiresReview`, `ReviewDenyAction`) keeps its stored value. Each sent stage is matched
+to a stored stage by `Id` when sent, else by `Order` when sent, else by position, and only when the persona is the same,
+so a stage whose persona changed inherits nothing. A sent member always wins; send `"CaptainTarget": null` to clear a
+stage's target and `"Description": ""` to clear its description. The same rule applies to MCP `update_pipeline` and the
+WebSocket `update_pipeline` command.
 
 **Permission:** Authenticated
 

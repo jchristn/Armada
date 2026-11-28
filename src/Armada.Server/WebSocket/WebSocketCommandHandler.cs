@@ -1311,6 +1311,8 @@ namespace Armada.Server.WebSocket
                             string? updPipelineReferenceError = await new CaptainReferenceValidator(_Database).CheckStagesAsync(null, patchPipeline.Stages).ConfigureAwait(false);
                             if (updPipelineReferenceError != null)
                                 return WebSocketCommandError.Create("update_pipeline", WebSocketCommandErrorCodeEnum.InvalidArgument, updPipelineReferenceError);
+                            PipelineStagesPresence? sentStages = JsonSerializer.Deserialize<WebSocketDataCommand<PipelineStagesPresence>>(rawBody, _JsonOptions)?.Data;
+                            PipelineStageMerge.PreserveOmitted(existPipeline.Stages, patchPipeline.Stages, sentStages?.Stages);
                             existPipeline.Stages = patchPipeline.Stages;
                             foreach (PipelineStage stage in existPipeline.Stages)
                                 stage.PipelineId = existPipeline.Id;

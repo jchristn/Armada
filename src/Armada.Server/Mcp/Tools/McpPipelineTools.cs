@@ -189,6 +189,8 @@ namespace Armada.Server.Mcp.Tools
                         }
                         string? updateReferenceError = await new CaptainReferenceValidator(database).CheckStagesAsync(caller.IsAdmin ? null : caller.TenantId, stages).ConfigureAwait(false);
                         if (updateReferenceError != null) return (object)McpToolError.InvalidArgument(updateReferenceError);
+                        // MCP stage arguments are optional: an omitted one keeps the stored stage's value.
+                        PipelineStageMerge.PreserveOmitted(pipeline.Stages, stages, request.Stages.Select(StagePresence).ToList());
                         pipeline.Stages = stages;
                     }
 
@@ -234,6 +236,17 @@ namespace Armada.Server.Mcp.Tools
         /// Copy a stage argument's optional fields onto a stage.
         /// </summary>
         /// <returns>An error message for an invalid value, or null.</returns>
+        private static PipelineStageFieldPresence StagePresence(PipelineStageArgs args)
+        {
+            PipelineStageFieldPresence presence = new PipelineStageFieldPresence();
+            presence.DescriptionSent = args.Description != null;
+            presence.CaptainTargetSent = args.CaptainTarget != null;
+            presence.IsOptionalSent = args.IsOptional.HasValue;
+            presence.RequiresReviewSent = args.RequiresReview.HasValue;
+            presence.ReviewDenyActionSent = !String.IsNullOrWhiteSpace(args.ReviewDenyAction);
+            return presence;
+        }
+
         private static string? ApplyStageArgs(PipelineStage stage, PipelineStageArgs stageArgs, int stageNumber)
         {
             if (stageArgs.IsOptional.HasValue)
