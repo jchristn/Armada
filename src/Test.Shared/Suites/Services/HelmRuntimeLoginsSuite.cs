@@ -328,10 +328,75 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("list_shows_usage_from_include_usage", "list asks for includeUsage and shows the five-hour and weekly used percent per row", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    RuntimeLogin a = Login("rlg_a", "personal", "personal@example.com");
+                    a.Usage = new RuntimeLoginUsageSummary { FiveHourUsedPercent = 38, WeeklyUsedPercent = 64, SnapshotCount = 1, Stale = false };
+                    stub.Replies["GET " + Logins] = StubAdmiralReply.Json(Page(a, Login("rlg_b", "work", "work@example.net")));
+                    HelmCliRun run = await Run(stub, "runtime-login", "list").ConfigureAwait(false);
+                    AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                    AssertContains("includeUsage=true", stub.Requests().Last(r => r.Path == Logins).Query, "usage asked on the list");
+                    AssertContains("38%", run.Output, "five-hour used");
+                    AssertContains("64%", run.Output, "weekly used");
+                    AssertContains("Claude Code", run.Output, "runtime by display name");
+                    AssertFalse(stub.Requests().Any(r => r.Path.EndsWith("/usage", StringComparison.Ordinal)), "no per-row usage reads");
+                }
+            }));
+
+            cases.Add(CaseAsync("open_terminal_reports_outcome", "open-terminal posts the route; opened exits 0, refused prints the reason and the command and exits 1", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    stub.Replies["GET " + Logins + "/rlg_a"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Login("rlg_a", "personal", "personal@example.com")));
+                    stub.Replies["POST " + Logins + "/rlg_a/open-terminal"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginTerminalResult { LoginId = "rlg_a", Opened = true }));
+                    HelmCliRun opened = await Run(stub, "runtime-login", "open-terminal", "rlg_a").ConfigureAwait(false);
+                    AssertEqual(0, opened.ExitCode, opened.StandardError + opened.Output);
+                    AssertContains("terminal opened", opened.Output, "opened text");
+
+                    stub.Replies["POST " + Logins + "/rlg_a/open-terminal"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginTerminalResult { LoginId = "rlg_a", Opened = false, Message = "The Admiral runs without a desktop session.", Command = "claude" }));
+                    HelmCliRun refused = await Run(stub, "runtime-login", "open-terminal", "rlg_a").ConfigureAwait(false);
+                    AssertEqual(1, refused.ExitCode, refused.StandardError + refused.Output);
+                    AssertContains("without a desktop session", refused.StandardError + refused.Output, "reason");
+                    AssertContains("Run this on the login's host instead", refused.StandardError + refused.Output, "what to do");
+                }
+            }));
+
+            cases.Add(CaseAsync("pipeline_stage_target_set_and_clear", "pipeline stage-target sets one stage's target, keeps the other stages, and --clear sends a null target", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    Pipeline pipeline = new Pipeline { Name = "Reviewed", Stages = new List<PipelineStage> { new PipelineStage(1, "Worker"), new PipelineStage(2, "Judge") { CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.Codex } } } };
+                    stub.Replies["GET /api/v1/pipelines/Reviewed"] = StubAdmiralReply.Json(ArmadaJson.Serialize(pipeline));
+                    stub.Replies["PUT /api/v1/pipelines/Reviewed"] = StubAdmiralReply.Json(ArmadaJson.Serialize(pipeline));
+                    HelmCliRun show = await Run(stub, "pipeline", "stage-target", "Reviewed").ConfigureAwait(false);
+                    AssertEqual(0, show.ExitCode, show.StandardError + show.Output);
+                    AssertContains("Any Codex captain", show.Output, "stage target listed");
+                    AssertContains("Default routing", show.Output, "untargeted stage listed");
+
+                    HelmCliRun set = await Run(stub, "pipeline", "stage-target", "Reviewed", "1", "--runtime", "claude", "--strategy", "lowest-usage").ConfigureAwait(false);
+                    AssertEqual(0, set.ExitCode, set.StandardError + set.Output);
+                    string body = stub.Requests().Last(r => r.Method == "PUT").Body;
+                    PipelineStagesBody? sent = JsonSerializer.Deserialize<PipelineStagesBody>(body, ArmadaJson.Options);
+                    AssertEqual(2, sent?.Stages.Count, "both stages sent");
+                    AssertEqual<AgentRuntimeEnum?>(AgentRuntimeEnum.ClaudeCode, sent!.Stages[0].CaptainTarget?.Runtime, "stage 1 target");
+                    AssertEqual<AgentRuntimeEnum?>(AgentRuntimeEnum.Codex, sent.Stages[1].CaptainTarget?.Runtime, "stage 2 kept");
+
+                    HelmCliRun clear = await Run(stub, "pipeline", "stage-target", "Reviewed", "2", "--clear").ConfigureAwait(false);
+                    AssertEqual(0, clear.ExitCode, clear.StandardError + clear.Output);
+                    AssertContains("\"CaptainTarget\": null", stub.Requests().Last(r => r.Method == "PUT").Body, "explicit null clears the target");
+
+                    HelmCliRun missing = await RunHandled(stub, "pipeline", "stage-target", "Reviewed", "9", "--clear").ConfigureAwait(false);
+                    AssertEqual(1, missing.ExitCode, "unknown stage");
+                    AssertContains("Stages: 1, 2", missing.StandardError + missing.Output, "lists the real stage orders");
+                }
+            }));
+
             cases.Add(CaseAsync("help_lists_runtime_login_commands", "The command model registers every runtime-login subcommand", TestTags.Positive, () =>
             {
                 string xml = Armada.Helm.Program.DescribeCommandModelXml();
-                foreach (string name in new[] { "list", "show", "add", "update", "remove", "verify", "sign-in", "discover", "adopt", "import", "set-key", "drain" })
+                foreach (string name in new[] { "list", "show", "add", "update", "remove", "verify", "sign-in", "discover", "adopt", "import", "set-key", "drain", "open-terminal" })
                     AssertContains("Name=\"" + name + "\"", xml.Substring(xml.IndexOf("Name=\"runtime-login\"", StringComparison.Ordinal)), "runtime-login " + name);
                 return Task.CompletedTask;
             }));

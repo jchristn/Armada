@@ -31,7 +31,8 @@ namespace Armada.Helm.Commands
             if (result.Idle)
                 AnsiConsole.MarkupLine("  Nothing runs on it now; sign-in, import, key rotation and removal can proceed.");
             else
-                AnsiConsole.MarkupLine("  Still running: " + Markup.Escape(String.Join(", ", result.RunningMissionIds)) + ". Run drain again to check.");
+                AnsiConsole.MarkupLine("  " + result.RunningMissionCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " mission(s) still running: "
+                    + Markup.Escape(String.Join(", ", result.RunningMissionIds)) + ". They finish on this login; run drain again to check.");
             AnsiConsole.MarkupLine("  Reactivate with [green]armada runtime-login update " + Markup.Escape(login.Id) + " --active true[/].");
             return 0;
         }

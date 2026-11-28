@@ -185,12 +185,14 @@ namespace Armada.Helm
             HelpRow("runtime-login import <id|name>", "Copy the host's current login (or --file) into it");
             HelpRow("runtime-login set-key <id|name>", "Set an API key from standard input");
             HelpRow("runtime-login drain <id|name>", "Stop new missions on the login");
+            HelpRow("runtime-login open-terminal <id|name>", "Open a sign-in terminal on the login's host");
 
             HelpHeading("Personas and model profiles");
             HelpRow("persona list", "List personas");
             HelpRow("persona show <name>", "Captain priorities and escalation ladder");
             HelpRow("persona priorities <name>", "Replace captain priorities (--priority, --clear) or --strategy");
             HelpRow("persona ladder <name>", "Show or replace the escalation ladder (--rung, --clear)");
+            HelpRow("pipeline stage-target <pipeline> [order]", "Show or set who runs a stage (--captain, --login, --runtime, --clear)");
             HelpRow("model-profile list", "List model profiles (tier, served context)");
             HelpRow("model-profile show <id>", "Context, tier, recovery policy and timeouts");
             HelpRow("model-profile update <id>", "Change tier, recovery policy or timeouts");
@@ -626,6 +628,19 @@ namespace Armada.Helm
                     .WithExample("runtime-login", "set-key", "billing", "<", "key.txt");
                 login.AddCommand<RuntimeLoginDrainCommand>("drain")
                     .WithDescription("Stop new missions on a runtime login and report what still runs");
+                login.AddCommand<RuntimeLoginOpenTerminalCommand>("open-terminal")
+                    .WithDescription("Open a sign-in terminal on the login's host with the command ready (when the host allows it)")
+                    .WithExample("runtime-login", "open-terminal", "work");
+            });
+
+            config.AddBranch("pipeline", pipeline =>
+            {
+                pipeline.SetDescription("Pipelines: who runs each stage");
+                pipeline.AddCommand<PipelineStageTargetCommand>("stage-target")
+                    .WithDescription("Show a pipeline's stage targets, or set or clear one stage's captain target")
+                    .WithExample("pipeline", "stage-target", "Reviewed")
+                    .WithExample("pipeline", "stage-target", "Reviewed", "2", "--runtime", "claude", "--strategy", "lowest-usage")
+                    .WithExample("pipeline", "stage-target", "Reviewed", "2", "--clear");
             });
 
             config.AddBranch("fleet", fleet =>

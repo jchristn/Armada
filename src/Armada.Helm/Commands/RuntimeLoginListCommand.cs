@@ -49,6 +49,7 @@ namespace Armada.Helm.Commands
             if (settings.AdmiralHost) query.Add("admiralHostOnly=true");
             if (!String.IsNullOrWhiteSpace(settings.Name)) query.Add("name=" + Uri.EscapeDataString(settings.Name.Trim()));
             query.Add("sortBy=Name");
+            query.Add("includeUsage=true");
             query.Add("order=CreatedAscending");
             if (!settings.PageSize.HasValue) query.Add("pageSize=100");
 

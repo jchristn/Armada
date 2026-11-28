@@ -75,9 +75,9 @@ namespace Armada.Tui.Screens.Build
                 case RuntimeLoginStatusEnum.SignedIn: return "Signed in";
                 case RuntimeLoginStatusEnum.SignedOut: return "Signed out";
                 case RuntimeLoginStatusEnum.Expired: return "Expired";
-                case RuntimeLoginStatusEnum.Unreachable: return "Unreachable";
-                case RuntimeLoginStatusEnum.Error: return "Error";
-                default: return "Unverified";
+                case RuntimeLoginStatusEnum.Unreachable: return "Host unreachable";
+                case RuntimeLoginStatusEnum.Error: return "Check failed";
+                default: return "Not verified";
             }
         }
 

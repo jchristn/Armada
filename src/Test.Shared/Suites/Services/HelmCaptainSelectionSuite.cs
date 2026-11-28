@@ -190,7 +190,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(AgentRuntimeEnum.ClaudeCode, target.Runtime);
                     AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, target.Strategy);
                     AssertTrue(target.Strict, "any Claude Code never silently runs elsewhere");
-                    AssertContains("Any ClaudeCode captain (lowest-usage, strict)", run.Output, "target echoed");
+                    AssertContains("Any Claude Code captain (lowest-usage, strict)", run.Output, "target echoed");
                 }
             }));
 
@@ -296,7 +296,7 @@ namespace Test.Shared.Suites.Services
                     HelmCliRun run = await Run(stub, "mission", "selection", "msn_1").ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
                     string flat = String.Join(" ", run.Output.Split(new[] { ' ', '\n', '\r', '│', '|' }, StringSplitOptions.RemoveEmptyEntries));
-                    AssertContains("Any ClaudeCode captain (strict) from the mission", flat, "target and its source");
+                    AssertContains("Any Claude Code captain (strict) from the mission", flat, "target and its source");
                     AssertContains("lowest-usage (set by the persona)", flat, "strategy source");
                     AssertContains("foundation@example.org", flat, "chosen login account");
                     AssertContains("Comfortable, 62% left", flat, "band and remaining percent");

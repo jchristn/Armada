@@ -158,7 +158,7 @@ namespace Armada.Tui.Screens.Build
             grid.AddColumn(new GridColumn<RuntimeLogin>("name", "Name", l => l.Name) { Weight = 2, MinWidth = 10, Sortable = true, Pinned = true, Primary = true });
             grid.AddColumn(new GridColumn<RuntimeLogin>("account", "Account", RuntimeLoginText.Account) { Width = AccountWidth, MinWidth = AccountWidth, Sortable = true, Pinned = true, Primary = false });
             grid.AddColumn(new GridColumn<RuntimeLogin>("runtime", "Harness", l => CaptainForm.RuntimeLabel(l.Runtime)) { Width = 11, Sortable = true });
-            grid.AddColumn(new GridColumn<RuntimeLogin>("status", "Status", l => RuntimeLoginText.Status(l, T)) { Width = 13, Sortable = true, Style = (l, t) => StatusBadge.Style(l.Active ? RuntimeLoginText.Severity(l.Status) : StatusSeverityEnum.Warning, t) });
+            grid.AddColumn(new GridColumn<RuntimeLogin>("status", "Status", l => RuntimeLoginText.Status(l, T)) { Width = 14, Sortable = true, Style = (l, t) => StatusBadge.Style(l.Active ? RuntimeLoginText.Severity(l.Status) : StatusSeverityEnum.Warning, t) });
             grid.AddColumn(new GridColumn<RuntimeLogin>("fiveHour", "5-hour", l => RuntimeLoginText.Bar(l.Usage?.FiveHourUsedPercent)) { Width = 10 });
             grid.AddColumn(new GridColumn<RuntimeLogin>("weekly", "Weekly", l => RuntimeLoginText.Bar(l.Usage?.WeeklyUsedPercent)) { Width = 10 });
             grid.AddColumn(new GridColumn<RuntimeLogin>("captains", "Captains", CaptainsText) { Width = 8, Align = TUIKit.Widgets.CellAlignment.Right });
