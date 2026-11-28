@@ -35,6 +35,11 @@ namespace Armada.Core.Settings
         public int DecisionRetentionDays { get => _DecisionRetentionDays; set => _DecisionRetentionDays = Math.Clamp(value, 7, 1825); }
         /// <summary>Complete candidate-set bound. Default 1000; clamped to 1..10000. Overflow never truncates admission.</summary>
         public int MaximumCandidates { get => _MaximumCandidates; set => _MaximumCandidates = Math.Clamp(value, 1, 10000); }
+        /// <summary>
+        /// Hours of token use counted when ranking API-key logins by spend (an API-key login has no plan windows). Default 5;
+        /// clamped to 1..168. A longer window ranks on longer-term spend, a shorter one on recent bursts.
+        /// </summary>
+        public int ApiKeyWindowHours { get => _ApiKeyWindowHours; set => _ApiKeyWindowHours = Math.Clamp(value, 1, 168); }
 
         private double _ReservePercent = 10;
         private double _ComfortableHeadroomPercent = 30;
@@ -46,6 +51,7 @@ namespace Armada.Core.Settings
         private int _MaximumUnsettledSeconds = 3600;
         private int _DecisionRetentionDays = 90;
         private int _MaximumCandidates = 1000;
+        private int _ApiKeyWindowHours = 5;
 
         /// <summary>Validate cross-field constraints and enum values before applying this policy.</summary>
         /// <exception cref="ArgumentException">The comfortable band does not exceed the protected reserve.</exception>

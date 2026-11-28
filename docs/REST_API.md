@@ -1454,7 +1454,7 @@ Lists in settings are bounded (see [ENUMERATION.md](ENUMERATION.md)): `Import.Al
 
 **Permission:** AdminOnly
 
-Captain selection settings (see [usage selection operations](usage-selection/OPERATIONS.md)): `GET /api/v1/settings` returns `UsageSelection`, `UsageSelectionRevision` and `UsageSelectionCapabilities`. When `UsageSelection` is supplied on PUT, only the members sent change; omitted members keep their current values. Send `ExpectedUsageSelectionRevision` with the revision you read: a stale revision returns 409 with `Data.Code` naming the conflict and `Data.Field` `UsageSelection`. Out-of-range or cross-field values return 400 with `Data.Code` `InvalidUsageSelection` before anything changes. Environment overrides make the group read-only (409).
+Captain selection settings (see [usage selection operations](usage-selection/OPERATIONS.md)): `GET /api/v1/settings` returns `UsageSelection`, `UsageSelectionRevision` and `UsageSelectionCapabilities`. When `UsageSelection` is supplied on PUT, only the members sent change; omitted members keep their current values. `UsageSelection.ApiKeyWindowHours` (default 5, clamped to 1 to 168) is the token-spend window used to rank API-key logins. Send `ExpectedUsageSelectionRevision` with the revision you read: a stale revision returns 409 with `Data.Code` naming the conflict and `Data.Field` `UsageSelection`. Out-of-range or cross-field values return 400 with `Data.Code` `InvalidUsageSelection` before anything changes. Environment overrides make the group read-only (409).
 
 ```json
 { "UsageSelection": { "Mode": "Enforce" }, "ExpectedUsageSelectionRevision": 3 }

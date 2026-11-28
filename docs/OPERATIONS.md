@@ -664,8 +664,8 @@ own.
 | `Launch.ApiKeyVariables` | see effect | one per harness | Variable that carries an API-key login's key: `ANTHROPIC_API_KEY` for Claude Code, `OPENAI_API_KEY` for Codex (which also gets an `auth.json` in API-key form), `GEMINI_API_KEY` for Gemini and Antigravity, `CURSOR_API_KEY` for Cursor. A harness missing from the map cannot use an API-key login, and such a launch fails with a message saying so |
 | `Launch.GeminiForceFileStorage` | true | | Sets `GEMINI_FORCE_FILE_STORAGE=true` for Gemini logins, so a keychain-backed Gemini store falls back to a file inside the login directory instead of the one keychain item every login would share |
 
-API-key logins have no plan windows, so lowest usage ranks them by the tokens their captains spent over the last five
-hours. That window is fixed at five hours in 1.6.0 (1 to 168 in code) and is not yet exposed as a setting.
+API-key logins have no plan windows, so lowest usage ranks them by the tokens their captains spent over the last
+`UsageSelection.ApiKeyWindowHours` hours (default 5, 1 to 168; see [usage selection operations](usage-selection/OPERATIONS.md)).
 
 ## Troubleshooting
 

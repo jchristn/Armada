@@ -386,7 +386,10 @@ namespace Armada.Server
             // routing reads each login's status, running missions, MaxConcurrentMissions, cooldown and API key spend.
             Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins);
             _RuntimeFactory.LoginResolver = new DatabaseRuntimeLoginResolver(_Database);
-            missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database);
+            missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database)
+            {
+                ApiKeyWindowHoursSource = () => _Settings.EffectiveUsageSelection.ApiKeyWindowHours
+            };
             _RuntimeLogins = new RuntimeLoginService(_Database, _Logging);
             _RuntimeLogins.OnLoginChanged = async change =>
             {

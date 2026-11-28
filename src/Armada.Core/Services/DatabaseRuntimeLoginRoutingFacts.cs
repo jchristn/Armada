@@ -23,13 +23,21 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// Hours of token use counted for an API-key login's spend. Default 5, clamped to 1..168.
+        /// Hours of token use counted for an API-key login's spend when no <see cref="ApiKeyWindowHoursSource"/> is set.
+        /// Default 5, clamped to 1..168.
         /// </summary>
         public int ApiKeyWindowHours
         {
             get => _ApiKeyWindowHours;
             set => _ApiKeyWindowHours = value < 1 ? 1 : (value > 168 ? 168 : value);
         }
+
+        /// <summary>
+        /// Reads the live spend window on every call (the Admiral passes <c>UsageSelection.ApiKeyWindowHours</c>), so a
+        /// settings change applies to the next admission. Null uses <see cref="ApiKeyWindowHours"/>. Values outside 1..168
+        /// are clamped.
+        /// </summary>
+        public Func<int>? ApiKeyWindowHoursSource { get; set; } = null;
 
         #endregion
 
@@ -113,7 +121,8 @@ namespace Armada.Core.Services
         private async Task<long> ApiKeySpendAsync(RuntimeLogin login, List<Captain> captains, DateTime now, CancellationToken token)
         {
             long total = 0;
-            DateTime from = now.AddHours(-_ApiKeyWindowHours);
+            int hours = ApiKeyWindowHoursSource == null ? _ApiKeyWindowHours : Math.Clamp(ApiKeyWindowHoursSource(), 1, 168);
+            DateTime from = now.AddHours(-hours);
             foreach (Captain captain in captains)
             {
                 TokenUsageQuery query = new TokenUsageQuery { TenantId = login.TenantId, CaptainId = captain.Id, FromUtc = from, ToUtc = now };

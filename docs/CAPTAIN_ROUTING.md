@@ -399,7 +399,7 @@ explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 - logins with unknown usage rank after logins with known headroom (`UnknownUsageRankedLast`);
 - API-key logins have no plan windows: they rank after subscription logins with known headroom
   (`ApiKeyRankedAfterSubscription`), and when a bucket holds only API-key logins they rank by token spend over the
-  API-key window (`MoreApiKeySpend`).
+  last `UsageSelection.ApiKeyWindowHours` hours, default 5 (`MoreApiKeySpend`).
 
 A login's identity is its `LoginId`; a captain on its host default login is grouped by its existing usage account.
 With no explicit strategy, the server-wide strategy ranks exactly as in 1.5.0.

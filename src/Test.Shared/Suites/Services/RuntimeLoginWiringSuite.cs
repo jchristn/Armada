@@ -100,6 +100,38 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(foreign[shared.Id].Active, "another tenant cannot read the login");
             }));
 
+            cases.Add(Case("api_key_spend_window_follows_setting", "UsageSelection.ApiKeyWindowHours (default 5, clamped 1..168) sets the window an API-key login's token spend is counted over, read live on each call", TestTags.Positive, async token =>
+            {
+                UsageSelectionSettings defaults = new UsageSelectionSettings();
+                AssertEqual(5, defaults.ApiKeyWindowHours, "default five hours");
+                defaults.ApiKeyWindowHours = 0;
+                AssertEqual(1, defaults.ApiKeyWindowHours, "clamped up to 1");
+                defaults.ApiKeyWindowHours = 1000;
+                AssertEqual(168, defaults.ApiKeyWindowHours, "clamped down to 168");
+                AssertEqual(168, defaults.Copy().ApiKeyWindowHours, "copied with the policy");
+                UsageSelectionSettings patched = new Armada.Server.UsageSelectionPatch { ApiKeyWindowHours = 24 }.ApplyTo(new UsageSelectionSettings());
+                AssertEqual(24, patched.ApiKeyWindowHours, "a settings patch sets it");
+                AssertEqual(CaptainSelectionStrategyEnum.FirstAvailable, patched.Strategy, "and leaves the rest alone");
+
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                RuntimeLogin apiKey = Login(null, "codex-a@example.com", AgentRuntimeEnum.Codex, null);
+                apiKey.Mode = RuntimeLoginModeEnum.ApiKey;
+                apiKey = await db.RuntimeLogins.CreateAsync(apiKey).ConfigureAwait(false);
+                Captain captain = await db.Captains.CreateAsync(new Captain("spender", AgentRuntimeEnum.Codex) { TenantId = null, LoginId = apiKey.Id }).ConfigureAwait(false);
+                DateTime now = DateTime.UtcNow;
+                await db.TokenUsage.CreateAsync(Spend(captain.Id, 100, now.AddHours(-2)), token).ConfigureAwait(false);
+                await db.TokenUsage.CreateAsync(Spend(captain.Id, 1000, now.AddHours(-20)), token).ConfigureAwait(false);
+
+                int hours = 5;
+                DatabaseRuntimeLoginRoutingFacts reader = new DatabaseRuntimeLoginRoutingFacts(db) { ApiKeyWindowHoursSource = () => hours };
+                Dictionary<string, RuntimeLoginRoutingFact> five = await reader.ReadAsync(null, new List<string> { apiKey.Id }, token).ConfigureAwait(false);
+                AssertEqual(100L, five[apiKey.Id].ApiKeyTokensInWindow ?? -1L, "five hours counts only the recent spend");
+                hours = 24;
+                Dictionary<string, RuntimeLoginRoutingFact> day = await reader.ReadAsync(null, new List<string> { apiKey.Id }, token).ConfigureAwait(false);
+                AssertEqual(1100L, day[apiKey.Id].ApiKeyTokensInWindow ?? -1L, "a changed setting applies to the next read");
+            }));
+
             cases.Add(Case("admission_holds_full_login", "A mission whose only captains share a login at MaxConcurrentMissions waits with the typed blocker LoginConcurrencyLimit; raising the limit admits it", TestTags.Positive, async token =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -245,6 +277,16 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        private static TokenUsageRecord Spend(string captainId, long tokens, DateTime when)
+        {
+            return new TokenUsageRecord
+            {
+                CaptainId = captainId, Runtime = "Codex", Provider = "openai", HostId = "host_wire", AccountKey = "account_wire",
+                MembershipId = "membership_wire", Source = "mission", SourceId = "msn_wire_" + Guid.NewGuid().ToString("N"),
+                InputTokens = tokens, TotalTokens = tokens, CreatedUtc = when
+            };
+        }
 
         private static RuntimeLogin Login(string? tenantId, string name, AgentRuntimeEnum runtime, string? harborId)
         {
