@@ -4,8 +4,6 @@ namespace Armada.Tui.Screens.Build
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
-    using System.Net.Http;
-    using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
@@ -158,7 +156,7 @@ namespace Armada.Tui.Screens.Build
             SelectField<string> usageHarbor = screen.NewSelect("Credential Harbor", new List<SelectOption<string>> { new SelectOption<string>("", loc.T("Automatic (current dock or standalone Admiral)")) });
             if (editing?.UsageCaptureHarborId != null)
                 usageHarbor.Options.Add(new SelectOption<string>(editing.UsageCaptureHarborId, editing.UsageCaptureHarborId));
-            usageHarbor.SetValue(editing?.UsageCaptureHarborId ?? "");
+            usageHarbor.SetValue(editing?.LaunchHarborId ?? "");
             InputField usageCommand = new InputField { Value = editing?.UsageCaptureCommand ?? "" };
 
             SelectField<string> login = screen.NewSelect("Runtime login", new List<SelectOption<string>> { new SelectOption<string>("", loc.T(HostDefaultLabel)) });
@@ -582,15 +580,8 @@ namespace Armada.Tui.Screens.Build
         {
             Captain? result = await client.Captains.UpdateAsync(id, body, token).ConfigureAwait(false);
             if (!clearLogin) return result;
-            string json = ArmadaJson.Serialize(new CaptainLoginClearRequest());
-            using (StringContent content = new StringContent(json, Encoding.UTF8, "application/json"))
-            using (HttpResponseMessage response = await client.SendRawAsync(HttpMethod.Put, "/api/v1/captains/" + Uri.EscapeDataString(id), content, null, null, token).ConfigureAwait(false))
-            {
-                string text = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-                if (!response.IsSuccessStatusCode)
-                    throw new InvalidOperationException("Could not return the captain to the host default login (HTTP " + ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture) + ").");
-                return ArmadaJson.Deserialize<Captain>(text) ?? result;
-            }
+            Captain? cleared = await client.Captains.ClearLoginAsync(id, token).ConfigureAwait(false);
+            return cleared ?? result;
         }
 
         private static MuxCaptainOptions? SafeMux(Captain captain)

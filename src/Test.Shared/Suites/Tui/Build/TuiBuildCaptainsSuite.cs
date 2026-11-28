@@ -309,7 +309,7 @@ namespace Test.Shared.Suites.Tui.Build
                     login.Choose(login.Options.First(o => o.Value == ""));
                     host.Press("ctrl+s");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("PUT", "/api/v1/captains/cpt_1") == 3), "update then unbind: " + String.Join("\n", stub.Requests));
-                    AssertContains("\"LoginId\":\"\"", stub.Last("PUT", "/api/v1/captains/cpt_1").Body, "empty LoginId unbinds");
+                    AssertContains("\"LoginId\":null", stub.Last("PUT", "/api/v1/captains/cpt_1").Body, "CaptainsClient.ClearLoginAsync sends a null LoginId");
                 }
 
                 List<RuntimeLogin> all = new List<RuntimeLogin>

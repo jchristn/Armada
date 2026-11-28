@@ -164,6 +164,12 @@ namespace Armada.Tui.Screens.Operations
         public OpsTextArea DispatchDescription { get; } = new OpsTextArea();
 
         /// <summary>
+        /// Who runs the missions dispatched from the session (1.6.0 captain target, sent as the dispatch request's
+        /// <c>CaptainTarget</c>); Default routing sends none.
+        /// </summary>
+        public CaptainTargetSelector Target { get; }
+
+        /// <summary>
         /// Sessions table.
         /// </summary>
         public ArmadaGrid<PlanningSession> SessionsGrid { get; }
@@ -319,6 +325,11 @@ namespace Armada.Tui.Screens.Operations
             DispatchTitle.Placeholder = "Optional override for the resulting voyage title";
             DispatchDescription.Placeholder = "Select a planning response to seed the dispatch description.";
             DispatchDescription.ExternalEditor = (text, done) => EditExternally(text, done);
+            Target = new CaptainTargetSelector(context, () => IsLive);
+            Target.VesselId = () => Detail?.Session?.VesselId;
+            Track(Target);
+            Target.LoadCaptains();
+            Target.LoadLogins();
 
             From = OpsHandoff.Get(route, "from");
             if (SessionId == null && (From != null || OpsHandoff.Get(route, "captainId") != null))
@@ -709,6 +720,14 @@ namespace Armada.Tui.Screens.Operations
             req.MessageId = String.IsNullOrEmpty(SelectedMessageId) ? null : SelectedMessageId;
             req.Title = DispatchTitle.Value.Trim().Length > 0 ? DispatchTitle.Value.Trim() : null;
             req.Description = DispatchDescription.Text.Trim();
+            string? targetError = Target.Validate();
+            if (targetError != null)
+            {
+                ShowMessage(Tr(targetError));
+                return;
+            }
+
+            req.CaptainTarget = Target.Build();
             DispatchingDraft = true;
             Call((c, t) => c.PlanningSessions.DispatchAsync(session.Id, req, t), voyage =>
             {

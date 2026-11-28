@@ -186,6 +186,7 @@ namespace Armada.Tui.Screens.Build
             foreach (RuntimeLoginShellCommand command in signIn.Commands) view.Row(RuntimeLoginText.Shell(command.Shell), command.Command, t => t.Code);
             if (!String.IsNullOrEmpty(signIn.ConfigDirectory)) view.Row("Directory", signIn.ConfigDirectory, t => t.Code);
             foreach (string note in signIn.Notes ?? new List<string>()) view.Row("Note", note);
+            if (signIn.CanOpenTerminal) view.Row("Terminal", context.Loc.T("The host can open a terminal with this command ready: press t on the login's page."), t => t.Muted);
         }
 
         /// <summary>
@@ -225,13 +226,80 @@ namespace Armada.Tui.Screens.Build
             {
                 EntityUi.Run<RuntimeLoginDrainResult?>(context, ct => context.Client.RuntimeLogins.DrainAsync(login.Id, ct), result =>
                 {
-                    int running = result?.RunningMissionIds?.Count ?? 0;
-                    EntityUi.Toast(context, NotificationSeverityEnum.Warning, running == 0
+                    bool idle = result?.Idle ?? true;
+                    int running = result?.RunningMissionCount ?? 0;
+                    EntityUi.Toast(context, NotificationSeverityEnum.Warning, idle
                         ? EntityUi.T(context, "\"{{name}}\" drained and idle.", "name", login.Name)
                         : EntityUi.T(context, "\"{{name}}\" drained; {{count}} mission(s) still running.", "name", login.Name, "count", running));
                     onDone?.Invoke();
                 }, "Drain failed");
             }, "Drain");
+        }
+
+        /// <summary>
+        /// Ask the login's host to open a terminal in the login's directory with the sign-in command typed (only offered
+        /// when the sign-in read says <see cref="RuntimeLoginSignIn.CanOpenTerminal"/>); reports what happened.
+        /// </summary>
+        /// <param name="context">Context.</param>
+        /// <param name="login">Login.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static void OpenTerminal(TuiContext context, RuntimeLogin login)
+        {
+            if (context == null) throw new ArgumentNullException(nameof(context));
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            EntityUi.Run<RuntimeLoginTerminalResult?>(context, ct => context.Client.RuntimeLogins.OpenTerminalAsync(login.Id, ct), result =>
+            {
+                if (result != null && result.Opened)
+                {
+                    EntityUi.Toast(context, NotificationSeverityEnum.Success, EntityUi.T(context, "A terminal opened on the host of \"{{name}}\". Finish the sign-in there, then press v to verify.", "name", login.Name));
+                    return;
+                }
+
+                string reason = !String.IsNullOrEmpty(result?.Message) ? result!.Message! : context.Loc.T("The host could not open a terminal.");
+                EntityUi.Toast(context, NotificationSeverityEnum.Warning, reason + " " + context.Loc.T("Copy the sign-in command and run it on the host instead."));
+            }, "Open terminal failed");
+        }
+
+        /// <summary>
+        /// Discover logins on a host that Armada does not track yet (pick the Admiral host or a Harbor first), then adopt
+        /// the chosen one under a name and verify it.
+        /// </summary>
+        /// <param name="context">Context.</param>
+        /// <param name="harbors">Known Harbors.</param>
+        /// <param name="onAdopted">Runs with the adopted login.</param>
+        /// <exception cref="ArgumentNullException">Thrown when context is null.</exception>
+        public static void Discover(TuiContext context, IReadOnlyList<Harbor>? harbors, Action<RuntimeLogin>? onAdopted)
+        {
+            if (context == null) throw new ArgumentNullException(nameof(context));
+            List<SelectOption<string>> hosts = new List<SelectOption<string>> { new SelectOption<string>("", context.Loc.T("Admiral host")) };
+            foreach (Harbor h in harbors ?? new List<Harbor>()) hosts.Add(new SelectOption<string>(h.Id, h.Name, h.Id));
+            if (hosts.Count == 1)
+            {
+                DiscoverOn(context, null, onAdopted);
+                return;
+            }
+
+            PickerModal<string> picker = new PickerModal<string>("Discover logins on", hosts, context.Loc, context.Theme.Current);
+            context.Modals.Show(picker, result =>
+            {
+                if (result is SelectOption<string> chosen) DiscoverOn(context, chosen.Value.Length == 0 ? null : chosen.Value, onAdopted);
+            });
+        }
+
+        /// <summary>
+        /// Picker text of a discovered candidate: harness, account (or the location), and the probed status.
+        /// </summary>
+        /// <param name="candidate">Candidate.</param>
+        /// <param name="translate">Translator.</param>
+        /// <returns>Label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string CandidateLabel(RuntimeLoginCandidate candidate, Func<string, string> translate)
+        {
+            if (candidate == null) throw new ArgumentNullException(nameof(candidate));
+            if (translate == null) throw new ArgumentNullException(nameof(translate));
+            string where = candidate.Mode == RuntimeLoginModeEnum.HostDefault ? translate("Host default login") : (candidate.ConfigDirectory ?? "-");
+            string who = String.IsNullOrEmpty(candidate.AccountEmail) ? where : candidate.AccountEmail + "  " + where;
+            return CaptainForm.RuntimeLabel(candidate.Runtime) + ": " + who;
         }
 
         /// <summary>
@@ -259,6 +327,60 @@ namespace Armada.Tui.Screens.Build
             {
                 EntityUi.Toast(context, NotificationSeverityEnum.Success, EntityUi.T(context, "API key stored (...{{preview}}).", "preview", stored?.ApiKeyPreview ?? ""));
                 onDone?.Invoke();
+            });
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static void DiscoverOn(TuiContext context, string? harborId, Action<RuntimeLogin>? onAdopted)
+        {
+            EntityUi.Toast(context, NotificationSeverityEnum.Info, context.Loc.T("Looking for logins on the host..."));
+            EntityUi.Run<RuntimeLoginDiscoveryResult?>(context, ct => context.Client.RuntimeLogins.DiscoverAsync(harborId, ct), result =>
+            {
+                List<RuntimeLoginCandidate> candidates = result?.Candidates ?? new List<RuntimeLoginCandidate>();
+                if (candidates.Count == 0)
+                {
+                    EntityUi.Toast(context, NotificationSeverityEnum.Info, context.Loc.T("No untracked logins found on that host. Every login there is already listed, or none is signed in."));
+                    return;
+                }
+
+                List<SelectOption<int>> options = new List<SelectOption<int>>();
+                for (int i = 0; i < candidates.Count; i++)
+                    options.Add(new SelectOption<int>(i, CandidateLabel(candidates[i], context.Loc.T), context.Loc.T(RuntimeLoginText.StatusWords(candidates[i].Status))));
+                PickerModal<int> picker = new PickerModal<int>("Adopt a login", options, context.Loc, context.Theme.Current);
+                context.Modals.Show(picker, chosen =>
+                {
+                    if (chosen is SelectOption<int> option) Adopt(context, candidates[option.Value], onAdopted);
+                });
+            }, "Discover failed");
+        }
+
+        private static void Adopt(TuiContext context, RuntimeLoginCandidate candidate, Action<RuntimeLogin>? onAdopted)
+        {
+            EntityForm form = new EntityForm(context);
+            string suggested = !String.IsNullOrEmpty(candidate.AccountEmail) ? candidate.AccountEmail!.Split('@')[0] : (candidate.Mode == RuntimeLoginModeEnum.HostDefault ? "host-default" : "adopted");
+            InputField name = form.Text("Name", suggested, "e.g., personal", true, "A short name you recognize, unique per host and harness.",
+                v => v.Trim().Length > RuntimeLogin.MaxNameLength ? context.Loc.T("Use at most 64 characters.") : null);
+            form.MarkClean();
+            RuntimeLogin? adopted = null;
+            EntityUi.ShowForm(context, "Adopt Login", form, "Adopt", async ct =>
+            {
+                RuntimeLoginAdoptRequest request = new RuntimeLoginAdoptRequest();
+                request.Name = name.Value.Trim();
+                request.Runtime = candidate.Runtime;
+                request.HarborId = candidate.HarborId;
+                request.Mode = candidate.Mode;
+                request.ConfigDirectory = candidate.ConfigDirectory;
+                adopted = await context.Client.RuntimeLogins.AdoptAsync(request, ct).ConfigureAwait(false);
+                return null;
+            }, () =>
+            {
+                if (adopted == null) return;
+                string who = String.IsNullOrEmpty(adopted.AccountEmail) ? "" : " (" + adopted.AccountEmail + ")";
+                EntityUi.Toast(context, NotificationSeverityEnum.Success, EntityUi.T(context, "Login \"{{name}}\" adopted: {{status}}", "name", adopted.Name, "status", context.Loc.T(RuntimeLoginText.StatusWords(adopted.Status)) + who));
+                onAdopted?.Invoke(adopted);
             });
         }
 

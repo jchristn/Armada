@@ -163,7 +163,7 @@ namespace Armada.Tui.Screens.Kit
             Login.PickerTitle = "Login";
             Login.Placeholder = "Select a login...";
             Runtime.PickerTitle = "Runtime";
-            Runtime.Options = Enum.GetNames<AgentRuntimeEnum>().Where(n => n != nameof(AgentRuntimeEnum.Custom)).Select(n => new SelectOption<string>(n, n)).ToList();
+            Runtime.Options = Enum.GetNames<AgentRuntimeEnum>().Where(n => n != nameof(AgentRuntimeEnum.Custom)).Select(n => new SelectOption<string>(n, Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(Enum.Parse<AgentRuntimeEnum>(n)))).ToList();
             Runtime.SetValue(nameof(AgentRuntimeEnum.ClaudeCode));
             Model.Placeholder = "Any model";
             Strategy.PickerTitle = "Strategy";
@@ -236,7 +236,7 @@ namespace Armada.Tui.Screens.Kit
             _Captains = (captains ?? Enumerable.Empty<Captain>()).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
             string? keep = Captain.Value;
             _Syncing = true;
-            Captain.Options = _Captains.Select(c => new SelectOption<string>(c.Id, c.Name + " (" + c.Runtime + ")", c.Login != null ? (c.Login.AccountEmail ?? c.Login.Name) : T("Host default login"))).ToList();
+            Captain.Options = _Captains.Select(c => new SelectOption<string>(c.Id, c.Name + " (" + Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(c.Runtime) + ")", c.Login != null ? (c.Login.AccountEmail ?? c.Login.Name) : T("Host default login"))).ToList();
             if (keep != null) Captain.SetValue(keep);
             _Syncing = false;
         }
@@ -250,7 +250,7 @@ namespace Armada.Tui.Screens.Kit
             _Logins = (logins ?? Enumerable.Empty<RuntimeLogin>()).OrderBy(l => l.Runtime.ToString(), StringComparer.Ordinal).ThenBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList();
             string? keep = Login.Value;
             _Syncing = true;
-            Login.Options = _Logins.Select(l => new SelectOption<string>(l.Id, LoginLabel(l), l.Runtime + ", " + T(l.Status.ToString()))).ToList();
+            Login.Options = _Logins.Select(l => new SelectOption<string>(l.Id, LoginLabel(l), Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(l.Runtime) + ", " + T(Armada.Tui.Screens.Build.RuntimeLoginText.StatusWords(l.Status)) + (l.Active ? "" : ", " + T("Drained")))).ToList();
             if (keep != null) Login.SetValue(keep);
             _Syncing = false;
         }
@@ -385,7 +385,7 @@ namespace Armada.Tui.Screens.Kit
                     if (!Enum.TryParse(Runtime.Value, out AgentRuntimeEnum runtime)) return null;
                     target.Kind = CaptainTargetKindEnum.Runtime;
                     target.Runtime = runtime;
-                    target.Model = Model.Value;
+                    target.Model = String.IsNullOrWhiteSpace(Model.Value) ? null : Model.Value.Trim();
                     target.Strategy = mode == CaptainTargetModeEnum.LowestUsage ? CaptainSelectionStrategyEnum.MostRemainingAllowance : strategy;
                     return target;
                 default:
@@ -445,12 +445,19 @@ namespace Armada.Tui.Screens.Kit
         {
             if (preview == null) throw new ArgumentNullException(nameof(preview));
             string? chosen = preview.ActualCaptainId ?? preview.HypotheticalCaptainId;
-            if (chosen == null) return T("Would wait: ") + CaptainTargetText.Reason(_Context.Loc, preview.ReasonCode);
+            string counts = CaptainTargetText.Counts(_Context.Loc, preview.CandidateCount, preview.EligibleCount);
+            if (chosen == null)
+            {
+                string wait = T("Would wait: ") + CaptainTargetText.Reason(_Context.Loc, preview.ReasonCode);
+                return counts.Length > 0 ? wait + ". " + counts : wait;
+            }
+
             string text = T("Will run on: ") + CaptainName(preview, chosen);
             string? login = LoginText(preview.SelectedLoginId, chosen);
             if (login != null) text += ", " + login;
             if (preview.SelectedAvailablePercent.HasValue) text += " (" + CaptainTargetText.Left(_Context.Loc, preview.SelectedAvailablePercent.Value) + ")";
             if (preview.RunnerUpCaptainId != null && preview.RunnerUpCaptainId != chosen) text += ". " + T("Runner-up: ") + CaptainName(preview, preview.RunnerUpCaptainId);
+            if (counts.Length > 0) text += ". " + counts;
             return text;
         }
 

@@ -30,7 +30,8 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "list_120x40", "At 120x40 the Logins tab shows harness, name, whole account, status words, usage bars, host, and captain count", () =>
             {
-                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains?tab=logins", RuntimeLoginFixtures.Stub()))
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains?tab=logins", stub))
                 {
                     AssertTrue(host.WaitForText("foundation@example.org"), "rows\n" + host.Screen());
                     AssertTrue(host.WaitForText("####-  81%"), "usage bar\n" + host.Screen());
@@ -47,7 +48,9 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("studio-mac", screen.Grid.Columns.First(c => c.Key == "host").Value(screen.Grid.Rows.First(r => r.Id == "rlg_work")), "Harbor name in the host column");
                     TuiCase.Contains(frame, "Claude Code", "harness");
                     TuiCase.Contains(frame, "  2", "captain count");
-                    AssertEqual(2, screen.Usage["rlg_foundation"].CaptainIds.Count, "captain count source");
+                    AssertEqual(2, screen.CaptainCounts["rlg_foundation"], "captain count from one captain list");
+                    AssertEqual(0, stub.CountFor("GET", "/api/v1/runtime-logins/rlg_foundation/usage"), "no per-row usage reads");
+                    AssertTrue(stub.Requests.Any(r => r.Contains("/api/v1/runtime-logins?", StringComparison.Ordinal) && r.Contains("includeUsage=true", StringComparison.Ordinal)), "usage on the list: " + String.Join("\n", stub.Requests));
                 }
             }));
 
@@ -198,6 +201,55 @@ namespace Test.Shared.Suites.Tui
                 login.HasApiKey = true;
                 login.ApiKeyPreview = "ab12";
                 AssertEqual("API key ...ab12", RuntimeLoginText.Account(login), "API key account");
+                AssertEqual("Own directory", RuntimeLoginText.ModeWords(RuntimeLoginModeEnum.ConfigDirectory), "mode words");
+                AssertEqual("macOS", RuntimeLoginText.PlatformWords(HostPlatformEnum.MacOs), "platform words");
+                AssertEqual("", RuntimeLoginText.PlatformWords(HostPlatformEnum.Unknown), "unknown platform hidden");
+                AssertEqual("5-hour", RuntimeLoginText.WindowLabel(new UsageWindow { Name = "five_hour", UsedPercent = 1 }), "five-hour window label");
+                AssertEqual("Weekly", RuntimeLoginText.WindowLabel(new UsageWindow { Name = "secondary", WindowMinutes = 10080 }), "weekly window label");
+                RuntimeLoginCandidate candidate = new RuntimeLoginCandidate { Runtime = AgentRuntimeEnum.Codex, Mode = RuntimeLoginModeEnum.HostDefault, AccountEmail = "codex-b@example.com" };
+                AssertEqual("Codex: codex-b@example.com  Host default login", RuntimeLoginForms.CandidateLabel(candidate, s => s), "candidate label");
+                Armada.Tui.Services.LocalizationService loc = new Armada.Tui.Services.LocalizationService();
+                AssertEqual("2 of 5 matching captains can run it now", Armada.Tui.Screens.Kit.CaptainTargetText.Counts(loc, 5, 2), "preview counts");
+                AssertEqual("", Armada.Tui.Screens.Kit.CaptainTargetText.Counts(loc, 0, 0), "no counts before routing");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "detail_open_terminal_when_host_can", "The login page offers Open sign-in terminal only when the sign-in read says the host can, and posts open-terminal", () =>
+            {
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                string signIn = "{\"LoginId\":\"rlg_personal\",\"HostPlatform\":\"MacOs\",\"Commands\":[{\"Shell\":\"Posix\",\"Command\":\"claude\"}],\"Notes\":[],\"CanOpenTerminal\":true}";
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_personal/sign-in", signIn);
+                stub.Json("POST", "/api/v1/runtime-logins/rlg_personal/open-terminal", "{\"LoginId\":\"rlg_personal\",\"Opened\":true}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_personal", stub))
+                {
+                    AssertTrue(host.WaitForText("Open sign-in terminal"), "action shown\n" + host.Screen());
+                    host.Press("t");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/runtime-logins/rlg_personal/open-terminal") == 1), "open-terminal posted");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.Contains("A terminal opened"))), "toast");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "discover_and_adopt", "d discovers untracked logins on the chosen host and adopts the picked one under a name", () =>
+            {
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                stub.Json("GET", "/api/v1/runtime-logins/discover", "{\"HarborId\":\"hbr_mac\",\"Candidates\":[{\"Runtime\":\"Codex\",\"HarborId\":\"hbr_mac\",\"Mode\":\"HostDefault\",\"Status\":\"SignedIn\",\"AccountEmail\":\"codex-b@example.com\"}]}");
+                stub.Json("POST", "/api/v1/runtime-logins/adopt", RuntimeLoginFixtures.Login("rlg_b", "codex-b", "Codex", "codex-b@example.com", "SignedIn", "hbr_mac"));
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains?tab=logins", stub))
+                {
+                    AssertTrue(host.WaitForText("personal@example.com"), "rows");
+                    host.Press("d");
+                    AssertTrue(host.WaitForText("Discover logins on"), "host picker\n" + host.Screen());
+                    host.Type("studio").Press("enter");
+                    AssertTrue(host.WaitForText("Adopt a login"), "candidate picker\n" + host.Screen());
+                    TuiCase.Contains(host.Screen(), "codex-b@example.com", "candidate account");
+                    host.Press("enter");
+                    AssertTrue(host.WaitForText("Adopt Login"), "name form\n" + host.Screen());
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/runtime-logins/adopt") == 1), "adopt posted: " + String.Join("\n", stub.Requests));
+                    RuntimeLoginAdoptRequest adopt = stub.LastBody<RuntimeLoginAdoptRequest>("POST", "/api/v1/runtime-logins/adopt");
+                    AssertEqual("codex-b", adopt.Name, "suggested name from the account");
+                    AssertEqual("hbr_mac", adopt.HarborId, "candidate host");
+                    AssertEqual(RuntimeLoginModeEnum.HostDefault, adopt.Mode, "candidate mode");
+                }
             }));
 
             cases.Add(TuiCase.Sync(Suite, "usage_limits_by_login", "Activity > Account Limits groups snapshots by the reporting captains' login, host default last", () =>

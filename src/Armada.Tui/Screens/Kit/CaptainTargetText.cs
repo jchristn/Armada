@@ -104,7 +104,7 @@ namespace Armada.Tui.Screens.Kit
         }
 
         /// <summary>
-        /// One-line description of a target ("Lowest usage ClaudeCode, strict").
+        /// One-line description of a target ("Lowest usage Claude Code, strict").
         /// </summary>
         /// <param name="loc">Localizer.</param>
         /// <param name="target">Target, or null for default routing.</param>
@@ -127,7 +127,7 @@ namespace Armada.Tui.Screens.Kit
                     parts.Add(loc.T("Any captain on login") + " " + Name(target.LoginId, loginName));
                     break;
                 default:
-                    parts.Add(loc.T(lowest ? "Lowest usage" : "Any") + " " + (target.Runtime?.ToString() ?? "-") + (target.Model != null ? " (" + target.Model + ")" : ""));
+                    parts.Add(loc.T(lowest ? "Lowest usage" : "Any") + " " + (target.Runtime.HasValue ? Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(target.Runtime.Value) : "-") + (!String.IsNullOrEmpty(target.Model) ? " (" + target.Model + ")" : ""));
                     break;
             }
 
@@ -137,12 +137,28 @@ namespace Armada.Tui.Screens.Kit
         }
 
         /// <summary>
-        /// A remaining-allowance percent as "62% left".
+        /// How many captains match the target and how many could take the work now ("2 of 5 matching captains can run
+        /// it now"), from a preview's <c>CandidateCount</c> and <c>EligibleCount</c>; empty when nothing was evaluated.
         /// </summary>
         /// <param name="loc">Localizer.</param>
-        /// <param name="percent">Percent from 0 to 100.</param>
-        /// <returns>Translated text.</returns>
+        /// <param name="candidateCount">Candidates the evaluation considered.</param>
+        /// <param name="eligibleCount">Candidates that could be picked now.</param>
+        /// <returns>Translated text, or an empty string.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="loc"/> is null.</exception>
+        public static string Counts(ITextLocalizer loc, int candidateCount, int eligibleCount)
+        {
+            if (loc == null) throw new ArgumentNullException(nameof(loc));
+            if (candidateCount <= 0) return "";
+            return loc.T("{{eligible}} of {{count}} matching captains can run it now", LocalizationArgs.Of("eligible", eligibleCount.ToString(CultureInfo.InvariantCulture), "count", candidateCount.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        /// <summary>
+        /// "62% left" for an available percent.
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="percent">Available percent.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when loc is null.</exception>
         public static string Left(ITextLocalizer loc, double percent)
         {
             if (loc == null) throw new ArgumentNullException(nameof(loc));

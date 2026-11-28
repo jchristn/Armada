@@ -168,6 +168,69 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <summary>
+        /// Label of a usage window: "5-hour" and "Weekly" for the plan windows, otherwise the window's own name.
+        /// </summary>
+        /// <param name="window">Window.</param>
+        /// <returns>Label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when window is null.</exception>
+        public static string WindowLabel(UsageWindow window)
+        {
+            if (window == null) throw new ArgumentNullException(nameof(window));
+            string name = window.Name ?? "";
+            if (window.WindowMinutes == FiveHourMinutes || name.IndexOf("five_hour", StringComparison.OrdinalIgnoreCase) >= 0) return "5-hour";
+            if (window.WindowMinutes == WeeklyMinutes || name.IndexOf("seven_day", StringComparison.OrdinalIgnoreCase) >= 0) return "Weekly";
+            return name.Length > 0 ? name : "-";
+        }
+
+        /// <summary>
+        /// English words for a login mode, matching the dashboard and Helm.
+        /// </summary>
+        /// <param name="mode">Mode.</param>
+        /// <returns>Words.</returns>
+        public static string ModeWords(RuntimeLoginModeEnum mode)
+        {
+            switch (mode)
+            {
+                case RuntimeLoginModeEnum.HostDefault: return "Host default login";
+                case RuntimeLoginModeEnum.ApiKey: return "API key";
+                default: return "Own directory";
+            }
+        }
+
+        /// <summary>
+        /// English name of a host platform, or an empty string when unknown.
+        /// </summary>
+        /// <param name="platform">Platform.</param>
+        /// <returns>Name.</returns>
+        public static string PlatformWords(HostPlatformEnum platform)
+        {
+            switch (platform)
+            {
+                case HostPlatformEnum.MacOs: return "macOS";
+                case HostPlatformEnum.Windows: return "Windows";
+                case HostPlatformEnum.Linux: return "Linux";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// English words for the outcome of the last idle renewal.
+        /// </summary>
+        /// <param name="outcome">Outcome.</param>
+        /// <returns>Words.</returns>
+        public static string RenewalWords(RuntimeLoginRenewalOutcomeEnum outcome)
+        {
+            switch (outcome)
+            {
+                case RuntimeLoginRenewalOutcomeEnum.NotNeeded: return "Not needed";
+                case RuntimeLoginRenewalOutcomeEnum.Renewed: return "Renewed";
+                case RuntimeLoginRenewalOutcomeEnum.InUse: return "Skipped, in use";
+                case RuntimeLoginRenewalOutcomeEnum.Rejected: return "Rejected, sign in again";
+                default: return "Failed";
+            }
+        }
+
+        /// <summary>
         /// Shell label for a sign-in command.
         /// </summary>
         /// <param name="shell">Shell.</param>
