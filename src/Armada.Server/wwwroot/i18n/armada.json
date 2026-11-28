@@ -8459,7 +8459,9 @@
         "Default Captain": "Capitán predeterminado",
         "Escalation ladder": "Escalera de escalado",
         "None (default routing)": "Ninguno (enrutamiento predeterminado)",
-        "None (higher tier only)": "Ninguna (solo un nivel superior)"
+        "None (higher tier only)": "Ninguna (solo un nivel superior)",
+        "{{count}} records": "{{count}} registros",
+        "{{count}} record": "{{count}} registro"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -15866,7 +15868,9 @@
         "Default Captain": "默认队长",
         "Escalation ladder": "升级阶梯",
         "None (default routing)": "无（默认路由）",
-        "None (higher tier only)": "无（仅更高等级）"
+        "None (higher tier only)": "无（仅更高等级）",
+        "{{count}} records": "{{count}} 条记录",
+        "{{count}} record": "{{count}} 条记录"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -23236,7 +23240,9 @@
         "Default Captain": "預設隊長",
         "Escalation ladder": "升級階梯",
         "None (default routing)": "無（預設路由）",
-        "None (higher tier only)": "無（僅更高等級）"
+        "None (higher tier only)": "無（僅更高等級）",
+        "{{count}} records": "{{count}} 筆記錄",
+        "{{count}} record": "{{count}} 筆記錄"
       },
       "sections": {}
     },
@@ -30568,7 +30574,9 @@
         "Default Captain": "預設隊長",
         "Escalation ladder": "升級階梯",
         "None (default routing)": "冇（預設路由）",
-        "None (higher tier only)": "冇（淨係更高等級）"
+        "None (higher tier only)": "冇（淨係更高等級）",
+        "{{count}} records": "{{count}} 筆記錄",
+        "{{count}} record": "{{count}} 筆記錄"
       },
       "sections": {}
     },
@@ -37916,7 +37924,9 @@
         "Default Captain": "既定のキャプテン",
         "Escalation ladder": "エスカレーションの段階",
         "None (default routing)": "なし（既定のルーティング）",
-        "None (higher tier only)": "なし（上位ティアのみ）"
+        "None (higher tier only)": "なし（上位ティアのみ）",
+        "{{count}} records": "{{count}} 件",
+        "{{count}} record": "{{count}} 件"
       },
       "sections": {}
     },
@@ -45255,7 +45265,9 @@
         "Default Captain": "Standard-Kapitän",
         "Escalation ladder": "Eskalationsleiter",
         "None (default routing)": "Keiner (Standard-Routing)",
-        "None (higher tier only)": "Keine (nur höhere Stufe)"
+        "None (higher tier only)": "Keine (nur höhere Stufe)",
+        "{{count}} records": "{{count}} Einträge",
+        "{{count}} record": "{{count}} Eintrag"
       },
       "sections": {}
     },
@@ -52594,7 +52606,9 @@
         "Default Captain": "Capitaine par défaut",
         "Escalation ladder": "Échelle d'escalade",
         "None (default routing)": "Aucun (routage par défaut)",
-        "None (higher tier only)": "Aucune (niveau supérieur uniquement)"
+        "None (higher tier only)": "Aucune (niveau supérieur uniquement)",
+        "{{count}} records": "{{count}} enregistrements",
+        "{{count}} record": "{{count}} enregistrement"
       },
       "sections": {}
     },
@@ -59933,7 +59947,9 @@
         "Default Captain": "Capitano predefinito",
         "Escalation ladder": "Scala di escalation",
         "None (default routing)": "Nessuno (instradamento predefinito)",
-        "None (higher tier only)": "Nessuna (solo livello superiore)"
+        "None (higher tier only)": "Nessuna (solo livello superiore)",
+        "{{count}} records": "{{count}} record",
+        "{{count}} record": "{{count}} record"
       },
       "sections": {}
     }
