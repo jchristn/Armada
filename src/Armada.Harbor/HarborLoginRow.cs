@@ -45,6 +45,7 @@ namespace Armada.Harbor
         #region Private-Members
 
         private readonly List<Button> _Buttons = new List<Button>();
+        private readonly TextBlock _Note = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, IsVisible = false };
 
         #endregion
 
@@ -108,6 +109,7 @@ namespace Armada.Harbor
 
             if (!String.IsNullOrWhiteSpace(entry.StatusDetail))
                 text.Children.Add(HarborUi.Help(entry.StatusDetail!));
+            text.Children.Add(_Note);
 
             StackPanel actions = HarborUi.ButtonRow();
             actions.VerticalAlignment = VerticalAlignment.Top;
@@ -152,6 +154,18 @@ namespace Armada.Harbor
         public void SetBusy(bool enabled)
         {
             foreach (Button button in _Buttons) button.IsEnabled = enabled;
+        }
+
+        /// <summary>
+        /// Show what the last action on this login is doing or did, under the row's details, so the outcome appears where
+        /// the action was clicked.
+        /// </summary>
+        /// <param name="text">The sentence, or null to hide it.</param>
+        /// <param name="isError">True to show it as an error.</param>
+        public void ShowNote(string? text, bool isError)
+        {
+            HarborUi.SetMessage(_Note, text, isError);
+            if (_Note.IsVisible) _Note.BringIntoView();
         }
 
         /// <summary>
