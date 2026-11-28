@@ -899,7 +899,7 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   the runtime comparison (`:97`), linking `docs/RUNTIME_LOGINS.md`; add Antigravity to the runtime list (`:1076`) and
   the comparison table. `DOCKERHUB_README.md`, `GETTING_STARTED.md`,
   `FAST_TRACK_SETUP.md`: one paragraph each and the link. Evidence:
-- [ ] **ML-12.11** `docs/BACKLOG.md`:  Cursor subscription logins if ML-0.13 could not isolate them, encrypted at-rest storage for
+- [ ] **ML-12.11** `docs/BACKLOG.md`: Cursor subscription logins if ML-0.13 could not isolate them, encrypted at-rest storage for
   `ModelEndpoint` keys (they are stored in the database today), and anything deferred by the UI/UX passes, each with a
   reason. Evidence:
 - [ ] **ML-12.12** `CHANGELOG.md`: a `## Unreleased` (or `## v1.6.0`, after ML-0.2) section covering every
