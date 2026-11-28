@@ -88,7 +88,7 @@ export default function RuntimeLoginSettings({ runtimeLogins, locked, onSaved, n
   function toggle(id: string, checked: boolean, onChange: (v: boolean) => void, label: string, text: string) {
     return (
       <div className="form-group">
-        <label className="checkbox-row" htmlFor={id} title={text}>
+        <label className="checkbox-row" htmlFor={id} title={text} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-describedby={`${id}-help`} />
           <span>{label}</span>
         </label>
