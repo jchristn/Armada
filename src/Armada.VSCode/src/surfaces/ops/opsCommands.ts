@@ -379,6 +379,20 @@ async function targetSection(store: OpsStore): Promise<{ fields: FormField[]; lo
   return { fields: captainTargetFields(store.captains, logins), logins };
 }
 
+/**
+ * The live "who would run it" line of a dispatch form for its current values: the preview sentence, what the target
+ * still needs, or undefined for default routing and on an Admiral that cannot preview (older than 1.6.0, or an error).
+ */
+async function livePreview(store: OpsStore, logins: RuntimeLogin[], values: Record<string, string>): Promise<string | undefined> {
+  let target: CaptainTargetBody | undefined;
+  try {
+    target = targetFromForm(values);
+  } catch (err) {
+    return describeError(err);
+  }
+  return previewSentence(store, logins, target, values.vesselId);
+}
+
 /** "Will run on: ..." for a target, or undefined when the Admiral cannot preview (older than 1.6.0, or an error). */
 async function previewSentence(store: OpsStore, logins: RuntimeLogin[], target: CaptainTargetBody | undefined, vesselId: string): Promise<string | undefined> {
   if (!target) return undefined;
@@ -396,9 +410,9 @@ async function previewSentence(store: OpsStore, logins: RuntimeLogin[], target: 
 async function dispatchForm(store: OpsStore, details: DetailPanelManager, vesselId?: string): Promise<void> {
   const preferred = vesselId ?? workspaceVessel(store.vessels)?.id ?? store.vessels[0]?.id ?? '';
   const section = await targetSection(store);
-  let preview: string | undefined;
   const missionIdCreated = await showForm<string>({
     title: 'Dispatch a Mission',
+    liveLabel: 'Who would run it',
     intro: 'A captain picks the mission up, works it in its own dock, and lands the result the way the vessel is configured to.',
     submitLabel: 'Dispatch',
     fields: [
@@ -425,14 +439,13 @@ async function dispatchForm(store: OpsStore, details: DetailPanelManager, vessel
         ...(captainTarget ? { captainTarget } : {}),
       };
       const mission = await dispatchMission(request as Parameters<typeof dispatchMission>[0]);
-      preview = await previewSentence(store, section.logins, captainTarget, values.vesselId);
       return { result: mission.id };
     } catch (err) {
       return { error: describeError(err) };
     }
-  });
+  }, (values) => livePreview(store, section.logins, values));
   if (!missionIdCreated) return;
-  void vscode.window.showInformationMessage(preview ? `Armada: mission dispatched. ${preview}` : 'Armada: mission dispatched.');
+  void vscode.window.showInformationMessage('Armada: mission dispatched.');
   void store.refresh('missions');
   await details.open('mission', missionIdCreated);
 }
@@ -440,9 +453,9 @@ async function dispatchForm(store: OpsStore, details: DetailPanelManager, vessel
 async function voyageForm(store: OpsStore, details: DetailPanelManager): Promise<void> {
   const preferred = workspaceVessel(store.vessels)?.id ?? store.vessels[0]?.id ?? '';
   const section = await targetSection(store);
-  let preview: string | undefined;
   const voyageIdCreated = await showForm<string>({
     title: 'Dispatch a Voyage',
+    liveLabel: 'Who would run it',
     intro: 'A voyage is a batch of related missions on one vessel. Each line of Missions becomes a mission; write "Title: brief" to give one a brief.',
     submitLabel: 'Dispatch Voyage',
     fields: [
@@ -468,14 +481,13 @@ async function voyageForm(store: OpsStore, details: DetailPanelManager): Promise
       // The voyage's CaptainTarget is the default for every mission that names neither a target nor a captain.
       const request = { title: values.title.trim(), description: values.description?.trim() || undefined, vesselId: values.vesselId, missions, ...(captainTarget ? { captainTarget } : {}) };
       const voyage = await createVoyage(request as Parameters<typeof createVoyage>[0]);
-      preview = await previewSentence(store, section.logins, captainTarget, values.vesselId);
       return { result: voyage.id };
     } catch (err) {
       return { error: describeError(err) };
     }
-  });
+  }, (values) => livePreview(store, section.logins, values));
   if (!voyageIdCreated) return;
-  void vscode.window.showInformationMessage(preview ? `Armada: voyage dispatched. ${preview}` : 'Armada: voyage dispatched.');
+  void vscode.window.showInformationMessage('Armada: voyage dispatched.');
   void store.refresh('voyages');
   void store.refresh('missions');
   await details.open('voyage', voyageIdCreated);

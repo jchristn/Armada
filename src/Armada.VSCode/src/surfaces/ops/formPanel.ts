@@ -19,6 +19,8 @@ export interface FormField {
   hint?: string;
   required?: boolean;
   placeholder?: string;
+  /** Shown only while another field (a select) has one of these values; hidden fields still submit their value. */
+  showWhen?: { key: string; values: string[] };
 }
 
 /** A form. */
@@ -27,7 +29,12 @@ export interface FormSpec {
   intro?: string;
   submitLabel: string;
   fields: FormField[];
+  /** Label of the live line under the fields (for example "Who would run it"); set when the form passes onChange. */
+  liveLabel?: string;
 }
+
+/** Live feedback while the form is filled: the host's answer to the current values, or undefined to clear it. */
+export type FormChangeHandler = (values: Record<string, string>) => Promise<string | undefined>;
 
 /** Renders the form page. Pure, for tests. */
 export function renderFormHtml(spec: FormSpec, nonce: string): string {
@@ -43,7 +50,8 @@ export function renderFormHtml(spec: FormSpec, nonce: string): string {
     } else {
       control = `<input id="${id}" name="${escapeHtml(f.key)}" type="${f.type}" value="${escapeHtml(f.value ?? '')}"${required}${placeholder}>`;
     }
-    return `<div class="field"><label for="${id}">${escapeHtml(t(f.label))}${f.required ? ' <span class="req">*</span>' : ''}</label>${control}${f.hint ? `<div class="hint">${escapeHtml(t(f.hint))}</div>` : ''}</div>`;
+    const shown = f.showWhen ? ` data-show-key="${escapeHtml(f.showWhen.key)}" data-show-values="${escapeHtml(f.showWhen.values.join('|'))}"` : '';
+    return `<div class="field"${shown}><label for="${id}">${escapeHtml(t(f.label))}${f.required ? ' <span class="req">*</span>' : ''}</label>${control}${f.hint ? `<div class="hint">${escapeHtml(t(f.hint))}</div>` : ''}</div>`;
   }).join('\n');
   return `<!DOCTYPE html>
 <html lang="en">
@@ -70,6 +78,9 @@ button.secondary { color: var(--vscode-button-secondaryForeground); background: 
 button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
 button:disabled { opacity: 0.6; cursor: default; }
 .error { color: var(--vscode-errorForeground); margin-top: 10px; min-height: 18px; }
+.field[hidden] { display: none; }
+.live { margin-top: 6px; padding: 8px 10px; border-left: 3px solid var(--vscode-focusBorder); background: var(--vscode-textBlockQuote-background, transparent); }
+.live-label { font-weight: 600; margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -77,6 +88,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 ${spec.intro ? `<div class="intro">${escapeHtml(t(spec.intro))}</div>` : ''}
 <form id="form" novalidate>
 ${controls}
+${spec.liveLabel ? `<div class="live" id="live-box" hidden><span class="live-label">${escapeHtml(t(spec.liveLabel))}:</span> <span id="live" role="status" aria-live="polite"></span></div>` : ''}
 <div class="error" id="error" role="alert"></div>
 <div class="actions"><button type="submit" id="submit">${escapeHtml(t(spec.submitLabel))}</button><button type="button" class="secondary" id="cancel">${escapeHtml(t('Cancel'))}</button></div>
 </form>
@@ -96,8 +108,36 @@ form.addEventListener('submit', (event) => {
   submit.disabled = true;
   vscode.postMessage({ type: 'submit', values });
 });
+function currentValues() {
+  const values = {};
+  for (const el of form.querySelectorAll('[name]')) values[el.name] = el.value;
+  return values;
+}
+function applyVisibility() {
+  for (const field of form.querySelectorAll('[data-show-key]')) {
+    const source = form.querySelector('[name="' + field.dataset.showKey + '"]');
+    field.hidden = !source || !field.dataset.showValues.split('|').includes(source.value);
+  }
+}
+const liveBox = document.getElementById('live-box');
+const live = document.getElementById('live');
+let liveTimer;
+let liveSeq = 0;
+function scheduleLive() {
+  if (!live) return;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => { liveSeq += 1; vscode.postMessage({ type: 'change', seq: liveSeq, values: currentValues() }); }, 400);
+}
+form.addEventListener('input', () => { applyVisibility(); scheduleLive(); });
+form.addEventListener('change', () => { applyVisibility(); scheduleLive(); });
+applyVisibility();
+scheduleLive();
 window.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'error') { error.textContent = event.data.message; submit.disabled = false; }
+  if (event.data && event.data.type === 'live' && live && event.data.seq === liveSeq) {
+    live.textContent = event.data.text || '';
+    liveBox.hidden = !event.data.text;
+  }
 });
 document.querySelector('input, select, textarea')?.focus();
 </script>
@@ -107,15 +147,25 @@ document.querySelector('input, select, textarea')?.focus();
 
 /**
  * Shows a form. onSubmit runs with the values; when it returns an error message the form stays open and shows it,
- * otherwise the form closes and the promise resolves with onSubmit's result.
+ * otherwise the form closes and the promise resolves with onSubmit's result. onChange, when given, runs (debounced
+ * 400 ms in the page) as the user fills the form, and its text shows in the live line (spec.liveLabel), announced
+ * politely to screen readers; stale answers are dropped.
  */
-export function showForm<T>(spec: FormSpec, onSubmit: (values: Record<string, string>) => Promise<{ error: string } | { result: T }>): Promise<T | undefined> {
+export function showForm<T>(spec: FormSpec, onSubmit: (values: Record<string, string>) => Promise<{ error: string } | { result: T }>, onChange?: FormChangeHandler): Promise<T | undefined> {
   const panel = vscode.window.createWebviewPanel('armada.form', spec.title, vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true });
   panel.webview.html = renderFormHtml(spec, crypto.randomBytes(16).toString('base64'));
   return new Promise((resolve) => {
     let settled = false;
-    panel.webview.onDidReceiveMessage(async (message: { type?: string; values?: Record<string, string> }) => {
-      if (message?.type === 'cancel') {
+    panel.webview.onDidReceiveMessage(async (message: { type?: string; seq?: number; values?: Record<string, string> }) => {
+      if (message?.type === 'change' && message.values && onChange) {
+        let text: string | undefined;
+        try {
+          text = await onChange(message.values);
+        } catch {
+          text = undefined;
+        }
+        if (!settled) void panel.webview.postMessage({ type: 'live', seq: message.seq, text: text ?? '' });
+      } else if (message?.type === 'cancel') {
         settled = true;
         resolve(undefined);
         panel.dispose();
