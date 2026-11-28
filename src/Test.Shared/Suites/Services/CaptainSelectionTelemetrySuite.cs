@@ -25,7 +25,7 @@ namespace Test.Shared.Suites.Services
         #region Private-Members
 
         private const string SuiteId = "Services.CaptainSelectionTelemetry";
-        private static readonly HashSet<string> _AllowedTags = new HashSet<string>(StringComparer.Ordinal) { "mode", "outcome", "trigger", "reason", "strategy", "stage", "state" };
+        private static readonly HashSet<string> _AllowedTags = new HashSet<string>(StringComparer.Ordinal) { "mode", "outcome", "trigger", "reason", "strategy", "target_kind", "stage", "state" };
 
         #endregion
 
