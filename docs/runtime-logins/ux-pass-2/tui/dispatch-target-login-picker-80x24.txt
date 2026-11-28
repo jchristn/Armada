@@ -8,14 +8,14 @@
 |     #============================  Login  =============================#...  |
 |     #                                                                  #     |
 |     # Filter:                                                          #     |
-|     #                                                                  #     |
+|Playb#                                                                  #   > |
 |     # > foundation - foundation@example.org     Claude Code, Signed in #     |
-|Playb#   personal - personal@example.com         Claude Code, Signed in #   > |
+|Capta#   personal - personal@example.com         Claude Code, Signed in #     |
 |     #   work - work@example.net                Claude Code, Signed out #     |
-|Capta#   codex-a - codex-a@example.com    Codex, Not verified, Inactive #     |
+|Targe#   codex-a - codex-a@example.com    Codex, Not verified, Inactive #   v |
 |     #                                                                  #     |
-|Targe#============ Type to filter  Enter Select  Esc Cancel ============#   v |
-|                          Who runs every mission of this voyage. A target ... |
+|     #============ Type to filter  Enter Select  Esc Cancel ============#     |
+|                          routing keeps them.                                 |
 |Preview                   Choose a login to see who would run the work.       |
 |                                                                              |
 |                                                                              |
