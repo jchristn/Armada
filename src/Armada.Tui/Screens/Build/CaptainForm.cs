@@ -255,6 +255,8 @@ namespace Armada.Tui.Screens.Build
             dialog.AddField("Name", name);
             dialog.AddField("Runtime", runtime);
             dialog.AddField("Credential Harbor", usageHarbor, "The machine where this runtime is signed in: the Runtime login list below shows that host's logins, and usage is captured there even while idle.");
+            // The hint wraps instead of ending in an ellipsis at 80 columns (UX2-T22).
+            dialog.Form.Rows[dialog.Form.Rows.Count - 1].HintRows = 4;
             dialog.AddField("Runtime login", login, LoginHint);
             dialog.AddField("Model", model);
             dialog.AddField("Inference Endpoint", endpoint);

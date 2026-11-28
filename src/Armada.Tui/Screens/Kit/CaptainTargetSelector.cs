@@ -70,6 +70,11 @@ namespace Armada.Tui.Screens.Kit
         public CaptainSelectionPreview? LastPreview { get; private set; } = null;
 
         /// <summary>
+        /// Rows the Target hint may wrap onto: whole at 80 columns, two rows at 120.
+        /// </summary>
+        public const int HintRows = 3;
+
+        /// <summary>
         /// Completed preview requests (successful or failed).
         /// </summary>
         public int PreviewCount { get; private set; } = 0;
@@ -211,6 +216,8 @@ namespace Armada.Tui.Screens.Kit
             // The preview sits under the mode, three lines tall, so it stays on screen at 80x24 while the fields below
             // change and the whole sentence (captain, login, percent left, counts) is never cut.
             form.AddField("Target", Mode, hint);
+            // The hint wraps instead of ending in an ellipsis at 80 columns (UX2-T22).
+            form.Rows[form.Rows.Count - 1].HintRows = HintRows;
             form.AddField("Preview", PreviewLine, null, 3);
             form.AddField("Captain", Captain);
             form.AddField("Login", Login);

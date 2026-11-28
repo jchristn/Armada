@@ -233,7 +233,7 @@ namespace Armada.Tui.Widgets
             foreach (FormRow row in _Rows)
             {
                 tops.Add(y);
-                y += RowHeight(row);
+                y += RowHeight(row, fieldWidth);
             }
 
             int buttonsTop = y + 1;
@@ -243,7 +243,7 @@ namespace Armada.Tui.Widgets
             if (focusIdx >= 0)
             {
                 int top = tops[focusIdx];
-                int bottom = top + RowHeight(_Rows[focusIdx]);
+                int bottom = top + RowHeight(_Rows[focusIdx], fieldWidth);
                 if (top < _Scroll) _Scroll = top;
                 if (bottom > _Scroll + viewport) _Scroll = bottom - viewport;
             }
@@ -258,7 +258,7 @@ namespace Armada.Tui.Widgets
             {
                 FormRow row = _Rows[i];
                 int ry = tops[i] - _Scroll;
-                int rh = RowHeight(row);
+                int rh = RowHeight(row, fieldWidth);
                 if (rh == 0) continue;
                 if (ry + rh <= 0 || ry >= height) continue;
                 if (row.IsSection)
@@ -280,9 +280,13 @@ namespace Armada.Tui.Widgets
                     extra++;
                 }
 
-                if (!String.IsNullOrEmpty(row.Hint) && extra >= 0 && extra < height)
+                if (!String.IsNullOrEmpty(row.Hint))
                 {
-                    SurfaceText.Draw(surface, labelWidth, extra, T(row.Hint!), Theme.Muted, fieldWidth);
+                    foreach (string line in HintLines(row, fieldWidth))
+                    {
+                        if (extra >= 0 && extra < height) SurfaceText.Draw(surface, labelWidth, extra, line, Theme.Muted, fieldWidth);
+                        extra++;
+                    }
                 }
             }
 
@@ -302,14 +306,26 @@ namespace Armada.Tui.Widgets
 
         #region Private-Methods
 
-        private int RowHeight(FormRow row)
+        private int RowHeight(FormRow row, int fieldWidth)
         {
             if (IsHidden(row)) return 0;
             if (row.IsSection) return 2;
             int h = row.Height;
             if ((row.Field as IFormField)?.FieldError != null) h++;
-            if (!String.IsNullOrEmpty(row.Hint)) h++;
+            if (!String.IsNullOrEmpty(row.Hint)) h += HintLines(row, fieldWidth).Count;
             return h;
+        }
+
+        private List<string> HintLines(FormRow row, int fieldWidth)
+        {
+            string text = T(row.Hint ?? "");
+            if (row.HintRows <= 1) return new List<string> { text };
+            List<string> wrapped = TextCells.Wrap(text, fieldWidth);
+            if (wrapped.Count <= row.HintRows) return wrapped;
+            // The rest joins the last row, which the draw cuts with an ellipsis.
+            List<string> lines = wrapped.Take(row.HintRows - 1).ToList();
+            lines.Add(String.Join(" ", wrapped.Skip(row.HintRows - 1)));
+            return lines;
         }
 
         /// <summary>
