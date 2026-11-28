@@ -252,7 +252,7 @@ namespace Armada.Tui.Screens.Kit
             _Logins = (logins ?? Enumerable.Empty<RuntimeLogin>()).OrderBy(l => l.Runtime.ToString(), StringComparer.Ordinal).ThenBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList();
             string? keep = Login.Value;
             _Syncing = true;
-            Login.Options = _Logins.Select(l => new SelectOption<string>(l.Id, LoginLabel(l), Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(l.Runtime) + ", " + T(Armada.Tui.Screens.Build.RuntimeLoginText.StatusWords(l.Status)) + (l.Active ? "" : ", " + T("Drained")))).ToList();
+            Login.Options = _Logins.Select(l => new SelectOption<string>(l.Id, LoginLabel(l), Armada.Tui.Screens.Build.CaptainForm.RuntimeLabel(l.Runtime) + ", " + T(Armada.Tui.Screens.Build.RuntimeLoginText.StatusWords(l.Status)) + (l.Active ? "" : ", " + T("Inactive")))).ToList();
             if (keep != null) Login.SetValue(keep);
             _Syncing = false;
         }
@@ -567,7 +567,8 @@ namespace Armada.Tui.Screens.Kit
 
         private static string LoginLabel(RuntimeLogin login)
         {
-            return String.IsNullOrEmpty(login.AccountEmail) ? login.Name : login.Name + " - " + login.AccountEmail;
+            if (String.IsNullOrEmpty(login.AccountEmail) || String.IsNullOrEmpty(Armada.Tui.Screens.Build.RuntimeLoginText.SecondaryName(login))) return Armada.Tui.Screens.Build.RuntimeLoginText.Identity(login);
+            return login.Name + " - " + login.AccountEmail;
         }
 
         #endregion

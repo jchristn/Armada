@@ -310,7 +310,7 @@ namespace Armada.Tui.Screens.Build
                 RuntimeLogin? chosen = matching.FirstOrDefault(l => l.Id == selected);
                 if (!loginsLoaded) loginRow.Hint = loc.T("Loading logins...");
                 else if (selected.Length > 0 && chosen == null) loginRow.Hint = loc.T("This login is for another harness or host; the server will refuse it. Pick a login on the captain's host, or change the credential Harbor.");
-                else if (chosen != null) loginRow.Hint = RuntimeLoginText.Status(chosen, loc.T) + (String.IsNullOrEmpty(chosen.AccountEmail) ? "" : "  " + chosen.AccountEmail);
+                else if (chosen != null) loginRow.Hint = RuntimeLoginText.Status(chosen, loc.T) + "  " + loc.T("on {{host}}", LocalizationArgs.Of("host", RuntimeLoginText.HostOf(chosen, null)));
                 else if (matching.Count == 0) loginRow.Hint = loc.T("No logins for this harness on this host. Add one under Captains > Logins.");
                 else loginRow.Hint = loc.T(LoginHint);
             };
@@ -569,7 +569,8 @@ namespace Armada.Tui.Screens.Build
         public static string LoginLabel(RuntimeLogin login)
         {
             if (login == null) return "";
-            return String.IsNullOrEmpty(login.AccountEmail) ? login.Name : login.Name + " (" + login.AccountEmail + ")";
+            if (String.IsNullOrEmpty(login.AccountEmail) || String.IsNullOrEmpty(RuntimeLoginText.SecondaryName(login))) return RuntimeLoginText.Identity(login);
+            return login.Name + " (" + login.AccountEmail + ")";
         }
 
         #endregion
