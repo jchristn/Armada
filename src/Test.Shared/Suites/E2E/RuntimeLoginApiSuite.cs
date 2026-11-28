@@ -90,6 +90,7 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Runtime = "ClaudeCode" })).ConfigureAwait(false), "name required");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "endpoint", Runtime = "ApiEndpoint" })).ConfigureAwait(false), "not a harness");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "bad", Mode = "HostDefault", ConfigDirectory = "~/.claude" })).ConfigureAwait(false), "host default takes no directory");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "opencode-key", Runtime = "OpenCode", Mode = "ApiKey" })).ConfigureAwait(false), "OpenCode has no default API key variable");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "cap", MaxConcurrentMissions = 99 })).ConfigureAwait(false), "cap out of range");
                 AssertStatusCode(HttpStatusCode.Conflict, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "personal", Runtime = "ClaudeCode" })).ConfigureAwait(false), "duplicate name on the host");
 

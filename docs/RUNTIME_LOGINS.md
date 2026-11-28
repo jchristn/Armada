@@ -229,8 +229,15 @@ exactly one variable in the child process environment, never on the command line
 | Antigravity | `GEMINI_API_KEY`, with `--settings {"modelProvider":"gemini"}` |
 | Cursor | `CURSOR_API_KEY` |
 
-OpenCode, Pi and Mux have no key variable configured by default, so an API-key login for them fails at launch with a
-message saying so. You can add one under `RuntimeLogins.Launch.ApiKeyVariables`.
+OpenCode, Pi and Mux have no key variable configured by default: each of them reads a different variable for each
+model provider (OpenCode and Pi read `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` and
+many more, one per provider; Mux takes the key from the endpoint in its `endpoints.json`, falling back to the provider's
+standard variable), so Armada cannot pick one for the runtime. Creating an API-key login for one of them, switching a
+login of theirs to `ApiKey`, or sending it a key is refused with `400` (MCP `InvalidArgument`) and a message naming
+`RuntimeLogins.Launch.ApiKeyVariables`, rather than failing later at launch. To use one, add the provider's variable for
+that runtime under `RuntimeLogins.Launch.ApiKeyVariables` on the Admiral and on the login's host (for example
+`"OpenCode": "ANTHROPIC_API_KEY"` for an OpenCode captain that runs Anthropic models). A `ConfigDirectory` login for
+these runtimes needs no entry.
 
 An offline Harbor means its API-key logins are unavailable. Armada never falls back to a different key. Rotating a key
 needs the login to be idle: the write takes the login's exclusive lease, refuses with `409` while a mission runs, and

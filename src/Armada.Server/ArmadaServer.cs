@@ -388,6 +388,8 @@ namespace Armada.Server
             _RuntimeFactory.LoginResolver = new DatabaseRuntimeLoginResolver(_Database);
             missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database);
             _RuntimeLogins = new RuntimeLoginService(_Database, _Logging);
+            // API-key logins for a harness with no key variable (OpenCode, Pi and Mux by default) are refused at create.
+            _RuntimeLogins.LaunchSettings = () => _Settings.RuntimeLogins.Launch;
             _RuntimeLogins.OnLoginChanged = async change =>
             {
                 _WebSocketHub?.BroadcastRuntimeLoginChange(change);
