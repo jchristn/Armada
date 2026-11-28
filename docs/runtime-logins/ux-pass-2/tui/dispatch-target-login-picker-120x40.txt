@@ -1,0 +1,40 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                            F10 Menu
++----------------------++----------------------------------------------------------------------------------------------+
+|  Dashboard           ||[Dispatch]  Planning   Backlog                                                                |
+|  Ask Armada          |+----------------------------------------------------------------------------------------------+
+|- OPERATIONS          ||Dispatch  Describe the work you want Armada to dispatch through the selected vessel and pip...|
+|   Needs You          |+----------------------------------------------------------------------------------------------+
+|>  Dispatch           ||Vessel                        Select a vessel...                                            v |
+|   Fleet Actions      ||Pipeline                      Inherit (vessel, then fleet, then WorkerOnly)                 v |
+|   Missions           ||                              Manage pipelines: Configuration, Pipelines                      |
+|   Activity           ||Priority                      100                                                             |
+|- BUILD               ||                              Higher priority missions are assigned first (default 100)       |
+|   Vessels            ||Voyage Title                  Optional override for the voyage title                          |
+|   Captains           ||Description                   Describe what you need done. Armada will dispatch this requ...  |
+|   Delivery           ||                                                                                              |
+|- CONFIGURATION       || #============================  Login  =============================#                         |
+|   Configuration      || #                                                                  #                         |
+|- SYSTEM              || # Filter:                                                          #                         |
+|   API Explorer       || #                                                                  #                         |
+|   Settings           || # > foundation - foundation@example.org     Claude Code, Signed in #                         |
+|                      || #   personal - personal@example.com         Claude Code, Signed in #                         |
+|                      || #   work - work@example.net                Claude Code, Signed out #                         |
+|                      || #   codex-a - codex-a@example.com    Codex, Not verified, Inactive #                         |
+|                      ||P#                                                                  #                       > |
+|                      || #============ Type to filter  Enter Select  Esc Cancel ============#y modes                  |
+|                      ||Captain Target                                                                                |
+|                      ||                                                                                              |
+|                      ||Target                        Any on login                                                  v |
+|                      ||                              Who runs every mission of this voyage. A target wins over th... |
+|                      ||Preview                       Choose a login to see who would run the work.                   |
+|                      ||                                                                                              |
+|                      ||                                                                                              |
+|                      ||Login                         Select a login...                                             v |
+|                      ||Strategy                      Persona or server setting                                     v |
+|                      ||                              [x] Strict: wait for a match instead of running elsewhere       |
+|                      ||Captain Assignments                                                                           |
+|                      ||                                                                                              |
+|                      ||All steps: Preferred Captain  Auto (default routing)                                        v |
++----------------------++----------------------------------------------------------------------------------------------+
+ Enter Choose  Tab Next field  Ctrl+S Save  Ctrl+E Editor  Alt+P Preview overlaps  ? Help  Ctrl+K Palette        paused

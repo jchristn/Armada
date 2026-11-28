@@ -1,0 +1,24 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]     o Offline  [bell 0]
+ F#=============================  Edit Captain  =============================#u
++-#                                                                          #-+
+|[# Name                    claude-1                                         # |
++-# Runtime                 Claude Code                                   v  #-+
+|C# Credential Harbor       Automatic (current dock or standalone Admi... v  #.|
++-#                         Credential Harbors could not be loaded.          #-+
+|[# Runtime login           personal (personal@example.com)               v  #h|
++-#                         + Signed in  on Admiral                          #-+
+|U# Model                   e.g., gpt-5.4-mini                               # |
+|S# Reasoning effort        Runtime default                               v  # |
++-# Capability tier         Auto (classify from model)                    v  #-+
+|[# Maximum Concurrent M... 1                                                # |
+|[#                         CLI defaults to 1; ApiEndpoint and Mux to 4....  # |
+| # Active                  [x] Active                                       # |
+| # Auto-approve            [x] Auto-approve agent tool use (runs the CL...  # |
+| # CLI tool permissions    Inherit                                       v  # |
+| #                         How this captain handles shell commands, fil...  # |
+| # Capture account usage   Inherit (enabled)                             v  # |
+| # Capture mode            Auto                                          v  # |
+| # Requested interval      300                                              # |
+|S#                                                                          #s|
++-#================ Tab Next field  Ctrl+S Save  Esc Cancel =================#-+
+ Enter Open  . Actions  / Filter  X Stop All  n + Captain  ? Help        paused

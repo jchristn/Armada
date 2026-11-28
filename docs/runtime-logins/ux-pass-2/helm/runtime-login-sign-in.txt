@@ -1,0 +1,10 @@
+$ armada runtime-login sign-in rlg_work
+Run this on the login's host (macOS) and finish the sign-in in the browser:
+  Terminal (bash, zsh):
+    CLAUDE_CONFIG_DIR=~/.armada/logins/work claude
+Sign in as work@example.net in the browser.
+Or let the host open a terminal with the command ready:
+    armada runtime-login open-terminal work
+Then check it:
+    armada runtime-login verify work
+(exit 0)

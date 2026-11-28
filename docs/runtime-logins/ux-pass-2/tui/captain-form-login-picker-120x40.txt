@@ -1,0 +1,40 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                            F10 Menu
++----------------------++----------------------------------------------------------------------------------------------+
+|  Dashboard           ||[Captains]  Logins   Model Profiles   Reliability   Docks   Battery Runs                      |
+|  Ask Armada          |+----------------------------------------------------------------------------------------------+
+|- OPERATI+-----------------------------------------  Edit Captain  -----------------------------------------+ssion,...|
+|   Needs |                                                                                                  |---------+
+|   Dispat| Name                         claude-1                                                            |5 Refresh|
+|   Fleet | Runtime                      Claude Code                                                      v  |---------+
+|   Missio| Credential Harbor            Automatic (current dock or standalone Admiral)                   v  |         |
+|   Activi|                              Credential Harbors could not be loaded.                             |         |
+|- BUILD  | Runtime login                personal (personal@example.com)                                  v  |---------+
+|   Vessel|                              + Signed in  on Admiral                                             |         |
+|>  Captai| Model                        e.g., gpt-5.4-mini                                                  |         |
+|   Delive| Reasoning effort             Runtime default                                                  v  |         |
+|- CONFIGU| Capability tier      #=================  Runtime login  ==================#                   v  |         |
+|   Config| Maximum Concurrent Mi#                                                    #                      |         |
+|- SYSTEM |                      # Filter:                                            #owering capacity ...  |         |
+|   API Ex| Active               #                                                    #                      |         |
+|   Settin| Auto-approve         #   Host default login                               #with its permissi...  |         |
+|         | CLI tool permissions #   foundation (foundation@example.org)    Signed in #                   v  |         |
+|         |                      # > personal (personal@example.com)        Signed in #edits, and fetche...  |         |
+|         | Capture account usage#                                                    #                   v  |         |
+|         | Capture mode         #                                                    #                   v  |         |
+|         | Requested interval   #===== Type to filter  Enter Select  Esc Cancel =====#                      |         |
+|         | Custom command JSON                                                                              |         |
+|         | System Instructions          e.g., You are a testing specialist. Always run tests before co...   |         |
+|         |                                                                                                  |         |
+|         |                                                                                                  |         |
+|         |                                                                                                  |         |
+|         |                                                                                                  |         |
+|         |                                                                                                  |         |
+|         |                              [ Save Ctrl+S ]  [ Cancel ]                                         |         |
+|         |                                                                                                  |         |
+|         +---------------------------- Tab Next field  Ctrl+S Save  Esc Cancel -----------------------------+         |
+|                      ||                                                                                              |
+|                      ||                                                                                              |
+|                      ||Showing 1-1 of 1. Page 1 of 1.           z/Z Page size: 25 (10/25/50/100)  < > Page  c Columns|
++----------------------++----------------------------------------------------------------------------------------------+
+ Enter Open  . Actions  / Filter  X Stop All  n + Captain  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane       paused

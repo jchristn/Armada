@@ -1,0 +1,40 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                            F10 Menu
++----------------------++----------------------------------------------------------------------------------------------+
+|  Dashboard           || Captains  [Logins]  Model Profiles   Reliability   Docks   Battery Runs                      |
+|  Ask Armada          |+----------------------------------------------------------------------------------------------+
+|- OPERATIONS          ||Search name, account, or ID...  All harnesses  v  All statuses   v                            |
+|   Needs You          |#==============================================================================================#
+|   Dispatch           |#Account                Harness     Status                5h left  Week left Captains Host     #
+|   Fleet Actions      |#codex-a@example.com    Codex       ! Inactive                  -          -        0 Admiral  #
+|   Missions           |#foundation@example.org Claude Code + Signed in        ####-  19% ###--  36%        2 Admiral  #
+|   Activity           |#personal@example.com   Claude Code + Signed in        ##---  62% #----  88%        1 Admiral  #
+|- BUILD               |#work@example.net       Claude Code ! Signed out                -          -        0 studio...#
+|   Vessels            |#                                                                                              #
+|>  Captains           |#                                                                                              #
+|   Delivery           |#                                                                                              #
+|- CONFIGURATION       |#                                                                                              #
+|   Configuration      |#                                                                                              #
+|- SYSTEM              |#                                                                                              #
+|   API Explorer       |#                                                                                              #
+|   Settings           |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#Showing 1-4 of 4. Page 1 of 1.       z/Z Page size: 25 (10/25/50/100/250)  < > Page  c Columns#
++----------------------+#==============================================================================================#
+ Enter Open  . Actions  / Filter  n New  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh   auto 15s

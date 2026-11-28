@@ -1,0 +1,48 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                                                                     o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                                                                    F10 Menu
++----------------------++--------------------------------------------------------------------------------------------------------------------------------------+
+|  Dashboard           || Workflow Profiles   Project Profiles   Skills   Personas  [Pipelines]  Prompts   Playbooks   Endpoints   Harbors   Memory            |
+|  Ask Armada          |+--------------------------------------------------------------------------------------------------------------------------------------+
+|- OPERATIONS          ||Search by name...           Search by description...                                                                                  |
+|   Needs You          |+--------------------------------------------------------------------------------------------------------------------------------------+
+|   Dispatch           ||[ ] Name          ID                         Description        Stages                     Visibility   Built-in  Active  Created     |
+|   Fleet Actions      ||[ ] Default       ppl_1                      Default pipeline   Worker                     Tenant-wide  [x]       [x]     58d ago     |
+|   Missions           ||[ ] Reviewed      ppl_2                      Reviewed pipeline  Worker -> Judge [review]   Tenant-wide  -         [x]     58d ago     |
+|   Activity           #=================================================  Add Stage  ==================================================#                      |
+|- BUILD               #                                                                                                                #                      |
+|   Vessels            # Persona      Worker                                                                                         v  #                      |
+|   Captains           #              [ ] Optional                                                                                      #                      |
+|   Delivery           #              [ ] Review gate                                                                                   #                      |
+|- CONFIGURATION       # On Deny      Retry stage                                                                                    v  #                      |
+|>  Configuration      #              Action to take if the review gate is denied                                                       #                      |
+|- SYSTEM              # Description                                                                                                    #                      |
+|   API Explorer       #                                                                                                                #                      |
+|   Settings           #              0 chars                                                                    Ctrl+E Open in editor  #                      |
+|                      # Captain Target                                                                                                 #                      |
+|                      #                                                                                                                #                      |
+|                      # Target       Lowest usage of runtime                                                                        v  #                      |
+|                      #              Pin this stage to a captain, a login or a runtime. A mission target or a voyage assignment wi...  #                      |
+|                      # Runtime      Codex                                                                                          v  #                      |
+|                      # Model        Any model                                                                                         #                      |
+|                      #              [x] Strict: wait for a match instead of running elsewhere                                         #                      |
+|                      #                                                                                                                #                      |
+|                      #              [ Save Ctrl+S ]  [ Cancel ]                                                       Unsaved changes #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #=================================== Ctrl+S Save  Tab Next field  Esc Cancel ====================================#                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||Showing 1-2 of 2. Page 1 of 1.                                               z/Z Page size: 25 (10/25/50/100/250)  < > Page  c Columns|
++----------------------++--------------------------------------------------------------------------------------------------------------------------------------+
+ Enter Open  . Actions  / Filter  n New  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh                                             paused

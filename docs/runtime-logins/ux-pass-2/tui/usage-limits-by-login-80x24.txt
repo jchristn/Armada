@@ -1,0 +1,24 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]     o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                    F10 Menu
++------------------------------------------------------------------------------+
+| All Activity   API Requests   Events   Signals  [Account Limits]            >|
++------------------------------------------------------------------------------+
+|Limits                                                              [auto 15s]|
+|                                                                              |
+#==============================================================================#
+#Login: personal (personal@example.com), Admiral                               #
+#                                                                              #
+#Usage                                                                         #
+#Provider              anthropic                                               #
+#Host                  host-bound                                              #
+#Account               -                                                       #
+#Status                Fresh                                                   #
+#Last observed         27d ago                                                 #
+#Requested interval    300                                                     #
+#Effective interval    300                                                     #
+#5-hour                40% Normal                                              #
+#Captains              cpt_1                                                   #
+#                                                                              #
+#Host default login                                                            #
+#==============================================================================#
+ . Actions  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane            auto 15s
