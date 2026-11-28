@@ -82,11 +82,29 @@ namespace Armada.Runtimes.Usage
         /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the executable cannot be started (for example it is not installed).</exception>
         public static UsageProcessSession Start(string executable, IEnumerable<string>? arguments, int maximumLineBytes, int maximumTotalBytes)
         {
+            return Start(executable, arguments, maximumLineBytes, maximumTotalBytes, null, null);
+        }
+
+        /// <summary>
+        /// Start a helper process in a chosen working directory with environment overrides (a runtime login's variables).
+        /// </summary>
+        /// <param name="executable">Executable path or name resolved through PATH.</param>
+        /// <param name="arguments">Argument list; each entry is passed verbatim, never through a shell.</param>
+        /// <param name="maximumLineBytes">Longest accepted stdout line in bytes.</param>
+        /// <param name="maximumTotalBytes">Most stdout bytes accepted over the whole session.</param>
+        /// <param name="workingDirectory">Working directory, or null for the current directory.</param>
+        /// <param name="environment">Variables to set (a null value removes the variable), or null.</param>
+        /// <returns>The running session.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="executable"/> is null or empty.</exception>
+        /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the executable cannot be started (for example it is not installed).</exception>
+        public static UsageProcessSession Start(string executable, IEnumerable<string>? arguments, int maximumLineBytes, int maximumTotalBytes,
+            string? workingDirectory, IReadOnlyDictionary<string, string?>? environment)
+        {
             if (String.IsNullOrWhiteSpace(executable)) throw new ArgumentNullException(nameof(executable));
             ProcessStartInfo startInfo = new ProcessStartInfo
             {
                 FileName = executable,
-                WorkingDirectory = Environment.CurrentDirectory,
+                WorkingDirectory = String.IsNullOrWhiteSpace(workingDirectory) ? Environment.CurrentDirectory : workingDirectory,
                 UseShellExecute = false,
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
@@ -99,6 +117,15 @@ namespace Armada.Runtimes.Usage
             {
                 foreach (string argument in arguments)
                     startInfo.ArgumentList.Add(argument ?? String.Empty);
+            }
+
+            if (environment != null)
+            {
+                foreach (KeyValuePair<string, string?> variable in environment)
+                {
+                    if (variable.Value == null) startInfo.Environment.Remove(variable.Key);
+                    else startInfo.Environment[variable.Key] = variable.Value;
+                }
             }
 
             Process process = new Process { StartInfo = startInfo };

@@ -99,6 +99,22 @@ namespace Armada.Core.Services
         public bool AllowPty { get; set; } = false;
 
         /// <summary>
+        /// Runtime login the group's members are bound to, or null for the host default login. Captains on one login
+        /// share one group, one capture and one account key.
+        /// </summary>
+        public string? LoginId { get; set; } = null;
+
+        /// <summary>
+        /// How the group's login authenticates, or null for the host default login.
+        /// </summary>
+        public RuntimeLoginModeEnum? LoginMode { get; set; } = null;
+
+        /// <summary>
+        /// The login's config directory in its host's form, resolved only on that host, or null.
+        /// </summary>
+        public string? ConfigDirectory { get; set; } = null;
+
+        /// <summary>
         /// Members: the enabled captains of this group at capture time. Never null.
         /// </summary>
         public List<string> MemberCaptainIds

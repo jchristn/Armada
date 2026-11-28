@@ -13,7 +13,7 @@ namespace Armada.Core.Services
         internal static void Apply(UsageSelectionCandidate candidate, Captain captain, UsageSelectionAccountEvidence account,
             IReadOnlyList<UsageSelectionBudgetTotals> totals, string tenantId, bool captureEnabled)
         {
-            string? fingerprint = captain.UsageCaptureMode == UsageCaptureModeEnum.Custom ? UsageAccountResolver.CommandFingerprint(captain.UsageCaptureCommand) : null;
+            string? fingerprint = UsageAccountResolver.CaptureFingerprint(captain);
             string revision = UsageAccountResolver.ConfigurationRevision(account.HostId, captain.Runtime, fingerprint);
             string groupKey = UsageAccountResolver.GroupKey(tenantId, account.HostId, captain.Runtime, fingerprint);
             candidate.CooldownUntilUtc = account.CooldownUntilUtc;

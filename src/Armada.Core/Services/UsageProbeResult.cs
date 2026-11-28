@@ -74,6 +74,12 @@ namespace Armada.Core.Services
         /// </summary>
         public DateTime? RetryAfterUtc { get; set; } = null;
 
+        /// <summary>
+        /// What the login's host observed about renewing the probed login's sign-in before or during this capture, or null
+        /// when the capture was not for a renewable login. Carries no token material.
+        /// </summary>
+        public RuntimeLoginRenewalReport? LoginRenewal { get; set; } = null;
+
         #endregion
 
         #region Private-Members

@@ -63,6 +63,7 @@ namespace Armada.Core.Services
         private Dictionary<string, UsageCaptureGroup> _Groups = new Dictionary<string, UsageCaptureGroup>(StringComparer.Ordinal);
         private List<string> _Unresolved = new List<string>();
         private List<KeyValuePair<string, string>> _ActiveCaptains = new List<KeyValuePair<string, string>>();
+        private Dictionary<string, string> _ActiveLogins = new Dictionary<string, string>(StringComparer.Ordinal);
         private bool _CaptureEnabledLastTick = true;
 
         /// <summary>
@@ -85,6 +86,20 @@ namespace Armada.Core.Services
                 + "|backoff=" + capture.MaximumBackoffSeconds
                 + "|requested=" + group.RequestedIntervalSeconds
                 + "|effective=" + group.EffectiveIntervalSeconds;
+        }
+
+        private static string LoginOf(Dictionary<string, string> logins, string captainId)
+        {
+            return logins.TryGetValue(captainId, out string? login) ? login : String.Empty;
+        }
+
+        // A captain bound to a runtime login is refreshed at least every RuntimeLogins.UsageRefreshMinutes, whether or
+        // not it has missions, so its login's sign-in is renewed when due and lowest-usage decisions stay fresh.
+        private int RequestedIntervalSeconds(Captain captain)
+        {
+            if (captain.LoginId == null) return captain.UsageCaptureIntervalSeconds;
+            int refresh = _Settings.RuntimeLogins.UsageRefreshMinutes * 60;
+            return Math.Min(captain.UsageCaptureIntervalSeconds, refresh);
         }
 
         #endregion
@@ -141,12 +156,14 @@ namespace Armada.Core.Services
             Dictionary<string, UsageCaptureGroup> groups = new Dictionary<string, UsageCaptureGroup>(StringComparer.Ordinal);
             List<string> unresolved = new List<string>();
             List<KeyValuePair<string, string>> active = new List<KeyValuePair<string, string>>();
+            Dictionary<string, string> activeLogins = new Dictionary<string, string>(StringComparer.Ordinal);
             int minimum = _Settings.UsageCapture.MinimumIntervalSeconds;
 
             foreach (Captain captain in captains)
             {
                 if (captain == null || !captain.UsageCaptureActive) continue;
                 active.Add(new KeyValuePair<string, string>(captain.TenantId ?? String.Empty, captain.Id));
+                activeLogins[captain.Id] = captain.LoginId ?? String.Empty;
 
                 UsageProbeHost? host = await _Accounts.TryResolveHostAsync(_Database, _Harbors, captain, _Settings, token).ConfigureAwait(false);
                 if (host == null)
@@ -156,10 +173,9 @@ namespace Armada.Core.Services
                     continue;
                 }
 
-                string? fingerprint = captain.UsageCaptureMode == UsageCaptureModeEnum.Custom
-                    ? UsageAccountResolver.CommandFingerprint(captain.UsageCaptureCommand)
-                    : null;
+                string? fingerprint = UsageAccountResolver.CaptureFingerprint(captain);
                 string key = UsageAccountResolver.GroupKey(captain.TenantId ?? String.Empty, host.HostId, captain.Runtime, fingerprint);
+                int requested = RequestedIntervalSeconds(captain);
 
                 if (!groups.TryGetValue(key, out UsageCaptureGroup? group))
                 {
@@ -174,8 +190,11 @@ namespace Armada.Core.Services
                         CommandJson = captain.UsageCaptureCommand,
                         CommandFingerprint = fingerprint,
                         ConfigurationRevision = host.ConfigurationRevision,
-                        RequestedIntervalSeconds = captain.UsageCaptureIntervalSeconds,
-                        EffectiveIntervalSeconds = Math.Max(captain.UsageCaptureIntervalSeconds, minimum),
+                        LoginId = host.LoginId,
+                        LoginMode = host.LoginMode,
+                        ConfigDirectory = host.ConfigDirectory,
+                        RequestedIntervalSeconds = requested,
+                        EffectiveIntervalSeconds = Math.Max(requested, minimum),
                         AllowPty = _Settings.UsageCapture.EffectiveAllowPtyFallback
                     };
                     groups[key] = group;
@@ -184,8 +203,8 @@ namespace Armada.Core.Services
                 {
                     // The group runs at the shortest interval any member requested, floored by the global
                     // minimum; a member that asks for more never slows the group down.
-                    if (captain.UsageCaptureIntervalSeconds < group.RequestedIntervalSeconds)
-                        group.RequestedIntervalSeconds = captain.UsageCaptureIntervalSeconds;
+                    if (requested < group.RequestedIntervalSeconds)
+                        group.RequestedIntervalSeconds = requested;
                     int effective = Math.Max(group.RequestedIntervalSeconds, minimum);
                     if (effective != group.EffectiveIntervalSeconds)
                     {
@@ -212,7 +231,9 @@ namespace Armada.Core.Services
                 {
                     if (String.Equals(current.Key, previously.Key, StringComparison.Ordinal) && String.Equals(current.Value, previously.Value, StringComparison.Ordinal))
                     {
-                        stillActive = true;
+                        // A captain whose runtime login changed is a different account from now on: its old
+                        // membership closes here and the next capture opens the new login's membership.
+                        stillActive = String.Equals(LoginOf(_ActiveLogins, previously.Value), LoginOf(activeLogins, current.Value), StringComparison.Ordinal);
                         break;
                     }
                 }
@@ -269,6 +290,7 @@ namespace Armada.Core.Services
                 _Groups = groups;
                 _Unresolved = unresolved;
                 _ActiveCaptains = active;
+                _ActiveLogins = activeLogins;
             }
 
             // Groups first seen now get their randomized initial due time; groups the invalidation

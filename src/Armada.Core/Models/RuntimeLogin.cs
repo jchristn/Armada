@@ -167,6 +167,25 @@ namespace Armada.Core.Models
         public DateTime? LastRenewedUtc { get; set; } = null;
 
         /// <summary>
+        /// When the login's host last attempted to renew the sign-in (successfully or not), or null.
+        /// </summary>
+        public DateTime? LastRenewalAttemptUtc { get; set; } = null;
+
+        /// <summary>
+        /// Result of the last renewal attempt, or null when none was attempted.
+        /// </summary>
+        public RuntimeLoginRenewalOutcomeEnum? LastRenewalOutcome { get; set; } = null;
+
+        /// <summary>
+        /// Consecutive failed renewal attempts (Failed or Rejected), reset to zero by a successful renewal. Never negative.
+        /// </summary>
+        public int RenewalFailureStreak
+        {
+            get => _RenewalFailureStreak;
+            set => _RenewalFailureStreak = value < 0 ? 0 : value;
+        }
+
+        /// <summary>
         /// Most missions running at once across every captain bound to this login. Null is unlimited; otherwise 1 to 64.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">The value is outside 1 to 64.</exception>
@@ -212,6 +231,7 @@ namespace Armada.Core.Models
         private string? _ApiKeyPreview = null;
         private string? _ApiKeyInput = null;
         private int? _MaxConcurrentMissions = null;
+        private int _RenewalFailureStreak = 0;
 
         #endregion
 

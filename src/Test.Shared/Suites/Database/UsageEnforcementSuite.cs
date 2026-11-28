@@ -129,6 +129,39 @@ namespace Test.Shared.Suites.Database
                 EnumerationResult<CaptainSelectionExecutionEvent> events = await fixture.Database.CaptainSelections.EnumerateExecutionEventsAsync(fixture.Tenant.Id, admitted.Decision.Id, fixture.Owner.Id, token: token).ConfigureAwait(false);
                 AssertEqual(1, events.Objects.Count(e => e.EventKind == "ProviderCooldownObserved"));
             });
+            Add("host_default_limit_blocks_every_sibling_as_in_1_5_0", async token =>
+            {
+                // 1.5.0 behavior, kept for host default captains: every same-runtime captain on a host shares one account,
+                // so one captain's usage limit cools down all of them.
+                using UsageEnforcementFixture fixture = await UsageEnforcementFixture.CreateAsync(used: 40, token: token, captainCount: 3).ConfigureAwait(false);
+                AssertEqual(1, fixture.AccountKeys.Distinct().Count(), "host default captains share one account key");
+                await RecordLimitOnFirstAsync(fixture, token).ConfigureAwait(false);
+                foreach (int sibling in new[] { 1, 2 })
+                {
+                    UsageSelectionAccountEvidence evidence = (await fixture.Database.CaptainSelections.ReadAccountEvidenceAsync(fixture.Tenant.Id, new[] { fixture.Captains[sibling].Id }, token).ConfigureAwait(false)).Single();
+                    AssertNotNull(evidence.CooldownUntilUtc, "sibling " + sibling + " is cooled down by another captain's limit");
+                    AssertEqual("AccountCooldown", (await fixture.RecordsAsync(sibling, token: token).ConfigureAwait(false)).Candidates.Single().PrimaryReasonCode);
+                }
+            });
+            Add("per_login_accounts_isolate_a_usage_limit", async token =>
+            {
+                // ML-4.4 regression for the 1.5.0 sibling blocking: three captains on three logins of the same provider account
+                // have three account keys, so a limit on one login cools down only the captains on that login.
+                using UsageEnforcementFixture fixture = await UsageEnforcementFixture.CreateAsync(used: 40, token: token, captainCount: 3, perLoginAccounts: true).ConfigureAwait(false);
+                AssertEqual(3, fixture.AccountKeys.Distinct().Count(), "three logins, three account keys");
+                await RecordLimitOnFirstAsync(fixture, token).ConfigureAwait(false);
+                UsageSelectionAccountEvidence limited = (await fixture.Database.CaptainSelections.ReadAccountEvidenceAsync(fixture.Tenant.Id, new[] { fixture.Captains[0].Id }, token).ConfigureAwait(false)).Single();
+                AssertNotNull(limited.CooldownUntilUtc, "the limited login is cooled down");
+                AssertEqual(fixture.AccountKeys[0], limited.AccountKey);
+                foreach (int sibling in new[] { 1, 2 })
+                {
+                    UsageSelectionAccountEvidence evidence = (await fixture.Database.CaptainSelections.ReadAccountEvidenceAsync(fixture.Tenant.Id, new[] { fixture.Captains[sibling].Id }, token).ConfigureAwait(false)).Single();
+                    AssertNull(evidence.CooldownUntilUtc, "captain " + sibling + " on another login is not cooled down");
+                    CaptainSelectionRecordSet records = await fixture.RecordsAsync(sibling, token: token).ConfigureAwait(false);
+                    AssertNotEqual("AccountCooldown", records.Candidates.Single().PrimaryReasonCode);
+                    AssertTrue((await fixture.Database.CaptainSelections.TryAdmitEnforcedAsync(records, token: token).ConfigureAwait(false)).Claimed, "captain " + sibling + " is admitted while login 0 cools down");
+                }
+            });
             Add("cooldown_requires_classification_owned_attempt_and_actual_host_proof", async token =>
             {
                 using UsageEnforcementFixture fixture = await UsageEnforcementFixture.CreateAsync(used: 40, token: token).ConfigureAwait(false);
@@ -424,6 +457,17 @@ namespace Test.Shared.Suites.Database
             decision.Outcome = CaptainSelectionOutcomes.Waiting; decision.Trigger = "Dispatch"; decision.EvaluatedUtc = evaluatedUtc;
             decision.AlgorithmVersion = UsageSelectionPolicy.AlgorithmVersion; decision.PrimaryReasonCode = reason; decision.EvidenceFingerprint = reason + evaluatedUtc.Ticks;
             await fixture.Database.CaptainSelections.CreateDecisionAsync(records, token).ConfigureAwait(false);
+        }
+
+        // Admit and launch captain 0, then record a classified provider usage limit on its execution.
+        private static async Task RecordLimitOnFirstAsync(UsageEnforcementFixture fixture, CancellationToken token)
+        {
+            CaptainSelectionRecordSet admitted = await fixture.RecordsAsync(0, token: token).ConfigureAwait(false);
+            AssertTrue((await fixture.Database.CaptainSelections.TryAdmitEnforcedAsync(admitted, token: token).ConfigureAwait(false)).Claimed);
+            AssertTrue(await fixture.Database.CaptainSelections.MarkLaunchAttemptedAsync(fixture.Tenant.Id, fixture.Missions[0].Id, fixture.Captains[0].Id, await fixture.ExecutionKeyAsync(0, token).ConfigureAwait(false), token).ConfigureAwait(false));
+            Mission running = (await fixture.Database.Missions.ReadAsync(fixture.Missions[0].Id, token).ConfigureAwait(false))!;
+            RuntimeExitInfo limit = RuntimeFailureClassifier.Decide(1, new RuntimeProviderError { ErrorType = "usage_limit_reached", RetryAfterSeconds = 180 });
+            AssertTrue(await new UsageSelectionCooldownService(fixture.Database, new ArmadaSettings()).RecordAsync(running, limit, admitted.Decision.ExecutionAttemptId, DateTime.UtcNow, token).ConfigureAwait(false), "the limit is recorded under the execution's account");
         }
     }
 }

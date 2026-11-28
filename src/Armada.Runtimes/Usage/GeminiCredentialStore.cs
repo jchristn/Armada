@@ -13,17 +13,22 @@ namespace Armada.Runtimes.Usage
     /// <summary>Read-only Gemini CLI 0.66 native/legacy/encrypted stores. Never runs CLI migration or refresh code.</summary>
     public static class GeminiCredentialStore
     {
-        internal static async Task<UsageOAuthCredentials?> ReadAsync(CancellationToken token)
+        internal static Task<UsageOAuthCredentials?> ReadAsync(CancellationToken token) => ReadAsync(null, token);
+
+        // cliHome is a runtime login's resolved directory (its GEMINI_CLI_HOME), or null for the host default. A login is
+        // read from its own files only, never from the shared OS keyring.
+        internal static async Task<UsageOAuthCredentials?> ReadAsync(string? cliHome, CancellationToken token)
         {
             string? password = null;
+            string directory = UsageCredentialReader.GeminiDirectoryFor(cliHome);
             bool forceFile = Environment.GetEnvironmentVariable("GEMINI_FORCE_FILE_STORAGE") == "true" || Environment.GetEnvironmentVariable("GEMINI_FORCE_ENCRYPTED_FILE_STORAGE") == "true";
-            if (!forceFile && String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_CLI_HOME")))
+            if (!forceFile && String.IsNullOrWhiteSpace(cliHome) && String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_CLI_HOME")))
             {
                 if (OperatingSystem.IsMacOS()) password = await UsageCredentialCommand.ReadAsync("/usr/bin/security", new[] { "find-generic-password", "-s", "gemini-cli-oauth", "-a", "main-account", "-w" }, token).ConfigureAwait(false);
                 else if (OperatingSystem.IsWindows()) password = UsageWindowsCredentialReader.ReadGemini();
                 else if (OperatingSystem.IsLinux()) password = await UsageCredentialCommand.ReadAsync("secret-tool", new[] { "lookup", "service", "gemini-cli-oauth", "account", "main-account" }, token).ConfigureAwait(false);
             }
-            string encryptedPath = Path.Combine(UsageCredentialReader.GeminiDirectory, "gemini-credentials.json");
+            string encryptedPath = Path.Combine(directory, "gemini-credentials.json");
             if (password == null && File.Exists(encryptedPath) && new FileInfo(encryptedPath).Length <= 1024 * 1024)
                 password = ReadEncryptedAccount(await File.ReadAllTextAsync(encryptedPath, token).ConfigureAwait(false), Environment.MachineName, Environment.UserName);
             if (password != null)
@@ -35,7 +40,7 @@ namespace Armada.Runtimes.Usage
                 }
                 catch (JsonException) { return null; }
             }
-            return await UsageCredentialReader.ReadAsync(Path.Combine(UsageCredentialReader.GeminiDirectory, "oauth_creds.json"), token).ConfigureAwait(false);
+            return await UsageCredentialReader.ReadAsync(Path.Combine(directory, "oauth_creds.json"), token).ConfigureAwait(false);
         }
 
         /// <summary>Decode the existing vendor file format; only the main-account entry is returned. No file is written.</summary>

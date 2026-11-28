@@ -115,7 +115,7 @@ namespace Armada.Core.Services
                     if ((provesExecution || provesReset) && account != null)
                     {
                         string? custom = captain?.UsageCaptureMode == UsageCaptureModeEnum.Custom ? account.ConfigurationRevision : null;
-                        string? fingerprint = captain?.UsageCaptureMode == UsageCaptureModeEnum.Custom ? UsageAccountResolver.CommandFingerprint(captain.UsageCaptureCommand) : null;
+                        string? fingerprint = captain == null ? null : UsageAccountResolver.CaptureFingerprint(captain);
                         string revision = UsageAccountResolver.ConfigurationRevision(account.HostId, account.Runtime, fingerprint);
                         string group = UsageAccountResolver.GroupKey(row.TenantId, account.HostId, account.Runtime, fingerprint);
                         // A deleted captain's configuration can no longer be checked; the reservation's own membership already
