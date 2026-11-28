@@ -156,7 +156,7 @@ The agent uses your global git config when available and trusts your local `.git
 
 A **captain** in Armada is a registered AI agent that can be dispatched to vessels to execute missions. The captain record tells Armada which runtime, model, and system instructions to use when work is routed to that agent. You can register one captain per agent harness you actually run, or several variants (different models, different system instructions) of the same harness.
 
-The supported runtimes are `ClaudeCode`, `Codex`, `Gemini`, `Cursor`, `Mux`, `OpenCode`, `Pi`, `ApiEndpoint` (a registered
+The supported runtimes are `ClaudeCode`, `Codex`, `Gemini`, `Antigravity`, `Cursor`, `Mux`, `OpenCode`, `Pi`, `ApiEndpoint` (a registered
 inference endpoint instead of a CLI; it needs a `modelEndpointId`), and `Custom`. Mux captains also need a named Mux
 endpoint. Tell the agent which ones to add. Example prompt:
 
@@ -167,11 +167,13 @@ Under the hood the agent calls `create_captain` once per captain. The fields tha
 | Field | Notes |
 |-------|-------|
 | `name` | Display name. Pick something operators will recognize: "Claude Code (Opus)", "Codex", "Gemini", "Cursor". |
-| `runtime` | One of `ClaudeCode`, `Codex`, `Gemini`, `Cursor`, `Mux`, `OpenCode`, `Pi`, `ApiEndpoint`, `Custom`. Required for dispatch routing. |
+| `runtime` | One of `ClaudeCode`, `Codex`, `Gemini`, `Antigravity`, `Cursor`, `Mux`, `OpenCode`, `Pi`, `ApiEndpoint`, `Custom`. Required for dispatch routing. |
 | `model` | Specific model identifier your runtime CLI accepts. Optional - runtime defaults if omitted. Armada validates it before saving. |
 | `systemInstructions` | Text injected into every mission prompt for this captain. The right place to enforce playbook usage and compile-clean discipline. |
 | `preferredPersona` | Optional; routing prefers this captain when missions match the persona (e.g. `Worker`, `Architect`, `Judge`). |
 | `allowedPersonas` | JSON array; if set, the captain only takes missions whose persona is on the list. |
+
+If you have more than one account for a harness, say two Claude subscriptions or a Codex subscription and a Codex API key, register a runtime login for each and pass its `loginId` to `create_captain`. The captain then runs as that account instead of whatever the machine is signed in to, its usage is tracked per account, and a limit on one account leaves captains on the other alone. Without a login a captain uses the host's default sign-in, which is fine for one account per harness. Setup, including the sign-in commands for each OS, is in [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md).
 
 ### Recommended system instructions
 

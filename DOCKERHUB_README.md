@@ -31,6 +31,10 @@ Define an ordered hierarchy of preferred captain classes on each persona, matchi
 
 The dashboard persona editor uses a wide, responsive two-column form with draggable priority cards, keyboard/arrow reordering, direct position selection, and visible save actions. Persona prompts provide evidence and validation guidance for downstream captains. Existing untouched defaults upgrade automatically; operator-edited templates remain intact. The [prompt improvement plan](PROMPT_AND_HANDOFF_IMPROVEMENTS.md) includes live-template replication and rollback commands.
 
+## Multiple logins per harness
+
+An Admiral in a container still runs captains as real vendor accounts, and 1.6.0 lets it run several per harness. A runtime login is one Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, pi or Mux account on one host, usually a Harbor on a developer machine, and each captain bound to it runs as that account. A usage limit on one login cools down only its captains, and a dispatch, persona or pipeline stage can ask for "any Claude Code" or the login with the most remaining allowance. Sign-in tokens and API keys stay on the login's host and never enter the Admiral's database. See [Runtime logins](docs/RUNTIME_LOGINS.md).
+
 ## Usage-based captain selection
 
 v1.3.0 can choose among qualified captains using captured account allowance, and records why each captain was chosen or why a mission waits. Observe is the default: it records what the configured strategy would have chosen without changing routing. Enforce is an explicit opt-in that commits the assignment, captain slot, decision and usage reservations atomically before launch. See the [operator guide](https://github.com/jchristn/armada/blob/main/docs/usage-selection/OPERATIONS.md) and the [enforcement and mission inspection guide](https://github.com/jchristn/armada/blob/main/docs/usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md).
