@@ -109,7 +109,7 @@ export default function PersonaPriorityEditor({ value, onChange, list = 'captain
         </div>
         {(() => {
           // The router's own count for this row (unsaved edits included), never a guess from the captain list.
-          const row = preview.preview?.priorities.find((p) => p.index === index);
+          const row = preview.preview?.priorities?.find((p) => p.index === index);
           if (!row) return null;
           return <p className={`priority-matches${row.matchCount === 0 ? ' priority-matches-none' : ' text-dim'}`} role={row.matchCount === 0 ? 'status' : undefined}
             data-testid={`priority-matches-${index}`}

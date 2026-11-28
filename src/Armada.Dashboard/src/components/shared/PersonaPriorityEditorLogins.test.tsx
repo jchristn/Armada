@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import PersonaPriorityEditor from './PersonaPriorityEditor';
 import { previewPersonaPriorities } from '../../api/client';
@@ -63,6 +63,15 @@ describe('Persona priority editor captain and login matchers', () => {
       expect.objectContaining({ captainPriorities: [{ runtime: 'ClaudeCode' }, { loginId: 'rlg_codex' }], priorityAvailability: 'FallThrough' }),
       expect.anything(),
     );
+  });
+
+  it('keeps the editor when a preview answer has no priority rows (UX3-4)', async () => {
+    const calls = vi.mocked(previewPersonaPriorities).mock.calls.length;
+    vi.mocked(previewPersonaPriorities).mockResolvedValueOnce({} as never);
+    render(<Harness initial={personaRoutingForm({ captainPriorities: [{ runtime: 'ClaudeCode' }] })} />);
+    await vi.waitFor(() => expect(vi.mocked(previewPersonaPriorities).mock.calls.length).toBeGreaterThan(calls), { timeout: 2000 });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(screen.getByLabelText('Selection strategy')).toBeInTheDocument();
   });
 
   it('edits the persona selection strategy, with Server setting as null', async () => {
