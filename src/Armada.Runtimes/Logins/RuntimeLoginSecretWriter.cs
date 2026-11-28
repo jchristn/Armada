@@ -99,6 +99,7 @@ namespace Armada.Runtimes.Logins
                 {
                     Planner.Platform.EnsureNoLinks(keyPath);
                     if (File.Exists(keyPath)) File.Delete(keyPath);
+                    if (runtime == AgentRuntimeEnum.Codex) RemoveCodexApiKeyAuth(Path.Combine(directory, "auth.json"));
                 }
                 else
                 {
@@ -151,6 +152,33 @@ namespace Armada.Runtimes.Logins
             }
 
             return result;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private void RemoveCodexApiKeyAuth(string authPath)
+        {
+            // Codex reads OPENAI_API_KEY from auth.json, so a removed key must not survive there; a subscription sign-in
+            // (tokens) in the same file is left alone.
+            if (!File.Exists(authPath)) return;
+            Planner.Platform.EnsureNoLinks(authPath);
+            CodexAuthDocument? document;
+            try
+            {
+                document = JsonSerializer.Deserialize<CodexAuthDocument>(Planner.Platform.ReadPrivateFile(authPath, 1024 * 1024));
+            }
+            catch (JsonException)
+            {
+                return;
+            }
+            catch (InvalidDataException)
+            {
+                return;
+            }
+
+            if (document != null && !String.IsNullOrWhiteSpace(document.OpenAiApiKey) && document.Tokens == null) File.Delete(authPath);
         }
 
         #endregion

@@ -196,6 +196,42 @@ namespace Test.Shared.Suites.Services
                 AssertNull(read.TakeApiKeyInput(), "the stored row has no key");
             }));
 
+            cases.Add(CaseAsync("leaving_api_key_mode_removes_the_key", "ML-13.7: an update that leaves API-key mode clears HasApiKey and the preview and asks the host to remove the old key; a key kept in place is not removed, and deleting an API-key login removes its key", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RuntimeLoginService service = NewService(testDb.Driver);
+                List<string> removed = new List<string>();
+                service.ApiKeyWriter = (login, key, token) => Task.CompletedTask;
+                service.HostCredentialRemover = (login, token) => { removed.Add(login.Mode + ":" + login.ConfigDirectory); return Task.CompletedTask; };
+                string directory = TestLoginPaths.For("leave-key");
+                RuntimeLogin keyed = NewLogin("ten_svc_leave", "keyed", AgentRuntimeEnum.Codex, null);
+                keyed.Mode = RuntimeLoginModeEnum.ApiKey;
+                keyed.ConfigDirectory = directory;
+                keyed.ApiKeyInput = "sk-example-leave-0001";
+                RuntimeLogin created = await service.CreateAsync(keyed).ConfigureAwait(false);
+
+                created.Notes = "renamed only";
+                RuntimeLogin same = await service.UpdateAsync("ten_svc_leave", created).ConfigureAwait(false);
+                AssertTrue(same.HasApiKey, "an unrelated edit keeps the key");
+                AssertEqual(0, removed.Count, "nothing removed");
+
+                same.Mode = RuntimeLoginModeEnum.ConfigDirectory;
+                RuntimeLogin moved = await service.UpdateAsync("ten_svc_leave", same).ConfigureAwait(false);
+                AssertFalse(moved.HasApiKey, "no key any more");
+                AssertNull(moved.ApiKeyPreview, "no preview");
+                AssertNull(moved.ApiKeyUpdatedUtc, "no key time");
+                AssertEqual("ApiKey:" + directory, String.Join(",", removed), "the host was asked to remove the old key");
+
+                RuntimeLogin second = NewLogin("ten_svc_leave", "keyed two", AgentRuntimeEnum.Codex, null);
+                second.Mode = RuntimeLoginModeEnum.ApiKey;
+                second.ConfigDirectory = TestLoginPaths.For("leave-key-two");
+                second.ApiKeyInput = "sk-example-leave-0002";
+                RuntimeLogin secondCreated = await service.CreateAsync(second).ConfigureAwait(false);
+                removed.Clear();
+                await service.DeleteAsync("ten_svc_leave", secondCreated.Id, null).ConfigureAwait(false);
+                AssertEqual("ApiKey:" + second.ConfigDirectory, String.Join(",", removed), "a deleted API-key login has its key removed");
+            }));
+
             cases.Add(CaseAsync("captain_binding_rules", "A captain must use a login of its own tenant, runtime and launch host", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

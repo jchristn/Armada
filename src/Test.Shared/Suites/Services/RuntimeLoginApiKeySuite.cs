@@ -67,6 +67,31 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("codex_key_removal_clears_auth_json", "ML-13.7: removing a Codex key deletes the key file and Codex's API-key auth.json; a subscription auth.json with tokens is kept", TestTags.Negative, ct =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-apikey-remove");
+                try
+                {
+                    RuntimeLoginEnvironmentPlanner planner = RuntimeLoginTestKit.PlannerUnder(root);
+                    RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(planner, new RuntimeLoginLeases());
+                    string directory = Path.Combine(root, "codex");
+                    writer.Write(AgentRuntimeEnum.Codex, "rlg_remove", directory, "sk-codex-remove-9876");
+                    writer.Write(AgentRuntimeEnum.Codex, "rlg_remove", directory, null);
+                    AssertFalse(File.Exists(planner.ApiKeyFilePath(directory)), "the key file is gone");
+                    AssertFalse(File.Exists(Path.Combine(directory, "auth.json")), "the API-key auth.json is gone");
+
+                    string subscription = "{\"tokens\":{\"id_token\":\"x\"}}";
+                    File.WriteAllText(Path.Combine(directory, "auth.json"), subscription);
+                    writer.Write(AgentRuntimeEnum.Codex, "rlg_remove", directory, null);
+                    AssertEqual(subscription, File.ReadAllText(Path.Combine(directory, "auth.json")), "a subscription sign-in is left alone");
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("codex_auth_json", "A Codex key is also written in Codex's own auth.json API-key form", TestTags.Positive, ct =>
             {
                 string root = RuntimeLoginTestKit.NewRoot("armada-apikey-codex");

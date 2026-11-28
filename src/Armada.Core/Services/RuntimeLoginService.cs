@@ -38,9 +38,10 @@ namespace Armada.Core.Services
         public Func<RuntimeLogin, string, CancellationToken, Task>? ApiKeyWriter { get; set; } = null;
 
         /// <summary>
-        /// Removes what a deleted login left on its host outside its directory (the scoped macOS Keychain item of a Claude
-        /// Code login), given the deleted login. Runs after the row is deleted; failures are logged and never undo the
-        /// delete. Null (the default) removes nothing.
+        /// Removes what a deleted login left on its host (the scoped macOS Keychain item of a Claude Code login, and the key
+        /// file of an API-key login), given the login as it was. Runs after a delete, and after an update that leaves
+        /// API-key mode or moves the key's directory or host; failures are logged and never undo the change. Null (the
+        /// default) removes nothing.
         /// </summary>
         public Func<RuntimeLogin, CancellationToken, Task>? HostCredentialRemover { get; set; } = null;
 
@@ -205,6 +206,9 @@ namespace Armada.Core.Services
 
             bool hostOrRuntimeChanged = existing.Runtime != login.Runtime || !String.Equals(existing.HarborId, login.HarborId, StringComparison.Ordinal);
             bool sourceChanged = existing.Mode != login.Mode || !String.Equals(existing.ConfigDirectory, login.ConfigDirectory, StringComparison.Ordinal);
+            RuntimeLogin? staleKey = existing.Mode == RuntimeLoginModeEnum.ApiKey && (sourceChanged || hostOrRuntimeChanged)
+                ? new RuntimeLogin { Id = existing.Id, TenantId = existing.TenantId, UserId = existing.UserId, Name = existing.Name, Runtime = existing.Runtime, HarborId = existing.HarborId, Mode = existing.Mode, ConfigDirectory = existing.ConfigDirectory }
+                : null;
 
             existing.Name = login.Name;
             existing.Runtime = login.Runtime;
@@ -233,11 +237,21 @@ namespace Armada.Core.Services
                 existing.StatusDetail = null;
             }
 
-            if (apiKey != null) await WriteApiKeyAsync(existing, apiKey, now, token).ConfigureAwait(false);
+            if (apiKey != null)
+            {
+                await WriteApiKeyAsync(existing, apiKey, now, token).ConfigureAwait(false);
+            }
+            else if (staleKey != null)
+            {
+                existing.HasApiKey = false;
+                existing.ApiKeyPreview = null;
+                existing.ApiKeyUpdatedUtc = null;
+            }
 
             existing.LastUpdateUtc = now;
             RuntimeLogin updated = await _Database.RuntimeLogins.UpdateAsync(existing, token).ConfigureAwait(false);
             _Logging.Info(_Header + "updated runtime login " + updated.Id);
+            if (staleKey != null && !SameKeyLocation(staleKey, updated)) await RemoveStaleKeyAsync(staleKey, token).ConfigureAwait(false);
             await RaiseAsync(new RuntimeLoginChange(updated, RuntimeLoginChangeKindEnum.Updated), token).ConfigureAwait(false);
             return updated;
         }
@@ -528,6 +542,28 @@ namespace Armada.Core.Services
             else if (!String.IsNullOrWhiteSpace(login.ConfigDirectory))
             {
                 await EnsureDirectoryNotOtherTenantsAsync(login, token).ConfigureAwait(false);
+            }
+        }
+
+        private static bool SameKeyLocation(RuntimeLogin before, RuntimeLogin after)
+        {
+            return after.Mode == RuntimeLoginModeEnum.ApiKey
+                && after.HasApiKey
+                && after.Runtime == before.Runtime
+                && String.Equals(after.HarborId, before.HarborId, StringComparison.Ordinal)
+                && String.Equals(after.ConfigDirectory, before.ConfigDirectory, StringComparison.Ordinal);
+        }
+
+        private async Task RemoveStaleKeyAsync(RuntimeLogin before, CancellationToken token)
+        {
+            // ML-13.7: a key the login no longer uses is removed from its host, so it cannot outlive the operator's intent
+            // (Codex would otherwise keep running on the key in auth.json). A host that cannot be reached is logged.
+            Func<RuntimeLogin, CancellationToken, Task>? remover = HostCredentialRemover;
+            if (remover == null) return;
+            try { await remover(before, token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "runtime login " + before.Id + " no longer uses its API key but it could not be removed on " + HostLabel(before.HarborId) + ": " + ex.Message);
             }
         }
 
