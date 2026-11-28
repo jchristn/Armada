@@ -35,7 +35,12 @@ export default function BindCaptainsDialog({ login, hostLabel, onClose, onBound 
     setSelected([]);
     setError('');
     listAll(listCaptains).then((result) => {
-      if (live) setCaptains(result.objects.filter((c) => c.runtime === login.runtime && c.loginId !== login.id));
+      if (!live) return;
+      const list = result.objects.filter((c) => c.runtime === login.runtime && c.loginId !== login.id);
+      setCaptains(list);
+      // One captain that can take the login is the common case: choose it so Bind is one click away.
+      const bindable = list.filter((c) => canBindCaptain(c, login));
+      if (bindable.length === 1) setSelected([bindable[0].id]);
     }).catch((err: unknown) => { if (live) { setCaptains([]); setError(apiErrorMessage(err, t('Failed to load captains.'))); } });
     return () => { live = false; };
   }, [login, t]);

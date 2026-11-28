@@ -16,6 +16,8 @@ interface VerifyPollerProps {
   onVerified?: (login: RuntimeLogin) => void;
   /** Close the flow and leave the login Unverified; it can be verified later from the Logins tab. */
   onFinishLater?: () => void;
+  /** Already-translated label of the first start button (default "Verify now"). */
+  startLabel?: string;
 }
 
 type PollState = 'idle' | 'running' | 'verified' | 'timedOut' | 'stopped' | 'failed';
@@ -25,7 +27,7 @@ type PollState = 'idle' | 'running' | 'verified' | 'timedOut' | 'stopped' | 'fai
  * Stop, and on timeout a message that says what to do and offers Try again and Finish later.
  */
 export default function VerifyPoller({
-  loginId, autoStart = true, intervalMs = VERIFY_POLL_INTERVAL_MS, timeoutMs = VERIFY_POLL_TIMEOUT_MS, onVerified, onFinishLater,
+  loginId, autoStart = true, intervalMs = VERIFY_POLL_INTERVAL_MS, timeoutMs = VERIFY_POLL_TIMEOUT_MS, onVerified, onFinishLater, startLabel,
 }: VerifyPollerProps) {
   const { t } = useLocale();
   const [state, setState] = useState<PollState>('idle');
@@ -35,6 +37,7 @@ export default function VerifyPoller({
   const [error, setError] = useState('');
   const runRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startedRef = useRef(0);
   const verifiedRef = useRef(onVerified);
   verifiedRef.current = onVerified;
   // Translations come through a ref so a new `t` on re-render never restarts a running poll.
@@ -47,6 +50,7 @@ export default function VerifyPoller({
     stopTimers();
     const run = ++runRef.current;
     const startedAt = Date.now();
+    startedRef.current = startedAt;
     setState('running');
     setAttempt(0);
     setElapsedMs(0);
@@ -84,6 +88,13 @@ export default function VerifyPoller({
   }, [loginId, intervalMs, timeoutMs]);
 
   const stop = () => { runRef.current++; stopTimers(); setState('stopped'); };
+
+  // The elapsed time counts every second while polling, not only when a result comes back.
+  useEffect(() => {
+    if (state !== 'running') return;
+    const ticker = setInterval(() => setElapsedMs(Date.now() - startedRef.current), 1000);
+    return () => clearInterval(ticker);
+  }, [state]);
 
   useEffect(() => {
     if (autoStart) start();
@@ -126,7 +137,7 @@ export default function VerifyPoller({
       {error && state === 'running' && <p className="text-dim">{error}</p>}
       {(state === 'idle' || state === 'timedOut' || state === 'stopped' || state === 'failed') && (
         <div className="verify-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={start}>{state === 'idle' ? t('Verify now') : t('Try again')}</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={start}>{state === 'idle' ? (startLabel ?? t('Verify now')) : t('Try again')}</button>
           {onFinishLater && <button type="button" className="btn btn-sm" onClick={onFinishLater}>{t('Finish later')}</button>}
         </div>
       )}

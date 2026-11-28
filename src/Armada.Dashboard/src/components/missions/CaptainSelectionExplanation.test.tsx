@@ -55,7 +55,9 @@ describe('captain selection explanation (1.6.0)', () => {
     expect(await screen.findByText('Lowest usage of Claude Code (strict)')).toBeInTheDocument();
     expect(screen.getByText('from the pipeline stage')).toBeInTheDocument();
     expect(screen.getByText('from the persona')).toBeInTheDocument();
-    expect(screen.getByText('Lowest usage')).toBeInTheDocument();
+    expect(screen.getAllByText('Lowest usage').length).toBeGreaterThan(0);
+    // One plain sentence first answers "why this login" (UX pass 2, task b).
+    expect(await screen.findByTestId('selection-why')).toHaveTextContent('Runs as foundation@example.org because that login had the most allowance left (62%) of the captains that matched.');
     const link = await screen.findByRole('link', { name: 'foundation@example.org' });
     expect(link).toHaveAttribute('href', '/captains/logins/rlg_found');
     expect(screen.getByText('Comfortable')).toBeInTheDocument();
