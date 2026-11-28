@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { getRuntimeLoginUsage, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins } from '@dashboard/api/client';
+import { listCaptains, listHarbors } from '@dashboard/api/client';
+import { listAll } from '@dashboard/api/paging';
 import {
-  HARNESS_RUNTIMES, LOGIN_ATTENTION_TEXT, LOGIN_STATUSES, loginAttention, loginHostLabel, loginIdentity, loginSecondary, loginUsageHeadline,
+  HARNESS_RUNTIMES, LOGIN_ATTENTION_TEXT, LOGIN_STATUSES, loginAttention, loginHostLabel, loginIdentity, loginSecondary,
   runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText, type LoginUsageHeadline,
 } from '@dashboard/lib/runtimeLogins';
-import { emptyLoginFilters, loginListQuery, mapWithConcurrency, type LoginFilters } from '@dashboard/lib/loginsTab';
+import { emptyLoginFilters, loginListQuery, type LoginFilters } from '@dashboard/lib/loginsTab';
 import type { Harbor, RuntimeLogin } from '@dashboard/types/models';
 import { useSplitSelection } from '../../../components/app/useSplitSelection';
 import { PagedList } from '../../../components/app/PagedList';
@@ -20,9 +21,12 @@ import { LoginStatusBadge } from './LoginStatusBadge';
 import { LoginUsageBars, loginUsageSpoken, loginUsageText } from './LoginUsageBars';
 import { RuntimeLoginDetailScreen } from './RuntimeLoginDetailScreen';
 import { captainCountText, loginRoute, loginStatusText } from './loginsModel';
+import { listRuntimeLoginsWithUsage, usageSummaryHeadline, type RuntimeLoginWithUsage } from './loginsCompat';
 
-/** Requests for per-row usage and captain counts in flight at once (the dashboard's bound). */
-const ROW_CONCURRENCY = 4;
+/** Server-side sorts of the tab: name A to Z, newest first, most recently verified first. */
+export type LoginTabSort = 'name' | 'createdUtc' | 'lastVerifiedUtc';
+const LOGIN_TAB_SORTS: readonly LoginTabSort[] = ['name', 'createdUtc', 'lastVerifiedUtc'];
+const LOGIN_SORT_TEXT: Record<LoginTabSort, string> = { name: 'Name', createdUtc: 'Created', lastVerifiedUtc: 'Last verified' };
 
 /** What a row has loaded about its login beyond the list itself. */
 export interface LoginRowStats {
@@ -91,7 +95,8 @@ function LoginRow({ login, hostLabel, stats, selected, onPress }: {
  * The Logins tab of the Captains hub (the dashboard's RuntimeLogins, 1.6.0): every vendor account captains run as,
  * one row per harness and host, with the account as the most prominent text, the harness, host and captain count,
  * the status as a labelled badge, and the five-hour and weekly limits left with their reset time. Search by name and
- * filter by harness, host and status (all on the server). A row opens the login (beside the list on tablets). Logins
+ * filter by harness, host and status, and sort by name, created or last verified (all on the server; usage comes with
+ * the rows). A row opens the login (beside the list on tablets). Logins
  * are added where their host is: the dashboard, Helm (`armada runtime-login add`) or Harbor. Live on login, captain
  * and usage events.
  */
@@ -101,9 +106,8 @@ export function LoginsTab() {
   const [filters, setFilters] = useState<LoginFilters>(emptyLoginFilters);
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sort, setSort] = useState<LoginTabSort>('name');
   const [harbors, setHarbors] = useState<Harbor[]>([]);
-  const [stats, setStats] = useState<Map<string, LoginRowStats>>(new Map());
-  const generation = useRef(0);
 
   // The name search waits for a pause in typing before it asks the server.
   useEffect(() => {
@@ -120,49 +124,41 @@ export function LoginsTab() {
   const list = usePagedList(
     async (pageNumber, pageSize) => {
       try {
-        return await listRuntimeLogins(loginListQuery(filters, pageNumber, pageSize, 'name', 'asc'));
+        return await listRuntimeLoginsWithUsage(loginListQuery(filters, pageNumber, pageSize, sort, sort === 'name' ? 'asc' : 'desc'));
       } catch (err: unknown) {
         const detail = runtimeLoginErrorDetail(err);
         const known = detail ? runtimeLoginErrorText(detail.code) : null;
         throw new Error(known ? t(known) : errorMessage(err, t('Failed to load logins.')));
       }
     },
-    (l: RuntimeLogin) => l.id,
-    [filters.runtime, filters.host, filters.status, filters.name],
+    (l: RuntimeLoginWithUsage) => l.id,
+    [filters.runtime, filters.host, filters.status, filters.name, sort],
     25,
     t('Failed to load logins.'),
   );
 
-  // Usage and captain counts per row, a few at a time. A live event starts a new generation: every shown row is read
-  // again and answers from the previous generation are dropped; the old numbers stay until the new ones arrive.
-  const requested = useRef<Set<string>>(new Set());
+  // Captain counts for every row from one paged read of the captains (each carries its loginId), not one request per
+  // row; usage arrives with the rows themselves (includeUsage). A live event reads both again.
+  const [counts, setCounts] = useState<Map<string, number> | null>(null);
   const [tick, setTick] = useState(0);
-  const seenTick = useRef(0);
-  const ids = list.items.map((l) => l.id).join(',');
   useEffect(() => {
-    if (seenTick.current !== tick) {
-      seenTick.current = tick;
-      generation.current += 1;
-      requested.current = new Set();
-    }
-    const run = generation.current;
-    const missing = list.items.filter((l) => !requested.current.has(l.id));
-    if (missing.length === 0) return;
-    for (const l of missing) requested.current.add(l.id);
-    void mapWithConcurrency(missing, ROW_CONCURRENCY, async (login) => {
-      let usage: LoginUsageHeadline | null = null;
-      let usageFailed = false;
-      let captains: number | null = null;
-      try { usage = loginUsageHeadline((await getRuntimeLoginUsage(login.id)).snapshots, login.mode); } catch { usageFailed = true; }
-      try { captains = (await listRuntimeLoginCaptains(login.id, 1, 1)).totalRecords ?? 0; } catch { captains = null; }
-      if (run !== generation.current) return;
-      setStats((m) => new Map(m).set(login.id, { usage, usageFailed, captains }));
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- rows are read when the set of shown logins or the generation changes
-  }, [ids, tick]);
+    let live = true;
+    listAll(listCaptains).then((page) => {
+      if (!live) return;
+      const next = new Map<string, number>();
+      for (const c of page?.objects ?? []) if (c.loginId) next.set(c.loginId, (next.get(c.loginId) ?? 0) + 1);
+      setCounts(next);
+    }).catch(() => { if (live) setCounts(null); });
+    return () => { live = false; };
+  }, [tick]);
   useLiveRefresh(['login.', 'captain.', 'usage.'], () => {
     void list.reload();
     setTick((n) => n + 1);
+  });
+  const statsOf = (login: RuntimeLoginWithUsage): LoginRowStats => ({
+    usage: usageSummaryHeadline(login.usage ?? null, login.mode),
+    usageFailed: false,
+    captains: counts ? counts.get(login.id) ?? 0 : null,
   });
 
   const hostLabel = useCallback((login: RuntimeLogin) => loginHostLabel(login.harborId, harbors, t), [harbors, t]);
@@ -191,7 +187,7 @@ export function LoginsTab() {
         emptyMessage={filtered ? undefined : t('Logins are added on the login\'s host: from the dashboard\'s Logins tab, with armada runtime-login add, or in Harbor. They appear here as soon as they exist.')}
         testID="logins"
         renderItem={({ item }) => (
-          <LoginRow login={item} hostLabel={hostLabel(item)} stats={stats.get(item.id)} selected={selection.selectedId === item.id} onPress={() => selection.select(item.id)} />
+          <LoginRow login={item} hostLabel={hostLabel(item)} stats={statsOf(item)} selected={selection.selectedId === item.id} onPress={() => selection.select(item.id)} />
         )}
       />
     </View>
@@ -237,6 +233,15 @@ export function LoginsTab() {
           onChange={(status) => setFilters((f) => ({ ...f, status: status as LoginFilters['status'] }))}
           closeLabel={t('Close')}
           testID="logins-filter-status"
+        />
+        <SelectField
+          label={t('Sort')}
+          value={sort}
+          options={LOGIN_TAB_SORTS.map((value) => ({ value, label: t(LOGIN_SORT_TEXT[value]) }))}
+          placeholder={t('Name')}
+          onChange={(value) => setSort(value as LoginTabSort)}
+          closeLabel={t('Close')}
+          testID="logins-sort"
         />
         <Button label={t('Clear filters')} variant="ghost" onPress={() => { setFilters(emptyLoginFilters()); setSearch(''); }} testID="logins-filter-clear" />
       </BottomSheet>

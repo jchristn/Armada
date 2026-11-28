@@ -13,6 +13,8 @@ export interface UsageBarText {
   label: string;
   /** The bar's accessible name ("5-hour usage"); null when usage is unknown (no bar is drawn). */
   barLabel: string | null;
+  /** The bar's spoken value ("38% used, 62% left"), so the number is never read without saying what it counts. */
+  spokenValue: string | null;
   used: number;
   level: UsageLevel;
   value: string;
@@ -34,6 +36,7 @@ function barText(label: string, window: UsageWindow | null, t: Translate, relati
   return {
     label,
     barLabel: known ? t('{{window}} usage', { window: label }) : null,
+    spokenValue: known ? `${t('{{percent}} used', { percent: percentText(used) })}, ${valueText}` : null,
     used,
     level,
     value: known && level !== 'normal' ? `${valueText}, ${t(USAGE_LEVEL_TEXT[level])}` : valueText,
@@ -81,7 +84,7 @@ export function LoginUsageBars({ headline, loading = false, failed = false, test
           </View>
           {bar.barLabel ? (
             <View style={styles.line}>
-              <ProgressBar percent={bar.used} label={bar.barLabel} color={bar.level === 'danger' ? 'danger' : bar.level === 'warning' ? 'warning' : 'success'} />
+              <ProgressBar percent={bar.used} label={bar.barLabel} valueText={bar.spokenValue ?? undefined} color={bar.level === 'danger' ? 'danger' : bar.level === 'warning' ? 'warning' : 'success'} />
             </View>
           ) : null}
           {bar.reset ? <AppText variant="caption" muted>{bar.reset}</AppText> : null}
