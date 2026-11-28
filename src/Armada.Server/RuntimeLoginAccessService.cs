@@ -323,6 +323,24 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Open a terminal on the login's host desktop that runs its sign-in command.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="id">Login id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Whether a terminal opened, and the command to run by hand when it did not.</returns>
+        /// <exception cref="KeyNotFoundException">Thrown when the login does not exist in the caller's scope.</exception>
+        /// <exception cref="RuntimeLoginOperationsUnavailableException">Thrown when no host-side operations are registered.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the login's host cannot open a sign-in terminal.</exception>
+        /// <exception cref="ArgumentException">Thrown when the login uses an API key and needs no sign-in.</exception>
+        public async Task<RuntimeLoginTerminalResult> OpenTerminalAsync(AuthContext caller, string id, CancellationToken token = default)
+        {
+            RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("open a sign-in terminal");
+            return await operations.OpenTerminalAsync(ScopeOf(caller), login.Id, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Find login locations on a host that Armada does not track yet.
         /// </summary>
         /// <param name="caller">Caller.</param>

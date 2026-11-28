@@ -10,7 +10,7 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.Services;
 
     /// <summary>
-    /// MCP tools for runtime logins (ML-6.3): get, create, update, delete, verify, sign-in guidance and discovery. Listing
+    /// MCP tools for runtime logins (ML-6.3): get, create, update, delete, verify, sign-in guidance, the sign-in terminal and discovery. Listing
     /// is the <c>runtime_logins</c> entity type of <c>enumerate</c>. Every tool is scoped to the caller's tenant through
     /// <see cref="RuntimeLoginAccessService"/>; no tool returns an API key.
     /// </summary>
@@ -119,6 +119,12 @@ namespace Armada.Server.Mcp.Tools
                 args => RunAsync(logins, args, async (service, request, caller) =>
                     (object)await service.GetSignInAsync(caller, Require(request.LoginId)).ConfigureAwait(false)));
 
+            register("open_runtime_login_terminal",
+                "Open a terminal on the login's host desktop that runs its sign-in command, so the operator can finish the sign-in there, then call verify_runtime_login. Only when get_runtime_login_sign_in reports CanOpenTerminal (the login's Harbor has a desktop session and advertises runtime-login-terminal; an Admiral-host login only with RuntimeLogins.AdmiralOpensSignInTerminal). Returns Opened, and Message with the Command to run by hand when no terminal started. Conflict (RuntimeLoginUnsupportedOnHost) when the host cannot open terminals.",
+                idOnly,
+                args => RunAsync(logins, args, async (service, request, caller) =>
+                    (object)await service.OpenTerminalAsync(caller, Require(request.LoginId)).ConfigureAwait(false)));
+
             register("discover_runtime_logins",
                 "List login locations on the Admiral host (or a Harbor) that Armada does not track yet, ready to adopt. Read-only.",
                 new { type = "object", properties = new { harborId = new { type = "string", description = "Harbor to inspect (hbr_ prefix); omit for the Admiral host" } } },
@@ -142,6 +148,7 @@ namespace Armada.Server.Mcp.Tools
                 RuntimeLoginInUseException inUse => McpToolError.Conflict(inUse.Message + " Captains: " + String.Join(", ", inUse.CaptainIds.Take(50)) + ".", RuntimeLoginInUseException.ErrorCode),
                 RuntimeLoginBusyException busy => McpToolError.Conflict(busy.Message, "RuntimeLoginBusy"),
                 RuntimeLoginMismatchException mismatch => McpToolError.InvalidArgument(mismatch.Message, RuntimeLoginMismatchException.ErrorCode),
+                NotSupportedException unsupported => McpToolError.Conflict(unsupported.Message, Armada.Server.Routes.RuntimeLoginRoutes.UnsupportedOnHostCode),
                 _ => McpToolError.FromException(ex)
             };
         }

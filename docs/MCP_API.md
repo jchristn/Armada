@@ -490,7 +490,7 @@ which schemas are sent, not what the token may do. CLI runtimes load MCP schemas
 | Kind | Tools |
 |---|---|
 | Captain (called by a mission's captain with its scoped token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the persona scope above (`PersonaToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
-| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and persona writers, and the runtime login tools (`get_runtime_login`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
+| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and persona writers, and the runtime login tools (`get_runtime_login`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
 
 A captain token carries its mission owner's permissions, so it can technically call an operator tool the owner may
 call; the scope only decides which schemas a captain sees first. `get_mission_attempts`, found through `armada_discover_mcp_tools`, reads
@@ -1165,6 +1165,7 @@ All of these are operator tools (see [Captain tools and operator tools](#captain
 | `delete_runtime_login` | Operator | `loginId`, optional `replacementLoginId` or `unbind` | Delete; bound captains move to the replacement (same runtime and host) or return to the host default login |
 | `verify_runtime_login` | Operator | `loginId` | Probe the login on its host now and record the observed status |
 | `get_runtime_login_sign_in` | Operator | `loginId` | The sign-in command per shell (POSIX, PowerShell) and notes; the operator runs it, then verifies |
+| `open_runtime_login_terminal` | Operator | `loginId` | Open a terminal running the sign-in command on the login's host desktop (only when the sign-in guidance reports `CanOpenTerminal`); returns `Opened`, and `Message` with the `Command` to run by hand when no terminal started. `Conflict` (`RuntimeLoginUnsupportedOnHost`) when the host cannot open terminals, `InvalidArgument` for an API-key login |
 | `discover_runtime_logins` | Operator | optional `harborId` | Untracked login locations on the Admiral host or a Harbor, ready to adopt (read-only) |
 
 Errors carry a stable `Code`: `RuntimeLoginMismatch` (`InvalidArgument`: runtime or host change while captains are bound,

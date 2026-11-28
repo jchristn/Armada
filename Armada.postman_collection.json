@@ -6357,6 +6357,32 @@
                     }
                 },
                 {
+                    "name": "Open Sign-In Terminal",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/open-terminal",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "open-terminal"
+                            ]
+                        },
+                        "description": "Open a terminal on the login's host desktop that runs its sign-in command, then Verify Runtime Login. Only when Get Sign-In Commands reports CanOpenTerminal: the login's Harbor advertises runtime-login-terminal, or, for an Admiral-host login, RuntimeLogins.AdmiralOpensSignInTerminal is true and the Admiral runs in a desktop session. 200 with Opened false, Message and Command when no terminal started; 409 (RuntimeLoginUnsupportedOnHost) when the host cannot open terminals; 400 for an API-key login."
+                    }
+                },
+                {
                     "name": "Verify Runtime Login",
                     "event": [
                         {

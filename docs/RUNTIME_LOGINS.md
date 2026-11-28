@@ -89,6 +89,15 @@ signed in as `work@example.net` from the previous login, sign out there first or
 
 Repeat for the other two logins. Each command differs only in the directory and the email.
 
+When the sign-in guidance reports `CanOpenTerminal: true`, Armada can open that terminal for you on the login's host
+instead (`POST /api/v1/runtime-logins/{id}/open-terminal`, MCP `open_runtime_login_terminal`): a terminal window starts
+on that computer's desktop with the command ready, and you finish the sign-in there. This works for a login on a Harbor
+whose tray app runs in a desktop session (it advertises `runtime-login-terminal`). For a login on the Admiral host it is
+off by default, because an Admiral usually runs as a service, in a container or on a remote server where a terminal would
+open on nobody's screen. If your Admiral runs in your own desktop session, set `RuntimeLogins.AdmiralOpensSignInTerminal`
+to `true`; Armada still checks for a desktop session before it offers the button. When no terminal can be opened the
+answer says why and carries the command to run by hand. API-key logins have nothing to sign in and never offer it.
+
 ### 3. Verify
 
 ```bash
@@ -229,8 +238,15 @@ exactly one variable in the child process environment, never on the command line
 | Antigravity | `GEMINI_API_KEY`, with `--settings {"modelProvider":"gemini"}` |
 | Cursor | `CURSOR_API_KEY` |
 
-OpenCode, Pi and Mux have no key variable configured by default, so an API-key login for them fails at launch with a
-message saying so. You can add one under `RuntimeLogins.Launch.ApiKeyVariables`.
+OpenCode, Pi and Mux have no key variable configured by default: each of them reads a different variable for each
+model provider (OpenCode and Pi read `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` and
+many more, one per provider; Mux takes the key from the endpoint in its `endpoints.json`, falling back to the provider's
+standard variable), so Armada cannot pick one for the runtime. Creating an API-key login for one of them, switching a
+login of theirs to `ApiKey`, or sending it a key is refused with `400` (MCP `InvalidArgument`) and a message naming
+`RuntimeLogins.Launch.ApiKeyVariables`, rather than failing later at launch. To use one, add the provider's variable for
+that runtime under `RuntimeLogins.Launch.ApiKeyVariables` on the Admiral and on the login's host (for example
+`"OpenCode": "ANTHROPIC_API_KEY"` for an OpenCode captain that runs Anthropic models). A `ConfigDirectory` login for
+these runtimes needs no entry.
 
 An offline Harbor means its API-key logins are unavailable. Armada never falls back to a different key. Rotating a key
 needs the login to be idle: the write takes the login's exclusive lease, refuses with `409` while a mission runs, and

@@ -59,7 +59,9 @@ namespace Armada.Core.Settings
         /// Environment variable that carries an API-key login's key, per harness. A harness missing from the map does not
         /// support API-key logins and such a launch fails with a clear message. Defaults: Claude Code ANTHROPIC_API_KEY,
         /// Codex OPENAI_API_KEY (also written to the login's auth.json), Gemini and Antigravity GEMINI_API_KEY, Cursor
-        /// CURSOR_API_KEY.
+        /// CURSOR_API_KEY. OpenCode, Pi and Mux have no default: each reads a different variable per model provider
+        /// (for example ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY), so an operator who wants an API-key login for
+        /// one of them adds the provider's variable here; until then creating such a login is refused with a 400.
         /// Null resets to the defaults.
         /// </summary>
         [Armada.Core.Services.CollectionBound(32, Reason = "At most one entry per AgentRuntimeEnum value")]
@@ -96,6 +98,21 @@ namespace Armada.Core.Settings
             "AGY_CDE_ENTERPRISE_AUTH", "AGY_CDE_SEAMLESS_AUTH", "ANTIGRAVITY_GEMINI_DIR", "ANTIGRAVITY_CONFIG_REL_DIR",
             "ANTIGRAVITY_APP_DATA_DIR", "ANTIGRAVITY_CREDENTIAL_SCOPE"
         };
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Whether a harness picks its API key variable by model provider rather than reading one fixed variable (OpenCode,
+        /// Pi and Mux), so Armada cannot choose a default for it.
+        /// </summary>
+        /// <param name="runtime">The harness.</param>
+        /// <returns>True for OpenCode, Pi and Mux.</returns>
+        public static bool ChoosesKeyByProvider(AgentRuntimeEnum runtime)
+        {
+            return runtime == AgentRuntimeEnum.OpenCode || runtime == AgentRuntimeEnum.Pi || runtime == AgentRuntimeEnum.Mux;
+        }
 
         #endregion
 

@@ -7241,6 +7241,28 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins/{id}/open-terminal",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLoginTerminalResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Open a sign-in terminal for a runtime login",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/runtime-logins/{id}/sign-in",
       "auth": "TenantAdmin",
@@ -15682,6 +15704,20 @@
         }
       ],
       "description": "Get status of a specific mission. LastBlackBoxEntryId names its current black box entry when it failed (read it with get_blackbox). A Pending mission carries AssignmentBlocker; includeWaits adds Waits, its recorded scheduling waits (gate, start, end and detail).",
+      "experimental": false
+    },
+    {
+      "name": "open_runtime_login_terminal",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "arguments": [
+        {
+          "name": "loginId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Open a terminal on the login's host desktop that runs its sign-in command, so the operator can finish the sign-in there, then call verify_runtime_login. Only when get_runtime_login_sign_in reports CanOpenTerminal (the login's Harbor has a desktop session and advertises runtime-login-terminal; an Admiral-host login only with RuntimeLogins.AdmiralOpensSignInTerminal). Returns Opened, and Message with the Command to run by hand when no terminal started. Conflict (RuntimeLoginUnsupportedOnHost) when the host cannot open terminals.",
       "experimental": false
     },
     {
@@ -33277,6 +33313,12 @@
       "key": "runtimeLogins",
       "type": "object",
       "default": null,
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.admiralOpensSignInTerminal",
+      "type": "bool",
+      "default": "false",
       "experimental": false
     },
     {

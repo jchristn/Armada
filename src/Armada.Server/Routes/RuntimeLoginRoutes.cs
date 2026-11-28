@@ -22,6 +22,16 @@ namespace Armada.Server.Routes
     /// </summary>
     public class RuntimeLoginRoutes
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Data.Code of the 409 answered when the login's host cannot carry out the operation (for example it cannot open
+        /// a sign-in terminal, or its Harbor lacks the runtime login capability).
+        /// </summary>
+        public const string UnsupportedOnHostCode = "RuntimeLoginUnsupportedOnHost";
+
+        #endregion
+
         #region Private-Members
 
         private const string Tag = "Runtime Logins";
@@ -166,6 +176,12 @@ namespace Armada.Server.Routes
                 .WithDescription("The exact command to sign this login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; the operator does, then verifies. 503 when this Admiral has no host-side login operations.")))
                 .WithResponse(200, OpenApiJson.For<RuntimeLoginSignIn>("Sign-in guidance")));
 
+            app.Post("/api/v1/runtime-logins/{id}/open-terminal", req => HandleAsync(req, authenticate, authz, async ctx =>
+                await _Logins.OpenTerminalAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false)),
+                api => Errors(Id(api.WithTag(Tag).WithSummary("Open a sign-in terminal for a runtime login")
+                .WithDescription("Open a terminal on the login's host desktop that runs its sign-in command (creating the login's directory owner-only when missing); the operator finishes the sign-in there, then verifies. Only when the sign-in guidance reports CanOpenTerminal: the login's Harbor advertises the runtime-login-terminal capability, or, for an Admiral-host login, RuntimeLogins.AdmiralOpensSignInTerminal is true and the Admiral runs in a desktop session. 200 with Opened false and Message when the host tried and no terminal started (Command is the command to run by hand); 409 (Data.Code RuntimeLoginUnsupportedOnHost) when the host cannot open terminals; 400 for an API-key login, which needs no sign-in; 409 when its Harbor is not connected; 503 when this Admiral has no host-side login operations.")))
+                .WithResponse(200, OpenApiJson.For<RuntimeLoginTerminalResult>("Terminal outcome")));
+
             app.Get("/api/v1/runtime-logins/{id}/usage", req => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Logins.UsageAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false)),
                 api => Errors(Id(api.WithTag(Tag).WithSummary("Get usage for a runtime login")
@@ -285,6 +301,9 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = conflict.Message, Data = new RuntimeLoginErrorDetail { Code = "RuntimeLoginConflict" } };
                 case CollectionLimitExceededException limit:
                     return RouteErrorMapper.LimitExceeded(req, limit);
+                case NotSupportedException unsupported:
+                    req.Http.Response.StatusCode = 409;
+                    return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = unsupported.Message, Data = new RuntimeLoginErrorDetail { Code = UnsupportedOnHostCode } };
                 case KeyNotFoundException:
                 case ArgumentException:
                 case UnauthorizedAccessException:

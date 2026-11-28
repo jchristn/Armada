@@ -63,6 +63,19 @@ namespace Armada.Runtimes.Logins
         /// </summary>
         public Func<RuntimeLogin, RuntimeLoginGateResult, Task>? OnCaptainsChanged { get; set; } = null;
 
+        /// <summary>
+        /// Whether the Admiral host itself may and can open a sign-in terminal now: the host wires this to
+        /// <see cref="RuntimeLoginSettings.AdmiralOpensSignInTerminal"/> (read live) and a desktop session check, and gives
+        /// the local handler a terminal launcher. Default: never, so an Admiral that wires nothing reports
+        /// <c>CanOpenTerminal</c> false for its own logins and refuses to open one.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public Func<bool> LocalOpensTerminals
+        {
+            get => _LocalOpensTerminals;
+            set => _LocalOpensTerminals = value ?? throw new ArgumentNullException(nameof(LocalOpensTerminals));
+        }
+
         #endregion
 
         #region Private-Members
@@ -78,6 +91,7 @@ namespace Armada.Runtimes.Logins
         private int _HarborTimeoutMs = 60000;
         private int _DiscoveryTimeoutMs = 300000;
         private Func<RuntimeLogin, CancellationToken, Task<bool>> _LastLaunchAuthFailed;
+        private Func<bool> _LocalOpensTerminals = () => false;
 
         #endregion
 
@@ -177,7 +191,7 @@ namespace Armada.Runtimes.Logins
                 LoginId = login.Id,
                 HostPlatform = reply.HostPlatform,
                 ConfigDirectory = reply.ConfigDirectory,
-                CanOpenTerminal = login.HarborId != null && _Harbors != null && _Harbors.OpensTerminals(login.HarborId)
+                CanOpenTerminal = CanOpenTerminal(login)
             };
             signIn.Commands.AddRange(reply.Commands);
             signIn.Notes.AddRange(reply.Notes);
@@ -284,9 +298,62 @@ namespace Armada.Runtimes.Logins
             return await VerifyAsync(tenantId, login.Id, token).ConfigureAwait(false);
         }
 
+        /// <inheritdoc />
+        public async Task<RuntimeLoginTerminalResult> OpenTerminalAsync(string? tenantId, string loginId, CancellationToken token = default)
+        {
+            RuntimeLogin login = await RequireAsync(tenantId, loginId, token).ConfigureAwait(false);
+            if (login.Mode == RuntimeLoginModeEnum.ApiKey)
+                throw new ArgumentException("Runtime login '" + login.Name + "' uses an API key and needs no sign-in. Set or rotate its key instead.");
+            if (login.HarborId == null)
+            {
+                if (!_LocalOpensTerminals())
+                    throw new NotSupportedException("The Admiral does not open sign-in terminals for its own logins: RuntimeLogins.AdmiralOpensSignInTerminal is false, or the Admiral has no desktop session. Run the sign-in command in a terminal on the Admiral host instead.");
+            }
+            else if (_Harbors == null || !_Harbors.IsConnected(login.HarborId))
+            {
+                throw new RuntimeLoginHostUnreachableException(login.HarborId, "Harbor " + login.HarborId + " is not connected, so it cannot open a sign-in terminal now.");
+            }
+            else if (!_Harbors.Supports(login.HarborId, HarborCapabilityFlags.RuntimeLoginTerminal))
+            {
+                throw new NotSupportedException("Harbor " + _Harbors.Describe(login.HarborId) + " cannot open sign-in terminals (capability '" + HarborCapabilityFlags.RuntimeLoginTerminal
+                    + "'): it has no desktop session or predates 1.6.0. Run the sign-in command in a terminal on that computer instead.");
+            }
+
+            HarborRuntimeLoginOpenTerminalRequest request = new HarborRuntimeLoginOpenTerminalRequest
+            {
+                RequestId = NewRequestId(),
+                LoginId = login.Id,
+                Runtime = login.Runtime,
+                Name = login.Name,
+                Mode = login.Mode,
+                ConfigDirectory = login.ConfigDirectory
+            };
+
+            HarborRuntimeLoginOpenTerminalResult reply = (HarborRuntimeLoginOpenTerminalResult)Require(await SendAsync(login.HarborId, request, _HarborTimeoutMs, token).ConfigureAwait(false), login.Id, "open a sign-in terminal");
+            _Logging.Info(_Header + (reply.Opened ? "opened" : "could not open") + " a sign-in terminal for runtime login " + login.Id + " on " + HostLabel(login.HarborId)
+                + (reply.Opened || reply.Message == null ? "" : ": " + reply.Message));
+            return new RuntimeLoginTerminalResult
+            {
+                LoginId = login.Id,
+                HarborId = login.HarborId,
+                HostPlatform = reply.HostPlatform,
+                Opened = reply.Opened,
+                Message = reply.Opened ? null : (reply.Message ?? "The login's host did not open a terminal."),
+                Command = reply.Command,
+                WorkingDirectory = reply.WorkingDirectory
+            };
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private bool CanOpenTerminal(RuntimeLogin login)
+        {
+            if (login.Mode == RuntimeLoginModeEnum.ApiKey) return false;
+            if (login.HarborId == null) return _LocalOpensTerminals();
+            return _Harbors != null && _Harbors.IsConnected(login.HarborId) && _Harbors.Supports(login.HarborId, HarborCapabilityFlags.RuntimeLoginTerminal);
+        }
 
         private async Task<RuntimeLogin> RequireAsync(string? tenantId, string loginId, CancellationToken token)
         {
