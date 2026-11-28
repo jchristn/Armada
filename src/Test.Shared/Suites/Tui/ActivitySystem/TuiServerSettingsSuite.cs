@@ -226,6 +226,51 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "runtime_logins_load_and_save", "Runtime Logins shows every setting from the server and saves the whole group with the switches", () =>
+            {
+                StubHttpHandler stub = Stub();
+                using (TuiTestHost host = Open(stub, out ServerSettingsScreen screen))
+                {
+                    AssertEqual("false", screen.LoginVerification.Value, "verification switch loaded");
+                    AssertEqual("true", screen.LoginRenewal.Value, "renewal switch loaded");
+                    AssertEqual("true", screen.LoginAdmiralTerminal.Value, "terminal switch loaded");
+                    AssertEqual("90", screen.LoginVerifyInterval.Value, "interval loaded");
+                    AssertEqual("12", screen.SelectionApiKeyWindow.Value, "API key window loaded");
+                    TuiCase.Contains(screen.LoginKeyVariables.Value, "ClaudeCode=ANTHROPIC_API_KEY", "key variables loaded");
+                    AssertFalse(screen.Groups["runtimeLogins"].CanSave(), "clean group cannot save");
+                    screen.Form.Scope.Focus(screen.LoginVerifyInterval);
+                    host.Press("ctrl+u").Type("120");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("PUT", "/api/v1/settings") == 1), "PUT sent");
+                    SettingsData sent = stub.LastBody<SettingsData>("PUT", "/api/v1/settings");
+                    AssertNotNull(sent.RuntimeLogins, "runtime logins sent");
+                    AssertEqual(120, sent.RuntimeLogins!.VerifyIntervalMinutes, "interval");
+                    AssertFalse(sent.RuntimeLogins.VerificationEnabled, "verification switch kept");
+                    AssertTrue(sent.RuntimeLogins.AdmiralOpensSignInTerminal, "terminal switch kept");
+                    AssertEqual("ANTHROPIC_API_KEY", sent.RuntimeLogins.Launch.ApiKeyVariables[AgentRuntimeEnum.ClaudeCode], "key variable kept");
+                    AssertNull(sent.UsageSelection, "other groups are not sent");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "runtime_logins_validation", "Out-of-range minutes and a malformed key variable line block the Runtime Logins save", () =>
+            {
+                StubHttpHandler stub = Stub();
+                using (TuiTestHost host = Open(stub, out ServerSettingsScreen screen))
+                {
+                    screen.Form.Scope.Focus(screen.LoginVerifyInterval);
+                    host.Press("ctrl+u").Type("2");
+                    AssertFalse(screen.Groups["runtimeLogins"].IsValid(), "below the 5 minute minimum");
+                    host.Press("ctrl+u").Type("60");
+                    screen.LoginKeyVariables.Value = "Nope=KEY";
+                    AssertFalse(screen.Groups["runtimeLogins"].IsValid(), "unknown harness refused");
+                    host.Screen();
+                    TuiCase.Contains(screen.LoginCross.Text, "must start with a harness name", "inline message");
+                    host.Press("ctrl+s");
+                    host.Pump();
+                    AssertEqual(0, stub.CountFor("PUT", "/api/v1/settings"), "nothing sent");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "selection_comfortable_must_exceed_reserve", "Comfortable headroom at or below the reserve is refused before any request", () =>
             {
                 StubHttpHandler stub = Stub();
@@ -480,7 +525,11 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
         private static string SelectionJson(bool environmentOverride)
             => "\"UsageSelection\":{\"Strategy\":\"MostRemainingAllowance\",\"Mode\":\"Observe\",\"UnknownUsageBehavior\":\"AllowDeprioritized\",\"ReservePercent\":10,"
                 + "\"ComfortableHeadroomPercent\":30,\"PerAttemptReservationPercent\":2,\"MaximumFreshnessSeconds\":900,\"UnknownRetrySeconds\":60,\"ProviderCooldownSeconds\":60,"
-                + "\"SettlementLagSeconds\":60,\"MaximumUnsettledSeconds\":3600,\"DecisionRetentionDays\":90,\"MaximumCandidates\":1000},\"UsageSelectionRevision\":7,"
+                + "\"SettlementLagSeconds\":60,\"MaximumUnsettledSeconds\":3600,\"DecisionRetentionDays\":90,\"MaximumCandidates\":1000,\"ApiKeyWindowHours\":12},\"UsageSelectionRevision\":7,"
+                + "\"RuntimeLogins\":{\"ManagedRoot\":\"~/.armada/logins\",\"VerificationEnabled\":false,\"RenewalEnabled\":true,\"VerifyIntervalMinutes\":90,\"ProbeTimeoutSeconds\":20,"
+                + "\"ExpiryWarningDays\":7,\"IdentityDisplay\":\"Masked\",\"AdmiralOpensSignInTerminal\":true,\"RenewalLeadMinutes\":30,\"UsageRefreshMinutes\":15,"
+                + "\"Launch\":{\"InheritedCredentialVariables\":[\"AWS_PROFILE\"],\"ApiKeyFileName\":\"armada-api-key\",\"MaxApiKeyFileBytes\":65536,\"ApiKeyVariables\":{\"ClaudeCode\":\"ANTHROPIC_API_KEY\",\"Codex\":\"OPENAI_API_KEY\"},\"GeminiForceFileStorage\":true},"
+                + "\"AntigravityMinimumVersion\":\"1.5.7\",\"AntigravityKnownGoodVersions\":[\"1.5.7\",\"1.5.18\"],\"AntigravityProbeTimeoutSeconds\":5},"
                 + "\"UsageSelectionCapabilities\":{\"EnforcementAvailable\":true,\"AppliedLive\":true,\"EnvironmentOverride\":" + (environmentOverride ? "true" : "false") + "}";
 
         private static TuiTestHost Open(StubHttpHandler stub, out ServerSettingsScreen screen)

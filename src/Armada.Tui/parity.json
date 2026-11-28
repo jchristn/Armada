@@ -5960,10 +5960,10 @@
     {
       "kind": "setting",
       "key": "settings.runtimeLogins",
-      "status": "planned",
+      "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
-      "notes": ""
+      "notes": "Runtime Logins section: verification and renewal switches, intervals, identity display, Admiral sign-in terminal, launch settings, Antigravity gate; API key spend window in Captain selection"
     },
     {
       "kind": "setting",
