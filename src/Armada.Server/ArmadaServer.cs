@@ -115,6 +115,17 @@ namespace Armada.Server
         public Armada.Server.RuntimeTools.IRuntimeToolDiscoverySource? RuntimeToolDiscoverySource { get; set; } = null;
 
         /// <summary>
+        /// Detects the runtimes installed on the Admiral host for <c>GET /api/v1/runtimes/installed</c>, with the same
+        /// rules a Harbor uses. Tests replace its resolver; set before <see cref="StartAsync"/>. Never null.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
+        public Armada.Core.Harbor.HarborRuntimeDetector AdmiralRuntimeDetector
+        {
+            get => _AdmiralRuntimeDetector;
+            set => _AdmiralRuntimeDetector = value ?? throw new ArgumentNullException(nameof(AdmiralRuntimeDetector));
+        }
+
+        /// <summary>
         /// Transport for push notifications to the mobile apps. Null (the default) uses
         /// <see cref="Armada.Core.Services.Push.ExpoPushTransport"/> (the Expo Push Service). Set before
         /// <see cref="StartAsync"/>; test hosts set a double so tests never call the real service.
@@ -168,6 +179,7 @@ namespace Armada.Server
         private IAdmiralService _Admiral = null!;
         private AgentRuntimeFactory _RuntimeFactory = null!;
         private RuntimeLoginService? _RuntimeLogins = null;
+        private Armada.Core.Harbor.HarborRuntimeDetector _AdmiralRuntimeDetector = new Armada.Core.Harbor.HarborRuntimeDetector();
         private IRuntimeLoginOperations? _RuntimeLoginOperations = null;
         private RuntimeLoginVerificationService? _RuntimeLoginVerification = null;
 
@@ -1899,7 +1911,7 @@ namespace Armada.Server
                 .Register(_App, authenticate, _AuthorizationService);
 
             // Runtime helpers
-            new RuntimeRoutes(_Logging, new MuxHostResolver(_Settings, _Database, () => _HarborConnectionManager, _Logging))
+            new RuntimeRoutes(_Logging, new MuxHostResolver(_Settings, _Database, () => _HarborConnectionManager, _Logging), AdmiralRuntimeDetector)
                 .Register(_App, authenticate, _AuthorizationService);
 
             // Planning sessions

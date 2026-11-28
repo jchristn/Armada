@@ -20,6 +20,7 @@ namespace Armada.Server.Routes
 
         private readonly LoggingModule _Logging;
         private readonly MuxHostResolver _MuxHosts;
+        private readonly Armada.Core.Harbor.HarborRuntimeDetector _Detector;
         private static readonly JsonSerializerOptions _BodyJsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
@@ -34,11 +35,13 @@ namespace Armada.Server.Routes
         /// </summary>
         /// <param name="logging">Logging.</param>
         /// <param name="muxHosts">Decides where mux runs (the caller's Harbor, or the Admiral host in standalone mode).</param>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public RuntimeRoutes(LoggingModule logging, MuxHostResolver muxHosts)
+        /// <param name="detector">Detects the runtimes installed on the Admiral host with a Harbor's rules, or null for the default detector.</param>
+        /// <exception cref="ArgumentNullException">Thrown when logging or muxHosts is null.</exception>
+        public RuntimeRoutes(LoggingModule logging, MuxHostResolver muxHosts, Armada.Core.Harbor.HarborRuntimeDetector? detector = null)
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _MuxHosts = muxHosts ?? throw new ArgumentNullException(nameof(muxHosts));
+            _Detector = detector ?? new Armada.Core.Harbor.HarborRuntimeDetector();
         }
 
         #endregion
@@ -53,6 +56,30 @@ namespace Armada.Server.Routes
             Func<WatsonWebserver.Core.HttpContextBase, Task<AuthContext>> authenticate,
             IAuthorizationService authz)
         {
+            app.Get("/api/v1/runtimes/installed", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
+                {
+                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
+                    return (object)new ApiErrorResponse
+                    {
+                        Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized,
+                        Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required"
+                    };
+                }
+
+                // Detection runs CLI lookups (and pi --help), so it runs off the request thread.
+                List<HarborCapability> runtimes = await Task.Run(() => _Detector.Detect()).ConfigureAwait(false);
+                return new AdmiralRuntimeInventory { Runtimes = runtimes, CheckedUtc = DateTime.UtcNow };
+            },
+            api => api
+                .WithTag("Runtimes")
+                .WithSummary("List the runtimes installed on the Admiral host")
+                .WithDescription("Which runtimes the Admiral host can run, in the same shape a Harbor advertises them in Harbor.Capabilities: one entry per AgentRuntimeEnum name with Available and a Detail (the resolved CLI path, or why it is missing). Every CLI harness is checked with the Harbor's rules: Claude Code (claude), Codex (codex), Gemini (gemini), Cursor (cursor-agent), Mux (mux), OpenCode (opencode), Pi (pi, which must identify itself as pi) and Antigravity (agy). ApiEndpoint has no CLI and is always available. Read-only; any authenticated caller.")
+                .WithResponse(200, OpenApiJson.For<AdmiralRuntimeInventory>("Runtimes installed on the Admiral host"))
+                .WithSecurity("ApiKey"));
+
             app.Get("/api/v1/runtimes/mux/endpoints", async (ApiRequest req) =>
             {
                 EnumerationQuery query = new EnumerationQuery();

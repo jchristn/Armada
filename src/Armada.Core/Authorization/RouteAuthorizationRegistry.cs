@@ -527,6 +527,7 @@ namespace Armada.Core.Authorization
             Add("DELETE", "/api/v1/runbook-executions/{id}", "RunbookExecution", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
             // RuntimeRoutes
+            Add("GET", "/api/v1/runtimes/installed", "Runtime", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/runtimes/mux/endpoints", "Runtime", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/runtimes/mux/endpoints/enumerate", "Runtime", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/runtimes/mux/endpoints/{name}", "Runtime", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

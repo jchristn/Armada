@@ -36,7 +36,7 @@ namespace Test.Shared.Suites.E2E
                 BlackBoxSettings live = server.Settings.BlackBox;
 
                 List<DoctorRow> doctor = await DoctorAsync(admin).ConfigureAwait(false);
-                AssertEqual(13, doctor.Count, "thirteen checks");
+                AssertEqual(16, doctor.Count, "sixteen checks (eight agent runtimes, Antigravity, OpenCode and Pi included)");
                 DoctorRow storage = doctor.Single(d => d.Name == BlackBoxStorageDoctorResult.CheckName);
                 AssertEqual("Pass", storage.Status, "database target passes: " + storage.Message);
                 DoctorRow ledger = doctor.Single(d => d.Name == Armada.Core.Database.MigrationLedgerReport.CheckName);
