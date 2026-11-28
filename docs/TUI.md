@@ -277,17 +277,22 @@ A runtime login is one vendor account for one harness (Claude Code, Codex, Gemin
 or Mux) on one host, the Admiral or a Harbor. A captain bound to a login runs as that account; a captain without one
 uses whatever the host is signed into, as before 1.6.0. Several captains can share a login, and then share its quota.
 
-The Logins tab (`/captains?tab=logins`; `/captains/logins` redirects there) lists every login with its name, account,
-harness, status, five-hour and weekly usage, bound captain count, and host, filtered by name, account or ID, harness,
-and status. The account is shown exactly as the server returns it, so it is masked when the server's identity display
-setting says so. Status always carries a text marker (`+` Signed in, `!` Signed out, Expired, or Drained, `x` Host
-unreachable or Check failed, `-` Not verified) as well as its color; the words match the dashboard, Helm and Harbor.
-The usage columns come from the list itself (`includeUsage`) and the captain count from one captain list, so the tab
-makes no request per row. Usage bars use one `#` per 20 percent used and `-` for the
-rest, followed by the percent (`####-  81%`), so they read in a monochrome terminal; `-` alone means no usage has been
-observed yet. Name and account never drop off: at 120x40 with the sidebar shown the table keeps name, account,
-harness, status, and both bars, and drops the captain count and host first; at 80x24 it keeps name, account, harness,
-status, and the five-hour bar. Hidden columns come back with `c` (Columns) or a wider terminal.
+The Logins tab (`/captains?tab=logins`; `/captains/logins` redirects there) lists every login with its account (the
+login name when no account was reported, as on the dashboard), harness, status, what is left of the 5-hour and weekly
+limits, bound captain count, host (the Admiral's host name for the login), and the login name when it differs from
+the account, filtered by name, account or ID, harness, and status. The account is shown exactly as the server returns
+it, so it is masked when the server's identity display setting says so. Status always carries a text marker (`+`
+Signed in, `!` Signed out, Expired, or Inactive for a drained login, `x` Host unreachable or Check failed, `-` Not
+verified) as well as its color; the words match the dashboard, Helm and Harbor. The usage columns come from the list
+itself (`includeUsage`) and the captain count from one captain list, so the tab makes no request per row. Usage bars
+fill one `#` per 20 percent used and end with the percent left, as the dashboard's bars do (`####-  19%` under "5h
+left"), so they read in a monochrome terminal; `-` alone means no usage has been observed yet. The 5h, week and
+captain columns sort as numbers (`s` on the focused column; ascending puts the login with the least left first, and
+unknown usage last). The account never drops off. At 120x40 with the sidebar shown the table keeps account, harness,
+status, both bars, captains and host. When the table is too narrow for that (80x24), Name and Host drop first and then
+the usage columns switch to percents only ("5h left", "Wk left") and the captain count to "Capt", so account, harness,
+status, both limits and the captain count all stay on screen. Hidden columns come back with `c` (Columns) or a wider
+terminal.
 
 A text capture of the tab at 120x40 with example accounts is in [tui-screens/logins-120x40.txt](tui-screens/logins-120x40.txt);
 the UX pass 1 captures of every login surface at 80x24 and 120x40 are in
@@ -594,7 +599,7 @@ Help, Save screen snapshot... writes what the screen shows, as plain text at the
 
 ## Persona routing configuration
 
-Persona detail exposes Captain priorities with ordered captain, login, runtime, model, Mux endpoint, and minimum-tier matching fields (every field set on a row must match). The persona form also sets the Selection strategy: Server setting (the default), First available, Lowest usage, or Drain one login first. The escalation ladder uses the same matcher, and the persona page lists both with captain and login names. Add, remove, and reorder classes independently of the persona's role. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
+Persona detail exposes Captain priorities with ordered captain, login, runtime, model, Mux endpoint, and minimum-tier matching fields (every field set on a row must match). The persona form also sets the Selection strategy: Server setting (the default), First available, Lowest usage, or Drain one login first. The escalation ladder uses the same matcher, and the persona page lists both with captain and login names. Add, remove, and reorder classes independently of the persona's role. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. Each captain priority row says what it matches now ("3 captain(s), 1 can run now"), from the Admiral's persona priority preview of the unsaved list, refreshed whenever the list or the availability policy changes. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
 Token Usage also includes a UTC daily token calendar. Press `u` to open the full inspector, arrows/Home/End to choose a day, `t` to cycle total/input/output/cached, and Escape to return. On smaller terminals, the inspector keeps the calendar accessible while existing charts remain available. Harbor filters apply to its independent yearly query.
 

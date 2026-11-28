@@ -200,10 +200,15 @@ The Settings window:
 
 The Logins tab (Status window, View > Logins, or the tray warning) lists the runtime logins on this computer (see
 [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) and the Runtime Logins section of [REST_API.md](REST_API.md#runtime-logins)).
-Rows are grouped by harness. In each row the account email is the most prominent text, followed by the status
+Rows are grouped by harness under a small heading with the count ("CLAUDE CODE  3 logins"). In each row the account
+email is the most prominent text (an API-key login the Admiral tracks shows its name), followed by the status
 (**Signed in**, **Signed out**, **Expired**, **Host unreachable**, **Check failed**, or **Not verified**). The row also shows the
 Admiral's name for the login (or "Not tracked by the Admiral"), the mode (host default, own directory, or API key), the
-plan, when it was last checked, the directory, and the last detail.
+plan, when it was last checked, what is left of its limits for a login the Admiral tracks ("88% of the 5-hour limit
+left, 38% of the weekly limit left", in the warning color when either window has less than 20 percent left; "No usage
+reported yet" or "API key: no plan limits" otherwise), the directory, and the last detail. While the Admiral's records
+are missing, an untracked row says that Adopt needs the Admiral. In a narrow window (a row under 640 pixels) the
+buttons sit under the text, so the account and details keep the full width.
 
 Where the rows come from:
 
@@ -212,7 +217,8 @@ Where the rows come from:
   (`RuntimeLogins.ManagedRoot` in `~/.armada-harbor/settings.json`, default `~/.armada/logins`) whose contents identify
   a harness. It probes each one with the harness's own status command, as Verify does.
 - **The Admiral.** When the Admiral can be asked (the link address maps to its REST address and the access key may
-  read captains), Harbor also lists the logins the Admiral tracks on this Harbor (`GET /api/v1/runtime-logins?harborId=`).
+  read captains), Harbor also lists the logins the Admiral tracks on this Harbor, with their usage
+  (`GET /api/v1/runtime-logins?harborId=&includeUsage=true`).
   Each record is joined to the local row with the same harness and directory, compared under this computer's case
   rules. A tracked login that discovery did not find, such as a directory outside the managed root, is probed here on
   its own. The tab says when the Admiral's records are missing and why.
@@ -231,6 +237,12 @@ Actions on a row:
 
 What an action is doing (Verify says how long the check can take) and how it ended appear under the row it was used
 on. A failed scan of this computer shows in red under the summary.
+
+`scripts/harbor/capture-logins.sh [OUTPUT_DIRECTORY]` renders the real Status window on the Logins tab headless
+(Avalonia.Headless with Skia) in six fixed states (populated, empty, Admiral unavailable, scanning, scan error, an
+action result) at the minimum window size and at 1400x900, light and dark, with example accounts only. It probes
+nothing and contacts no Admiral (`HarborLoginMonitor.ShowState` supplies the state), and Harbor's settings and logs
+go to a temporary folder.
 
 Harbor never reads what you type in the terminal or the browser sign-in. Credentials stay where the harness CLI keeps
 them. The link does not push login candidates or status to the Admiral. The Admiral discovers and verifies a Harbor's

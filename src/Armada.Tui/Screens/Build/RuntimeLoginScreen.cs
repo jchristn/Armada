@@ -159,7 +159,7 @@ namespace Armada.Tui.Screens.Build
         protected override IEnumerable<string> HeaderStatuses(RuntimeLogin entity)
         {
             List<string> statuses = new List<string> { RuntimeLoginText.StatusWords(entity.Status) };
-            if (!entity.Active) statuses.Add("Drained");
+            if (!entity.Active) statuses.Add("Inactive");
             return statuses;
         }
 
@@ -179,10 +179,15 @@ namespace Armada.Tui.Screens.Build
             Overview.Row("Status", RuntimeLoginText.Status(login, T), t => StatusBadge.Style(RuntimeLoginText.Severity(login.Status), t));
             if (!String.IsNullOrEmpty(login.StatusDetail)) Overview.Row("Detail", login.StatusDetail);
             if (login.Status == RuntimeLoginStatusEnum.SignedOut || login.Status == RuntimeLoginStatusEnum.Expired || login.Status == RuntimeLoginStatusEnum.Unverified)
+            {
                 Overview.Row("Next step", T("Run the sign-in command on the login's host (Sign-in tab), then press v to verify."), t => t.Warning);
+                // Recovery starts from who is stuck: name the captains that wait for this sign-in.
+                if (login.Status != RuntimeLoginStatusEnum.Unverified && _Captains.Count > 0)
+                    Overview.Row("Waiting", EntityUi.T(Context, "{{count}} captain(s) wait for this sign-in: {{names}}", "count", _CaptainTotal, "names", String.Join(", ", _Captains.Select(c => c.Name))), t => t.Warning);
+            }
             Overview.Row("Harness", CaptainForm.RuntimeLabel(login.Runtime));
             string platform = RuntimeLoginText.PlatformWords(login.HostPlatform);
-            Overview.Row("Host", RuntimeLoginText.Host(login.HarborId, _HarborNames) + (platform.Length == 0 ? "" : " (" + platform + ")"));
+            Overview.Row("Host", RuntimeLoginText.HostOf(login, _HarborNames) + (platform.Length == 0 ? "" : " (" + platform + ")"));
             Overview.Row("Mode", T(RuntimeLoginText.ModeWords(login.Mode)));
             if (!String.IsNullOrEmpty(login.ConfigDirectory)) Overview.Row("Directory", login.ConfigDirectory, t => t.Code);
             if (login.Mode == RuntimeLoginModeEnum.ApiKey) Overview.Row("API key", login.HasApiKey ? "..." + (login.ApiKeyPreview ?? "") + "  " + EntityUi.Date(Context, login.ApiKeyUpdatedUtc) : T("Not set"));
@@ -214,8 +219,8 @@ namespace Armada.Tui.Screens.Build
         {
             UsagePanel.Reset();
             UsagePanel.Section("Limits");
-            UsagePanel.Row("5-hour", RuntimeLoginText.Bar(RuntimeLoginText.FiveHour(_Usage)));
-            UsagePanel.Row("Weekly", RuntimeLoginText.Bar(RuntimeLoginText.Weekly(_Usage)));
+            UsagePanel.Row("5-hour", UsageText(RuntimeLoginText.FiveHour(_Usage)));
+            UsagePanel.Row("Weekly", UsageText(RuntimeLoginText.Weekly(_Usage)));
             if (_Usage == null || _Usage.Snapshots.Count == 0)
             {
                 UsagePanel.Row("Usage", T("No usage observed yet. Usage appears after a captain on this login runs or captures."), t => t.Muted);
@@ -230,9 +235,18 @@ namespace Armada.Tui.Screens.Build
                 {
                     string label = T(RuntimeLoginText.WindowLabel(window)) + (String.IsNullOrEmpty(window.Model) ? "" : " (" + window.Model + ")");
                     string resets = window.ResetsUtc.HasValue ? "  " + T("resets") + " " + Context.Loc.FormatRelative(window.ResetsUtc.Value, Context.Clock.UtcNow) : "";
-                    UsagePanel.Row(label, RuntimeLoginText.Bar(window.UsedPercent) + resets);
+                    UsagePanel.Row(label, UsageText(window.UsedPercent) + resets);
                 }
             }
+        }
+
+        private string UsageText(double? usedPercent)
+        {
+            // The bar fills with what is used; the words say both, as the dashboard's tooltip does.
+            if (!usedPercent.HasValue) return T("Unknown");
+            string used = RuntimeLoginText.Bar(usedPercent).Substring(0, RuntimeLoginText.BarCells);
+            string usedText = Math.Round(Math.Max(0, Math.Min(100, usedPercent.Value))).ToString("0", CultureInfo.InvariantCulture) + "%";
+            return used + " " + EntityUi.T(Context, "{{used}} used, {{left}} left", "used", usedText, "left", RuntimeLoginText.LeftPercent(usedPercent));
         }
 
         private void PopulateCaptains()

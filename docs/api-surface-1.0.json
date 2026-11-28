@@ -29084,7 +29084,7 @@
     },
     {
       "command": "runtime-login list",
-      "description": "List runtime logins",
+      "description": "List runtime logins with status and the 5-hour and weekly limits left",
       "parameters": [
         {
           "kind": "option",
@@ -29153,6 +29153,14 @@
         {
           "kind": "option",
           "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "sort",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -29372,7 +29380,7 @@
     },
     {
       "command": "runtime-login show",
-      "description": "Show a runtime login, its usage and its captains (accepts name or ID)",
+      "description": "Show a runtime login, its usage and its captains",
       "parameters": [
         {
           "kind": "argument",
@@ -29582,7 +29590,7 @@
     },
     {
       "command": "runtime-login verify",
-      "description": "Probe a runtime login on its host now",
+      "description": "Check a runtime login on its host now",
       "parameters": [
         {
           "kind": "argument",

@@ -1,0 +1,11 @@
+$ armada pipeline stage-target Reviewed
+Stage targets: Reviewed
+╭───────┬─────────┬────────────────────────────────────────────────╮
+│ Order │ Persona │ Target                                         │
+├───────┼─────────┼────────────────────────────────────────────────┤
+│ 1     │ Worker  │ Any Claude Code captain (lowest-usage, strict) │
+│ 2     │ Judge   │ Default routing                                │
+╰───────┴─────────┴────────────────────────────────────────────────╯
+Change one with: armada pipeline stage-target Reviewed <order> --runtime claude 
+--strategy lowest-usage
+(exit 0)

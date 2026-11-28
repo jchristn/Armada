@@ -77,6 +77,9 @@ async function main(): Promise<void> {
         ARMADA_VSCODE_EXPECT_ADMIRAL: process.env.ARMADA_VSCODE_EXPECT_ADMIRAL ?? '',
         ARMADA_VSCODE_SCREENSHOT_DIR: process.env.ARMADA_VSCODE_SCREENSHOT_DIR ?? '',
         ARMADA_VSCODE_SHOTS_DIR: shots,
+        // "logins" runs only the runtime logins pass of the screenshot run; ARMADA_VSCODE_SHOTS_MISSION picks its mission.
+        ARMADA_VSCODE_SHOTS_ONLY: process.env.ARMADA_VSCODE_SHOTS_ONLY ?? '',
+        ARMADA_VSCODE_SHOTS_MISSION: process.env.ARMADA_VSCODE_SHOTS_MISSION ?? '',
         // Captures only this VS Code window (`<program> <pid> <file>`); screenshots are skipped without it.
         ARMADA_VSCODE_WINDOW_SHOT: process.env.ARMADA_VSCODE_WINDOW_SHOT ?? '',
       },

@@ -81,7 +81,7 @@ namespace Armada.Helm.Commands
 
             if (captain != null)
             {
-                AnsiConsole.MarkupLine($"[green]Captain recruited![/] [bold]{Markup.Escape(captain.Name)}[/] [dim]({Markup.Escape(captain.Id)})[/] using [dodgerblue1]{captain.Runtime}[/]");
+                AnsiConsole.MarkupLine($"[green]Captain recruited![/] [bold]{Markup.Escape(captain.Name)}[/] [dim]({Markup.Escape(captain.Id)})[/] using [dodgerblue1]{Markup.Escape(RuntimeLoginRendering.RuntimeText(captain.Runtime))}[/]");
                 if (captain.Login != null)
                     AnsiConsole.MarkupLine($"  Runs as login [bold]{Markup.Escape(RuntimeLoginRendering.SummaryText(captain.Login))}[/].");
                 AnsiConsole.MarkupLine($"  Dispatch work with [green]armada go \"your task\"[/].");

@@ -35,6 +35,7 @@ namespace Armada.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>The Admiral host's runtime inventory.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getInstalledRuntimes")]
         public Task<AdmiralRuntimeInventory?> GetInstalledAsync(CancellationToken token = default)
         {
             return _Transport.GetAsync<AdmiralRuntimeInventory>("/api/v1/runtimes/installed", null, token);

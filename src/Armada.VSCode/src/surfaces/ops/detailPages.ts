@@ -3,9 +3,11 @@
  * DetailPage data (detailHtml.ts renders it). Pure, for tests.
  */
 
-import type { Captain, MergeEntry, Mission, MissionSummary, VoyageProgress } from '@dashboard/types/models';
+import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionSummary, VoyageProgress } from '@dashboard/types/models';
+import { selectionBandText, selectionReasonKey } from '@dashboard/lib/usageSelection';
+import { t, tf } from '../../i18n';
 import type { MissionAttempt, MissionAttemptHistory } from '../../transport/hostClient';
-import { isLoginReason } from './captainTargets';
+import { describeTarget, isLoginReason, loginKey, STRATEGY_TEXT, TARGET_SOURCE_TEXT } from './captainTargets';
 import { formatAge } from '../../util/format';
 import { DetailAction, DetailListItem, DetailPage, DetailSection, Tone } from './detailHtml';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsStore, QUEUED_MISSION_STATUSES } from './opsStore';
@@ -84,6 +86,48 @@ export function attemptSections(history: MissionAttemptHistory | undefined): Det
   return sections;
 }
 
+const SELECTION = {
+  title: loginKey('Who ran it and why'),
+  askedFor: loginKey('Asked for'),
+  strategy: loginKey('Strategy'),
+  login: loginKey('Runtime login'),
+  why: loginKey('Why'),
+  left: loginKey('{{percent}}% of the limit left'),
+};
+
+/** A login the selection section names: its account (or name). */
+export type LoginNameLookup = (id: string) => string | undefined;
+
+/**
+ * Why this captain and runtime login ran a mission (the latest selection decision): what the work asked for and where
+ * that came from, the strategy that ranked the candidates, the login that won with its band and allowance left, and
+ * the reason in words. Undefined for a decision with no 1.6.0 explanation.
+ */
+export function selectionSection(decision: CaptainSelectionDecisionView | null | undefined, loginName: LoginNameLookup): DetailSection | undefined {
+  if (!decision || !(decision.target || decision.targetSource || decision.effectiveStrategy || decision.selectedLoginId)) return undefined;
+  const from = (source: string | null | undefined): string => (source && TARGET_SOURCE_TEXT[source] ? ` ${t(TARGET_SOURCE_TEXT[source])}` : '');
+  const percent = decision.selectedAvailablePercent;
+  const login = decision.selectedLoginId
+    ? [
+      loginName(decision.selectedLoginId) ?? decision.selectedLoginId,
+      decision.selectedBand ? t(selectionBandText[decision.selectedBand] ?? decision.selectedBand) : '',
+      percent === null || percent === undefined || !Number.isFinite(percent) ? '' : tf(SELECTION.left, { percent: Math.max(0, Math.min(100, Math.round(percent))) }),
+    ].filter(Boolean).join(' · ')
+    : t('Host default login');
+  const strategy = decision.effectiveStrategy ?? decision.strategy;
+  return {
+    kind: 'fields',
+    title: SELECTION.title,
+    rows: [
+      { label: SELECTION.askedFor, value: `${describeTarget(decision.target ?? null, (id) => (id === decision.selectedCaptainId ? decision.selectedCaptainName ?? undefined : undefined), loginName)}${from(decision.targetSource)}` },
+      { label: SELECTION.strategy, value: strategy ? `${t(STRATEGY_TEXT[strategy] ?? strategy)}${from(decision.strategySource)}` : '' },
+      { label: 'Captain', value: decision.selectedCaptainName ?? decision.selectedCaptainId ?? '' },
+      { label: SELECTION.login, value: login },
+      { label: SELECTION.why, value: decision.reasonCode ? t(selectionReasonKey(decision.reasonCode)) : '' },
+    ].filter((row) => row.value),
+  };
+}
+
 /** The section that says why a Pending mission is waiting, with its typed reason and the advice that clears it. */
 export function blockerSection(mission: Mission): DetailSection | undefined {
   const blocker = mission.assignmentBlocker;
@@ -94,7 +138,7 @@ export function blockerSection(mission: Mission): DetailSection | undefined {
 }
 
 /** The mission page. logTail is the end of the log for a running mission; history is its attempt history. */
-export function missionPage(mission: Mission, store: OpsStore, logTail: string | undefined, now: Date = new Date(), history?: MissionAttemptHistory): DetailPage {
+export function missionPage(mission: Mission, store: OpsStore, logTail: string | undefined, now: Date = new Date(), history?: MissionAttemptHistory, selection?: DetailSection): DetailPage {
   const active = ACTIVE_MISSION_STATUSES.includes(mission.status);
   const finished = FINISHED_MISSION_STATUSES.includes(mission.status);
   const actions: DetailAction[] = [
@@ -139,6 +183,7 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
   const blockerReason = blocker ? (mission.assignmentBlocker?.reason as string | undefined) : undefined;
   if (blockerReason === 'HarborLacksRuntimeLogins') actions.splice(actions.length - 2, 0, { label: 'Open Harbors', command: 'armada.page.open', args: ['/configuration?tab=harbors'] });
   else if (isLoginReason(blockerReason)) actions.splice(actions.length - 2, 0, { label: 'Open Logins', command: 'armada.page.open', args: ['/captains?tab=logins'] });
+  if (selection) sections.push(selection);
   if (mission.failureReason) sections.push({ kind: 'text', title: humanize(mission.failureKind) || 'Failure', text: mission.failureReason, tone: 'error' });
   sections.push(...attemptSections(history));
   if (mission.status === 'Review' && mission.reviewComment) sections.push({ kind: 'text', title: 'Review', text: mission.reviewComment });

@@ -28,13 +28,13 @@ namespace Test.Shared.Suites.Tui
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Sync(Suite, "list_120x40", "At 120x40 the Logins tab shows harness, name, whole account, status words, usage bars, host, and captain count", () =>
+            cases.Add(TuiCase.Sync(Suite, "list_120x40", "At 120x40 the Logins tab shows the whole account, harness, status words, usage bars with what is left, captain count and host", () =>
             {
                 StubHttpHandler stub = RuntimeLoginFixtures.Stub();
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains?tab=logins", stub))
                 {
                     AssertTrue(host.WaitForText("foundation@example.org"), "rows\n" + host.Screen());
-                    AssertTrue(host.WaitForText("####-  81%"), "usage bar\n" + host.Screen());
+                    AssertTrue(host.WaitForText("####-  19%"), "usage bar (81% used, 19% left)\n" + host.Screen());
                     string frame = host.Screen();
                     RuntimeLoginsScreen screen = Screen(host);
                     TuiCase.Contains(frame, "personal@example.com", "account");
@@ -42,9 +42,12 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "codex-a@example.com", "codex account");
                     TuiCase.Contains(frame, "+ Signed in", "status marker and words");
                     TuiCase.Contains(frame, "! Signed out", "signed out marker");
-                    TuiCase.Contains(frame, "! Drained", "inactive login");
-                    TuiCase.Contains(frame, "##---  38%", "five-hour bar");
-                    TuiCase.Contains(frame, "###--  64%", "weekly bar");
+                    TuiCase.Contains(frame, "! Inactive", "inactive (drained) login, the dashboard's word");
+                    TuiCase.Contains(frame, "##---  62%", "five-hour bar: 38% used, 62% left");
+                    TuiCase.Contains(frame, "###--  36%", "weekly bar: 64% used, 36% left");
+                    TuiCase.Contains(frame, "5h left", "five-hour header says the number is what is left");
+                    TuiCase.Contains(frame, "Week left", "weekly header says the number is what is left");
+                    AssertFalse(screen.Grid.IsCompact, "full bars at 120x40");
                     AssertEqual("studio-mac", screen.Grid.Columns.First(c => c.Key == "host").Value(screen.Grid.Rows.First(r => r.Id == "rlg_work")), "Harbor name in the host column");
                     TuiCase.Contains(frame, "Claude Code", "harness");
                     TuiCase.Contains(frame, "  2", "captain count");
@@ -54,12 +57,22 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "list_80x24", "At 80x24 the account column stays whole and the bars stay readable", () =>
+            cases.Add(TuiCase.Sync(Suite, "list_80x24", "At 80x24 the account stays whole and who, harness, status, both limits left and the captain count all stay on screen (compact percents)", () =>
             {
                 using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/captains?tab=logins", RuntimeLoginFixtures.Stub()))
                 {
                     AssertTrue(host.WaitForText("foundation@example.org"), "rows\n" + host.Screen());
+                    host.PumpUntil(() => host.Screen().Contains("19%", StringComparison.Ordinal), 2000);
                     string frame = host.Screen();
+                    RuntimeLoginsScreen screen = Screen(host);
+                    AssertTrue(screen.Grid.IsCompact, "compact usage columns at 80 columns\n" + frame);
+                    TuiCase.Contains(frame, "5h left", "five-hour column kept");
+                    TuiCase.Contains(frame, "Wk left", "weekly column kept");
+                    TuiCase.Contains(frame, "Capt", "captain count kept (compact header)");
+                    TuiCase.Contains(frame, "Claude Code", "harness kept");
+                    TuiCase.Contains(frame, "! Signed out", "status words kept");
+                    string foundation = frame.Split('\n').First(l => l.Contains("foundation@example.org", StringComparison.Ordinal));
+                    AssertTrue(foundation.Contains("19%", StringComparison.Ordinal) && foundation.Contains("36%", StringComparison.Ordinal), "both limits left on the row: " + foundation);
                     TuiCase.Contains(frame, "personal@example.com", "account not truncated");
                     TuiCase.Contains(frame, "work@example.net", "account not truncated");
                     foreach (string line in frame.Split('\n'))
@@ -98,7 +111,8 @@ namespace Test.Shared.Suites.Tui
                     stub.Json("GET", "/api/v1/runtime-logins", RuntimeLoginFixtures.List().Replace("\"Name\":\"personal\"", "\"Name\":\"personal-renamed\""));
                     host.Tui.Context.Events.Inject(AskFixtures.EventJson("login.changed", "{\"id\":\"rlg_personal\"}"));
                     AssertTrue(host.PumpUntil(() => stub.CountFor("GET", "/api/v1/runtime-logins") > before), "reloaded");
-                    AssertTrue(host.WaitForText("personal-renamed"), "new name\n" + host.Screen());
+                    RuntimeLoginsScreen screen = Screen(host);
+                    AssertTrue(host.PumpUntil(() => screen.Grid.Rows.Any(r => r.Name == "personal-renamed")), "new name\n" + host.Screen());
                 }
             }));
 
@@ -173,19 +187,36 @@ namespace Test.Shared.Suites.Tui
                     screen.ShowPanel("captains");
                     AssertTrue(host.WaitForText("claude-1"), "bound captain\n" + host.Screen());
                     screen.ShowPanel("usage");
-                    AssertTrue(host.WaitForText("##---  38%"), "usage bar\n" + host.Screen());
+                    AssertTrue(host.WaitForText("##--- 38% used, 62% left"), "usage bar with used and left\n" + host.Screen());
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "signed_out_names_waiting_captains", "UX2: a signed-out login's page names the captains that wait for its sign-in", () =>
+            {
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_work/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"cpt_w\",\"Name\":\"claude-work\",\"Runtime\":\"ClaudeCode\",\"State\":\"Quarantined\",\"LoginId\":\"rlg_work\"}]}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_work", stub))
+                {
+                    AssertTrue(host.WaitForText("1 captain(s) wait for this sign-in: claude-work"), "waiting captains\n" + host.Screen());
                 }
             }));
 
             cases.Add(TuiCase.Sync(Suite, "text_helpers", "Usage bars, status words, host labels, and window selection", () =>
             {
+                AssertEqual("####-  19%", RuntimeLoginText.LeftBar(81), "left bar fills with what is used, says what is left");
+                AssertEqual("-", RuntimeLoginText.LeftBar(null), "unknown left bar");
+                AssertEqual("0%", RuntimeLoginText.LeftPercent(140), "left clamps");
+                AssertEqual("personal@example.com", RuntimeLoginText.Identity(new RuntimeLogin { Name = "personal", AccountEmail = "personal@example.com" }), "identity is the account");
+                AssertEqual("Codex API key", RuntimeLoginText.Identity(new RuntimeLogin { Name = "Codex API key" }), "identity falls back to the name");
+                AssertEqual("", RuntimeLoginText.SecondaryName(new RuntimeLogin { Name = "work@example.net", AccountEmail = "work@example.net" }), "no name repeated");
+                AssertEqual("personal", RuntimeLoginText.SecondaryName(new RuntimeLogin { Name = "personal", AccountEmail = "personal@example.com" }), "differing name shown");
                 AssertEqual("-----   0%", RuntimeLoginText.Bar(0), "empty");
                 AssertEqual("##### 100%", RuntimeLoginText.Bar(140), "clamped");
                 AssertEqual("-", RuntimeLoginText.Bar(null), "unknown");
                 AssertEqual("Admiral", RuntimeLoginText.Host(null, null), "admiral");
                 AssertEqual("hbr_x", RuntimeLoginText.Host("hbr_x", new Dictionary<string, string>()), "id fallback");
                 RuntimeLogin login = new RuntimeLogin { Name = "x", Status = RuntimeLoginStatusEnum.Expired, Active = false };
-                AssertEqual("! Drained", RuntimeLoginText.Status(login, s => s), "drained status");
+                AssertEqual("! Inactive", RuntimeLoginText.Status(login, s => s), "drained login reads Inactive, as on the dashboard");
                 login.Active = true;
                 AssertEqual("! Expired", RuntimeLoginText.Status(login, s => s), "status");
                 RuntimeLoginUsage usage = new RuntimeLoginUsage { LoginId = "rlg_1" };

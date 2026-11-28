@@ -85,10 +85,11 @@ namespace Armada.Helm.Commands
             if (IsJsonMode(settings))
             {
                 if (settings.Verify) login = await PostAsync<RuntimeLogin>(LoginPath(login.Id) + "/verify", new { }).ConfigureAwait(false) ?? login;
-                WriteJson(login);
+                WriteResponseJson(login);
                 return 0;
             }
 
+            string handle = RuntimeLoginRendering.CommandArgument(login.Name);
             AnsiConsole.MarkupLine("[green]Runtime login added:[/] [bold]" + Markup.Escape(login.Name) + "[/] [dim](" + Markup.Escape(login.Id) + ")[/] for "
                 + Markup.Escape(RuntimeLoginRendering.RuntimeText(login.Runtime)) + " on " + Markup.Escape(RuntimeLoginRendering.HostLabel(login.HarborId)));
 
@@ -96,19 +97,23 @@ namespace Armada.Helm.Commands
             {
                 AnsiConsole.MarkupLine(login.HasApiKey
                     ? "  API key stored on the host, ending in " + Markup.Escape(login.ApiKeyPreview ?? "????") + "."
-                    : "  No API key yet. Set one with [green]armada runtime-login set-key " + Markup.Escape(login.Id) + " < key.txt[/].");
+                    : "  No API key yet. Set one with [green]armada runtime-login set-key " + Markup.Escape(handle) + " < key.txt[/].");
             }
             else if (login.Mode == RuntimeLoginModeEnum.ConfigDirectory)
             {
                 RuntimeLoginSignIn? signIn = await GetAsync<RuntimeLoginSignIn>(LoginPath(login.Id) + "/sign-in").ConfigureAwait(false);
-                if (signIn != null) RuntimeLoginRendering.WriteSignIn(signIn);
+                if (signIn != null) RuntimeLoginRendering.WriteSignIn(signIn, handle);
             }
 
             bool verify = settings.Verify;
             if (!verify && !settings.NoVerify)
             {
                 verify = HelmSecretInput.WaitForEnter("Press Enter to verify the login now (type n and Enter to skip):");
-                if (!verify) AnsiConsole.MarkupLine("Verify later with [green]armada runtime-login verify " + Markup.Escape(login.Id) + "[/].");
+                if (!verify)
+                {
+                    AnsiConsole.MarkupLine("Verify it after signing in:");
+                    RuntimeLoginRendering.WriteCommand("armada runtime-login verify " + handle);
+                }
             }
 
             if (verify)
@@ -117,7 +122,9 @@ namespace Armada.Helm.Commands
                 if (verified != null) RuntimeLoginVerifyCommand.WriteResult(verified);
             }
 
-            AnsiConsole.MarkupLine("Bind a captain with [green]armada captain add <name> --runtime " + Markup.Escape(login.Runtime.ToString()) + " --login " + Markup.Escape(login.Name) + "[/].");
+            AnsiConsole.MarkupLine("Bind an existing captain, or add one:");
+            RuntimeLoginRendering.WriteCommand("armada captain update <captain> --login " + handle);
+            RuntimeLoginRendering.WriteCommand("armada captain add <name> --runtime " + RuntimeLoginRendering.RuntimeArgument(login.Runtime) + " --login " + handle);
             return 0;
         }
     }

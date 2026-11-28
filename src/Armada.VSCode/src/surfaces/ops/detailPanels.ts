@@ -6,14 +6,14 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { getCaptain, getCaptainLog, getMergeEntry, getMission, getMissionLog, getVoyage, listMissionSummaries } from '@dashboard/api/client';
+import { getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getVoyage, listMissionSummaries } from '@dashboard/api/client';
 import type { MissionSummary } from '@dashboard/types/models';
 import { describeError } from '../../transport/errors';
-import { getMissionAttempts } from '../../transport/hostClient';
+import { getMissionAttempts, getRuntimeLogin } from '../../transport/hostClient';
 import { openAsPage } from '../dashboard/pageRouting';
 import { entityRoute } from '../dashboard/routes';
 import { DetailPage, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
-import { captainPage, mergePage, missionPage, voyagePage } from './detailPages';
+import { captainPage, mergePage, missionPage, selectionSection, voyagePage } from './detailPages';
 import { ACTIVE_MISSION_STATUSES, OpsDomain, OpsStore } from './opsStore';
 
 /** The kinds of detail page. */
@@ -43,6 +43,7 @@ interface OpenPage {
 export class DetailPanelManager implements vscode.Disposable {
   private readonly _Store: OpsStore;
   private readonly _Pages = new Map<string, OpenPage>();
+  private readonly _LoginNames = new Map<string, string>();
   private readonly _Subscription: { dispose(): void };
   private readonly _Timer: ReturnType<typeof setInterval>;
 
@@ -129,7 +130,14 @@ export class DetailPanelManager implements vscode.Disposable {
         page.live = ACTIVE_MISSION_STATUSES.includes(mission.status);
         const tail = page.live ? await getMissionLog(page.id, LOG_TAIL_LINES).then((r) => r.log, () => undefined) : undefined;
         const history = await getMissionAttempts(page.id).catch(() => undefined);
-        return missionPage(mission, this._Store, tail, now, history);
+        // Who ran it and why (1.6.0): absent on an older Admiral or before the first selection.
+        const decision = await getCaptainSelection(page.id).then((s) => s.currentAttempt ?? s.latestDecision ?? null, () => null);
+        if (decision?.selectedLoginId && !this._LoginNames.has(decision.selectedLoginId)) {
+          const login = await getRuntimeLogin(decision.selectedLoginId).catch(() => undefined);
+          if (login) this._LoginNames.set(login.id, login.accountEmail || login.name);
+        }
+        const selection = selectionSection(decision, (id) => this._LoginNames.get(id));
+        return missionPage(mission, this._Store, tail, now, history, selection);
       }
       case 'voyage': {
         const progress = await getVoyage(page.id);

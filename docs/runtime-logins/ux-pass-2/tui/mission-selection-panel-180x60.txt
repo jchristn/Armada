@@ -1,0 +1,60 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                                                                                         o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                                                                                        F10 Menu
++----------------------++----------------------------------------------------------------------------------------------------------------------------------------------------------+
+|  Dashboard           ||Selection fixture  ! Pending                                                                                                                    [auto 15s]|
+|  Ask Armada          ||Missions > Selection fixture   msn_select                                                                                                                 |
+|- OPERATIONS          |+----------------------------------------------------------------------------------------------------------------------------------------------------------+
+|   Needs You          ||[ Diff d ]  [ Log l ]  [ Instructions i ]                                                                                                           . More|
+|   Dispatch           |+----------------------------------------------------------------------------------------------------------------------------------------------------------+
+|   Fleet Actions      || Overview   Description   Linked Checks and Deployments   Playbooks   Attempts  [Captain Selection]  Failure                                              |
+|>  Missions           |#==========================================================================================================================================================#
+|   Activity           |#c Compare captains   h Selection history   v Preview current selection   j JSON   g Refresh                                                               #
+|- BUILD               |#                                                                                                                                                          #
+|   Vessels            |#Captain selection                                                                                                                                         #
+|   Captains           |#Mode                      Enforce                                                                                                                         #
+|   Delivery           |#Selection strategy        Lowest usage                                                                                                                    #
+|- CONFIGURATION       |#Selected captain          Alpha captain                                                                                                                   #
+|   Configuration      |#Intended model            opus-4                                                                                                                          #
+|- SYSTEM              |#Runtime-reported model    Unknown                                                                                                                         #
+|   API Explorer       |#Outcome                   Admitted                                                                                                                        #
+|   Settings           |#Reason                    Selected by the configured strategy.                                                                                            #
+|                      |#Target                    Lowest usage Claude Code, strict  (Voyage assignment)                                                                           #
+|                      |#Effective strategy        Lowest usage  (from Persona)                                                                                                    #
+|                      |#Login                     foundation (foundation@example.org)  Comfortable  62% left                                                                      #
+|                      |#Evaluated                 11/3/2026 4:00 AM                                                                                                               #
+|                      |#                                                                                                                                                          #
+|                      |#Compare captains                                                                                                                                          #
+|                      |##  Captain                State     Headroom                                                                                                              #
+|                      |#1  Alpha captain / opus   Selected  58.0%                                                                                                                 #
+|                      |#    Enough allowance remains after estimated reservations.                                                                                                #
+|                      |#2  Beta captain / sonnet  Blocked   9.0%                                                                                                                  #
+|                      |#    Remaining allowance would cross the protected reserve.                                                                                                #
+|                      |#                                                                                                                                                          #
+|                      |#Other captains considered but not listed: 2                                                                                                               #
+|                      |#2                         The captain's runtime login is cooling down after a provider usage limit. Wait for the reset, or target another login.          #
+|                      |#History lists the captains that explain a decision and counts the rest by reason. Preview shows every captain now.                                        #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
+|                      |#                                                                                                                                                          #
++----------------------+#==========================================================================================================================================================#
+ c Compare captains  h Selection history  v Preview current selection  j JSON  g Refresh  [ ] Panels  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh          auto 15s

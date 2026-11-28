@@ -1,0 +1,24 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]     o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                    F10 Menu
++------------------------------------------------------------------------------+
+|work  ! Signed out                                                            |
++------------------------------------------------------------------------------+
+|[ Verify v ] [ Sign-in commands i ] [ Edit e ] [ Drain D ] [ View JSON j ]    |
+|[ Delete Del ]                                                                |
++------------------------------------------------------------------------------+
+|[Overview]  Usage   Captains   Sign-in                                        |
+#==============================================================================#
+#Login                                                                         #
+#                                                                              #
+#Account         work@example.net                                              #
+#Status          ! Signed out                                                  #
+#Next step       Run the sign-in command on the login's host (Sign-in tab),    #
+#                then press v to verify.                                       #
+#Harness         Claude Code                                                   #
+#Host            studio-mac                                                    #
+#Mode            Own directory                                                 #
+#Directory       ~/.armada/logins/work                                         #
+#Expires         -                                                             #
+#Last verified   1d ago                                                        #
+#==============================================================================#
+ [ ] Panels  . Actions  j JSON  ? Help  Ctrl+K Palette  F10 Menu       auto 15s

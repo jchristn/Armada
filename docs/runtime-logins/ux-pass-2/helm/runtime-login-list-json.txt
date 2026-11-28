@@ -1,0 +1,87 @@
+$ armada runtime-login list --json
+{
+  "Success": true,
+  "PageNumber": 1,
+  "PageSize": 100,
+  "TotalPages": 1,
+  "TotalRecords": 4,
+  "Objects": [
+    {
+      "Id": "rlg_personal",
+      "Name": "personal",
+      "Runtime": "ClaudeCode",
+      "HostPlatform": "Unknown",
+      "Mode": "ConfigDirectory",
+      "HasApiKey": false,
+      "AccountEmail": "personal@example.com",
+      "Status": "SignedIn",
+      "LastVerifiedUtc": "2026-11-27T09:00:00Z",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-28T13:29:57.884299Z",
+      "LastUpdateUtc": "2026-11-28T13:29:57.884299Z",
+      "Usage": {
+        "FiveHourUsedPercent": 38,
+        "WeeklyUsedPercent": 12,
+        "Band": "Unknown",
+        "Stale": false,
+        "SnapshotCount": 1
+      }
+    },
+    {
+      "Id": "rlg_foundation",
+      "Name": "foundation",
+      "Runtime": "ClaudeCode",
+      "HostPlatform": "Unknown",
+      "Mode": "ConfigDirectory",
+      "HasApiKey": false,
+      "AccountEmail": "foundation@example.org",
+      "Status": "SignedIn",
+      "LastVerifiedUtc": "2026-11-27T09:00:00Z",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-28T13:29:57.884303Z",
+      "LastUpdateUtc": "2026-11-28T13:29:57.884303Z",
+      "Usage": {
+        "FiveHourUsedPercent": 81,
+        "WeeklyUsedPercent": 64,
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 1
+      }
+    },
+    {
+      "Id": "rlg_work",
+      "Name": "work",
+      "Runtime": "ClaudeCode",
+      "HarborId": "hbr_mac",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "HasApiKey": false,
+      "AccountEmail": "work@example.net",
+      "Status": "SignedOut",
+      "LastVerifiedUtc": "2026-11-27T09:00:00Z",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-28T13:29:57.884304Z",
+      "LastUpdateUtc": "2026-11-28T13:29:57.884304Z"
+    },
+    {
+      "Id": "rlg_codexa",
+      "Name": "codex-a",
+      "Runtime": "Codex",
+      "HostPlatform": "Unknown",
+      "Mode": "ConfigDirectory",
+      "HasApiKey": false,
+      "AccountEmail": "codex-a@example.com",
+      "Status": "Unreachable",
+      "LastVerifiedUtc": "2026-11-27T09:00:00Z",
+      "RenewalFailureStreak": 0,
+      "Active": false,
+      "CreatedUtc": "2026-11-28T13:29:57.884304Z",
+      "LastUpdateUtc": "2026-11-28T13:29:57.884304Z"
+    }
+  ],
+  "TotalMs": 0
+}
+(exit 0)

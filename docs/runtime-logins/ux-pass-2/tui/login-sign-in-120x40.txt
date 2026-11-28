@@ -1,0 +1,40 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                            F10 Menu
++----------------------++----------------------------------------------------------------------------------------------+
+|  Dashboard           ||work  ! Signed out                                                                            |
+|  Ask Armada          |+----------------------------------------------------------------------------------------------+
+|- OPERATIONS          ||[ Verify v ] [ Sign-in commands i ] [ Edit e ] [ Drain D ] [ View JSON j ] [ Delete Del ]     |
+|   Needs You          |+----------------------------------------------------------------------------------------------+
+|   Dispatch           || Overview   Usage   Captains  [Sign-in]                                                       |
+|   Fleet Actions      |#==============================================================================================#
+|   Missions           |#Sign-in commands                                                                              #
+|   Activity           |#                                                                                              #
+|- BUILD               |#How                Run one command on the login's host, sign in in the browser, then press v  #
+|   Vessels            |#                   to verify. Armada never runs it. y copies the command under the cursor.    #
+|>  Captains           |#Shell (bash, zsh)  CLAUDE_CONFIG_DIR=~/.armada/logins/work claude                             #
+|   Delivery           |#Directory          ~/.armada/logins/work                                                      #
+|- CONFIGURATION       |#Note               Sign in as work@example.net in the browser.                                #
+|   Configuration      |#                                                                                              #
+|- SYSTEM              |#                                                                                              #
+|   API Explorer       |#                                                                                              #
+|   Settings           |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
++----------------------+#==============================================================================================#
+ [ ] Panels  . Actions  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh                    auto 15s

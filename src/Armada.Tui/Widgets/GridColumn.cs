@@ -97,6 +97,23 @@ namespace Armada.Tui.Widgets
         public bool? Primary { get; set; } = null;
 
         /// <summary>
+        /// Width in cells of the column's compact form, or null when it has none. When the table is too narrow for
+        /// every column, the grid first drops the columns to the right of the last column with a compact form, then
+        /// switches every column that has one to its compact form together, and only then drops further columns.
+        /// </summary>
+        public int? CompactWidth { get; set; } = null;
+
+        /// <summary>
+        /// English title of the compact form, or null to keep <see cref="Title"/>.
+        /// </summary>
+        public string? CompactTitle { get; set; } = null;
+
+        /// <summary>
+        /// Cell text of the compact form, or null to keep <see cref="Value"/>.
+        /// </summary>
+        public Func<T, string>? CompactValue { get; set; } = null;
+
+        /// <summary>
         /// True when this is an identifier column (explicit or detected).
         /// </summary>
         public bool IsIdentifier

@@ -138,6 +138,15 @@ namespace Armada.Tui.Widgets
         }
 
         /// <summary>
+        /// True when the last layout switched the columns that have a compact form to it (the table was too narrow for
+        /// their full forms).
+        /// </summary>
+        public bool IsCompact
+        {
+            get { return _Compact; }
+        }
+
+        /// <summary>
         /// Async page loader for server paging and sort, or null for local rows.
         /// </summary>
         public Func<GridQuery, CancellationToken, Task<GridPage<T>>>? Loader { get; set; } = null;
@@ -201,6 +210,7 @@ namespace Armada.Tui.Widgets
         private int _Cursor = -1;
         private int _Scroll = 0;
         private int _FocusedColumn = 0;
+        private bool _Compact = false;
         private int _Anchor = -1;
         private int _BodyHeight = 1;
         private int _HeaderY = 0;
@@ -724,7 +734,7 @@ namespace Armada.Tui.Widgets
                 }
 
                 GridColumn<T> col = cols[i];
-                string title = T(col.Title);
+                string title = T(_Compact && col.CompactTitle != null ? col.CompactTitle : col.Title);
                 if (SortKey != null && String.Equals(SortKey, col.EffectiveSortKey, StringComparison.Ordinal)) title += SortDescending ? " v" : " ^";
                 CellStyle style = IsFocused && i == _FocusedColumn ? header.WithForeground(Theme.Accent.Foreground) : header;
                 _ColumnStarts.Add(x);
@@ -765,7 +775,7 @@ namespace Armada.Tui.Widgets
                     {
                         if (widths[i] <= 0) continue;
                         GridColumn<T> col = cols[i];
-                        string text = SafeValue(col, row);
+                        string text = CellText(col, row);
                         CellStyle cellStyle = rowStyle;
                         if (!cursor && col.Style != null)
                         {
@@ -850,6 +860,7 @@ namespace Armada.Tui.Widgets
             // columns (first to a comfortable, then to an ample width), then grows identifiers back toward their natural
             // width, then to proportional columns again.
             List<int> widths = cols.Select(c => 0).ToList();
+            _Compact = false;
             if (cols.Count == 0 || available <= 0) return widths;
             int primary = PrimaryIndex(cols);
             int primaryTarget = primary >= 0 ? Math.Max(cols[primary].MinWidth, Math.Min(content[primary], Math.Min(PrimaryComfortWidth, available * 35 / 100))) : 0;
@@ -863,9 +874,31 @@ namespace Armada.Tui.Widgets
             }
 
             List<int> included = Enumerable.Range(0, cols.Count).ToList();
+            // Columns to the right of the last column with a compact form drop before the compact forms switch on.
+            int lastCompact = -1;
+            for (int i = 0; i < cols.Count; i++)
+            {
+                if (cols[i].CompactWidth.HasValue) lastCompact = i;
+            }
+
             while (included.Count > 1 && included.Sum(i => floors[i]) + included.Count - 1 > available)
             {
                 int drop = included.LastOrDefault(i => cols[i].IsIdentifier && !cols[i].Pinned && i != primary && i != _FocusedColumn, -1);
+                if (drop < 0 && !_Compact && lastCompact >= 0)
+                {
+                    drop = included.LastOrDefault(i => i > lastCompact && !cols[i].Pinned && i != primary && i != _FocusedColumn, -1);
+                    if (drop < 0)
+                    {
+                        _Compact = true;
+                        for (int i = 0; i < cols.Count; i++)
+                        {
+                            if (cols[i].CompactWidth.HasValue) floors[i] = cols[i].CompactWidth!.Value;
+                        }
+
+                        continue;
+                    }
+                }
+
                 if (drop < 0) drop = included.LastOrDefault(i => !cols[i].Pinned && i != primary && i != _FocusedColumn, -1);
                 if (drop < 0) drop = included.LastOrDefault(i => i != primary, -1);
                 if (drop < 0) drop = included.Last();
@@ -876,7 +909,7 @@ namespace Armada.Tui.Widgets
             int leftover = available - included.Sum(i => widths[i]) - Math.Max(0, included.Count - 1);
             if (leftover <= 0) return widths;
 
-            List<int> flex = included.Where(i => !cols[i].Width.HasValue).ToList();
+            List<int> flex = included.Where(i => !cols[i].Width.HasValue && !(_Compact && cols[i].CompactWidth.HasValue)).ToList();
             List<int> comfortNeed = flex.Select(i => i == primary ? 0 : Math.Max(0, Math.Min(content[i], Math.Max(cols[i].MinWidth, FlexComfortWidth)) - widths[i])).ToList();
             leftover -= Grow(widths, flex, comfortNeed, leftover);
             List<int> ampleNeed = flex.Select(i => Math.Max(0, Math.Min(content[i], i == primary ? PrimaryComfortWidth + FlexAmpleWidth : FlexAmpleWidth) - widths[i])).ToList();
@@ -942,6 +975,19 @@ namespace Armada.Tui.Widgets
             }
 
             return best;
+        }
+
+        private string CellText(GridColumn<T> column, T row)
+        {
+            if (!_Compact || column.CompactValue == null) return SafeValue(column, row);
+            try
+            {
+                return (column.CompactValue(row) ?? "").Replace('\n', ' ').Replace('\r', ' ');
+            }
+            catch (Exception)
+            {
+                return "";
+            }
         }
 
         private string SafeValue(GridColumn<T> column, T row)

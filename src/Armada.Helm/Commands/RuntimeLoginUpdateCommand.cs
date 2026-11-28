@@ -44,7 +44,7 @@ namespace Armada.Helm.Commands
             RuntimeLogin? updated = await PutAsync<RuntimeLogin>(LoginPath(login.Id), request).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(updated);
+                WriteResponseJson(updated);
                 return updated == null ? 1 : 0;
             }
 

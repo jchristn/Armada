@@ -82,7 +82,7 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <summary>
-        /// Status cell: the text marker and the status words; an inactive (drained) login reads "Drained" because no new
+        /// Status cell: the text marker and the status words; an inactive (drained) login reads "Inactive" (the dashboard's word) because no new
         /// mission starts on it whatever its sign-in state.
         /// </summary>
         /// <param name="login">Login.</param>
@@ -93,7 +93,7 @@ namespace Armada.Tui.Screens.Build
         {
             if (login == null) throw new ArgumentNullException(nameof(login));
             if (translate == null) throw new ArgumentNullException(nameof(translate));
-            if (!login.Active) return StatusBadge.Marker(StatusSeverityEnum.Warning) + " " + translate("Drained");
+            if (!login.Active) return StatusBadge.Marker(StatusSeverityEnum.Warning) + " " + translate("Inactive");
             return StatusBadge.Marker(Severity(login.Status)) + " " + translate(StatusWords(login.Status));
         }
 
@@ -111,6 +111,21 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <summary>
+        /// Host label of a login: the server's <see cref="RuntimeLogin.HostName"/> when present (the Harbor's name or
+        /// "Admiral"), otherwise <see cref="Host(string, IReadOnlyDictionary{string, string})"/>.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="harborNames">Harbor names by ID, used when the server sent no host name.</param>
+        /// <returns>Label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when login is null.</exception>
+        public static string HostOf(RuntimeLogin login, IReadOnlyDictionary<string, string>? harborNames)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            if (!String.IsNullOrWhiteSpace(login.HostName)) return login.HostName!;
+            return Host(login.HarborId, harborNames);
+        }
+
+        /// <summary>
         /// Account cell: the email as the server returns it (masked per the identity display setting), or "-".
         /// </summary>
         /// <param name="login">Login.</param>
@@ -121,6 +136,68 @@ namespace Armada.Tui.Screens.Build
             if (!String.IsNullOrEmpty(login.AccountEmail)) return login.AccountEmail!;
             if (login.Mode == RuntimeLoginModeEnum.ApiKey) return login.HasApiKey ? "API key ..." + (login.ApiKeyPreview ?? "") : "API key not set";
             return "-";
+        }
+
+        /// <summary>
+        /// The identity a login runs as, as the dashboard shows it: the account email when the harness reported one,
+        /// otherwise the login name.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <returns>Text, or "-" for a null login.</returns>
+        public static string Identity(RuntimeLogin login)
+        {
+            if (login == null) return "-";
+            if (!String.IsNullOrWhiteSpace(login.AccountEmail)) return login.AccountEmail!.Trim();
+            return String.IsNullOrEmpty(login.Name) ? "-" : login.Name;
+        }
+
+        /// <summary>
+        /// The login name when it adds something to <see cref="Identity"/> (an account is shown and the name differs
+        /// from it), otherwise an empty string.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <returns>Text.</returns>
+        public static string SecondaryName(RuntimeLogin login)
+        {
+            if (login == null || String.IsNullOrWhiteSpace(login.AccountEmail)) return "";
+            return String.Equals(login.AccountEmail!.Trim(), (login.Name ?? "").Trim(), StringComparison.OrdinalIgnoreCase) ? "" : login.Name ?? "";
+        }
+
+        /// <summary>
+        /// The percent left of a window from its used percent (clamped to 0..100), or null when unknown.
+        /// </summary>
+        /// <param name="usedPercent">Used percent, or null.</param>
+        /// <returns>Percent left, or null.</returns>
+        public static double? LeftOf(double? usedPercent)
+        {
+            if (!usedPercent.HasValue) return null;
+            return 100 - Math.Max(0, Math.Min(100, usedPercent.Value));
+        }
+
+        /// <summary>
+        /// The percent left as text (<c>19%</c>), or <c>-</c> when unknown.
+        /// </summary>
+        /// <param name="usedPercent">Used percent, or null.</param>
+        /// <returns>Text.</returns>
+        public static string LeftPercent(double? usedPercent)
+        {
+            double? left = LeftOf(usedPercent);
+            if (!left.HasValue) return "-";
+            return Math.Round(left.Value).ToString("0", CultureInfo.InvariantCulture) + "%";
+        }
+
+        /// <summary>
+        /// A usage bar with the percent left, as the dashboard shows it: the bar fills with what is used (one <c>#</c>
+        /// per 20 percent) and the number is what is left, <c>####-  19%</c>; <c>-</c> when unknown. Reads without color.
+        /// </summary>
+        /// <param name="usedPercent">Used percent, or null when unknown.</param>
+        /// <returns>Text.</returns>
+        public static string LeftBar(double? usedPercent)
+        {
+            if (!usedPercent.HasValue) return "-";
+            double clamped = Math.Max(0, Math.Min(100, usedPercent.Value));
+            int filled = (int)Math.Round(clamped / 100.0 * BarCells, MidpointRounding.AwayFromZero);
+            return new string('#', filled) + new string('-', BarCells - filled) + " " + LeftPercent(usedPercent).PadLeft(4);
         }
 
         /// <summary>

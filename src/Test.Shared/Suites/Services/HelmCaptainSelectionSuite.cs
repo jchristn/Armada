@@ -297,7 +297,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
                     string flat = String.Join(" ", run.Output.Split(new[] { ' ', '\n', '\r', '│', '|' }, StringSplitOptions.RemoveEmptyEntries));
                     AssertContains("Any Claude Code captain (strict) from the mission", flat, "target and its source");
-                    AssertContains("lowest-usage (set by the persona)", flat, "strategy source");
+                    AssertContains("Lowest usage (from the persona)", flat, "strategy source in the words every surface uses");
                     AssertContains("foundation@example.org", flat, "chosen login account");
                     AssertContains("Comfortable, 62% left", flat, "band and remaining percent");
                     AssertContains("Another login has more remaining allowance.", flat, "why the runner-up lost");

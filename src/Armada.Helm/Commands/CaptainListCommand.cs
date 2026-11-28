@@ -62,40 +62,45 @@ namespace Armada.Helm.Commands
 
             TableRenderer.RenderPaginationHeader(result.PageNumber, result.TotalPages, result.TotalRecords, result.TotalMs);
             Table table = TableRenderer.CreateTable("Captains", null);
-            table.AddColumn("[bold]Id[/]");
-            table.AddColumn("[bold]Name[/]");
-            table.AddColumn("[bold]Runtime[/]");
-            table.AddColumn(new TableColumn("[bold]Login[/]").NoWrap());
-            table.AddColumn("[bold]Active[/]");
-            table.AddColumn("[bold]State[/]");
+            // Four columns so an 80-column terminal keeps names, accounts and states whole: the harness under the name,
+            // the login's account, the state with "inactive" and the last heartbeat under it, and the mission. IDs are in
+            // --json; commands take a captain's name.
+            table.AddColumn(new TableColumn("[bold]Name / harness[/]").NoWrap());
+            table.AddColumn(new TableColumn("[bold]Runs as[/]").NoWrap());
+            table.AddColumn(new TableColumn("[bold]State[/]").NoWrap());
             table.AddColumn("[bold]Mission[/]");
-            table.AddColumn("[bold]Heartbeat[/]");
 
             foreach (Captain captain in result.Objects)
             {
                 string stateColor = TableRenderer.CaptainStateColor(captain.State);
 
                 string heartbeat = captain.LastHeartbeatUtc.HasValue
-                    ? captain.LastHeartbeatUtc.Value.ToString("HH:mm:ss")
-                    : "[dim]-[/]";
+                    ? "\n[dim]seen " + captain.LastHeartbeatUtc.Value.ToString("HH:mm:ss") + "[/]"
+                    : "";
 
                 string missionCell = captain.ActiveMissionIds.Count == 0 ? "-" : String.Join("\n", captain.ActiveMissionIds.Select(id =>
                     missionLookup.TryGetValue(id, out Mission? mission) && !String.IsNullOrEmpty(mission.Title)
-                        ? Markup.Escape(mission.Title) + "\n[dim]" + Markup.Escape(id) + "[/]" : Markup.Escape(id)));
+                        ? Markup.Escape(mission.Title) : Markup.Escape(id)));
 
                 table.AddRow(
-                    $"[dim]{Markup.Escape(captain.Id)}[/]",
-                    $"[bold]{Markup.Escape(captain.Name)}[/]",
-                    $"{captain.Runtime}",
-                    captain.Login != null ? Markup.Escape(captain.Login.Name) + (String.IsNullOrEmpty(captain.Login.AccountEmail) ? "" : "\n[dim]" + Markup.Escape(captain.Login.AccountEmail) + "[/]") : "[dim]host default[/]",
-                    captain.Active ? "Yes" : "No",
-                    $"[{stateColor}]{captain.State}[/]",
-                    missionCell,
-                    heartbeat);
+                    $"[bold]{Markup.Escape(captain.Name)}[/]\n[dim]{Markup.Escape(RuntimeLoginRendering.RuntimeText(captain.Runtime))}[/]",
+                    captain.Login != null ? LoginCell(captain.Login) : "[dim]host default login[/]",
+                    $"[{stateColor}]{captain.State}[/]" + (captain.Active ? "" : "\n[dim]inactive[/]") + heartbeat,
+                    missionCell);
             }
 
             AnsiConsole.Write(table);
+            AnsiConsole.MarkupLine("[dim]Commands take a captain's name; --json shows the IDs.[/]");
             return 0;
+        }
+
+        private static string LoginCell(RuntimeLoginSummary login)
+        {
+            // The account is the identity (as on the dashboard); the login name follows only when it differs.
+            string account = String.IsNullOrWhiteSpace(login.AccountEmail) ? login.Name : login.AccountEmail.Trim();
+            string cell = Markup.Escape(account);
+            if (!String.Equals(account, login.Name, StringComparison.OrdinalIgnoreCase)) cell += "\n[dim]" + Markup.Escape(login.Name) + "[/]";
+            return cell;
         }
     }
 }

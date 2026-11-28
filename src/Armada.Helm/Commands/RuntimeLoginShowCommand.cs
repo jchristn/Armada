@@ -1,6 +1,7 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using System.Collections.Generic;
     using System.ComponentModel;
     using System.Threading;
     using System.Threading.Tasks;
@@ -22,7 +23,7 @@ namespace Armada.Helm.Commands
             if (login == null) return 1;
             if (IsJsonMode(settings))
             {
-                WriteJson(login);
+                WriteResponseJson(login);
                 return 0;
             }
 
@@ -45,7 +46,8 @@ namespace Armada.Helm.Commands
             {
             }
 
-            RuntimeLoginRendering.WriteDetail(login, usage, captains);
+            Dictionary<string, string> harborNames = await HarborNamesAsync(new[] { login }).ConfigureAwait(false);
+            RuntimeLoginRendering.WriteDetail(login, usage, captains, harborNames);
             return 0;
         }
     }

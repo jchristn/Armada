@@ -1402,10 +1402,10 @@
     {
       "kind": "api",
       "key": "clearCaptainLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.edit",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the captain edit form's Runtime login select; Host default login sends an explicit null LoginId (captain spec update), the same request as clearCaptainLogin"
     },
     {
       "kind": "api",
@@ -2930,10 +2930,10 @@
     {
       "kind": "api",
       "key": "getInstalledRuntimes",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the Add login wizard on the Logins tab (Captains hub dashboard page) reads it through the page bridge"
     },
     {
       "kind": "api",
@@ -4210,10 +4210,10 @@
     {
       "kind": "api",
       "key": "openRuntimeLoginTerminal",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Open Sign-in Terminal on Host when the sign-in plan says CanOpenTerminal (hostClient.openRuntimeLoginTerminal)"
     },
     {
       "kind": "api",
@@ -4258,10 +4258,10 @@
     {
       "kind": "api",
       "key": "previewPersonaPriorities",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the persona priority editor on the Personas page (Configuration hub dashboard page) shows matches now through the page bridge"
     },
     {
       "kind": "api",

@@ -1123,7 +1123,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada runtime-login discover` |  | `--harbor`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login drain` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login import` | `<login>*` | `--file`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada runtime-login list` |  | `--admiral-host`, `--harbor`, `--json`, `--name`, `--page`, `--page-size`, `--profile`, `--runtime`, `--server`, `--status`, `--token`, `--verbose` |
+| `armada runtime-login list` |  | `--admiral-host`, `--harbor`, `--json`, `--name`, `--page`, `--page-size`, `--profile`, `--runtime`, `--server`, `--sort`, `--status`, `--token`, `--verbose` |
 | `armada runtime-login open-terminal` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login remove` | `<login>*` | `--json`, `--profile`, `--replacement`, `--server`, `--token`, `--unbind`, `--verbose`, `--yes\|-y` |
 | `armada runtime-login set-key` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |

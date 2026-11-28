@@ -1,9 +1,11 @@
 namespace Armada.Tui.Screens.Configuration
 {
     using System;
-    using System.Linq;
     using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -16,7 +18,8 @@ namespace Armada.Tui.Screens.Configuration
     /// Ordered persona matching-class editor, including availability and exhaustion controls, the persona's selection
     /// strategy (1.6.0; empty keeps the server setting), and the escalation ladder (RS-5.6), which uses the same
     /// matcher. A matcher may name a captain and a runtime login (1.6.0), combined with AND with the runtime, model,
-    /// endpoint and tier fields.
+    /// endpoint and tier fields. Each priority row says what it matches now ("2 captains, 1 can run now"), from the
+    /// Admiral's persona priority preview of the unsaved list; it refreshes whenever the list changes.
     /// </summary>
     public sealed class PersonaPriorityEditor
     {
@@ -26,6 +29,10 @@ namespace Armada.Tui.Screens.Configuration
         private readonly SelectField<string> _Strategy;
         private readonly RecordListField<PersonaCaptainPriority> _Ladder;
         private readonly Dictionary<string, string> _Names = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, PersonaPriorityMatch> _Matches = new Dictionary<string, PersonaPriorityMatch>(StringComparer.Ordinal);
+        private readonly TuiContext _Context;
+        private readonly string? _Persona;
+        private int _PreviewGeneration = 0;
 
         /// <summary>Attach localized fields to a persona form. The existing persona is never mutated.</summary>
         /// <exception cref="ArgumentNullException">The context or form is null.</exception>
@@ -33,7 +40,9 @@ namespace Armada.Tui.Screens.Configuration
         {
             if (context == null) throw new ArgumentNullException(nameof(context));
             if (form == null) throw new ArgumentNullException(nameof(form));
-            _Priorities = form.List<PersonaCaptainPriority>("Captain priorities", p => Describe(p),
+            _Context = context;
+            _Persona = persona?.Name;
+            _Priorities = form.List<PersonaCaptainPriority>("Captain priorities", p => DescribeWithMatches(p),
                 persona?.CaptainPriorities.Select(Copy).ToList(), 5,
                 "a adds a priority; Enter edits; Del removes; Alt+Up/Down reorders.");
             _Priorities.EmptyText = "None (default routing)";
@@ -56,6 +65,9 @@ namespace Armada.Tui.Screens.Configuration
             _Ladder.EmptyText = "None (higher tier only)";
             _Ladder.Fingerprint = Describe;
             _Ladder.Editor = (rung, done) => Edit(context, "Escalation ladder", rung, done);
+            _Priorities.Changed += (sender, args) => RefreshMatches();
+            _Availability.ValueChanged += (sender, args) => RefreshMatches();
+            RefreshMatches();
             bool named = (persona?.CaptainPriorities.Concat(persona.EscalationLadder) ?? Enumerable.Empty<PersonaCaptainPriority>()).Any(p => p.CaptainId != null || p.LoginId != null);
             if (named) _ = EntityUi.Run(context, ct => PersonaPriorityChoices.LoadAsync(context.Client, ct), Remember, "Failed to load captains and logins.", ex => { });
         }
@@ -107,9 +119,59 @@ namespace Armada.Tui.Screens.Configuration
             return new PersonaCaptainPriority { CaptainId = priority.CaptainId, LoginId = priority.LoginId, Runtime = priority.Runtime, Model = priority.Model, Endpoint = priority.Endpoint, MinimumTier = priority.MinimumTier };
         }
 
+        /// <summary>
+        /// What a priority row matches now, from the last preview, or null before it arrives (tests).
+        /// </summary>
+        /// <param name="priority">Row.</param>
+        /// <returns>Match counts, or null.</returns>
+        public PersonaPriorityMatch? MatchesNow(PersonaCaptainPriority priority)
+        {
+            if (priority == null) return null;
+            return _Matches.TryGetValue(Describe(priority, null), out PersonaPriorityMatch? match) ? match : null;
+        }
+
         private string Describe(PersonaCaptainPriority priority)
         {
             return Describe(priority, _Names);
+        }
+
+        private string DescribeWithMatches(PersonaCaptainPriority priority)
+        {
+            string text = Describe(priority);
+            PersonaPriorityMatch? match = MatchesNow(priority);
+            if (match == null) return text;
+            if (match.MatchCount == 0) return text + "   " + _Context.Loc.T("(no captain matches)");
+            return text + "   (" + EntityUi.T(_Context, "{{count}} captain(s), {{eligible}} can run now", "count", match.MatchCount, "eligible", match.FreeCount) + ")";
+        }
+
+        private void RefreshMatches()
+        {
+            int generation = ++_PreviewGeneration;
+            PersonaPriorityPreviewRequest request = new PersonaPriorityPreviewRequest
+            {
+                Persona = _Persona,
+                CaptainPriorities = _Priorities.Items.Select(Copy).ToList(),
+                PriorityAvailability = EntityForm.EnumValue(_Availability, PersonaPriorityAvailabilityEnum.FallThrough)
+            };
+            // Matches now is context, never a blocker: a failed preview (an older Admiral, a viewer) leaves the rows as
+            // they are, without an error dialog.
+            TuiContext context = _Context;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    PersonaPriorityPreview? preview = await context.Client.CaptainSelection.PreviewPersonaPrioritiesAsync(request, CancellationToken.None).ConfigureAwait(false);
+                    context.Dispatcher.Post(() =>
+                    {
+                        if (generation != _PreviewGeneration || preview == null) return;
+                        _Matches.Clear();
+                        foreach (PersonaPriorityMatch match in preview.Priorities) _Matches[Describe(match.Priority, null)] = match;
+                    });
+                }
+                catch (Exception ex) when (ex is ArmadaApiException || ex is InvalidOperationException || ex is System.Net.Http.HttpRequestException || ex is TaskCanceledException)
+                {
+                }
+            });
         }
 
         private static string Lookup(string id, IReadOnlyDictionary<string, string>? names)

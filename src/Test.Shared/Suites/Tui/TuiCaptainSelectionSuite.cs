@@ -38,7 +38,8 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.WaitForText("Compare captains"), "comparison section\n" + host.Screen());
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "Enforce", "mode");
-                    TuiCase.Contains(frame, "Lowest usage", "strategy");
+                    TuiCase.Contains(frame, "Lowest usage", "strategy in the words every surface uses");
+                    TuiCase.NotContains(frame, "Most remaining allowance", "no second name for the strategy");
                     TuiCase.Contains(frame, "Alpha captain", "selected captain");
                     TuiCase.Contains(frame, "opus-4", "intended model");
                     TuiCase.Contains(frame, "Beta captain / sonnet", "second candidate");

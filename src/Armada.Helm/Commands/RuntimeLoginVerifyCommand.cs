@@ -26,7 +26,7 @@ namespace Armada.Helm.Commands
             RuntimeLogin? verified = await PostAsync<RuntimeLogin>(LoginPath(login.Id) + "/verify", new { }).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(verified);
+                WriteResponseJson(verified);
                 return verified == null ? 1 : 0;
             }
 

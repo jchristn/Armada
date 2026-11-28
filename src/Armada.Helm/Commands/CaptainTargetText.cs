@@ -70,6 +70,22 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// The operator words for a strategy, the same on every surface: "Lowest usage", "Drain one login first",
+        /// "First available".
+        /// </summary>
+        /// <param name="strategy">Strategy.</param>
+        /// <returns>Words.</returns>
+        public static string StrategyLabel(CaptainSelectionStrategyEnum strategy)
+        {
+            switch (strategy)
+            {
+                case CaptainSelectionStrategyEnum.MostRemainingAllowance: return "Lowest usage";
+                case CaptainSelectionStrategyEnum.MostUsedAllowance: return "Drain one login first";
+                default: return "First available";
+            }
+        }
+
+        /// <summary>
         /// One line describing a target, for example "Any Codex captain (lowest-usage, strict)".
         /// </summary>
         /// <param name="target">Target, or null for default routing.</param>

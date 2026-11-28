@@ -152,6 +152,28 @@ namespace Test.Shared.Suites.Tui
                 host.Press("esc");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "priorities_matches_now", "UX2: each captain priority row says what it matches now, from the persona priority preview of the unsaved list", () =>
+            {
+                StubHttpHandler stub = Server();
+                stub.Page("/api/v1/model-endpoints/enumerate", "[]");
+                string? previewed = null;
+                stub.On("POST", "/api/v1/captain-selection/persona-priorities/preview", body =>
+                {
+                    previewed = body;
+                    return StubHttpHandler.Response(HttpStatusCode.OK, "{\"Persona\":\"Reviewer\",\"Priorities\":[{\"Index\":0,\"Priority\":{\"Runtime\":\"ClaudeCode\"},\"Considered\":true,\"MatchCount\":3,\"EligibleCount\":2,\"FreeCount\":1}]}");
+                });
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/configuration?tab=personas");
+                PersonasScreen screen = TuiEntityFixtures.Screen<PersonasScreen>(host);
+                TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 2, "rows");
+                host.Press("n");
+                FormDialog form = TuiConfigTestHelpers.Dialog(host, "Create Persona");
+                RecordListField<Armada.Core.Models.PersonaCaptainPriority> priorities = TuiConfigTestHelpers.Field<RecordListField<Armada.Core.Models.PersonaCaptainPriority>>(form, "Captain priorities");
+                priorities.SetItems(new[] { new Armada.Core.Models.PersonaCaptainPriority { Runtime = Armada.Core.Enums.AgentRuntimeEnum.ClaudeCode }, new Armada.Core.Models.PersonaCaptainPriority { Runtime = Armada.Core.Enums.AgentRuntimeEnum.ClaudeCode, Model = "opus" } });
+                AssertTrue(priorities.MoveCurrent(true), "reorder raises Changed");
+                TuiEntityFixtures.WaitFor(host, () => previewed != null && previewed.Contains("opus", StringComparison.Ordinal), "unsaved list previewed");
+                TuiEntityFixtures.WaitFor(host, () => host.Screen().Contains("3 captain(s), 1 can run now", StringComparison.Ordinal), "matches now on the row\n" + host.Screen());
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "login_matcher_and_strategy", "A priority matches a captain and a login; the persona form sends the selection strategy (1.6.0)", () =>
             {
                 StubHttpHandler stub = Server();

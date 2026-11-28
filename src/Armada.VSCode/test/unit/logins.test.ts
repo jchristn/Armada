@@ -21,10 +21,11 @@ import {
 import { OpsStore } from '../../src/surfaces/ops/opsStore';
 import { CaptainsTreeProvider, OpsNode } from '../../src/surfaces/ops/opsTrees';
 import { candidateItem, drainResultText, loginHostChoices, suggestedLoginName, terminalResultText } from '../../src/surfaces/ops/loginCommands';
-import { missionPage } from '../../src/surfaces/ops/detailPages';
+import { missionPage, selectionSection } from '../../src/surfaces/ops/detailPages';
+import { describeError } from '../../src/transport/errors';
 import { renderFormHtml } from '../../src/surfaces/ops/formPanel';
-import { captainLoginField, resourceCatalog } from '../../src/surfaces/resources/resourceCatalog';
-import { actionOffered } from '../../src/surfaces/resources/resourceSpec';
+import { captainLoginField, deleteLoginConfirm, loginsForCaptain, presentRuntimeLogin, resourceCatalog } from '../../src/surfaces/resources/resourceCatalog';
+import { actionOffered, editFields } from '../../src/surfaces/resources/resourceSpec';
 import { resourcePage } from '../../src/surfaces/resources/resourceViews';
 import {
   adoptRuntimeLogin,
@@ -120,10 +121,10 @@ describe('runtime logins host client', () => {
     assert.strictEqual(preview.selectedLoginId, 'rlg_1');
     assert.strictEqual(preview.candidates.objects[0].loginId, 'rlg_1');
     const names: Record<string, string> = { cpt_1: 'claude-1', cpt_2: 'claude-2', rlg_1: 'foundation@example.org' };
-    assert.strictEqual(describePreview(preview, (i) => names[i], (i) => names[i]), 'Will run on: claude-1, foundation@example.org, 62% left; runner-up claude-2.');
+    assert.strictEqual(describePreview(preview, (i) => names[i], (i) => names[i]), 'Will run on: claude-1, foundation@example.org, 62% of the limit left. Runner-up: claude-2.');
     const blocked = describePreview({ ...preview, actualCaptainId: null, hypotheticalCaptainId: null, reasonCode: 'LoginSignedOut' }, () => undefined, () => undefined);
-    assert.match(blocked, /^No captain can run this now\. The captains that may take this work are on a login that is signed out/);
-    assert.match(describePreview({ ...preview, actualCaptainId: null, hypotheticalCaptainId: null, reasonCode: 'LoginInactive' }, () => undefined, () => undefined), /inactive or drained\. Reactivate/);
+    assert.match(blocked, /^No captain can run this now\. The captain's runtime login is signed out, expired, unreachable or missing\. Sign in again/);
+    assert.match(describePreview({ ...preview, actualCaptainId: null, hypotheticalCaptainId: null, reasonCode: 'LoginInactive' }, () => undefined, () => undefined), /inactive \(drained\)\. Reactivate the login/);
     assert.match(describePreview({ ...preview, actualCaptainId: null, hypotheticalCaptainId: null, reasonCode: 'NoIdleCaptain' }, () => undefined, () => undefined), /\(No Idle Captain\)/);
     assert.strictEqual(preview.candidateCount, null, 'an Admiral without counts reads as null');
   });
@@ -145,9 +146,12 @@ describe('runtime logins host client', () => {
       .on('POST', '/api/v1/runtime-logins/rlg_1/drain', { json: { LoginId: 'rlg_1', Active: false, RunningMissionIds: ['msn_1', 'msn_2'], RunningMissionCount: 2, Idle: false, HoldReasonCode: 'LoginInactive' } }));
     const rows = await listRuntimeLogins({ includeUsage: true });
     assert.strictEqual(mock.requests[0].query.get('includeUsage'), 'true');
-    assert.strictEqual(runtimeLoginDescription(rows.objects[0] as unknown as Record<string, unknown>), 'personal@example.com · ClaudeCode · Admiral · signed in · 62% left');
-    assert.strictEqual(usageText({ remainingPercent: 10, stale: true }), '10% left, stale');
+    assert.strictEqual(runtimeLoginDescription(rows.objects[0] as unknown as Record<string, unknown>), 'personal@example.com · Claude Code · Admiral host · Signed in · 62% of the limit left');
+    assert.strictEqual(usageText({ remainingPercent: 10, stale: true }), '10% of the limit left, stale');
+    assert.strictEqual(usageText({ remainingPercent: 38, fiveHourUsedPercent: 12, weeklyUsedPercent: 62 }), '38% of the weekly limit left', 'names the limit that binds');
+    assert.strictEqual(usageText({ remainingPercent: 29, fiveHourUsedPercent: 71, weeklyUsedPercent: 40 }), '29% of the 5-hour limit left');
     assert.strictEqual(usageText(undefined), '');
+    assert.strictEqual(runtimeLoginDescription({ name: 'Codex API key', runtime: 'Codex', mode: 'ApiKey', status: 'SignedIn', active: true }), 'Codex · API key · Admiral host · Signed in', 'an API-key login says so');
     const terminal = await openRuntimeLoginTerminal('rlg_1');
     assert.strictEqual(terminal.opened, false);
     assert.match(terminalResultText('Personal', terminal), /No terminal opened for Personal: No desktop session\. Copy the sign-in command/);
@@ -164,7 +168,7 @@ describe('runtime logins host client', () => {
 
 describe('captain targets', () => {
   it('offers the four target modes after default routing', () => {
-    assert.deepStrictEqual(CAPTAIN_TARGET_MODES.map((m) => m.label), ['Default routing', 'This captain', 'Any captain on a login', 'Any captain of a runtime', 'Lowest usage of a runtime']);
+    assert.deepStrictEqual(CAPTAIN_TARGET_MODES.map((m) => m.label), ['Automatic', 'This captain', 'Any captain on a login', 'Any captain of a runtime', 'Lowest usage of a runtime']);
   });
 
   it('builds the CaptainTarget for each mode, strict by default for login and runtime', () => {
@@ -175,9 +179,9 @@ describe('captain targets', () => {
     assert.deepStrictEqual(buildCaptainTarget({ mode: 'runtime', runtime: 'Codex', model: ' gpt-5 ' }), { kind: 'Runtime', runtime: 'Codex', model: 'gpt-5', strict: true });
     assert.deepStrictEqual(buildCaptainTarget({ mode: 'lowestUsage', runtime: 'ClaudeCode', strict: 'false' }), { kind: 'Runtime', runtime: 'ClaudeCode', strict: false, strategy: 'MostRemainingAllowance' });
     assert.deepStrictEqual(buildCaptainTarget({ mode: 'captain', captainId: 'cpt_1', strict: true }), { kind: 'Captain', captainId: 'cpt_1', strict: true });
-    assert.throws(() => buildCaptainTarget({ mode: 'captain' }), /Choose the captain/);
-    assert.throws(() => buildCaptainTarget({ mode: 'login', loginId: ' ' }), /Choose the login/);
-    assert.throws(() => buildCaptainTarget({ mode: 'lowestUsage' }), /Choose the runtime/);
+    assert.throws(() => buildCaptainTarget({ mode: 'captain' }), /Choose a captain/);
+    assert.throws(() => buildCaptainTarget({ mode: 'login', loginId: ' ' }), /Choose a login/);
+    assert.throws(() => buildCaptainTarget({ mode: 'lowestUsage' }), /Choose a runtime/);
     assert.throws(() => buildCaptainTarget({ mode: 'nobody' }), /Unknown target mode/);
     assert.strictEqual(defaultStrict('captain'), false);
     assert.strictEqual(defaultStrict('login'), true);
@@ -190,21 +194,21 @@ describe('captain targets', () => {
     );
     assert.deepStrictEqual(fields.map((f) => f.key), Object.values(TARGET_FIELD_KEYS));
     const login = fields.find((f) => f.key === TARGET_FIELD_KEYS.loginId);
-    assert.strictEqual(login?.options?.[1].label, 'Personal (personal@example.com) · ClaudeCode on Admiral · signed in');
+    assert.strictEqual(login?.options?.[1].label, 'personal@example.com (Personal) · Claude Code on Admiral host · Signed in');
     const captain = fields.find((f) => f.key === TARGET_FIELD_KEYS.captainId);
-    assert.match(captain?.options?.[1].label ?? '', /claude-1 \(ClaudeCode · Idle · personal@example.com\)/);
+    assert.match(captain?.options?.[1].label ?? '', /claude-1 \(Claude Code · Idle · personal@example.com\)/);
     assert.deepStrictEqual(targetFromForm({ targetMode: 'login', targetLoginId: 'rlg_1', targetStrict: '' }), { kind: 'Login', loginId: 'rlg_1', strict: true });
   });
 
   it('shows the login of a captain, and the host default login without one', () => {
     assert.strictEqual(captainLoginText({ login: signedInLogin }), 'personal@example.com');
-    assert.strictEqual(captainLoginText({ login: signedOutLogin }), 'work@example.net (signed out)');
+    assert.strictEqual(captainLoginText({ login: signedOutLogin }), 'work@example.net (Signed out)');
     assert.strictEqual(captainLoginText({}), 'Host default login');
     assert.strictEqual(captainLoginText({ login: { name: 'no id' } }), 'Host default login');
-    assert.deepStrictEqual(captainPickItem({ id: 'cpt_1', name: 'claude-1', runtime: 'ClaudeCode', model: 'opus', state: 'Idle', login: signedInLogin } as never), { label: 'claude-1', description: 'ClaudeCode · opus · Idle · personal@example.com', id: 'cpt_1' });
+    assert.deepStrictEqual(captainPickItem({ id: 'cpt_1', name: 'claude-1', runtime: 'ClaudeCode', model: 'opus', state: 'Idle', login: signedInLogin } as never), { label: 'claude-1', description: 'Claude Code · opus · Idle · personal@example.com', id: 'cpt_1' });
     assert.ok(loginNeedsSignIn('Expired'));
     assert.ok(!loginNeedsSignIn('SignedIn'));
-    assert.strictEqual(runtimeLoginDescription({ accountEmail: 'codex-a@example.com', runtime: 'Codex', harborId: 'hbr_1', status: 'Unverified', active: false }), 'codex-a@example.com · Codex · hbr_1 · not verified · drained');
+    assert.strictEqual(runtimeLoginDescription({ accountEmail: 'codex-a@example.com', runtime: 'Codex', harborId: 'hbr_1', status: 'Unverified', active: false }), 'codex-a@example.com · Codex · hbr_1 · Not verified · Inactive');
   });
 
   it('shows the login in the Captains tree, with a warning when it is signed out', async () => {
@@ -218,12 +222,12 @@ describe('captain targets', () => {
     const tree = new CaptainsTreeProvider(store);
     const items = (tree.getChildren() as OpsNode[]).map((n) => tree.getTreeItem(n) as unknown as { label: string; description: string; iconPath: { id: string }; tooltip: { value: string } });
     const byName = Object.fromEntries(items.map((i) => [i.label, i]));
-    assert.strictEqual(byName['claude-1'].description, 'Idle · ClaudeCode · personal@example.com');
-    assert.match(byName['claude-1'].tooltip.value, /Login: Personal \(personal@example\.com\) on Admiral/);
+    assert.strictEqual(byName['claude-1'].description, 'Idle · Claude Code · personal@example.com');
+    assert.match(byName['claude-1'].tooltip.value, /Runtime login: personal@example\.com \(Personal\) on Admiral/);
     assert.strictEqual(byName['claude-2'].iconPath.id, 'warning');
-    assert.match(byName['claude-2'].description, /work@example\.net \(signed out\)/);
+    assert.match(byName['claude-2'].description, /work@example\.net \(Signed out\)/);
     assert.strictEqual(byName['codex-1'].description, 'Idle · Codex');
-    assert.match(byName['codex-1'].tooltip.value, /host default login/);
+    assert.match(byName['codex-1'].tooltip.value, /Host default login/);
     tree.dispose();
     store.dispose();
   });
@@ -272,10 +276,10 @@ describe('logins surfaces', () => {
     assert.deepStrictEqual(hosts.map((h) => h.harborId), [undefined, 'hbr_1', 'hbr_2']);
     assert.strictEqual(hosts[1].description, 'MacOs · connected · hbr_1');
     const candidate = { runtime: 'ClaudeCode', harborId: null, mode: 'ConfigDirectory', configDirectory: '/Users/example/.claude-work', status: 'SignedIn', accountEmail: 'work@example.com', accountPlan: 'Max', probedUtc: null };
-    assert.deepStrictEqual(candidateItem(candidate), { label: 'work@example.com', description: 'ClaudeCode · own directory · signed in · Max', detail: '/Users/example/.claude-work' });
+    assert.deepStrictEqual(candidateItem(candidate), { label: 'work@example.com', description: 'Claude Code · own directory · Signed in · Max', detail: '/Users/example/.claude-work' });
     assert.strictEqual(candidateItem({ ...candidate, accountEmail: null, mode: 'HostDefault', configDirectory: null }).label, 'Host default login');
     assert.strictEqual(suggestedLoginName(candidate), 'work');
-    assert.strictEqual(suggestedLoginName({ ...candidate, accountEmail: null, mode: 'HostDefault' }), 'ClaudeCode default');
+    assert.strictEqual(suggestedLoginName({ ...candidate, accountEmail: null, mode: 'HostDefault' }), 'Claude Code default');
   });
 
   it('shows only the target fields the chosen mode needs, and a live preview line for screen readers', () => {
@@ -313,7 +317,7 @@ describe('captain form login picker', () => {
   it('offers the host default login and the Admiral host logins by account, runtime and status', async () => {
     const field = captainLoginField([{ id: 'rlg_1', name: 'Personal', accountEmail: 'personal@example.com', runtime: 'ClaudeCode', status: 'SignedOut', harborId: null }]);
     assert.strictEqual(field.type, 'select');
-    assert.deepStrictEqual(field.options, [{ value: '', label: 'Host default login' }, { value: 'rlg_1', label: 'Personal (personal@example.com) · ClaudeCode on Admiral · signed out' }]);
+    assert.deepStrictEqual(field.options, [{ value: '', label: 'Host default login' }, { value: 'rlg_1', label: 'personal@example.com (Personal) · Claude Code on Admiral host · Signed out' }]);
     const spec = resourceCatalog({} as never).find((s) => s.key === 'captain');
     assert.ok(spec?.prepareCreateFields && spec.createFields);
     const mock = useMock(new MockFetch().on('GET', '/api/v1/runtime-logins', { json: page([LOGIN]) }));
@@ -321,5 +325,88 @@ describe('captain form login picker', () => {
     assert.strictEqual(mock.requests[0].query.get('admiralHostOnly'), 'true', 'a new captain launches on the Admiral host');
     assert.strictEqual(fields.find((f) => f.key === 'loginId')?.options?.length, 2);
     assert.ok(spec.createFields.find((f) => f.key === 'runtime')?.options?.some((o) => o.value === 'Antigravity'));
+  });
+});
+
+describe('captain edit login picker (UX1-T51)', () => {
+  const logins = [
+    { ...LOGIN, Id: 'rlg_a', Name: 'personal', AccountEmail: 'personal@example.com' },
+    { ...LOGIN, Id: 'rlg_b', Name: 'harbor-work', AccountEmail: 'work@example.net', HarborId: 'hbr_1' },
+    { ...LOGIN, Id: 'rlg_c', Name: 'codex', Runtime: 'Codex', AccountEmail: 'codex-a@example.com' },
+    { ...LOGIN, Id: 'rlg_d', Name: 'drained', AccountEmail: 'aaa@example.com', Active: false },
+  ];
+
+  it('lists only logins of the captain runtime on the host it launches on, active first', () => {
+    const rows = logins.map((l) => ({ runtime: l.Runtime, harborId: l.HarborId, active: l.Active, accountEmail: l.AccountEmail, name: l.Name, id: l.Id }));
+    assert.deepStrictEqual(loginsForCaptain(rows, 'ClaudeCode', null).map((l) => l.id), ['rlg_a', 'rlg_d']);
+    assert.deepStrictEqual(loginsForCaptain(rows, 'ClaudeCode', 'hbr_1').map((l) => l.id), ['rlg_b']);
+  });
+
+  it('replaces the free-text login with a select that keeps the current login', async () => {
+    const spec = resourceCatalog({} as never).find((s) => s.key === 'captain');
+    assert.ok(spec?.prepareEditFields);
+    const record = { id: 'cpt_1', name: 'claude-personal', runtime: 'ClaudeCode', loginId: 'rlg_a', launchHarborId: null, systemInstructions: '' };
+    const mock = useMock(new MockFetch().on('GET', '/api/v1/runtime-logins', { json: page(logins) }));
+    const fields = await spec.prepareEditFields(editFields(spec, record), record);
+    assert.strictEqual(mock.requests[0].query.get('runtime'), 'ClaudeCode');
+    const login = fields.find((f) => f.key === 'loginId');
+    assert.strictEqual(login?.type, 'select');
+    assert.strictEqual(login?.value, 'rlg_a');
+    assert.strictEqual(login?.fieldKind, 'string', 'the edit converts the value as before');
+    assert.deepStrictEqual(login?.options?.map((o) => o.value), ['', 'rlg_a', 'rlg_d']);
+    const orphan = await spec.prepareEditFields(editFields(spec, { ...record, loginId: 'rlg_gone' }), { ...record, loginId: 'rlg_gone' });
+    assert.match(orphan.find((f) => f.key === 'loginId')?.options?.at(-1)?.label ?? '', /^rlg_gone \(cannot be read: choose a login again\)$/);
+  });
+});
+
+describe('runtime login confirmations and errors', () => {
+  it('names the captains Delete and Unbind Captains moves to the host default login (UX1-T53)', async () => {
+    assert.strictEqual(deleteLoginConfirm('personal', [], 0), 'Delete "personal"? No captain uses it.');
+    assert.strictEqual(deleteLoginConfirm('personal', ['claude-personal'], 1), 'Delete "personal"? This captain goes back to the host default login: claude-personal.');
+    const many = Array.from({ length: 12 }, (_, i) => `c${i + 1}`);
+    assert.strictEqual(deleteLoginConfirm('work', many, 14), `Delete "work"? These 14 captains go back to the host default login: ${many.slice(0, 10).join(', ')} and 4 more.`);
+    const spec = resourceCatalog({} as never).find((s) => s.key === 'runtimeLogin');
+    const action = spec?.actions?.find((a) => a.label === 'Delete and Unbind Captains');
+    useMock(new MockFetch().on('GET', '/api/v1/runtime-logins/rlg_1/captains', { json: page([{ Id: 'cpt_1', Name: 'claude-personal' }, { Id: 'cpt_2', Name: 'claude-personal-2' }]) }));
+    assert.strictEqual(await action?.confirm?.({ id: 'rlg_1', name: 'personal' }), 'Delete "personal"? These 2 captains go back to the host default login: claude-personal, claude-personal-2.');
+  });
+
+  it('says what to do for a runtime login error code', () => {
+    assert.strictEqual(describeError(new ApiError('Captains still use this login.', 409, { code: 'RuntimeLoginInUse' })), 'Captains still use this login. Move them to another login or back to the host default first.');
+    assert.strictEqual(describeError(new ApiError('Missions are running', 409, { code: 'RuntimeLoginBusy' })), 'Missions are running on this login. Drain it, wait for them to finish, then try again.');
+    assert.match(describeError(new ApiError('Vessel name taken', 409, { code: 'DuplicateEntity' })), /conflicts with the current state/, 'a duplicate of another kind keeps the generic text');
+  });
+
+  it('explains who ran a mission and why, from its selection decision', () => {
+    const section = selectionSection({
+      target: { kind: 'Runtime', runtime: 'ClaudeCode', strict: false }, targetSource: 'Voyage', effectiveStrategy: 'MostUsedAllowance', strategySource: 'Voyage',
+      selectedLoginId: 'rlg_w', selectedBand: 'Constrained', selectedAvailablePercent: 12, selectedCaptainId: 'cpt_w', selectedCaptainName: 'claude-work', reasonCode: 'SelectedForHeadroom', strategy: 'FirstAvailable',
+    } as never, (id) => (id === 'rlg_w' ? 'work@example.net' : undefined));
+    assert.ok(section && section.kind === 'fields');
+    assert.deepStrictEqual(section.rows.map((r) => [r.label, r.value]).slice(0, 4), [
+      ['Asked for', 'Any Claude Code from the voyage'],
+      ['Strategy', 'Drain one login first from the voyage'],
+      ['Captain', 'claude-work'],
+      ['Runtime login', 'work@example.net · Constrained · 12% of the limit left'],
+    ]);
+    assert.strictEqual(selectionSection({ strategy: 'FirstAvailable', reasonCode: 'Selected' } as never, () => undefined), undefined, 'no 1.6.0 explanation, no section');
+  });
+});
+
+describe('runtime login page', () => {
+  it('shows a login in operator words, never enum names or the usage JSON', () => {
+    const shown = presentRuntimeLogin({
+      id: 'rlg_1', tenantId: 'default', userId: 'usr_1', name: 'foundation@example.org', accountEmail: 'foundation@example.org', runtime: 'ClaudeCode', hostPlatform: 'MacOs',
+      mode: 'ConfigDirectory', status: 'SignedIn', hasApiKey: false, active: true, hostName: 'Admiral host', usage: { fiveHourUsedPercent: 12, weeklyUsedPercent: 62, stale: false },
+    });
+    assert.strictEqual(shown.runtime, 'Claude Code');
+    assert.strictEqual(shown.hostPlatform, 'macOS');
+    assert.strictEqual(shown.mode, 'Own directory');
+    assert.strictEqual(shown.status, 'Signed in');
+    assert.strictEqual(shown.usage, '88% of the 5-hour limit left; 38% of the weekly limit left');
+    assert.strictEqual(shown.name, '', 'the name is not repeated when it is the account');
+    assert.ok(!('tenantId' in shown) && !('userId' in shown));
+    const page = resourcePage(resourceCatalog({} as never).find((s) => s.key === 'runtimeLogin') as never, { id: 'rlg_1', name: 'x', status: 'SignedIn', active: false, runtime: 'Codex' });
+    assert.strictEqual(page.status?.label, 'Inactive');
   });
 });

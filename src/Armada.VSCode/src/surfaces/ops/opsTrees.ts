@@ -6,10 +6,17 @@
 
 import * as vscode from 'vscode';
 import type { Captain, Fleet, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from '@dashboard/types/models';
-import { t } from '../../i18n';
+import { t, tf } from '../../i18n';
 import { formatAge } from '../../util/format';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsDomain, OpsStore, QUEUED_MISSION_STATUSES, REVIEW_MISSION_STATUSES } from './opsStore';
-import { captainLogin, captainLoginText, loginNeedsSignIn, statusText } from './captainTargets';
+import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
+import { captainLogin, captainLoginText, loginHostText, loginKey, loginNeedsSignIn, statusText } from './captainTargets';
+
+const LOGIN_TOOLTIP = {
+  bound: loginKey('Runtime login: {{account}} on {{host}} · {{status}}'),
+  hostDefault: loginKey('Runtime login: Host default login'),
+  signedOut: loginKey('This runtime login is signed out. Sign in again on its host, then choose Verify on the login (Captains, Logins).'),
+};
 import { captainLook, elapsed, humanize, inboxLook, mergeLook, missionLook, StatusLook, voyageLook } from './presentation';
 
 /** View ids (package.json contributes.views.armada). */
@@ -364,16 +371,16 @@ function captainItem(captain: Captain, idPrefix: string, store: OpsStore): vscod
   item.iconPath = themeIcon(captainLook(captain.state));
   const login = captainLogin(captain);
   const signedOut = !!login && loginNeedsSignIn(login.status);
-  item.description = [humanize(captain.state), captain.runtime, captain.model ?? undefined, login ? captainLoginText(captain) : undefined].filter(Boolean).join(' · ');
+  item.description = [humanize(captain.state), runtimeLabel(captain.runtime), captain.model ?? undefined, login ? captainLoginText(captain) : undefined].filter(Boolean).join(' · ');
   if (signedOut) item.iconPath = new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'));
   item.tooltip = md([
     `$(${captainLook(captain.state).icon}) **${escapeMd(captain.name)}**`,
     `${humanize(captain.state)} · ${code(captain.id)}`,
-    `Runtime: ${escapeMd(captain.runtime)}${captain.model ? ` (${escapeMd(captain.model)})` : ''}`,
+    `${t('Runtime')}: ${escapeMd(runtimeLabel(captain.runtime))}${captain.model ? ` (${escapeMd(captain.model)})` : ''}`,
     login
-      ? `Login: ${escapeMd(login.name)}${login.accountEmail ? ` (${escapeMd(login.accountEmail)})` : ''} on ${escapeMd(login.hostName || 'Admiral')} · ${statusText(login.status)}`
-      : 'Login: host default login',
-    signedOut ? '$(warning) This login is signed out. Sign it in again on its host, then verify it (Captains, Logins).' : undefined,
+      ? escapeMd(tf(LOGIN_TOOLTIP.bound, { account: login.accountEmail && login.accountEmail !== login.name ? `${login.accountEmail} (${login.name})` : login.accountEmail || login.name, host: loginHostText(login), status: statusText(login.status) }))
+      : t(LOGIN_TOOLTIP.hostDefault),
+    signedOut ? `$(warning) ${t(LOGIN_TOOLTIP.signedOut)}` : undefined,
     captain.maxConcurrency ? `Concurrency: ${active}/${captain.maxConcurrency}` : undefined,
     captain.quarantineReason && `$(error) Quarantined: ${escapeMd(captain.quarantineReason)}`,
   ]);

@@ -1,6 +1,9 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Net.Http;
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
@@ -27,6 +30,37 @@ namespace Armada.Helm.Commands
             if (lookup.Login == null)
                 HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(lookup.Error ?? "Runtime login not found.") + "[/]");
             return lookup.Login;
+        }
+
+        /// <summary>
+        /// Names of the Harbors the logins live on, by Harbor ID, read once (empty when no login is on a Harbor or the
+        /// caller cannot read Harbors; the host then shows the Harbor ID).
+        /// </summary>
+        /// <param name="logins">Logins being shown.</param>
+        /// <returns>Harbor names by ID.</returns>
+        protected async Task<Dictionary<string, string>> HarborNamesAsync(IEnumerable<RuntimeLogin> logins)
+        {
+            Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
+            // The Admiral names the host on every login (HostName); only an older Admiral needs the Harbor list.
+            if (logins == null || !logins.Any(l => !String.IsNullOrEmpty(l.HarborId) && String.IsNullOrWhiteSpace(l.HostName))) return names;
+            try
+            {
+                List<Harbor>? harbors = await EnumerateAllAsync<Harbor>("/api/v1/harbors/enumerate").ConfigureAwait(false);
+                foreach (Harbor harbor in harbors ?? new List<Harbor>())
+                {
+                    if (!String.IsNullOrEmpty(harbor.Id) && !String.IsNullOrEmpty(harbor.Name)) names[harbor.Id] = harbor.Name;
+                }
+            }
+            catch (HttpRequestException)
+            {
+                // Harbor names are optional context.
+            }
+            catch (AdmiralTargetException)
+            {
+                // A credential that cannot read Harbors still lists logins.
+            }
+
+            return names;
         }
 
         /// <summary>

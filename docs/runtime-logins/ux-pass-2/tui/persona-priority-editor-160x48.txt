@@ -1,0 +1,48 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                                                                     o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                                                                    F10 Menu
++----------------------++--------------------------------------------------------------------------------------------------------------------------------------+
+|  Dashboard           || Workflow Profiles   Project Profiles   Skills  [Personas]  Pipelines   Prompts   Playbooks   Endpoints   Harbors   Memory            |
+|  Ask Armada          |+--------------------------------------------------------------------------------------------------------------------------------------+
+|- OPERATIONS          ||Filter by name...         Filter by description...    Filter by prompt template...                                                    |
+|   Needs You          |+--------------------------------------------------------------------------------------------------------------------------------------+
+|   Dispatch           ||[ ] Name           ID                         Description        Prompt Template      Visibility   Built-in   Active      Created     |
+|   Fleet Actions      ||[ ] Judge          prs_2                      Judge persona      persona.worker       Tenant-wide  -          ~ Active    58d ago     |
+|   Missions           +-----------------------------------------------  Create Persona  -----------------------------------------------+Active    58d ago     |
+|   Activity           |                                                                                                                |                      |
+|- BUILD               | Name                                Reviewer                                                                   |                      |
+|   Vessels            | Description                         Optional description of this persona...                                    |                      |
+|   Captains           |                                                                                                                |                      |
+|   Delivery           |                                     0 chars                                             Ctrl+E Open in editor  |                      |
+|- CONFIGURATION       | Prompt Template Name                persona.worker                                                          v  |                      |
+|>  Configuration      #=============================================  Captain priorities  =============================================#                      |
+|- SYSTEM              #                                                                                                                #                      |
+|   API Explorer       # Captain       claude-1 (ClaudeCode)                                                                         v  #                      |
+|   Settings           #               Match one captain.                                                                               #                      |
+|                      # Login         work - work@example.net                                                                       v  #                      |
+|                      #               Match any captain bound to this runtime login.                                                   #                      |
+|                      # Runtime       Any                                                                                           v  #                      |
+|                      # Model                                                                                                          #                      |
+|                      # Minimum tier  Any                                                                                           v  #                      |
+|                      #                                                                                                                #                      |
+|                      #               [ Save Ctrl+S ]  [ Cancel ]                                                      Unsaved changes #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #                                                                                                                #                      |
+|                      #=================================== Ctrl+S Save  Tab Next field  Esc Cancel ====================================#                      |
+|                      |                                     Lowest rung first. A work stage whose captain cannot finish moves to t...  |                      |
+|                      |                                                                                                                |                      |
+|                      |                                     [ Save Ctrl+S ]  [ Cancel ]                                Unsaved changes |                      |
+|                      |                                                                                                                |                      |
+|                      |                                                                                                                |                      |
+|                      +----------------------------------- Ctrl+S Save  Tab Next field  Esc Cancel ------------------------------------+                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||                                                                                                                                      |
+|                      ||Showing 1-2 of 2. Page 1 of 1.                                               z/Z Page size: 25 (10/25/50/100/250)  < > Page  c Columns|
++----------------------++--------------------------------------------------------------------------------------------------------------------------------------+
+ Enter Open  . Actions  / Filter  n New  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh                                             paused

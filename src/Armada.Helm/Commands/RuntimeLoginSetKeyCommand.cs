@@ -31,7 +31,7 @@ namespace Armada.Helm.Commands
             RuntimeLoginApiKeyResult? result = await PutAsync<RuntimeLoginApiKeyResult>(LoginPath(login.Id) + "/api-key", new RuntimeLoginApiKeyRequest { ApiKey = key }).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(result);
+                WriteResponseJson(result);
                 return result == null ? 1 : 0;
             }
 

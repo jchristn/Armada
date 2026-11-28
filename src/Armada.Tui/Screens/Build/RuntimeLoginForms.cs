@@ -185,7 +185,16 @@ namespace Armada.Tui.Screens.Build
             if (signIn.Commands.Count == 0) view.Row("Commands", context.Loc.T("This login needs no sign-in command."));
             foreach (RuntimeLoginShellCommand command in signIn.Commands) view.Row(RuntimeLoginText.Shell(command.Shell), command.Command, t => t.Code);
             if (!String.IsNullOrEmpty(signIn.ConfigDirectory)) view.Row("Directory", signIn.ConfigDirectory, t => t.Code);
-            foreach (string note in signIn.Notes ?? new List<string>()) view.Row("Note", note);
+            // Notes with a template are translated by it (the host's platform and the harness are parameters); a note
+            // from an older host has only English text.
+            if (signIn.NoteDetails != null && signIn.NoteDetails.Count > 0)
+            {
+                foreach (RuntimeLoginSignInNote note in signIn.NoteDetails) view.Row("Note", NoteText(context, note));
+            }
+            else
+            {
+                foreach (string note in signIn.Notes ?? new List<string>()) view.Row("Note", note);
+            }
             if (signIn.CanOpenTerminal) view.Row("Terminal", context.Loc.T("The host can open a terminal with this command ready: press t on the login's page."), t => t.Muted);
         }
 
@@ -333,6 +342,14 @@ namespace Armada.Tui.Screens.Build
         #endregion
 
         #region Private-Methods
+
+        private static string NoteText(TuiContext context, RuntimeLoginSignInNote note)
+        {
+            if (String.IsNullOrEmpty(note.Template)) return note.Text;
+            Dictionary<string, object?> args = new Dictionary<string, object?>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> p in note.Parameters ?? new Dictionary<string, string>()) args[p.Key] = p.Value;
+            return context.Loc.T(note.Template!, args);
+        }
 
         private static void DiscoverOn(TuiContext context, string? harborId, Action<RuntimeLogin>? onAdopted)
         {

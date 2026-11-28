@@ -399,7 +399,7 @@ namespace Armada.Tui.Screens.Operations
 
             doc.Section("usageSelection.title");
             doc.Field("usageSelection.mode", _Screen.Tr(ModeKey(summary.CurrentMode)));
-            doc.Field("usageSelection.strategy", _Screen.Tr(StrategyKey(summary.CurrentStrategy)));
+            doc.Field("usageSelection.strategy", _Screen.Tr(CaptainTargetText.Strategy(summary.CurrentStrategy)));
             CaptainSelectionDecisionView? shown = View == MissionSelectionViewEnum.Comparison && Detail != null ? Detail.Decision
                 : summary.CurrentAttempt ?? summary.LatestDecision;
             if (shown == null) doc.Note("usageSelection.noHistory");
@@ -439,7 +439,7 @@ namespace Armada.Tui.Screens.Operations
             string targetText = CaptainTargetText.Describe(_Screen.Context.Loc, target, _Screen.Reference.Captains.Count > 0 ? id => _Screen.Reference.Captains.FirstOrDefault(c => c.Id == id)?.Name : null, LoginName);
             if (target != null && targetSource != null) targetText += "  (" + _Screen.Tr(CaptainTargetText.Source(targetSource)) + ")";
             doc.Field("Target", targetText);
-            string strategyText = _Screen.Tr(StrategyKey(strategy));
+            string strategyText = _Screen.Tr(CaptainTargetText.Strategy(strategy));
             if (strategySource != null) strategyText += "  (" + _Screen.Tr("from") + " " + _Screen.Tr(CaptainTargetText.Source(strategySource)) + ")";
             doc.Field("Effective strategy", strategyText);
             if (loginId == null)
@@ -573,13 +573,6 @@ namespace Armada.Tui.Screens.Operations
             UsageSelectionModeEnum.Disabled => "usageSelection.disabled",
             UsageSelectionModeEnum.Enforce => "usageSelection.enforce",
             _ => "usageSelection.observe"
-        };
-
-        private static string StrategyKey(CaptainSelectionStrategyEnum strategy) => strategy switch
-        {
-            CaptainSelectionStrategyEnum.MostRemainingAllowance => "usageSelection.mostRemaining",
-            CaptainSelectionStrategyEnum.MostUsedAllowance => "usageSelection.mostUsed",
-            _ => "usageSelection.firstAvailable"
         };
 
         private static string OutcomeKey(string? outcome) => outcome switch

@@ -28,7 +28,141 @@ namespace Armada.Helm.Rendering
         }
 
         /// <summary>
-        /// A login summary as "name (account)", or the name alone when no account was observed.
+        /// Where a login lives: "Admiral" for the Admiral host, otherwise the Harbor's name when known, else its ID.
+        /// </summary>
+        /// <param name="harborId">Harbor ID, or null for the Admiral host.</param>
+        /// <param name="harborNames">Harbor names by ID, or null.</param>
+        /// <returns>Host label.</returns>
+        public static string HostLabel(string? harborId, IReadOnlyDictionary<string, string>? harborNames)
+        {
+            if (String.IsNullOrEmpty(harborId)) return "Admiral";
+            if (harborNames != null && harborNames.TryGetValue(harborId, out string? name) && !String.IsNullOrEmpty(name)) return name;
+            return harborId;
+        }
+
+        /// <summary>
+        /// Where a login lives: the Admiral's <see cref="RuntimeLogin.HostName"/> when present, otherwise
+        /// <see cref="HostLabel(string, IReadOnlyDictionary{string, string})"/>.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="harborNames">Harbor names by ID, used when the Admiral sent no host name.</param>
+        /// <returns>Host label.</returns>
+        /// <exception cref="ArgumentNullException">When login is null.</exception>
+        public static string HostLabel(RuntimeLogin login, IReadOnlyDictionary<string, string>? harborNames)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            return String.IsNullOrWhiteSpace(login.HostName) ? HostLabel(login.HarborId, harborNames) : login.HostName;
+        }
+
+        /// <summary>
+        /// How to name a login in a follow-up command: its name, quoted when it has spaces or quotes.
+        /// </summary>
+        /// <param name="name">Login name.</param>
+        /// <returns>Command argument text.</returns>
+        public static string CommandArgument(string name)
+        {
+            if (String.IsNullOrEmpty(name)) return "\"\"";
+            if (name.IndexOfAny(new[] { ' ', '\t', '"', '\'' }) < 0) return name;
+            return "\"" + name.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+        }
+
+        /// <summary>
+        /// Write a command on its own indented line, straight to the output, so the console never inserts line breaks
+        /// into a command meant for copying however narrow the terminal is.
+        /// </summary>
+        /// <param name="command">Command text.</param>
+        public static void WriteCommand(string command)
+        {
+            AnsiConsole.Profile.Out.Writer.WriteLine("    " + (command ?? ""));
+            AnsiConsole.Profile.Out.Writer.Flush();
+        }
+
+        /// <summary>
+        /// How to name a harness in a follow-up command (<c>--runtime claude</c>).
+        /// </summary>
+        /// <param name="runtime">Runtime.</param>
+        /// <returns>Command argument text.</returns>
+        public static string RuntimeArgument(AgentRuntimeEnum runtime)
+        {
+            switch (runtime)
+            {
+                case AgentRuntimeEnum.ClaudeCode: return "claude";
+                case AgentRuntimeEnum.Antigravity: return "agy";
+                default: return runtime.ToString().ToLowerInvariant();
+            }
+        }
+
+        /// <summary>
+        /// The identity a login runs as, as the dashboard shows it: the account email when the harness reported one,
+        /// otherwise the login name.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">When login is null.</exception>
+        public static string Identity(RuntimeLogin login)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            return String.IsNullOrWhiteSpace(login.AccountEmail) ? login.Name : login.AccountEmail.Trim();
+        }
+
+        /// <summary>
+        /// "account (name)" when the login name differs from the account, otherwise the account alone (or the name
+        /// when no account was observed).
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">When login is null.</exception>
+        public static string IdentityWithName(RuntimeLogin login)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            string identity = Identity(login);
+            return String.Equals(identity, login.Name.Trim(), StringComparison.OrdinalIgnoreCase) ? identity : identity + " (" + login.Name + ")";
+        }
+
+        /// <summary>
+        /// Label of a usage window: "5-hour" and "Weekly" for the plan windows, otherwise the window's own name.
+        /// </summary>
+        /// <param name="window">Window.</param>
+        /// <returns>Label.</returns>
+        /// <exception cref="ArgumentNullException">When window is null.</exception>
+        public static string WindowLabel(UsageWindow window)
+        {
+            if (window == null) throw new ArgumentNullException(nameof(window));
+            string name = window.Name ?? "";
+            if (window.WindowMinutes == 300 || name.IndexOf("five_hour", StringComparison.OrdinalIgnoreCase) >= 0) return "5-hour";
+            if (window.WindowMinutes == 10080 || name.IndexOf("seven_day", StringComparison.OrdinalIgnoreCase) >= 0) return "Weekly";
+            return name.Length > 0 ? name : "-";
+        }
+
+        /// <summary>
+        /// The percent left of a window from its used percent, as text ("62%"), or "-" when unknown.
+        /// </summary>
+        /// <param name="usedPercent">Used percent, or null.</param>
+        /// <returns>Text.</returns>
+        public static string LeftText(double? usedPercent)
+        {
+            if (!usedPercent.HasValue) return "-";
+            return Math.Round(100 - Math.Max(0, Math.Min(100, usedPercent.Value))).ToString("0", CultureInfo.InvariantCulture) + "%";
+        }
+
+        /// <summary>
+        /// How long ago a time was, in short words ("just now", "5m ago", "3h ago", "2d ago").
+        /// </summary>
+        /// <param name="utc">Time (UTC).</param>
+        /// <param name="nowUtc">Now (UTC).</param>
+        /// <returns>Text.</returns>
+        public static string Ago(DateTime utc, DateTime nowUtc)
+        {
+            TimeSpan age = nowUtc - utc;
+            if (age.TotalMinutes < 1) return "just now";
+            if (age.TotalHours < 1) return ((int)age.TotalMinutes).ToString(CultureInfo.InvariantCulture) + "m ago";
+            if (age.TotalDays < 1) return ((int)age.TotalHours).ToString(CultureInfo.InvariantCulture) + "h ago";
+            return ((int)age.TotalDays).ToString(CultureInfo.InvariantCulture) + "d ago";
+        }
+
+        /// <summary>
+        /// A login summary as the dashboard names it: the account, with the login name in parentheses when it differs,
+        /// or the name alone when no account was observed.
         /// </summary>
         /// <param name="summary">Login summary.</param>
         /// <returns>Text.</returns>
@@ -36,7 +170,9 @@ namespace Armada.Helm.Rendering
         public static string SummaryText(RuntimeLoginSummary summary)
         {
             if (summary == null) throw new ArgumentNullException(nameof(summary));
-            return String.IsNullOrEmpty(summary.AccountEmail) ? summary.Name : summary.Name + " (" + summary.AccountEmail + ")";
+            if (String.IsNullOrWhiteSpace(summary.AccountEmail)) return summary.Name;
+            string account = summary.AccountEmail.Trim();
+            return String.Equals(account, summary.Name.Trim(), StringComparison.OrdinalIgnoreCase) ? account : account + " (" + summary.Name + ")";
         }
 
         /// <summary>
@@ -143,31 +279,47 @@ namespace Armada.Helm.Rendering
         /// <exception cref="ArgumentNullException">When page is null.</exception>
         public static void WriteTable(EnumerationResult<RuntimeLogin> page)
         {
+            WriteTable(page, null);
+        }
+
+        /// <summary>
+        /// Write one page of logins as a table, naming Harbor hosts from <paramref name="harborNames"/>.
+        /// </summary>
+        /// <param name="page">Page of logins.</param>
+        /// <param name="harborNames">Harbor names by ID, or null to show Harbor IDs.</param>
+        /// <exception cref="ArgumentNullException">When page is null.</exception>
+        public static void WriteTable(EnumerationResult<RuntimeLogin> page, IReadOnlyDictionary<string, string>? harborNames)
+        {
             if (page == null) throw new ArgumentNullException(nameof(page));
             TableRenderer.RenderPaginationHeader(page.PageNumber, page.TotalPages, page.TotalRecords, page.TotalMs);
             Table table = TableRenderer.CreateTable("Runtime logins", null);
-            // Four columns so an 80-column terminal shows every row whole: the harness under the name, the host under the
-            // account, the last check under the status. IDs are in --json; every command accepts the name.
+            // Four columns so an 80-column terminal shows every row whole: the name commands take, with the account
+            // under it when they differ; the harness over the host; the status over the last check; what is left of
+            // the 5-hour and weekly limits (as the dashboard shows it). IDs are in --json.
             table.AddColumn(new TableColumn("[bold]Name[/]").NoWrap());
-            table.AddColumn(new TableColumn("[bold]Account / host[/]").NoWrap());
+            table.AddColumn(new TableColumn("[bold]Harness / host[/]"));
             table.AddColumn(new TableColumn("[bold]Status[/]").NoWrap());
-            table.AddColumn(new TableColumn("[bold]Used 5h / wk[/]").NoWrap());
+            table.AddColumn(new TableColumn("[bold]Left[/]\n[bold]5h / wk[/]").NoWrap());
             bool anyUsage = false;
+            DateTime now = DateTime.UtcNow;
             foreach (RuntimeLogin login in page.Objects)
             {
                 if (login.Usage != null && login.Usage.SnapshotCount > 0) anyUsage = true;
                 string stale = login.Usage != null && login.Usage.Stale && login.Usage.SnapshotCount > 0 ? "\n[dim]stale[/]" : "";
-                string verified = login.LastVerifiedUtc.HasValue ? "checked " + login.LastVerifiedUtc.Value.ToString("MM-dd", CultureInfo.InvariantCulture) : "never checked";
+                string verified = login.LastVerifiedUtc.HasValue ? "checked " + Ago(login.LastVerifiedUtc.Value, now) : "never checked";
+                string identity = Identity(login);
+                string account = String.Equals(identity, login.Name.Trim(), StringComparison.OrdinalIgnoreCase) ? "" : "\n[dim]" + Markup.Escape(identity) + "[/]";
+                if (account.Length == 0 && login.Mode == RuntimeLoginModeEnum.ApiKey) account = "\n[dim]" + AccountMarkup(login) + "[/]";
                 table.AddRow(
-                    "[bold]" + Markup.Escape(login.Name) + "[/]" + (login.Active ? "" : " [dim](drained)[/]") + "\n[dim]" + Markup.Escape(RuntimeText(login.Runtime)) + "[/]",
-                    AccountMarkup(login) + "\n[dim]on " + Markup.Escape(HostLabel(login.HarborId)) + "[/]",
+                    "[bold]" + Markup.Escape(login.Name) + "[/]" + (login.Active ? "" : " [gold1](inactive)[/]") + account,
+                    Markup.Escape(RuntimeText(login.Runtime)) + "\n[dim]on " + Markup.Escape(HostLabel(login, harborNames)) + "[/]",
                     StatusMarkup(login.Status) + "\n[dim]" + verified + "[/]",
-                    PercentText(login.Usage?.FiveHourUsedPercent) + " / " + PercentText(login.Usage?.WeeklyUsedPercent) + stale);
+                    LeftText(login.Usage?.FiveHourUsedPercent) + " / " + LeftText(login.Usage?.WeeklyUsedPercent) + stale);
             }
 
             AnsiConsole.Write(table);
             if (!anyUsage) AnsiConsole.MarkupLine("[dim]No usage captured yet; it appears after a captain on a login runs or captures.[/]");
-            AnsiConsole.MarkupLine("[dim]Commands take a name or an ID; --json shows the IDs.[/]");
+            AnsiConsole.MarkupLine("[dim]Commands take a name or an ID; --json shows the IDs. Sort with --sort weekly (least left first).[/]");
         }
 
         /// <summary>
@@ -179,6 +331,20 @@ namespace Armada.Helm.Rendering
         /// <exception cref="ArgumentNullException">When login is null.</exception>
         public static void WriteDetail(RuntimeLogin login, RuntimeLoginUsage? usage, EnumerationResult<Captain>? captains)
         {
+            WriteDetail(login, usage, captains, null);
+        }
+
+        /// <summary>
+        /// Write one login's detail, its latest usage and its bound captains, naming a Harbor host from
+        /// <paramref name="harborNames"/>.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="usage">Latest usage, or null when it could not be read.</param>
+        /// <param name="captains">Bound captains, or null when they could not be read.</param>
+        /// <param name="harborNames">Harbor names by ID, or null to show the Harbor ID.</param>
+        /// <exception cref="ArgumentNullException">When login is null.</exception>
+        public static void WriteDetail(RuntimeLogin login, RuntimeLoginUsage? usage, EnumerationResult<Captain>? captains, IReadOnlyDictionary<string, string>? harborNames)
+        {
             if (login == null) throw new ArgumentNullException(nameof(login));
             Table facts = TableRenderer.CreateTable("Runtime login " + login.Name, null);
             facts.AddColumn("Field");
@@ -188,7 +354,7 @@ namespace Armada.Helm.Rendering
             facts.AddRow("Account", AccountMarkup(login));
             if (!String.IsNullOrEmpty(login.AccountOrganization)) facts.AddRow("Organization", Markup.Escape(login.AccountOrganization));
             if (!String.IsNullOrEmpty(login.AccountPlan)) facts.AddRow("Plan", Markup.Escape(login.AccountPlan));
-            facts.AddRow("Host", Markup.Escape(HostLabel(login.HarborId) + (PlatformText(login.HostPlatform).Length == 0 ? "" : " (" + PlatformText(login.HostPlatform) + ")")));
+            facts.AddRow("Host", Markup.Escape(HostLabel(login, harborNames) + (PlatformText(login.HostPlatform).Length == 0 ? "" : " (" + PlatformText(login.HostPlatform) + ")")));
             facts.AddRow("Mode", Markup.Escape(ModeText(login.Mode)));
             if (!String.IsNullOrEmpty(login.ConfigDirectory)) facts.AddRow("Directory", Markup.Escape(login.ConfigDirectory));
             if (login.Mode == RuntimeLoginModeEnum.ApiKey)
@@ -207,7 +373,7 @@ namespace Armada.Helm.Rendering
             {
                 if (captains.Objects.Count == 0)
                 {
-                    AnsiConsole.MarkupLine("[dim]No captains run as this login. Bind one with: armada captain update <captain> --login " + Markup.Escape(login.Id) + "[/]");
+                    AnsiConsole.MarkupLine("[dim]No captains run as this login. Bind one with: armada captain update <captain> --login " + Markup.Escape(RuntimeLoginRendering.CommandArgument(login.Name)) + "[/]");
                 }
                 else
                 {
@@ -246,7 +412,7 @@ namespace Armada.Helm.Rendering
             {
                 string used = window.UsedPercent.HasValue ? window.UsedPercent.Value.ToString("0", CultureInfo.InvariantCulture) + "%" : "Unknown";
                 string left = window.UsedPercent.HasValue ? Math.Max(0, 100 - window.UsedPercent.Value).ToString("0", CultureInfo.InvariantCulture) + "%" : "Unknown";
-                table.AddRow(Markup.Escape(window.Name + (String.IsNullOrEmpty(window.Model) ? "" : " " + window.Model)), used, left,
+                table.AddRow(Markup.Escape(WindowLabel(window) + (String.IsNullOrEmpty(window.Model) ? "" : " (" + window.Model + ")")), used, left,
                     window.ResetsUtc.HasValue ? window.ResetsUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "-");
             }
 
@@ -259,6 +425,18 @@ namespace Armada.Helm.Rendering
         /// <param name="signIn">Sign-in instructions.</param>
         /// <exception cref="ArgumentNullException">When signIn is null.</exception>
         public static void WriteSignIn(RuntimeLoginSignIn signIn)
+        {
+            WriteSignIn(signIn, null);
+        }
+
+        /// <summary>
+        /// Write the commands that sign a login in on its host, the host's preferred shell first, naming the login by
+        /// <paramref name="loginHandle"/> (its name) in follow-up commands.
+        /// </summary>
+        /// <param name="signIn">Sign-in instructions.</param>
+        /// <param name="loginHandle">Login name for follow-up commands, or null to use the ID.</param>
+        /// <exception cref="ArgumentNullException">When signIn is null.</exception>
+        public static void WriteSignIn(RuntimeLoginSignIn signIn, string? loginHandle)
         {
             if (signIn == null) throw new ArgumentNullException(nameof(signIn));
             if (signIn.Commands.Count == 0)
@@ -273,13 +451,16 @@ namespace Armada.Helm.Rendering
                     RuntimeLoginShellCommand command = signIn.Commands[i];
                     if (i == 1) AnsiConsole.MarkupLine("[dim]Other shells:[/]");
                     AnsiConsole.MarkupLine("  [dim]" + Markup.Escape(ShellText(command.Shell)) + ":[/]");
-                    AnsiConsole.WriteLine("    " + command.Command);
+                    WriteCommand(command.Command);
                 }
             }
 
             foreach (string note in signIn.Notes) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(note) + "[/]");
             if (signIn.CanOpenTerminal)
-                AnsiConsole.MarkupLine("Or let the host open a terminal with the command ready: [green]armada runtime-login open-terminal " + Markup.Escape(signIn.LoginId) + "[/]");
+            {
+                AnsiConsole.MarkupLine("Or let the host open a terminal with the command ready:");
+                WriteCommand("armada runtime-login open-terminal " + (String.IsNullOrEmpty(loginHandle) ? signIn.LoginId : loginHandle));
+            }
         }
 
         #endregion
