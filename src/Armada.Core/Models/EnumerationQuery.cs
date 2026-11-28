@@ -141,6 +141,11 @@ namespace Armada.Core.Models
         public int? MaxConcurrency { get; set; }
 
         /// <summary>
+        /// Return only captains bound to this runtime login (captains only). Null or empty applies no login filter.
+        /// </summary>
+        public string? LoginId { get; set; }
+
+        /// <summary>
         /// Server-set mission filter: leave out missions with this failure kind (missions without a failure kind are
         /// kept). Applied in the data source before counting. Never read from a request body or querystring.
         /// </summary>
@@ -248,6 +253,9 @@ namespace Armada.Core.Models
 
             val = queryGetter("maxConcurrency");
             if (!String.IsNullOrEmpty(val) && int.TryParse(val, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int mc)) MaxConcurrency = mc;
+
+            val = queryGetter("loginId");
+            if (!String.IsNullOrEmpty(val)) LoginId = val;
 
             val = queryGetter("waitingGate");
             if (!String.IsNullOrEmpty(val) && Enum.TryParse(val, true, out MissionWaitGateEnum gate) && Enum.IsDefined(typeof(MissionWaitGateEnum), gate)) WaitingGate = gate;

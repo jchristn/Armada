@@ -26,7 +26,12 @@ namespace Armada.Server
         public PersonaPriorityAvailabilityEnum? PriorityAvailability { get; set; }
         /// <summary>Optional exhausted-list policy.</summary>
         public PersonaPriorityExhaustionEnum? PriorityExhaustion { get; set; }
-        /// <summary>Optional persona selection strategy (1.6.0); omitted keeps the stored value.</summary>
+        /// <summary>Optional persona selection strategy (1.6.0); omitted keeps the stored value, an explicit null clears it
+        /// back to the server setting.</summary>
         public CaptainSelectionStrategyEnum? SelectionStrategy { get; set; }
+        /// <summary>Set by the transport when the body carried SelectionStrategy (including an explicit null). Never read
+        /// from the body.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool SelectionStrategyPresent { get; set; }
     }
 }

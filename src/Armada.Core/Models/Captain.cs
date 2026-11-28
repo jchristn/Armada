@@ -110,6 +110,12 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Read-only summary of the bound runtime login (name, runtime, host, account email, status), filled on captain
+        /// reads; null when the captain uses the host default login. Ignored on input and never stored.
+        /// </summary>
+        public RuntimeLoginSummary? Login { get; set; } = null;
+
+        /// <summary>
         /// User-supplied system instructions for this captain. Injected into every mission's
         /// instructions before vessel context and mission details. Use this to specialize
         /// captain behavior, add guardrails, or provide persistent context.

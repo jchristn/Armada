@@ -192,6 +192,7 @@ namespace Armada.Server
         private BatteryRunService _BatteryRunService = null!;
         private BatteryAccessService _BatteryAccess = null!;
         private UsageAccessService _UsageAccess = null!;
+        private RuntimeLoginAccessService _RuntimeLoginAccess = null!;
         private CheckRunService _CheckRunService = null!;
         private ObjectiveService _ObjectiveService = null!;
         private ReleaseService _ReleaseService = null!;
@@ -515,6 +516,7 @@ namespace Armada.Server
                 _HarborConnectionManager,
                 _Logging);
             _UsageAccess = new UsageAccessService(_Database, _UsageCapture, _UsageCaptureScheduler, _Settings.UsageCapture, _HarborConnectionManager);
+            _RuntimeLoginAccess = new RuntimeLoginAccessService(_Database, new RuntimeLoginService(_Database, _Logging), _Settings, null, _UsageAccess);
             _UsageCapture.SnapshotCommitted += (snapshot, captainIds) => _WebSocketHub?.BroadcastToTenant(snapshot.TenantId, "usage.snapshot", new { tenantId = snapshot.TenantId, snapshotId = snapshot.Id, hostId = snapshot.HostId, runtime = snapshot.Runtime, provider = snapshot.Provider, captainIds, capturedUtc = snapshot.CapturedUtc, status = snapshot.Status });
             _FleetActionService = new FleetActionService(_Database, _Settings, _FleetActionRunner, fleetActionSeeder, _Logging);
             try
@@ -910,6 +912,7 @@ namespace Armada.Server
             _AgentLifecycle.SetCliPermissionService(_CliPermissions);
             _WebSocketHub.SetCliPermissionService(_CliPermissions);
             _WebSocketHub.SetMissionService(_MissionService);
+            _WebSocketHub.SetRuntimeLoginAccess(_RuntimeLoginAccess);
             _WebSocketHub.SetBlackBoxService(_BlackBox?.Service, _BlackBox?.Capture);
 
             // Ask Armada black box cards: read as the thread's owner; mentioned missions with an entry link their card.
@@ -1618,6 +1621,7 @@ namespace Armada.Server
             ServerRebuildService rebuildService = new ServerRebuildService(_Database, _Settings, slotManager, new LocalHostCommandExecutor(), _Logging, () => Stop(), _HarborConnectionManager);
             new StatusRoutes(_Database, _Settings, _Admiral, () => Stop(), _StartUtc, _JsonOptions, _Logging, slotManager, rebuildService, _RemoteTunnel.GetStatus, _RemoteTunnel.ReloadAsync, () => RestartOverride?.Invoke())
             {
+                RuntimeLogins = _RuntimeLoginAccess,
                 BlackBox = _BlackBox,
                 UsageSelectionConfiguration = _UsageSelectionConfiguration,
                 OnUsageCaptureSettingsChanged = async () =>
@@ -1759,6 +1763,7 @@ namespace Armada.Server
             // Token usage
             new UsageRoutes(_UsageAccess, _JsonOptions).Register(_App, authenticate, _AuthorizationService);
             new CaptainSelectionRoutes(new CaptainSelectionAccessService(_Database, _MissionService, _Settings), _JsonOptions).Register(_App, authenticate, _AuthorizationService);
+            new RuntimeLoginRoutes(_RuntimeLoginAccess, new CaptainSelectionAccessService(_Database, _MissionService, _Settings), _JsonOptions).Register(_App, authenticate, _AuthorizationService);
             new TokenUsageRoutes(_Database, _JsonOptions)
                 .Register(_App, authenticate, _AuthorizationService);
 
@@ -1790,6 +1795,7 @@ namespace Armada.Server
             new CaptainRoutes(_Database, _Admiral, _Settings, _AgentLifecycle, _CaptainTools, EmitEventAsync, _JsonOptions, _PlanningSessions, _ObjectiveRefinementSessions)
             {
                 HarborUpdates = new CaptainHarborUpdateResolver(_Database, _HarborConnectionManager),
+                RuntimeLogins = _RuntimeLoginAccess,
                 OnUsageCaptureConfigurationChanged = async () =>
                 {
                     _UsageCapture.Invalidate();
@@ -2305,7 +2311,8 @@ namespace Armada.Server
                 _UsageAccess,
                 _UsageSelectionConfiguration,
                 EmitEventAsync,
-                _WebSocketHub);
+                _WebSocketHub,
+                _RuntimeLoginAccess);
         }
 
         /// <summary>

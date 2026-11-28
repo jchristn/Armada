@@ -87,6 +87,49 @@ namespace Armada.Server
             return await _Missions.PreviewCaptainSelectionAsync(mission, pageNumber, pageSize, token).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Preview who would run work for a captain target and persona without a mission (ML-5.9). The tenant and user
+        /// always come from the caller (a global administrator may name another tenant); a referenced captain, login or
+        /// vessel outside the caller's scope is not found. Never writes, reserves or launches.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="request">Target, persona and scope.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preview; MissionId is empty.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the target is invalid.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when a referenced captain, login or vessel is not visible.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller has no tenant scope.</exception>
+        public async Task<CaptainSelectionPreview> PreviewTargetAsync(AuthContext caller, CaptainTargetPreviewRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            RequireCaller(caller);
+            request.TenantId = caller.IsAdmin && !String.IsNullOrWhiteSpace(request.TenantId) ? request.TenantId.Trim() : caller.TenantId;
+            request.UserId = caller.IsAdmin || caller.IsTenantAdmin ? null : caller.UserId;
+            if (request.Target != null)
+            {
+                request.Target.Validate();
+                if (request.Target.CaptainId != null)
+                {
+                    Captain? captain = await _Database.Captains.ReadAsync(request.Target.CaptainId, token).ConfigureAwait(false);
+                    if (captain == null || captain.TenantId != request.TenantId || request.UserId != null && captain.UserId != request.UserId)
+                        throw new KeyNotFoundException("Captain " + request.Target.CaptainId + " was not found.");
+                }
+                if (request.Target.LoginId != null)
+                {
+                    RuntimeLogin? login = await _Database.RuntimeLogins.ReadAsync(request.Target.LoginId, token).ConfigureAwait(false);
+                    if (login == null || login.TenantId != request.TenantId)
+                        throw new KeyNotFoundException("Runtime login " + request.Target.LoginId + " was not found.");
+                }
+            }
+            if (!String.IsNullOrWhiteSpace(request.VesselId))
+            {
+                Vessel? vessel = await _Database.Vessels.ReadAsync(request.VesselId, token).ConfigureAwait(false);
+                if (vessel == null || vessel.TenantId != request.TenantId) throw new KeyNotFoundException("Vessel " + request.VesselId + " was not found.");
+            }
+            return await _Missions.PreviewCaptainTargetAsync(request, token).ConfigureAwait(false);
+        }
+
         /// <summary>Read retained historical detail, including after a mission is deleted; tenant override is global-admin-only.</summary>
         public async Task<CaptainSelectionDecisionDetail> DetailAsync(AuthContext caller, string decisionId, string? tenantId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
         {

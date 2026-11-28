@@ -74,6 +74,7 @@ namespace Armada.Server.WebSocket
             "list_missions", "list_missions_summary", "get_mission", "create_mission", "update_mission", "transition_mission_status",
             "cancel_mission", "purge_mission", "restart_mission", "get_mission_diff", "get_mission_log",
             "list_captains", "get_captain", "create_captain", "update_captain", "delete_captain", "get_captain_log",
+            "list_runtime_logins", "get_runtime_login", "verify_runtime_login",
             "list_signals", "send_signal",
             "list_events",
             "list_docks",
@@ -148,7 +149,7 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("concurrency.limit_exceeded", "tenant", false, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("captain-selection.changed", "tenant", false, null, new[] { "missionId", "voyageId", "decisionId", "outcome" }, false));
             events.Add(new WebSocketEventDescriptor("voyage.changed", "tenant", false, null, new[] { "id", "title", "status" }, false));
-            events.Add(new WebSocketEventDescriptor("captain.changed", "tenant", false, null, new[] { "id", "name", "state" }, false));
+            events.Add(new WebSocketEventDescriptor("captain.changed", "tenant", false, null, new[] { "id", "name", "state", "loginId" }, false));
             events.Add(new WebSocketEventDescriptor("check-run.changed", "tenant", false, "CheckRun", null, false));
             events.Add(new WebSocketEventDescriptor("objective.changed", "tenant", false, "Objective", null, false));
             events.Add(new WebSocketEventDescriptor("deployment.changed", "tenant", false, "Deployment", null, false));

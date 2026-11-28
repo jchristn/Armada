@@ -172,7 +172,9 @@ namespace Armada.Server.Routes
                 // Default captain changes only when the body carries the field: a value assigns it and an explicit
                 // null (or empty string) clears it, so the persona-detail editor can do both, while an editor that
                 // does not show the default captain (the Personas list) leaves it unchanged.
-                bool hasDefaultCaptain = PersonaUpdateFieldPresence.FromJson(req.Http.Request.DataAsString, _jsonOptions).HasDefaultCaptainId;
+                PersonaUpdateFieldPresence presence = PersonaUpdateFieldPresence.FromJson(req.Http.Request.DataAsString, _jsonOptions);
+                bool hasDefaultCaptain = presence.HasDefaultCaptainId;
+                body.SelectionStrategyPresent = presence.HasSelectionStrategy;
                 PersonaWriteResult updated = await _writes.UpdateAsync(ctx, name, body, hasDefaultCaptain).ConfigureAwait(false);
                 if (updated.Status != PersonaWriteStatusEnum.Ok) return Failure(req, updated);
                 return (object)updated.Persona!;
@@ -180,7 +182,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Personas")
                 .WithSummary("Update a persona")
-                .WithDescription("Updates a persona by name. Omitted fields (including DefaultCaptainId) are preserved; an explicit null DefaultCaptainId clears the default captain, an empty CaptainPriorities list clears the hierarchy, and an empty EscalationLadder clears the ladder.")
+                .WithDescription("Updates a persona by name. Omitted fields (including DefaultCaptainId) are preserved; an explicit null DefaultCaptainId clears the default captain, an empty CaptainPriorities list clears the hierarchy, an empty EscalationLadder clears the ladder, and an explicit null SelectionStrategy returns the persona to the server setting. Priority and ladder rows may match CaptainId and LoginId (1.6.0) in addition to runtime, model, endpoint and tier.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Persona name (e.g. Worker, Architect)"))
                 .WithRequestBody(OpenApiJson.BodyFor<PersonaUpdateRequest>("Updated persona data", true))
                 .WithResponse(200, OpenApiJson.For<Persona>("Updated persona"))

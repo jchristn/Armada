@@ -10,7 +10,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Best-effort captain-selection telemetry on the existing Armada meter and activity source. Labels are bounded to
-    /// mode, strategy, outcome, trigger, reason, stage and reservation state; tenant, user, captain, mission, account,
+    /// mode, strategy, target kind, outcome, trigger, reason, stage and reservation state; tenant, user, captain, mission, account,
     /// snapshot, model and provider text never become metric labels. Durable decision history stays the audit source:
     /// these counters reset on restart and a failing exporter never affects selection or admission.
     /// </summary>
@@ -60,9 +60,15 @@ namespace Armada.Core.Services
         /// <param name="mode">Policy mode the decision was recorded under.</param>
         /// <param name="outcome">Decision outcome code.</param>
         /// <param name="trigger">Decision trigger code.</param>
-        public static void Decision(UsageSelectionModeEnum mode, string? outcome, string? trigger)
+        /// <param name="targetKind">Captain target kind the decision honored, or null for no target (label None).</param>
+        /// <param name="strategy">Effective selection strategy, or null for the server setting (label Server).</param>
+        public static void Decision(UsageSelectionModeEnum mode, string? outcome, string? trigger, CaptainTargetKindEnum? targetKind = null, CaptainSelectionStrategyEnum? strategy = null)
         {
-            try { _Decisions.Add(1, new TagList { { "mode", mode.ToString() }, { "outcome", Label(outcome) }, { "trigger", Label(trigger) } }); }
+            try
+            {
+                _Decisions.Add(1, new TagList { { "mode", mode.ToString() }, { "outcome", Label(outcome) }, { "trigger", Label(trigger) },
+                    { "target_kind", targetKind?.ToString() ?? "None" }, { "strategy", strategy?.ToString() ?? "Server" } });
+            }
             catch (Exception) { }
         }
 

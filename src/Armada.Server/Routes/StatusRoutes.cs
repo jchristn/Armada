@@ -23,6 +23,11 @@ namespace Armada.Server.Routes
     /// </summary>
     public class StatusRoutes
     {
+        /// <summary>
+        /// Optional runtime login access; when set, the health check reports runtime login warnings (ML-6.7).
+        /// </summary>
+        public RuntimeLoginAccessService? RuntimeLogins { get; set; }
+
         private readonly DatabaseDriver _database;
         private readonly ArmadaSettings _settings;
         private readonly IAdmiralService _admiral;
@@ -127,10 +132,17 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<ArmadaStatus>("Armada status dashboard"))
                 .WithSecurity("ApiKey"));
 
-            app.Get("/api/v1/status/health", (ApiRequest req) =>
+            app.Get("/api/v1/status/health", async (ApiRequest req) =>
             {
                 TimeSpan uptime = DateTime.UtcNow - _startUtc;
-                return Task.FromResult<object>(new
+                RuntimeLoginHealth? loginHealth = null;
+                if (RuntimeLogins != null)
+                {
+                    // Login trouble is a warning in the details, never a failure: the server stays healthy.
+                    try { loginHealth = await RuntimeLogins.HealthAsync(req.Http.Token).ConfigureAwait(false); }
+                    catch (Exception ex) when (ex is System.Data.Common.DbException || ex is InvalidOperationException) { loginHealth = null; }
+                }
+                return (object)new
                 {
                     Status = "healthy",
                     Timestamp = DateTime.UtcNow,
@@ -145,13 +157,14 @@ namespace Armada.Server.Routes
                         Admiral = _settings.AdmiralPort,
                         Mcp = _settings.McpPort
                     },
-                    RemoteTunnel = BuildRemoteTunnelStatus()
-                });
+                    RemoteTunnel = BuildRemoteTunnelStatus(),
+                    RuntimeLogins = loginHealth
+                };
             },
             api => api
                 .WithTag("Status")
                 .WithSummary("Health check")
-                .WithDescription("Returns health status. Does not require authentication."));
+                .WithDescription("Returns health status. Does not require authentication. RuntimeLogins reports counts of active logins that are signed out, expired, expiring within RuntimeLogins.ExpiryWarningDays or unreachable, with Status Warning when any need attention; it never names a login or account and never makes the server unhealthy."));
 
             app.Get("/api/v1/doctor", async (ApiRequest req) =>
             {

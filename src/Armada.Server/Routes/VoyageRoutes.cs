@@ -170,6 +170,7 @@ namespace Armada.Server.Routes
                 Voyage voyage;
                 try
                 {
+                    CaptainTargetDefaults.Apply(missions, voyageReq.CaptainTarget);
                     voyage = await _admiral.CreateVoyageAsync(ctx, new VoyageCreationRequest
                     {
                         Title = voyageReq.Title,
@@ -195,7 +196,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Voyages")
                 .WithSummary("Create a voyage")
-                .WithDescription("Creates a new voyage with optional missions. Missions are automatically dispatched to the target vessel. A mission can name a Key, and a later mission can name it as ParentKey to become its child (it starts once the parent's last stage finishes; BranchStrategy sets whether it continues or forks the parent's branch). An unknown or later ParentKey returns 400 and creates nothing.")
+                .WithDescription("Creates a new voyage with optional missions. Missions are automatically dispatched to the target vessel. A mission can name a Key, and a later mission can name it as ParentKey to become its child (it starts once the parent's last stage finishes; BranchStrategy sets whether it continues or forks the parent's branch). An unknown or later ParentKey returns 400 and creates nothing. Each mission may carry a CaptainTarget (Captain, Login or Runtime with optional Model, Strategy and Strict); a voyage-level CaptainTarget applies to every mission that names neither a target nor RequestedCaptainId; CaptainAssignments rows may name CaptainId, LoginId or Runtime (with Model and Strategy) and StrictCaptain. An invalid target is 400.")
                 .WithRequestBody(OpenApiJson.BodyFor<VoyageRequest>("Voyage with missions", true))
                 .WithResponse(201, OpenApiJson.For<Voyage>("Created voyage"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())

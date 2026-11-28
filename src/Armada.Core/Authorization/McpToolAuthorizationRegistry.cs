@@ -234,6 +234,14 @@ namespace Armada.Core.Authorization
             Add("update_fleet", "Fleet", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("delete_fleet", "Fleet", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("delete_fleets", "Fleet", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            // Runtime logins: reads follow captain read, writes and host operations follow captain write.
+            Add("get_runtime_login", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("create_runtime_login", "RuntimeLogin", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("update_runtime_login", "RuntimeLogin", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("delete_runtime_login", "RuntimeLogin", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("verify_runtime_login", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("get_runtime_login_sign_in", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("discover_runtime_logins", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("create_captain", "Captain", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("update_captain", "Captain", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("delete_captain", "Captain", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);

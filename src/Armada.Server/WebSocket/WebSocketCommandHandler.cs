@@ -40,6 +40,12 @@ namespace Armada.Server.WebSocket
         public IMissionService? Missions { get; set; } = null;
 
         /// <summary>
+        /// Runtime login access for list_runtime_logins, get_runtime_login and verify_runtime_login, or null (the
+        /// commands then answer Unavailable).
+        /// </summary>
+        public RuntimeLoginAccessService? RuntimeLogins { get; set; } = null;
+
+        /// <summary>
         /// Black box service for blackbox.get, blackbox.brief and blackbox.list, or null (the commands then answer
         /// Unavailable).
         /// </summary>
@@ -165,6 +171,52 @@ namespace Armada.Server.WebSocket
                 // A collection over its limit (for example a persona's CaptainPriorities) is InvalidArgument naming the
                 // field and the limit, never an internal error.
                 return WebSocketCommandError.FromException(action, ex);
+            }
+        }
+
+        private async Task<object> HandleRuntimeLoginCommandAsync(string action, WebSocketCommand command, AuthContext? caller)
+        {
+            if (RuntimeLogins == null)
+                return WebSocketCommandError.Create(action, WebSocketCommandErrorCodeEnum.Unavailable, "Runtime logins are not available on this server.");
+            // Commands run as a global administrator (see IsAuthorized); the caller identity scopes nothing further.
+            AuthContext admin = caller ?? new AuthContext { IsAuthenticated = true, IsAdmin = true };
+            try
+            {
+                switch (action)
+                {
+                    case "list_runtime_logins":
+                        RuntimeLoginEnumerateRequest query = new RuntimeLoginEnumerateRequest();
+                        if (command.Query != null)
+                        {
+                            query.PageNumber = command.Query.PageNumber;
+                            query.PageSize = command.Query.PageSize;
+                            query.Order = command.Query.Order;
+                            query.CreatedAfter = command.Query.CreatedAfter;
+                            query.CreatedBefore = command.Query.CreatedBefore;
+                            query.Status = command.Query.Status;
+                        }
+                        return new { type = "command.result", action, data = (object)await RuntimeLogins.EnumerateAsync(admin, query).ConfigureAwait(false) };
+                    case "get_runtime_login":
+                        return new { type = "command.result", action, data = (object)await RuntimeLogins.ReadAsync(admin, command.Id ?? "").ConfigureAwait(false) };
+                    default:
+                        return new { type = "command.result", action, data = (object)await RuntimeLogins.VerifyAsync(admin, command.Id ?? "").ConfigureAwait(false) };
+                }
+            }
+            catch (RuntimeLoginOperationsUnavailableException ex)
+            {
+                return WebSocketCommandError.Create(action, WebSocketCommandErrorCodeEnum.Unavailable, ex.Message);
+            }
+            catch (RuntimeLoginUnavailableException ex)
+            {
+                return WebSocketCommandError.Create(action, WebSocketCommandErrorCodeEnum.Unavailable, ex.Message);
+            }
+            catch (KeyNotFoundException)
+            {
+                return WebSocketCommandError.Create(action, WebSocketCommandErrorCodeEnum.NotFound, "Runtime login not found");
+            }
+            catch (ArgumentException ex)
+            {
+                return WebSocketCommandError.Create(action, WebSocketCommandErrorCodeEnum.InvalidArgument, ex.Message);
             }
         }
 
@@ -991,6 +1043,11 @@ namespace Armada.Server.WebSocket
 
                 // ── Signal actions ─────────────────────────────────────────
 
+                case "list_runtime_logins":
+                case "get_runtime_login":
+                case "verify_runtime_login":
+                    return await HandleRuntimeLoginCommandAsync(action, command, caller).ConfigureAwait(false);
+
                 case "list_signals":
                     EnumerationQuery signalQuery = command.Query ?? new EnumerationQuery();
                     Stopwatch signalSw = Stopwatch.StartNew();
@@ -1177,7 +1234,9 @@ namespace Armada.Server.WebSocket
                 {
                     PersonaUpdateRequest update = JsonSerializer.Deserialize<WebSocketDataCommand<PersonaUpdateRequest>>(rawBody, _JsonOptions)?.Data ?? new PersonaUpdateRequest();
                     // Same rule as REST: the default captain changes only when data carries it, and null or empty clears it.
-                    bool hasDefaultCaptain = JsonSerializer.Deserialize<WebSocketDataCommand<PersonaUpdateFieldPresence>>(rawBody, _JsonOptions)?.Data?.HasDefaultCaptainId ?? false;
+                    PersonaUpdateFieldPresence? personaPresence = JsonSerializer.Deserialize<WebSocketDataCommand<PersonaUpdateFieldPresence>>(rawBody, _JsonOptions)?.Data;
+                    bool hasDefaultCaptain = personaPresence?.HasDefaultCaptainId ?? false;
+                    update.SelectionStrategyPresent = personaPresence?.HasSelectionStrategy ?? false;
                     PersonaWriteResult updated = await _PersonaWrites.UpdateAsync(caller!, command.Id ?? "", update, hasDefaultCaptain).ConfigureAwait(false);
                     if (updated.Status != PersonaWriteStatusEnum.Ok) return PersonaError("update_persona", updated);
                     return new { type = "command.result", action = "update_persona", data = (object)updated.Persona! };

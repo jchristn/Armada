@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// How to sign a runtime login in on its host. Armada never runs the command; the operator does.
@@ -26,11 +27,13 @@ namespace Armada.Core.Models
         /// <summary>
         /// Commands per shell, the host platform's preferred shell first.
         /// </summary>
+        [CollectionBound(16, Reason = "One command per shell the host supports")]
         public List<RuntimeLoginShellCommand> Commands { get; set; } = new List<RuntimeLoginShellCommand>();
 
         /// <summary>
         /// Operator-facing notes (for example: confirm the account in the browser; paste the code into the terminal).
         /// </summary>
+        [CollectionBound(32, Reason = "Fixed operator notes built per runtime")]
         public List<string> Notes { get; set; } = new List<string>();
 
         /// <summary>

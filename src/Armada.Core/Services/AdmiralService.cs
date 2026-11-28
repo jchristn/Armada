@@ -1282,6 +1282,7 @@ namespace Armada.Core.Services
             {
                 string siblingReason = reason + " on shared login";
                 List<Captain> siblings = await RuntimeLoginSiblingQuarantine.QuarantineAsync(_Database, captain, siblingReason, until, token).ConfigureAwait(false);
+                RuntimeLoginTelemetry.Cooldown(captain.Runtime, siblings.Count + 1);
                 foreach (Captain sibling in siblings)
                 {
                     _Logging.Warn(_Header + "quarantined captain " + sibling.Id + " (" + siblingReason + ") until " + until.ToString("o"));

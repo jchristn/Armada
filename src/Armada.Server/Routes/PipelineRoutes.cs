@@ -137,6 +137,8 @@ namespace Armada.Server.Routes
                 pipeline.Scope = ScopedVisibility.ResolveCreateScope(ctx, pipeline.Scope);
                 pipeline.JudgeStrength ??= JudgeStrengthPolicyEnum.Wait; // RS-8.7: new pipelines get the Judge strength rule.
                 CollectionBounds.Validate(pipeline);
+                string? createTargetError = StageTargetError(pipeline.Stages);
+                if (createTargetError != null) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = createTargetError }; }
                 await DuplicateEntityGuard.EnsurePipelineNameAvailableAsync(_database, pipeline).ConfigureAwait(false);
                 pipeline = await _database.Pipelines.CreateAsync(pipeline).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
@@ -145,7 +147,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Pipelines")
                 .WithSummary("Create a pipeline")
-                .WithDescription("Creates a new pipeline with stages defining the persona workflow.")
+                .WithDescription("Creates a new pipeline with stages defining the persona workflow. A stage may carry a CaptainTarget (1.6.0: a captain, a login or a runtime with optional Model, Strategy and Strict); an invalid target is 400.")
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Pipeline data (Name, Description, Stages array)", true))
                 .WithResponse(201, OpenApiJson.For<Pipeline>("Created pipeline"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A pipeline with that name already exists (Data: DuplicateEntityErrorDetail)"))
@@ -167,6 +169,8 @@ namespace Armada.Server.Routes
                 Pipeline body = JsonSerializer.Deserialize<Pipeline>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Pipeline.");
                 if (body.Description != null) existing.Description = body.Description;
+                string? updateTargetError = StageTargetError(body.Stages);
+                if (updateTargetError != null) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = updateTargetError }; }
                 if (body.Stages != null && body.Stages.Count > 0) existing.Stages = body.Stages;
                 if (body.JudgeStrength.HasValue) existing.JudgeStrength = body.JudgeStrength;
                 if (ctx.IsAdmin || ctx.IsTenantAdmin) existing.Scope = body.Scope;
@@ -178,7 +182,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Pipelines")
                 .WithSummary("Update a pipeline")
-                .WithDescription("Updates an existing pipeline by name. Replaces stages if provided.")
+                .WithDescription("Updates an existing pipeline by name. Replaces stages if provided; each stage may carry a CaptainTarget, and an invalid target is 400.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Pipeline name (e.g. WorkerOnly, FullPipeline)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Updated pipeline data", true))
                 .WithResponse(200, OpenApiJson.For<Pipeline>("Updated pipeline"))
@@ -214,6 +218,18 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
+        }
+
+        private static string? StageTargetError(List<PipelineStage>? stages)
+        {
+            if (stages == null) return null;
+            for (int i = 0; i < stages.Count; i++)
+            {
+                if (stages[i]?.CaptainTarget == null) continue;
+                try { stages[i].CaptainTarget!.Validate(); }
+                catch (ArgumentException ex) { return "CaptainTarget for stage " + (i + 1) + " is invalid: " + ex.Message; }
+            }
+            return null;
         }
     }
 }
