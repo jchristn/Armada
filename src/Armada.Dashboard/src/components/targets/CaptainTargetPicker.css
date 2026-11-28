@@ -1,0 +1,39 @@
+/* Captain target picker (1.6.0). Theme tokens only; the preview area keeps a fixed minimum height. */
+
+.target-picker { display: grid; gap: 0.45rem; min-width: 0; }
+.target-picker-legend { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.target-picker .segmented.target-picker-modes { margin-bottom: 0; }
+.target-picker .segmented-option { display: inline-flex; margin: 0; font-weight: 500; }
+.target-picker .segmented-option.active { font-weight: 600; }
+.target-picker-hint { margin: 0; font-size: 0.8rem; }
+
+.target-picker-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.5rem 1rem; }
+.target-picker .target-picker-field { display: grid; gap: 0.25rem; margin: 0; font-size: 0.85rem; color: var(--text-dim); min-width: 0; }
+.target-picker .target-picker-field select,
+.target-picker .target-picker-field input { width: 100%; min-width: 0; }
+
+.target-picker-strict { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-size: 0.85rem; }
+.target-picker .target-picker-strict-toggle { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; color: var(--text); font-weight: 600; }
+.target-picker .target-picker-strict-toggle input { width: auto; margin: 0; }
+.target-picker-info {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.1rem; height: 1.1rem; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--text-dim); font-size: 0.72rem; font-weight: 700; cursor: help;
+}
+.target-picker-info:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.target-picker-strict-line { font-size: 0.8rem; }
+
+.target-picker-preview {
+  min-height: 2.6rem; padding: 0.45rem 0.65rem; border: 1px dashed var(--border); border-radius: var(--radius);
+  font-size: 0.85rem; line-height: 1.45; overflow-wrap: anywhere; background: var(--bg-hover);
+}
+.target-picker-compact .target-picker-preview { min-height: 2.2rem; }
+.target-picker-band {
+  display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  background: var(--tag-idle-bg); color: var(--tag-idle-fg);
+}
+.target-picker-band-comfortable { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
+.target-picker-band-constrained { background: var(--tag-review-bg); color: var(--tag-review-fg); }
+.target-picker-band-blocked { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
+.target-picker-preview-blocked strong { color: var(--yellow); }
+.target-picker-runner-up { display: block; font-size: 0.8rem; }
+.voyage-mission-target { margin: 0.6rem 0; }

@@ -84,6 +84,9 @@ export default function PlanningDispatchCard(props: PlanningDispatchCardProps) {
             {dispatching ? t('Dispatching...') : t('Dispatch')}
           </button>
         </div>
+        <p className="text-dim planning-dispatch-target-note" style={{ fontSize: '0.8rem', margin: '0.5rem 0 0' }}>
+          {t('Dispatch from here uses the usual routing. To choose who runs it (a captain, a login, or the lowest usage login of a runtime), use Open In Dispatch.')}
+        </p>
       </div>
     </div>
   );

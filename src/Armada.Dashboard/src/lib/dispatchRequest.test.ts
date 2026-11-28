@@ -26,3 +26,11 @@ it('preserves strict captain selection only for an explicit captain', () => {
   expect(captainAssignmentOverrides({ Worker: { captainId: null, fallbackTier: 'Standard', strictCaptain: true } }))
     .toEqual([{ persona: 'Worker', captainId: null, fallbackTier: 'Standard' }]);
 });
+
+it('sends the captain target from the picker and none for automatic routing', () => {
+  const draft = { vesselId: 'vsl_1', prompt: 'Fix it', priority: 100, voyageTitle: '', objectiveId: '', pipeline: '', selectedPlaybooks: [], stepAssignments: {}, multiTaskTitle: 'Multi' };
+  expect('captainTarget' in buildDispatchVoyageRequest(draft)).toBe(false);
+  expect('captainTarget' in buildDispatchVoyageRequest({ ...draft, captainTarget: null })).toBe(false);
+  const target = { kind: 'Runtime' as const, runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance' as const, strict: true };
+  expect(buildDispatchVoyageRequest({ ...draft, captainTarget: target }).captainTarget).toEqual(target);
+});
