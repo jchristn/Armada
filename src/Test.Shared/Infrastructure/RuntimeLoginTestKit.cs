@@ -40,6 +40,19 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// A planner on a fresh platform of this OS whose home directory is a scratch root, so login directories under the root
+        /// may be created (a missing directory outside the home and managed root is refused, ML-13.7).
+        /// </summary>
+        /// <param name="root">The scratch root.</param>
+        /// <returns>The planner.</returns>
+        public static RuntimeLoginEnvironmentPlanner PlannerUnder(string root)
+        {
+            RuntimeLoginPlatformBase platform = (RuntimeLoginPlatformBase)RuntimeLoginPlatforms.For(RuntimeLoginPlatforms.CurrentPlatform());
+            platform.HomeDirectory = root;
+            return new RuntimeLoginEnvironmentPlanner(null, platform);
+        }
+
+        /// <summary>
         /// Delete a scratch directory, ignoring failures.
         /// </summary>
         /// <param name="root">The directory.</param>

@@ -41,7 +41,7 @@ namespace Test.Shared.Suites.Services
                 string root = RuntimeLoginTestKit.NewRoot("armada-apikey-write");
                 try
                 {
-                    RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner();
+                    RuntimeLoginEnvironmentPlanner planner = RuntimeLoginTestKit.PlannerUnder(root);
                     RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(planner, new RuntimeLoginLeases());
                     string directory = Path.Combine(root, "logins", "claude-key");
                     RuntimeLoginSecretWriteResult result = writer.Write(AgentRuntimeEnum.ClaudeCode, "rlg_key1", directory, "  sk-test-value-1234  ");
@@ -72,7 +72,7 @@ namespace Test.Shared.Suites.Services
                 string root = RuntimeLoginTestKit.NewRoot("armada-apikey-codex");
                 try
                 {
-                    RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(new RuntimeLoginEnvironmentPlanner(), new RuntimeLoginLeases());
+                    RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(RuntimeLoginTestKit.PlannerUnder(root), new RuntimeLoginLeases());
                     RuntimeLoginSecretWriteResult result = writer.Write(AgentRuntimeEnum.Codex, "rlg_codex", Path.Combine(root, "codex"), "sk-codex-abcd");
                     CodexApiKeyAuthFile? auth = JsonSerializer.Deserialize<CodexApiKeyAuthFile>(File.ReadAllText(Path.Combine(result.ResolvedDirectory, "auth.json")));
                     AssertEqual("sk-codex-abcd", auth?.OpenAiApiKey);
@@ -90,7 +90,7 @@ namespace Test.Shared.Suites.Services
                 RuntimeLoginLeases leases = new RuntimeLoginLeases();
                 try
                 {
-                    RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(new RuntimeLoginEnvironmentPlanner(), leases);
+                    RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(RuntimeLoginTestKit.PlannerUnder(root), leases);
                     Task<IDisposable> shared = leases.AcquireSharedAsync("rlg_busy", ct);
                     using (IDisposable lease = shared.GetAwaiter().GetResult())
                     {
@@ -114,7 +114,7 @@ namespace Test.Shared.Suites.Services
                 string root = RuntimeLoginTestKit.NewRoot("armada-apikey-launch");
                 try
                 {
-                    RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner();
+                    RuntimeLoginEnvironmentPlanner planner = RuntimeLoginTestKit.PlannerUnder(root);
                     RuntimeLoginLeases leases = new RuntimeLoginLeases();
                     RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(planner, leases);
                     Dictionary<AgentRuntimeEnum, string> variables = new RuntimeLoginLaunchSettings().ApiKeyVariables;
@@ -148,7 +148,7 @@ namespace Test.Shared.Suites.Services
                 string root = RuntimeLoginTestKit.NewRoot("armada-apikey-missing");
                 try
                 {
-                    RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner();
+                    RuntimeLoginEnvironmentPlanner planner = RuntimeLoginTestKit.PlannerUnder(root);
                     AssertThrows<RuntimeLoginUnavailableException>(() => planner.Plan(AgentRuntimeEnum.ClaudeCode, RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.ClaudeCode, RuntimeLoginModeEnum.ApiKey)), "no key file");
                     RuntimeLogin openCode = RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.OpenCode, RuntimeLoginModeEnum.ApiKey);
                     File.WriteAllText(planner.ApiKeyFilePath(openCode.ConfigDirectory!), "key");
@@ -169,7 +169,7 @@ namespace Test.Shared.Suites.Services
                 string root = RuntimeLoginTestKit.NewRoot("armada-apikey-describe");
                 try
                 {
-                    RuntimeLoginEnvironmentPlanner planner = new RuntimeLoginEnvironmentPlanner();
+                    RuntimeLoginEnvironmentPlanner planner = RuntimeLoginTestKit.PlannerUnder(root);
                     RuntimeLogin login = RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.ClaudeCode, RuntimeLoginModeEnum.ApiKey);
                     File.WriteAllText(planner.ApiKeyFilePath(login.ConfigDirectory!), "sk-describe-9876");
                     RuntimeLoginLaunchPlan plan = planner.Plan(AgentRuntimeEnum.ClaudeCode, login);
@@ -199,7 +199,7 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(back, "polymorphic round trip");
                     AssertFalse(back!.ToString().Contains("gm-key-5678"), "the description omits the key");
 
-                    RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(new RuntimeLoginEnvironmentPlanner(), new RuntimeLoginLeases());
+                    RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(RuntimeLoginTestKit.PlannerUnder(root), new RuntimeLoginLeases());
                     HarborRuntimeLoginSetSecretResult result = writer.Handle(back);
                     AssertTrue(result.Success, result.Error ?? "");
                     AssertEqual("5678", result.ApiKeyPreview);

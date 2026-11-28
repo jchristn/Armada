@@ -93,7 +93,7 @@ namespace Armada.Runtimes.Logins
 
             using (lease)
             {
-                Planner.Platform.CreatePrivateDirectory(directory);
+                Planner.Platform.CreateLoginDirectory(directory);
                 string keyPath = Planner.ApiKeyFilePath(directory);
                 if (key == null)
                 {

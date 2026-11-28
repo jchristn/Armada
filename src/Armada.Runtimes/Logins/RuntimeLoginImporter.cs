@@ -183,7 +183,7 @@ namespace Armada.Runtimes.Logins
                 token.ThrowIfCancellationRequested();
 
                 RuntimeLoginImportOutcome outcome = new RuntimeLoginImportOutcome { Directory = directory };
-                platform.CreatePrivateDirectory(directory);
+                platform.CreateLoginDirectory(directory);
                 platform.WritePrivateFile(target, text);
                 outcome.ImportedFiles.Add(artifact);
 

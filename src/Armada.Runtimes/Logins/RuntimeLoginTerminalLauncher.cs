@@ -110,8 +110,7 @@ namespace Armada.Runtimes.Logins
                     }
 
                     directory = platform.ResolveDirectory(configDirectory!);
-                    if (!Directory.Exists(platform.ToIoPath(directory))) platform.CreatePrivateDirectory(directory);
-                    else platform.EnsureNoLinks(directory);
+                    platform.CreateLoginDirectory(directory);
                 }
 
                 RuntimeLoginSignInCommand? command = Operations.SignIn.Describe(runtime, name, mode, directory);
