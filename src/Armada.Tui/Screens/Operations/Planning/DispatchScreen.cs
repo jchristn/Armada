@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Core.Models;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -74,6 +75,11 @@ namespace Armada.Tui.Screens.Operations
         /// Fallback tier picker per step persona.
         /// </summary>
         public Dictionary<string, SelectField<string>> StepTiers { get; } = new Dictionary<string, SelectField<string>>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Captain target for every mission of the voyage (Default routing sends none).
+        /// </summary>
+        public CaptainTargetSelector Target { get; }
 
         /// <summary>
         /// Backlog item carried from a handoff, or null.
@@ -174,6 +180,11 @@ namespace Armada.Tui.Screens.Operations
             Description.ExternalEditor = (text, done) => EditExternally(text, done);
             Description.Validator = v => String.IsNullOrWhiteSpace(v) ? "Describe what you need done." : null;
             Playbooks.ModalHost = context.Modals;
+            Target = new CaptainTargetSelector(context, () => IsLive);
+            Target.VesselId = () => Vessel.Value;
+            Target.Persona = PreviewPersona;
+            Track(Target);
+            Target.LoadLogins();
 
             From = OpsHandoff.Get(route, "from");
             if (From != null)
@@ -193,11 +204,13 @@ namespace Armada.Tui.Screens.Operations
             {
                 _PendingVessel = null;
                 LoadReadiness();
+                Target.SchedulePreview();
             };
             Pipeline.ValueChanged += (s, e) =>
             {
                 _PendingPipeline = null;
                 RebuildForm();
+                Target.SchedulePreview();
             };
             Reference.Changed += (s, name) => ReferenceArrived(name);
             Reference.Ensure("vessels", "pipelines", "captains", "personas", "playbooks");
@@ -242,6 +255,14 @@ namespace Armada.Tui.Screens.Operations
             }
 
             if (!Form.ValidateAll()) return;
+            string? targetError = Target.Validate();
+            if (targetError != null)
+            {
+                Result = Tr(targetError);
+                ResultOk = false;
+                return;
+            }
+
             Pipeline? pipeline = SelectedPipeline();
             bool multiStage = pipeline != null && pipeline.Stages.Count > 1;
             int priority = Int32.TryParse(Priority.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int pr) ? pr : 100;
@@ -271,6 +292,8 @@ namespace Armada.Tui.Screens.Operations
             if (!String.IsNullOrEmpty(Pipeline.Value)) req.Pipeline = Pipeline.Value;
             if (Playbooks.Value.Count > 0) req.SelectedPlaybooks = Playbooks.Value.ToList();
             if (assignments.Count > 0) req.CaptainAssignments = assignments;
+            CaptainTarget? captainTarget = Target.Build();
+            if (captainTarget != null) req.CaptainTarget = captainTarget;
             string missionCount = multiStage
                 ? Tr("{{count}} pipeline stages", LocalizationArgs.Of("count", pipeline!.Stages.Count))
                 : Tr("{{count}} mission(s)", LocalizationArgs.Of("count", 1));
@@ -323,6 +346,7 @@ namespace Armada.Tui.Screens.Operations
             return () =>
             {
                 Reference.Ensure(true, "vessels", "pipelines", "captains", "personas", "playbooks");
+                Target.LoadLogins();
                 LoadReadiness();
             };
         }
@@ -523,6 +547,7 @@ namespace Armada.Tui.Screens.Operations
             }
             else if (name == "captains")
             {
+                Target.SetCaptains(Reference.Captains);
                 RebuildForm();
             }
             else if (name == "personas")
@@ -556,6 +581,7 @@ namespace Armada.Tui.Screens.Operations
             form.AddField("Voyage Title", VoyageTitle);
             form.AddField("Description", Description, null, 10);
             form.AddField("Playbooks", Playbooks, "Enter to add, remove, or change delivery modes");
+            Target.AddTo(form, "Captain Target", "Who runs every mission of this voyage. A target wins over the step assignments below; Default routing keeps them.");
             form.AddSection("Captain Assignments");
             StepCaptains.Clear();
             StepTiers.Clear();
@@ -617,6 +643,12 @@ namespace Armada.Tui.Screens.Operations
                 Readiness = null;
                 LoadingReadiness = false;
             });
+        }
+
+        private string? PreviewPersona()
+        {
+            List<string> steps = EffectivePersonas();
+            return steps.Count > 0 && steps[0] != "*" ? steps[0] : null;
         }
 
         private static string Truncate(string text, int length)

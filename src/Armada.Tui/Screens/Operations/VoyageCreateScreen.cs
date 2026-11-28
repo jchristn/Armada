@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Build;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -93,6 +94,11 @@ namespace Armada.Tui.Screens.Operations
         public List<SelectField<string>> MissionModes { get; } = new List<SelectField<string>>();
 
         /// <summary>
+        /// Captain target for every mission that names none (Default routing sends none).
+        /// </summary>
+        public CaptainTargetSelector Target { get; }
+
+        /// <summary>
         /// True while creating.
         /// </summary>
         public bool Submitting { get; private set; } = false;
@@ -168,8 +174,14 @@ namespace Armada.Tui.Screens.Operations
                 new SelectOption<string>("AttachIntoWorktree", Tr("Attach Into Worktree"), Tr("Materialize the playbook in `.armada/playbooks/` and instruct the model to read it there.")),
             });
             DeliveryMode.SetValue("InstructionWithReference");
+            Target = new CaptainTargetSelector(context, () => IsLive);
+            Target.VesselId = () => Vessel.Value;
+            Target.Persona = () => MissionPersonas.Count > 0 && !String.IsNullOrWhiteSpace(MissionPersonas[0].Value) ? MissionPersonas[0].Value : null;
+            Track(Target);
+            Target.LoadLogins();
+            Vessel.ValueChanged += (s, e) => Target.SchedulePreview();
             Reference.Changed += (s, name) => ApplyReference(name);
-            Reference.Ensure("vessels", "pipelines", "playbooks", "personas");
+            Reference.Ensure("vessels", "pipelines", "playbooks", "personas", "captains");
             AddMissionFields();
             Rebuild();
         }
@@ -243,8 +255,16 @@ namespace Armada.Tui.Screens.Operations
                 return;
             }
 
+            string? targetError = Target.Validate();
+            if (targetError != null)
+            {
+                ShowMessage(Tr(targetError));
+                return;
+            }
+
             VoyageCreateRequest req = new VoyageCreateRequest();
             req.Title = VoyageTitle.Value.Trim();
+            req.CaptainTarget = Target.Build();
             string desc = VoyageDescription.Text.Trim();
             req.Description = desc.Length > 0 ? desc : null;
             req.VesselId = Vessel.Value;
@@ -370,6 +390,10 @@ namespace Armada.Tui.Screens.Operations
             {
                 foreach (SelectField<string> persona in MissionPersonas) ApplyPersonaOptions(persona);
             }
+            else if (name == "captains")
+            {
+                Target.SetCaptains(Reference.Captains);
+            }
             else if (name == "playbooks")
             {
                 Playbooks.Options = Reference.Playbooks.Where(p => p.Active).Select(p => new SelectOption<string>(p.Id, p.FileName, p.Description ?? "")).ToList();
@@ -438,6 +462,7 @@ namespace Armada.Tui.Screens.Operations
             form.AddField("Vessel", Vessel);
             form.AddField("Pipeline", Pipeline);
             form.AddField("Landing Mode", LandingMode, LandingModeInfo.ForVoyage(LandingMode.Value).Description);
+            Target.AddTo(form, "Captain Target", "Who runs each mission that does not name its own captain. Default routing keeps persona and pipeline routing.");
             form.AddSection("Playbooks");
             form.AddField("Playbooks", Playbooks, Reference.Loaded.Contains("playbooks") && Playbooks.Options.Count == 0 ? "No active playbooks found." : null);
             form.AddField("Delivery mode", DeliveryMode);

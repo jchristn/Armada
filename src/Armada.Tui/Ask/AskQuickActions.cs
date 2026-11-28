@@ -148,7 +148,7 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
-        /// MCP <c>dispatch</c> arguments: <c>{ title, vesselId, missions: [{ title, description }], pipelineId? }</c>.
+        /// MCP <c>dispatch</c> arguments: <c>{ title, vesselId, missions: [{ title, description }], pipelineId?, captainTarget? }</c>.
         /// </summary>
         /// <param name="draft">Draft.</param>
         /// <returns>Arguments.</returns>
@@ -174,7 +174,28 @@ namespace Armada.Tui.Ask
             args["vesselId"] = draft.VesselId;
             args["missions"] = missions;
             if (!String.IsNullOrEmpty(draft.PipelineId)) args["pipelineId"] = draft.PipelineId;
+            if (draft.CaptainTarget != null) args["captainTarget"] = CaptainTargetArguments(draft.CaptainTarget);
             return args;
+        }
+
+        /// <summary>
+        /// The MCP <c>captainTarget</c> argument: <c>{ kind, captainId?, loginId?, runtime?, model?, strategy?, strict }</c>.
+        /// </summary>
+        /// <param name="target">Target.</param>
+        /// <returns>Argument object.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="target"/> is null.</exception>
+        public static JsonObject CaptainTargetArguments(CaptainTarget target)
+        {
+            if (target == null) throw new ArgumentNullException(nameof(target));
+            JsonObject result = new JsonObject();
+            result["kind"] = target.Kind.ToString();
+            if (target.CaptainId != null) result["captainId"] = target.CaptainId;
+            if (target.LoginId != null) result["loginId"] = target.LoginId;
+            if (target.Runtime.HasValue) result["runtime"] = target.Runtime.Value.ToString();
+            if (target.Model != null) result["model"] = target.Model;
+            if (target.Strategy.HasValue) result["strategy"] = target.Strategy.Value.ToString();
+            result["strict"] = target.Strict;
+            return result;
         }
 
         /// <summary>
