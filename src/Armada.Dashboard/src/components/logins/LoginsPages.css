@@ -136,8 +136,13 @@ th.cell-nowrap { white-space: nowrap; }
 .login-detail-recovery { display: grid; gap: 0.5rem; color: var(--text); }
 .login-detail-recovery .signin-commands { margin-bottom: 0; }
 
+/* The phone sort picker stands in for the sortable headers the cards hide. */
+.logins-phone-sort { display: none; }
+
 /* Phones: each login is a card (account, status, usage), not a sideways-scrolling table row. */
 @media (max-width: 640px) {
+  .logins-phone-sort { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; }
+  .logins-phone-sort select { flex: 1 1 auto; min-width: 0; }
   .logins-table-wrap { overflow-x: visible; }
   .logins-table-wrap table, .logins-table-wrap tbody { display: block; width: 100%; }
   .logins-table-wrap thead tr:first-child { display: none; }

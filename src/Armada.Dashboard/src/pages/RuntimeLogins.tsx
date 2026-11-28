@@ -340,6 +340,16 @@ export default function RuntimeLogins() {
       <ErrorModal error={error} onClose={() => setError('')} />
       {loadError && rows.length > 0 && <ErrorState message={loadError} onRetry={() => void load()} />}
       {summary && <LoginsSummaryStrip summary={summary} onShowSignedOut={() => set({ status: 'SignedOut' })} />}
+      {/* Phones show cards without the header row, so the sortable columns get a picker of their own (UX3-5). */}
+      <label className="logins-phone-sort">
+        <span>{t('Sort')}</span>
+        <select value={sortField} data-testid="logins-phone-sort" onChange={(e) => { const f = e.target.value as LoginSortField; setSortField(f); setSortDir('asc'); setPageNumber(1); }}>
+          <option value="name">{t('Account')}</option>
+          <option value="usage">{t('Usage left')}</option>
+          <option value="expiry">{t('Expires')}</option>
+          {!['name', 'usage', 'expiry'].includes(sortField) && <option value={sortField}>{t('Sort')}</option>}
+        </select>
+      </label>
       <DataTable
         tableKey="runtime-logins"
         wrapClassName="logins-table-wrap"

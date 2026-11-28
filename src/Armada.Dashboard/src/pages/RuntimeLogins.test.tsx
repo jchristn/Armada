@@ -123,6 +123,18 @@ describe('Logins tab', () => {
     await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'LoginExpiresUtc' })));
   });
 
+  it('sorts from the phone picker, which stands in for the headers the cards hide (UX3-5)', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
+    renderTab();
+    await within(await screen.findByRole('table', { name: 'Logins' })).findByText('personal@example.com');
+    const picker = screen.getByTestId('logins-phone-sort');
+    expect(picker).toHaveValue('name');
+    fireEvent.change(picker, { target: { value: 'usage' } });
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, sortBy: 'Usage', order: 'CreatedAscending' })));
+    fireEvent.change(picker, { target: { value: 'expiry' } });
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'LoginExpiresUtc', order: 'CreatedAscending' })));
+  });
+
   it('shows the empty state with Add and Discover for admins', async () => {
     vi.mocked(listRuntimeLogins).mockResolvedValue(page([]));
     renderTab();
