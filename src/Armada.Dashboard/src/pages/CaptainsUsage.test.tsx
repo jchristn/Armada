@@ -102,8 +102,8 @@ describe('Captains usage column and View Usage action', () => {
   it('keeps each state distinct in the usage column and never shows zero for missing data', async () => {
     renderCaptains();
     await screen.findByText('ok-captain');
-    await waitFor(() => expect(within(row('ok-captain')).getByText('82% used')).toBeInTheDocument());
-    expect(within(row('ok-captain')).getByText('82% used').closest('a')?.getAttribute('title')).toContain('(Warning)');
+    await waitFor(() => expect(within(row('ok-captain')).getByText('18% left')).toBeInTheDocument());
+    expect(within(row('ok-captain')).getByText('18% left').closest('a')?.getAttribute('title')).toContain('(Warning)');
     expect(within(row('disabled-captain')).getByText('Capture disabled')).toBeInTheDocument();
     expect(within(row('unsupported-captain')).getByText('Unsupported')).toBeInTheDocument();
     expect(within(row('nodata-captain')).getByText('No usage observed yet')).toBeInTheDocument();
@@ -121,12 +121,12 @@ describe('Captains usage column and View Usage action', () => {
     primary.windows[0].name = 'codex:primary';
     vi.mocked(getUsageLatest).mockResolvedValue(page([weekly, primary]) as never);
     renderCaptains();
-    const week = await screen.findByRole('link', { name: '96% used · Weekly' });
+    const week = await screen.findByRole('link', { name: '4% left · Weekly' });
     expect(week).toHaveClass('usage-level-danger');
-    expect(week.textContent).toBe('96% used · Weekly');
+    expect(week.textContent).toBe('4% left · Weekly');
     expect(week.title).toContain('Weekly at 96%');
-    const codex = screen.getByRole('link', { name: '6% used · 5-hour limit' });
-    expect(codex.textContent).toBe('6% used · 5-hour limit');
+    const codex = screen.getByRole('link', { name: '94% left · 5-hour limit' });
+    expect(codex.textContent).toBe('94% left · 5-hour limit');
     expect(codex.title).not.toContain('codex:primary');
     expect(week.textContent).not.toContain('seven_day');
   });
@@ -137,7 +137,7 @@ describe('Captains usage column and View Usage action', () => {
     await screen.findByText('ok-captain');
     const retry = await screen.findByRole('button', { name: 'Retry' });
     await userEvent.click(retry);
-    await waitFor(() => expect(within(row('ok-captain')).getByText('50% used')).toBeInTheDocument());
+    await waitFor(() => expect(within(row('ok-captain')).getByText('50% left')).toBeInTheDocument());
     expect(getUsageLatest).toHaveBeenCalledTimes(2);
   });
 
