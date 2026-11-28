@@ -173,6 +173,137 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("go_runtime_lowest_usage_sends_strict_target", "go --runtime claude --strategy lowest-usage sends a strict Runtime target on the voyage", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    stub.Replies["GET /api/v1/vessels"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Vessel>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                        new List<Vessel> { new Vessel("demo", "https://example.com/demo.git") { Id = "vsl_1" } }, 1)));
+                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                        new List<Captain> { new Captain("claude-1") { Id = "cpt_1" } }, 1)));
+                    stub.Replies["POST /api/v1/voyages"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Voyage("Update dependencies") { Id = "vyg_1" }), 201);
+                    HelmCliRun run = await Run(stub, "go", "Update dependencies", "--vessel", "demo", "--runtime", "claude", "--strategy", "lowest-usage").ConfigureAwait(false);
+                    AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                    CaptainTarget? target = Body<Armada.Client.Models.VoyageCreateRequest>(stub, "POST", "/api/v1/voyages").CaptainTarget;
+                    AssertNotNull(target, "target sent");
+                    AssertEqual(CaptainTargetKindEnum.Runtime, target!.Kind);
+                    AssertEqual(AgentRuntimeEnum.ClaudeCode, target.Runtime);
+                    AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, target.Strategy);
+                    AssertTrue(target.Strict, "any Claude Code never silently runs elsewhere");
+                    AssertContains("Any ClaudeCode captain (lowest-usage, strict)", run.Output, "target echoed");
+                }
+            }));
+
+            cases.Add(CaseAsync("mission_create_targets_captain_and_login", "mission create --captain is not strict by default; --login resolves a name and --no-strict turns strict off", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    stub.MissionCreateReply = ArmadaJson.Serialize(new Mission("Fix tests") { Id = "msn_9" });
+                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                        new List<Captain> { new Captain("claude-1") { Id = "cpt_1" } }, 1)));
+                    stub.Replies["GET /api/v1/runtime-logins"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<RuntimeLogin>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 },
+                        new List<RuntimeLogin> { new RuntimeLogin { Id = "rlg_f", Name = "foundation", AccountEmail = "foundation@example.org" } }, 1)));
+
+                    HelmCliRun captain = await Run(stub, "mission", "create", "Fix tests", "--captain", "claude-1").ConfigureAwait(false);
+                    AssertEqual(0, captain.ExitCode, captain.StandardError + captain.Output);
+                    CaptainTarget? first = Body<Mission>(stub, "POST", "/api/v1/missions").CaptainTarget;
+                    AssertEqual(CaptainTargetKindEnum.Captain, first?.Kind);
+                    AssertEqual("cpt_1", first?.CaptainId, "name resolved");
+                    AssertFalse(first!.Strict, "a captain target may fall back by default");
+
+                    HelmCliRun login = await Run(stub, "mission", "create", "Fix tests", "--login", "foundation", "--no-strict").ConfigureAwait(false);
+                    AssertEqual(0, login.ExitCode, login.StandardError + login.Output);
+                    CaptainTarget? second = Body<Mission>(stub, "POST", "/api/v1/missions").CaptainTarget;
+                    AssertEqual(CaptainTargetKindEnum.Login, second?.Kind);
+                    AssertEqual("rlg_f", second?.LoginId);
+                    AssertFalse(second!.Strict, "--no-strict");
+                    AssertContains("foundation@example.org", login.Output, "target names the account");
+
+                    HelmCliRun none = await Run(stub, "mission", "create", "Fix tests").ConfigureAwait(false);
+                    AssertEqual(0, none.ExitCode, none.StandardError + none.Output);
+                    AssertNull(Body<Mission>(stub, "POST", "/api/v1/missions").CaptainTarget, "no option keeps 1.5.0 routing");
+                }
+            }));
+
+            cases.Add(CaseAsync("voyage_create_runtime_with_model", "voyage create --runtime codex --model sends the model and is strict", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    stub.Replies["POST /api/v1/voyages"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Voyage("Docs") { Id = "vyg_2" }), 201);
+                    HelmCliRun run = await Run(stub, "voyage", "create", "Docs", "--vessel", "vsl_1", "--mission", "Write docs", "--runtime", "codex", "--model", "gpt-5.5", "--strategy", "drain").ConfigureAwait(false);
+                    AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                    CaptainTarget? target = Body<Armada.Client.Models.VoyageCreateRequest>(stub, "POST", "/api/v1/voyages").CaptainTarget;
+                    AssertEqual(AgentRuntimeEnum.Codex, target?.Runtime);
+                    AssertEqual("gpt-5.5", target?.Model);
+                    AssertEqual(CaptainSelectionStrategyEnum.MostUsedAllowance, target?.Strategy);
+                    AssertTrue(target!.Strict, "strict by default");
+                }
+            }));
+
+            cases.Add(CaseAsync("invalid_target_options_send_nothing", "Conflicting or incomplete target options are refused before any write", TestTags.Negative, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    string[][] invalid = new string[][]
+                    {
+                        new[] { "--captain", "cpt_1", "--runtime", "claude" },
+                        new[] { "--login", "rlg_1", "--model", "opus" },
+                        new[] { "--runtime", "claude", "--strategy", "cheapest" },
+                        new[] { "--runtime", "claude", "--strict", "--no-strict" },
+                        new[] { "--strategy", "lowest-usage" },
+                        new[] { "--runtime", "nonsense" }
+                    };
+                    foreach (string[] options in invalid)
+                    {
+                        List<string> args = new List<string> { "mission", "create", "Fix tests" };
+                        args.AddRange(options);
+                        HelmCliRun run = await Run(stub, args.ToArray()).ConfigureAwait(false);
+                        AssertEqual(1, run.ExitCode, String.Join(" ", options));
+                        AssertTrue(run.StandardError.Trim().Length > 0, "reason on stderr for " + String.Join(" ", options));
+                    }
+
+                    AssertFalse(stub.Requests().Any(r => r.Method == "POST"), "nothing written");
+                }
+            }));
+
+            cases.Add(CaseAsync("summary_shows_target_strategy_source_login_band", "mission selection shows the target, where the strategy came from, the chosen login, its band and remaining percent", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    CaptainSelectionDecisionView decision = new CaptainSelectionDecisionView
+                    {
+                        Id = "csd_7", TenantId = "default", MissionId = "msn_1", Outcome = CaptainSelectionOutcomes.Admitted, Mode = UsageSelectionModeEnum.Enforce,
+                        Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, SelectedCaptainId = "cpt_b", SelectedCaptainName = "claude-2",
+                        ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom, EvaluatedUtc = DateTime.UtcNow,
+                        Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strict = true },
+                        TargetSource = CaptainTargetSourceEnum.Mission, EffectiveStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance,
+                        StrategySource = CaptainTargetSourceEnum.Persona, SelectedLoginId = "rlg_f", SelectedBand = UsageSelectionBandEnum.Comfortable, SelectedAvailablePercent = 62
+                    };
+                    stub.Replies[Summary] = StubAdmiralReply.Json(ArmadaJson.Serialize(new CaptainSelectionSummary
+                    {
+                        MissionId = "msn_1", CurrentMode = UsageSelectionModeEnum.Enforce, CurrentStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, CurrentAttempt = decision
+                    }));
+                    stub.Replies["GET /api/v1/captain-selection-decisions/csd_7"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new CaptainSelectionDecisionDetail
+                    {
+                        Decision = decision,
+                        Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 10 }, new List<CaptainSelectionCandidateView>
+                        {
+                            new CaptainSelectionCandidateView { CaptainId = "cpt_b", CaptainName = "claude-2", Rank = 1, ActualSelection = true, AvailablePercent = 62, LoginId = "rlg_f" },
+                            new CaptainSelectionCandidateView { CaptainId = "cpt_a", CaptainName = "claude-1", Rank = 2, AvailablePercent = 20, LoginId = "rlg_p", LossReasonCode = UsageSelectionReasonCodes.LessRemainingAllowance }
+                        }, 2)
+                    }));
+                    stub.Replies["GET /api/v1/runtime-logins/rlg_f"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLogin { Id = "rlg_f", Name = "foundation", AccountEmail = "foundation@example.org" }));
+                    HelmCliRun run = await Run(stub, "mission", "selection", "msn_1").ConfigureAwait(false);
+                    AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                    string flat = String.Join(" ", run.Output.Split(new[] { ' ', '\n', '\r', '│', '|' }, StringSplitOptions.RemoveEmptyEntries));
+                    AssertContains("Any ClaudeCode captain (strict) from the mission", flat, "target and its source");
+                    AssertContains("lowest-usage (set by the persona)", flat, "strategy source");
+                    AssertContains("foundation@example.org", flat, "chosen login account");
+                    AssertContains("Comfortable, 62% left", flat, "band and remaining percent");
+                    AssertContains("Another login has more remaining allowance.", flat, "why the runner-up lost");
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Helm captain selection commands", cases: cases);
         }
 
