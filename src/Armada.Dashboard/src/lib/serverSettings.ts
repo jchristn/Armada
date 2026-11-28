@@ -88,6 +88,8 @@ export interface ServerSettings {
   import?: VesselImportSettingsData;
   fleetActions?: FleetActionSettingsData;
   retention?: RetentionSettingsData;
+  /** Runtime login verification, renewal, identity display and launch settings (1.6.0). */
+  runtimeLogins?: import('../types/models').RuntimeLoginSettings;
   storage?: import('../types/storage').StorageSettings;
   permissions?: CliPermissionSettingsData;
   /** Absent on servers older than the Ask settings group. */

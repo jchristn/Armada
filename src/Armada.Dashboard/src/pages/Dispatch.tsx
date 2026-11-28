@@ -14,6 +14,8 @@ import { dispatchWarningsFrom } from '../lib/dispatchPreview';
 import PageHeader from '../components/shared/PageHeader';
 import CaptainPicker from '../components/shared/CaptainPicker';
 import FallbackTierSelect from '../components/shared/FallbackTierSelect';
+import CaptainTargetPicker from '../components/targets/CaptainTargetPicker';
+import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
 import { sortByName } from '../lib/sortByName';
 import {
   buildDispatchVoyageRequest,
@@ -44,6 +46,8 @@ export default function Dispatch() {
   const [selectedPipeline, setSelectedPipeline] = useState('');
   const [stepAssignments, setStepAssignments] = useState<Record<string, StepAssignment>>({});
   const [voyageTitle, setVoyageTitle] = useState('');
+  const [targetDraft, setTargetDraft] = useState<CaptainTargetDraft>(emptyTargetDraft());
+  const [targetTried, setTargetTried] = useState(false);
 
   const [vesselId, setVesselId] = useState('');
   const [objectiveId, setObjectiveId] = useState('');
@@ -138,6 +142,12 @@ export default function Dispatch() {
       setResult({ ok: false, message: t('Please select a vessel.') });
       return;
     }
+    const targetError = targetDraftError(targetDraft);
+    if (targetError) {
+      setTargetTried(true);
+      setResult({ ok: false, message: t(targetError) });
+      return;
+    }
 
     const isMultiStage = selectedPipelineObj != null && selectedPipelineObj.stages.length > 1;
 
@@ -155,6 +165,7 @@ export default function Dispatch() {
         stepAssignments,
         multiTaskTitle: t('Multi-task voyage'),
         mode,
+        captainTarget: buildCaptainTarget(targetDraft),
       });
       const missions = request.missions;
       const voyage = await createVoyage({ ...request, approvalOptions });
@@ -296,6 +307,28 @@ Armada will dispatch this request as a voyage on the selected vessel.`)}
 
           <RunApprovalFields value={approvalOptions} onChange={setApprovalOptions} />
           <PlaybookSelector value={selectedPlaybooks} onChange={setSelectedPlaybooks} disabled={dispatching} />
+
+          <div className="form-group dispatch-target-section">
+            <div className="form-label-row">
+              <label title={t('Choose who runs this work: a captain, any captain on a login, any captain of a runtime, or the one whose login has the most allowance left. Automatic keeps the usual routing.')}>{t('Who runs it')}</label>
+              <Link to="/captains?tab=logins" className="form-label-link" title={t('Open the Logins tab to see every account captains run as and how much allowance each has left.')}>{t('Manage logins')}</Link>
+            </div>
+            <CaptainTargetPicker
+              idPrefix="dispatch"
+              value={targetDraft}
+              onChange={setTargetDraft}
+              captains={captains}
+              persona={stepPersonas[0]}
+              vesselId={vesselId || undefined}
+              disabled={dispatching}
+              showValidation={targetTried}
+            />
+            {targetDraft.mode !== 'auto' && (
+              <p className="text-dim" style={{ fontSize: '0.8rem', margin: '0.4rem 0 0' }}>
+                {t('This choice runs the first step. Later steps use their captain below, their stage target or the usual routing.')}
+              </p>
+            )}
+          </div>
 
           {effectivePersonas.length > 0 && (
             <div className="form-group">

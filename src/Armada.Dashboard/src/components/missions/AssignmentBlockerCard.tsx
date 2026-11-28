@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
 import type { MissionAssignmentBlocker } from '../../types/models';
-import { assignmentAdviceTarget } from '../../lib/assignmentAdvice';
+import { assignmentAdviceTarget, loginBlockerActions } from '../../lib/assignmentAdvice';
 import { selectionReasonKey } from '../../lib/usageSelection';
 import { assignmentBlockerTitle } from '../../lib/missionActions';
 
@@ -16,6 +16,7 @@ interface AssignmentBlockerCardProps {
 export default function AssignmentBlockerCard({ blocker }: AssignmentBlockerCardProps) {
   const { t, formatDateTime } = useLocale();
   const title = assignmentBlockerTitle(blocker.reason);
+  const loginActions = loginBlockerActions(blocker);
 
   return (
     <div className="card assignment-blocker-card" role="status" style={{ marginBottom: '1rem' }} data-reason={blocker.reason}>
@@ -29,6 +30,20 @@ export default function AssignmentBlockerCard({ blocker }: AssignmentBlockerCard
       <p style={{ margin: '0.5rem 0' }}>{blocker.selectionReasonCode ? t(selectionReasonKey(blocker.selectionReasonCode)) : blocker.summary}</p>
       {blocker.selectionReasonCode && <Link className="btn btn-sm" to="/activity?source=usage-overview">{t('Captain Usage')}</Link>}
       {blocker.selectionNextReconsiderUtc && <p className="text-dim">{t('usageSelection.reconsiderAt', { time: formatDateTime(blocker.selectionNextReconsiderUtc) })}</p>}
+      {loginActions.length > 0 && (
+        <section className="assignment-blocker-next-steps assignment-blocker-login" aria-label={t('Runtime login')}>
+          <h4>{t('Runtime login')}</h4>
+          <ul>
+            {loginActions.map((action) => (
+              <li key={action.code} data-code={action.code}>
+                <span>{t(action.text)}</span>
+                {action.untilUtc && <span className="text-dim"> {t('Cooldown ends {{time}}', { time: formatDateTime(action.untilUtc) })}</span>}
+                <Link className="btn btn-sm" to={action.path}>{t(action.label)}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {(blocker.advice?.length ?? 0) > 0 && (
         <section className="assignment-blocker-next-steps" aria-label={t('Next steps')}>
           <h4>{t('Next steps')}</h4>

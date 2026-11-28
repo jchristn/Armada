@@ -162,3 +162,62 @@ export function serverHealthIndicator(data: Record<string, unknown> | null | und
   if (status === 'degraded' || status === 'warning') return 'warning';
   return 'error';
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Runtime login attention items (1.6.0)
+
+/** The Logins tab of the Captains hub. */
+export const LOGINS_TAB_LINK = '/captains?tab=logins';
+
+/** Counts of logins that need an operator, from the health route or computed from the login list. */
+export interface LoginAttentionCounts {
+  signedOut: number;
+  expired: number;
+  expiring: number;
+  unreachable: number;
+}
+
+/** The counts from GET /api/v1/status/health's RuntimeLogins block, or null when the server does not report it. */
+export function loginAttentionFromHealth(health: Record<string, unknown> | null | undefined): LoginAttentionCounts | null {
+  const block = health?.runtimeLogins as Partial<LoginAttentionCounts> | null | undefined;
+  if (!block || typeof block !== 'object') return null;
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  return { signedOut: n(block.signedOut), expired: n(block.expired), expiring: n(block.expiring), unreachable: n(block.unreachable) };
+}
+
+type Translate = (text: string, params?: Record<string, string | number | null | undefined>) => string;
+
+/**
+ * The Home alert banners for logins: signed out or expired (error: their captains wait), unreachable hosts and
+ * sign-ins expiring soon (warnings). Each links to the Logins tab. Messages are already translated.
+ */
+export function runtimeLoginAlerts(counts: LoginAttentionCounts | null | undefined, t: Translate): DashboardAlert[] {
+  if (!counts) return [];
+  const result: DashboardAlert[] = [];
+  const out = counts.signedOut + counts.expired;
+  if (out > 0) {
+    result.push({
+      level: 'error',
+      message: t('Runtime logins signed out or expired: {{count}}.', { count: out }),
+      action: t('Captains on these logins wait. Sign them in again on their host, then verify.'),
+      link: LOGINS_TAB_LINK,
+    });
+  }
+  if (counts.unreachable > 0) {
+    result.push({
+      level: 'warning',
+      message: t('Runtime logins on an unreachable host: {{count}}.', { count: counts.unreachable }),
+      action: t('Check that their Harbor is connected, then verify the logins.'),
+      link: LOGINS_TAB_LINK,
+    });
+  }
+  if (counts.expiring > 0) {
+    result.push({
+      level: 'warning',
+      message: t('Runtime login sign-ins expiring soon: {{count}}.', { count: counts.expiring }),
+      action: t('Sign them in again before they expire so their captains keep running.'),
+      link: LOGINS_TAB_LINK,
+    });
+  }
+  return result;
+}

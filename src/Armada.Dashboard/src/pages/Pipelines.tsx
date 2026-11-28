@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listPipelines, listPersonas, createPipeline, updatePipeline, deletePipeline, apiErrorMessage } from '../api/client';
 import { listAll } from '../api/paging';
-import type { JudgeStrengthPolicy, Pipeline, PipelineStage, ScopeEnum } from '../types/models';
+import type { CaptainTarget, JudgeStrengthPolicy, Pipeline, PipelineStage, ScopeEnum } from '../types/models';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, resolveCreateScope, type ScopeViewer } from '../lib/scoping';
 import ScopeBadge from '../components/shared/ScopeBadge';
@@ -30,6 +30,8 @@ interface StageFormEntry {
   isOptional: boolean;
   requiresReview: boolean;
   reviewDenyAction: 'RetryStage' | 'FailPipeline';
+  /** Carried through so saving here keeps the stage target set on the pipeline page (1.6.0). */
+  captainTarget?: CaptainTarget | null;
 }
 
 
@@ -112,7 +114,7 @@ export default function Pipelines() {
   function openEdit(p: Pipeline) {
     const stages: StageFormEntry[] = (p.stages ?? [])
       .sort((a, b) => a.order - b.order)
-      .map(s => ({ personaName: s.personaName, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction }));
+      .map(s => ({ personaName: s.personaName, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, captainTarget: s.captainTarget ?? null }));
     if (stages.length === 0) stages.push({ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' });
     setForm({ name: p.name, description: p.description ?? '', stages, scope: p.scope, judgeStrength: p.judgeStrength ?? 'Off' });
     setEditing(p);
@@ -126,7 +128,7 @@ export default function Pipelines() {
     if (!template) return;
     const stages: StageFormEntry[] = (template.stages ?? []).slice()
       .sort((a, b) => a.order - b.order)
-      .map(s => ({ personaName: s.personaName, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction }));
+      .map(s => ({ personaName: s.personaName, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, captainTarget: s.captainTarget ?? null }));
     setForm(f => ({ ...f, description: template.description ?? '', stages: stages.length > 0 ? stages : f.stages, judgeStrength: template.judgeStrength ?? 'Wait' }));
   }
 
@@ -167,8 +169,8 @@ export default function Pipelines() {
     try {
       const stagesPayload = form.stages
         .filter(s => s.personaName.trim() !== '')
-        .map((s, i) => ({ personaName: s.personaName.trim(), isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1 }));
-      const payload = { name: form.name, description: form.description || null, stages: stagesPayload, scope: form.scope, judgeStrength: form.judgeStrength } as Partial<Pipeline>;
+        .map((s, i) => ({ personaName: s.personaName.trim(), isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1, captainTarget: s.captainTarget ?? null }));
+      const payload = { name: form.name, description: form.description || null, stages: stagesPayload, scope: form.scope, judgeStrength: form.judgeStrength } as unknown as Partial<Pipeline>;
       if (editing) await updatePipeline(editing.name, payload as Partial<Pipeline>);
       else await createPipeline(payload);
       setShowForm(false);

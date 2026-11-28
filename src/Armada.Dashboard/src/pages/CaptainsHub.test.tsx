@@ -7,6 +7,7 @@ vi.mock('../context/LocaleContext', () => ({
 }));
 
 vi.mock('./Captains', () => ({ default: () => <div>Captains panel</div> }));
+vi.mock('./RuntimeLogins', () => ({ default: () => <div>Logins panel</div> }));
 vi.mock('./Docks', () => ({ default: () => <div>Docks panel</div> }));
 vi.mock('./BatteryPacks', () => ({ default: () => <div>Battery packs panel</div> }));
 vi.mock('./ModelProfiles', () => ({ default: () => <div>Model profiles panel</div> }));
@@ -28,9 +29,9 @@ function selected(): string | null {
 }
 
 describe('CaptainsHub Battery Packs tab', () => {
-  it('lists Captains, Model Profiles, Reliability, Docks, Battery Packs and Battery Runs, with Captains as the default tab', async () => {
+  it('lists Captains, Logins, Model Profiles, Reliability, Docks, Battery Packs and Battery Runs, with Captains as the default tab', async () => {
     renderAt('/captains');
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Captains', 'Model Profiles', 'Reliability', 'Docks', 'Battery Packs', 'Battery Runs']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Captains', 'Logins', 'Model Profiles', 'Reliability', 'Docks', 'Battery Packs', 'Battery Runs']);
     expect(await screen.findByText('Captains panel')).toBeInTheDocument();
     expect(selected()).toBe('Captains');
   });
@@ -67,5 +68,13 @@ describe('CaptainsHub Battery Packs tab', () => {
   it('falls back to the Captains tab for an unknown tab key', async () => {
     renderAt('/captains?tab=nope');
     expect(await screen.findByText('Captains panel')).toBeInTheDocument();
+  });
+});
+
+describe('CaptainsHub Logins tab', () => {
+  it('a direct link to ?tab=logins opens the Logins tab', async () => {
+    renderAt('/captains?tab=logins');
+    expect(await screen.findByText('Logins panel')).toBeInTheDocument();
+    expect(selected()).toBe('Logins');
   });
 });

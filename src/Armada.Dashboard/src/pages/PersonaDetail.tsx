@@ -1,6 +1,9 @@
 import DialogShell from '../components/shared/DialogShell';
 import PersonaPriorityEditor from '../components/shared/PersonaPriorityEditor';
 import { personaRoutingForm, validatePersonaPriorities, prioritySummary } from '../lib/personaPriorities';
+import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
+import { loginIdentity } from '../lib/runtimeLogins';
+import { STRATEGY_TEXT } from '../lib/captainTarget';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { createPersona, deletePersona, getPersona, getPromptTemplate, listCaptains, listPromptTemplates, resetPromptTemplate, updatePersona, updatePromptTemplate, apiErrorMessage } from '../api/client';
@@ -44,6 +47,11 @@ export default function PersonaDetail() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<{ description: string; promptTemplateName: string; defaultCaptainId: string | null }>({ description: '', promptTemplateName: '', defaultCaptainId: null });
   const [captains, setCaptains] = useState<Captain[]>([]);
+  const loginOptions = useRuntimeLoginOptions();
+  const summaryNames = {
+    captainName: (id: string) => captains.find((c) => c.id === id)?.name,
+    loginName: (id: string) => { const l = loginOptions.logins.find((x) => x.id === id); return l ? loginIdentity(l) : null; },
+  };
   const [templateNames, setTemplateNames] = useState<string[]>([]);
   const [promptTemplate, setPromptTemplate] = useState<PromptTemplate | null>(null);
   const [promptDescription, setPromptDescription] = useState('');
@@ -297,13 +305,14 @@ export default function PersonaDetail() {
         </div>
         <div className="detail-field">
           <span className="detail-label" title={t('Captain classes tried in order (arrow = then) when assigning this persona\'s missions. None means the default captain and normal routing are used.')}>{t('Captain priorities')}</span>
-          <span>{(persona.captainPriorities ?? []).map(prioritySummary).join(' → ') || t('None (default routing)')}</span>
+          <span>{(persona.captainPriorities ?? []).map((p) => prioritySummary(p, summaryNames)).join(' → ') || t('None (default routing)')}</span>
         </div>
         <div className="detail-field">
           <span className="detail-label" title={t('Captain classes, lowest rung first, that a work stage moves up when its captain cannot finish. None means escalation goes only to a captain with a higher tier.')}>{t('Escalation ladder')}</span>
-          <span>{(persona.escalationLadder ?? []).map(prioritySummary).join(' → ') || t('None (higher tier only)')}</span>
+          <span>{(persona.escalationLadder ?? []).map((p) => prioritySummary(p, summaryNames)).join(' → ') || t('None (higher tier only)')}</span>
         </div>
         <div className="detail-field"><span className="detail-label" title={t('Try lower priorities moves down the list when a priority has no free captain. Wait for the first priority uses only priority 1 and waits for it.')}>{t('When a priority is unavailable')}</span><span>{t(persona.priorityAvailability === 'WaitForFirstPriority' ? 'Wait for the first priority' : 'Try lower priorities')}</span></div>
+        <div className="detail-field"><span className="detail-label" title={t('How this persona picks among matching captains. Server setting follows Settings > Usage selection.')}>{t('Selection strategy')}</span><span>{persona.selectionStrategy ? t(STRATEGY_TEXT[persona.selectionStrategy]) : t('Server setting')}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('Wait keeps the mission Pending until a listed captain is free. Use any eligible captain falls back to normal persona and tier routing.')}>{t('When all priorities are unavailable')}</span><span>{t(persona.priorityAvailability === 'WaitForFirstPriority' || persona.priorityExhaustion !== 'UseEligibleCaptain' ? 'Wait' : 'Use any eligible captain')}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('Built-in personas ship with Armada and cannot be deleted.')}>{t('Built-in')}</span>{persona.isBuiltIn ? <span className="tag built-in" title={t('Ships with Armada. It cannot be deleted.')}>{t('Built-in')}</span> : <span className="text-dim">{t('No')}</span>}</div>
         <div className="detail-field"><span className="detail-label" title={t('Marks the persona as in use or retired. It is a label only: dispatch does not skip inactive personas.')}>{t('Active')}</span><StatusBadge status={persona.active ? 'Active' : 'Inactive'} /></div>

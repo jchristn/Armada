@@ -289,6 +289,10 @@ export interface Captain {
   usageCaptureHarborId?: string | null;
   /** True when capture is enabled and the mode is not Disabled. */
   usageCaptureActive?: boolean;
+  /** Runtime login (rlg_) the captain runs as; null or absent uses the host default login (1.5.0 behavior). */
+  loginId?: string | null;
+  /** Read-only summary of the bound login on captain reads; null without a login. Ignored on input. */
+  login?: RuntimeLoginSummary | null;
   state: string;
   processId: number | null;
   recoveryAttempts: number;
@@ -369,6 +373,8 @@ export interface CaptainToolsQuery {
 export type MissionMode = 'Implementation' | 'Audit' | 'Research';
 
 export interface Mission {
+  /** Captain target (1.6.0); wins over the requested captain. Absent on older servers. */
+  captainTarget?: CaptainTarget | null;
   /** Overlap warnings dispatch returned for this mission (transient; only on the create response). */
   overlapWarnings?: MissionOverlapWarning[] | null;
   /** Brief lint findings dispatch returned for this mission (transient; only on the create response). */
@@ -751,6 +757,10 @@ export interface Voyage {
   sourcePlanningMessageId?: string | null;
   selectedPlaybooks?: SelectedPlaybook[];
   captainOverridesJson?: string | null;
+  /** Per-persona assignment rows (1.6.0, voyage_captain_assignments); read these first, the JSON only when empty. */
+  captainAssignments?: CaptainAssignmentOverride[] | null;
+  /** Default captain target of the voyage (1.6.0). */
+  captainTarget?: CaptainTarget | null;
   /** True for evaluation work (fixture battery, model evaluation); its stage outcomes never count as production data. */
   /** Current black box entry when the voyage failed. Absent on older servers. */
   lastBlackBoxEntryId?: string | null;
@@ -792,6 +802,14 @@ export type CaptainTier = 'Economy' | 'Standard' | 'Premium';
 export interface CaptainAssignmentOverride {
   persona: string;
   captainId?: string | null;
+  /** Any captain on this runtime login (1.6.0). Name at most one of captainId, loginId and runtime. */
+  loginId?: string | null;
+  /** Any captain of this runtime (1.6.0). */
+  runtime?: string | null;
+  /** Exact model narrowing runtime (1.6.0). */
+  model?: string | null;
+  /** Selection strategy for this persona (1.6.0); null uses the server setting. */
+  strategy?: CaptainSelectionStrategy | null;
   fallbackTier?: CaptainTier | null;
   strictCaptain?: boolean;
 }
@@ -2890,6 +2908,8 @@ export interface DispatchRequest {
   persona?: string;
   /** Implementation (default), or the read-only report modes Audit and Research. */
   mode?: 'Implementation' | 'Audit' | 'Research';
+  /** Who runs this mission's first stage (1.6.0); wins over a requested captain. */
+  captainTarget?: CaptainTarget | null;
 }
 
 export interface PlanningSessionCreateRequest {
@@ -2929,6 +2949,8 @@ export interface VoyageCreateRequest {
   captainAssignments?: CaptainAssignmentOverride[];
   /** Landing mode for the voyage's missions; omitted to inherit the vessel's mode, then the global default. */
   landingMode?: string;
+  /** Default captain target for every mission that names neither its own target nor a requested captain (1.6.0). */
+  captainTarget?: CaptainTarget | null;
 }
 
 export interface TransitionRequest {
@@ -2973,6 +2995,8 @@ export interface SettingsData {
   storage?: import('./storage').StorageSettings;
   /** Server-wide account usage capture group (GlobalAdmin edits it; disabled by default). */
   usageCapture?: UsageCaptureSettings;
+  /** Runtime login verification, renewal and identity display (1.6.0). */
+  runtimeLogins?: RuntimeLoginSettings;
   dataRetentionDays?: number;
   requestHistoryRetentionDays?: number;
   [key: string]: unknown;
@@ -3031,6 +3055,10 @@ export interface PersonaCaptainPriority {
   model?: string | null;
   endpoint?: string | null;
   minimumTier?: string | null;
+  /** An exact captain (1.6.0); ANDed with the other fields. */
+  captainId?: string | null;
+  /** An exact runtime login (1.6.0); ANDed with the other fields. */
+  loginId?: string | null;
 }
 
 export type PersonaPriorityAvailability = 'FallThrough' | 'WaitForFirstPriority';
@@ -3052,6 +3080,8 @@ export interface Persona {
   escalationLadder?: PersonaCaptainPriority[];
   priorityAvailability?: PersonaPriorityAvailability;
   priorityExhaustion?: PersonaPriorityExhaustion;
+  /** Selection strategy for this persona's missions (1.6.0); null or absent uses the server setting. */
+  selectionStrategy?: CaptainSelectionStrategy | null;
   createdUtc: string;
   lastUpdateUtc: string;
 }
@@ -3084,6 +3114,8 @@ export interface PipelineStage {
   description: string | null;
   requiresReview: boolean;
   reviewDenyAction: 'RetryStage' | 'FailPipeline';
+  /** Who runs this stage (1.6.0); a mission target or a voyage assignment for the persona wins over it. */
+  captainTarget?: CaptainTarget | null;
 }
 
 export type EntityType = 'fleets' | 'vessels' | 'captains' | 'missions' | 'voyages' | 'signals' | 'events' | 'docks' | 'merge-queue' | 'personas' | 'prompt-templates' | 'pipelines' | 'playbooks' | 'releases' | 'environments' | 'deployments' | 'incidents' | 'runbooks';
@@ -5089,6 +5121,10 @@ export interface CaptainSelectionCandidateView {
   rank: number;
   actualSelection: boolean;
   hypotheticalSelection: boolean;
+  /** Runtime login the candidate runs as (1.6.0); null for the host default login. */
+  loginId?: string | null;
+  /** Why a selectable candidate lost (1.6.0), for example LessRemainingAllowance. */
+  lossReasonCode?: string | null;
 }
 export interface CaptainSelectionDecisionView {
   id: string;
@@ -5111,6 +5147,15 @@ export interface CaptainSelectionDecisionView {
   policyRevisionId: string;
   evaluatedUtc: string;
   nextReconsiderUtc?: string | null;
+  /** 1.6.0 explanation fields; absent on older decisions. */
+  target?: CaptainTarget | null;
+  targetSource?: CaptainTargetSource | null;
+  effectiveStrategy?: CaptainSelectionStrategy | null;
+  strategySource?: CaptainTargetSource | null;
+  selectedLoginId?: string | null;
+  selectedBand?: CaptainSelectionCandidateView['band'] | null;
+  selectedAvailablePercent?: number | null;
+  selectedRoutingBucket?: string | null;
 }
 export interface UsageSelectionRecovery {
   id: string; missionId: string; actorUserId: string; reason: string; allowFallback: boolean; reserveException: boolean; revision: number; createdUtc: string;
@@ -5151,6 +5196,16 @@ export interface CaptainSelectionPreview {
   reasonCode: string;
   actualCaptainId?: string | null;
   hypotheticalCaptainId?: string | null;
+  /** 1.6.0: the runner-up and the explanation fields (the target preview fills these). */
+  runnerUpCaptainId?: string | null;
+  target?: CaptainTarget | null;
+  targetSource?: CaptainTargetSource | null;
+  effectiveStrategy?: CaptainSelectionStrategy | null;
+  strategySource?: CaptainTargetSource | null;
+  selectedLoginId?: string | null;
+  selectedBand?: CaptainSelectionCandidateView['band'] | null;
+  selectedAvailablePercent?: number | null;
+  selectedRoutingBucket?: string | null;
   candidates: EnumerationResult<CaptainSelectionCandidateView>;
 }
 export interface CaptainSelectionHistoryQuery {
@@ -5398,4 +5453,270 @@ export interface StageSubmission {
   source: string;
   submission: StageSubmissionEnvelope;
   createdUtc: string;
+}
+
+// ==================== Runtime logins (1.6.0) ====================
+
+/** Harness login mode (Armada.Core.Enums.RuntimeLoginModeEnum). */
+export type RuntimeLoginMode = 'HostDefault' | 'ConfigDirectory' | 'ApiKey';
+/** Observed login status (Armada.Core.Enums.RuntimeLoginStatusEnum). */
+export type RuntimeLoginStatus = 'Unverified' | 'SignedIn' | 'SignedOut' | 'Expired' | 'Unreachable' | 'Error';
+/** Host platform a login was last probed on (Armada.Core.Enums.HostPlatformEnum). */
+export type HostPlatform = 'Unknown' | 'MacOs' | 'Windows' | 'Linux';
+/** Shell a sign-in command is written for (Armada.Core.Enums.HostShellEnum). */
+export type HostShell = 'Posix' | 'PowerShell' | 'Cmd';
+/** How account emails are shown (Armada.Core.Enums.RuntimeLoginIdentityDisplayEnum). */
+export type RuntimeLoginIdentityDisplay = 'Full' | 'Masked';
+/** Outcome of the last idle renewal (Armada.Core.Enums.RuntimeLoginRenewalOutcomeEnum). */
+export type RuntimeLoginRenewalOutcome = 'NotNeeded' | 'Renewed' | 'InUse' | 'Rejected' | 'Failed';
+/** Import source (Armada.Core.Enums.RuntimeLoginImportSourceEnum). */
+export type RuntimeLoginImportSource = 'CurrentLogin' | 'CredentialFile';
+/** Login list sort field (Armada.Core.Enums.RuntimeLoginSortEnum). */
+export type RuntimeLoginSort = 'CreatedUtc' | 'Name' | 'LastVerifiedUtc';
+/** login.changed kind (Armada.Core.Enums.RuntimeLoginChangeKindEnum). */
+export type RuntimeLoginChangeKind = 'Created' | 'Updated' | 'StatusChanged' | 'CaptainBound' | 'CaptainUnbound' | 'Deleted';
+
+/** One vendor account for one harness on one host. Never carries a credential. */
+export interface RuntimeLogin {
+  id: string;
+  tenantId?: string | null;
+  userId?: string | null;
+  name: string;
+  runtime: string;
+  /** Harbor that hosts the login; null for the Admiral host. */
+  harborId?: string | null;
+  hostPlatform: HostPlatform;
+  mode: RuntimeLoginMode;
+  configDirectory?: string | null;
+  hasApiKey: boolean;
+  /** Last four characters of the API key; never the key. */
+  apiKeyPreview?: string | null;
+  apiKeyUpdatedUtc?: string | null;
+  /** Per RuntimeLogins.IdentityDisplay: full, or masked as p***@example.com. */
+  accountEmail?: string | null;
+  accountOrganization?: string | null;
+  accountPlan?: string | null;
+  status: RuntimeLoginStatus;
+  statusDetail?: string | null;
+  loginExpiresUtc?: string | null;
+  lastVerifiedUtc?: string | null;
+  lastRenewedUtc?: string | null;
+  lastRenewalAttemptUtc?: string | null;
+  lastRenewalOutcome?: RuntimeLoginRenewalOutcome | null;
+  renewalFailureStreak?: number;
+  maxConcurrentMissions?: number | null;
+  notes?: string | null;
+  active: boolean;
+  createdUtc: string;
+  lastUpdateUtc: string;
+}
+
+/** Read-only login summary carried on captain reads. */
+export interface RuntimeLoginSummary {
+  id: string;
+  name: string;
+  runtime: string;
+  harborId?: string | null;
+  /** The Harbor's name, or Admiral. */
+  hostName: string;
+  mode: RuntimeLoginMode;
+  accountEmail?: string | null;
+  status: RuntimeLoginStatus;
+  active: boolean;
+}
+
+/** Body of POST and PUT /api/v1/runtime-logins. On PUT, omitted fields keep their values. */
+export interface RuntimeLoginRequest {
+  name?: string;
+  runtime?: string;
+  /** Omit for the Admiral host; an empty string on PUT moves back to the Admiral host. */
+  harborId?: string | null;
+  mode?: RuntimeLoginMode;
+  /** Omitted with ConfigDirectory mode, the host picks a managed directory. */
+  configDirectory?: string | null;
+  /** Write-only API key for ApiKey logins; never returned. */
+  apiKey?: string | null;
+  /** 1 to 64; 0 on PUT clears the cap. */
+  maxConcurrentMissions?: number | null;
+  notes?: string | null;
+  active?: boolean;
+}
+
+/** Querystring filters of GET /api/v1/runtime-logins. */
+export interface RuntimeLoginQuery {
+  pageNumber?: number;
+  pageSize?: number;
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  runtime?: string;
+  harborId?: string;
+  admiralHostOnly?: boolean;
+  status?: RuntimeLoginStatus;
+  name?: string;
+  accountEmail?: string;
+  active?: boolean;
+  sortBy?: RuntimeLoginSort;
+}
+
+/** An untracked login location on a host. */
+export interface RuntimeLoginCandidate {
+  runtime: string;
+  harborId?: string | null;
+  mode: RuntimeLoginMode;
+  configDirectory?: string | null;
+  status: RuntimeLoginStatus;
+  accountEmail?: string | null;
+  accountPlan?: string | null;
+  probedUtc: string;
+}
+
+export interface RuntimeLoginDiscoveryResult {
+  harborId?: string | null;
+  discoveredUtc: string;
+  candidates: RuntimeLoginCandidate[];
+}
+
+/** Body of POST /api/v1/runtime-logins/adopt. */
+export interface RuntimeLoginAdoptRequest {
+  name: string;
+  runtime?: string;
+  harborId?: string | null;
+  mode?: RuntimeLoginMode;
+  configDirectory?: string | null;
+}
+
+export interface RuntimeLoginShellCommand {
+  shell: HostShell;
+  command: string;
+}
+
+/** GET /api/v1/runtime-logins/{id}/sign-in: commands for the login's host, the preferred shell first. */
+export interface RuntimeLoginSignIn {
+  loginId: string;
+  hostPlatform: HostPlatform;
+  configDirectory?: string | null;
+  commands: RuntimeLoginShellCommand[];
+  notes: string[];
+  canOpenTerminal: boolean;
+}
+
+/** GET /api/v1/runtime-logins/{id}/usage. */
+export interface RuntimeLoginUsage {
+  loginId: string;
+  captainIds: string[];
+  snapshots: UsageSnapshotView[];
+  evaluatedUtc: string;
+}
+
+export interface RuntimeLoginDeleteOptions {
+  replacementLoginId?: string;
+  unbind?: boolean;
+}
+
+export interface RuntimeLoginDeleteResult {
+  loginId: string;
+  replacementLoginId?: string | null;
+  captainIds: string[];
+}
+
+/** Error Data for login-specific failures (RuntimeLoginInUse, RuntimeLoginBusy, RuntimeLoginMismatch, ...). */
+export interface RuntimeLoginErrorDetail {
+  code: string;
+  loginId?: string | null;
+  reason?: string | null;
+  captainIds: string[];
+  runningMissionIds: string[];
+}
+
+export interface RuntimeLoginImportRequest {
+  source?: RuntimeLoginImportSource;
+  path?: string;
+}
+
+export interface RuntimeLoginApiKeyResult {
+  loginId: string;
+  hasApiKey: boolean;
+  apiKeyPreview?: string | null;
+  apiKeyUpdatedUtc?: string | null;
+}
+
+export interface RuntimeLoginDrainResult {
+  loginId: string;
+  active: boolean;
+  runningMissionIds: string[];
+  idle: boolean;
+}
+
+/** RuntimeLogins block of GET /api/v1/status/health. */
+export interface RuntimeLoginHealth {
+  status: string;
+  total: number;
+  signedOut: number;
+  expired: number;
+  expiring: number;
+  unreachable: number;
+  message?: string | null;
+}
+
+/** login.changed WebSocket payload. */
+export interface RuntimeLoginChange {
+  loginId: string;
+  name: string;
+  runtime: string;
+  harborId?: string | null;
+  kind: RuntimeLoginChangeKind;
+  status: RuntimeLoginStatus;
+  captainId?: string | null;
+  changedUtc: string;
+}
+
+/** Settings tree RuntimeLogins.Launch. */
+export interface RuntimeLoginLaunchSettings {
+  inheritedCredentialVariables?: string[];
+  apiKeyFileName?: string;
+  maxApiKeyFileBytes?: number;
+  apiKeyVariables?: Record<string, string>;
+  geminiForceFileStorage?: boolean;
+}
+
+/** Settings tree RuntimeLogins (Armada.Core.Settings.RuntimeLoginSettings). */
+export interface RuntimeLoginSettings {
+  managedRoot: string;
+  verifyIntervalMinutes: number;
+  probeTimeoutSeconds: number;
+  expiryWarningDays: number;
+  identityDisplay: RuntimeLoginIdentityDisplay;
+  renewalLeadMinutes: number;
+  usageRefreshMinutes: number;
+  launch?: RuntimeLoginLaunchSettings;
+  antigravityMinimumVersion: string;
+  antigravityKnownGoodVersions: string[];
+  antigravityProbeTimeoutSeconds: number;
+}
+
+// ==================== Captain targets (1.6.0) ====================
+
+export type CaptainTargetKind = 'Captain' | 'Login' | 'Runtime';
+/** Where a target or strategy came from (Armada.Core.Enums.CaptainTargetSourceEnum). */
+export type CaptainTargetSource = 'Mission' | 'Voyage' | 'Stage' | 'Persona' | 'Server';
+
+/** What a dispatch, mission, voyage, stage or preview asks for when choosing a captain. */
+export interface CaptainTarget {
+  kind: CaptainTargetKind;
+  captainId?: string | null;
+  loginId?: string | null;
+  runtime?: string | null;
+  model?: string | null;
+  /** Null uses the server setting. */
+  strategy?: CaptainSelectionStrategy | null;
+  /** Wait for a matching captain instead of falling back to other routing. */
+  strict?: boolean;
+}
+
+/** Body of POST /api/v1/captain-selection/preview. */
+export interface CaptainTargetPreviewRequest {
+  target?: CaptainTarget | null;
+  persona?: string;
+  vesselId?: string;
+  tier?: CaptainTier;
+  pageSize?: number;
 }

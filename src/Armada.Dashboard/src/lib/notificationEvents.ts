@@ -131,6 +131,45 @@ export function buildEntityNotification(
   };
 }
 
+/**
+ * The notification a runtime login event raises (1.6.0), or null when it raises none: `login.renewal_failed`
+ * (automatic renewal failed twice in a row) and a `login.changed` whose status is SignedOut or Expired, since the
+ * login's captains now wait. Other login changes (create, verify, bind) are routine and raise nothing.
+ */
+export function loginNotificationFromMessage(msg: WebSocketMessage, t: Translate, id: string, timestampUtc: string): Notification | null {
+  const data = msg.data;
+  if (!isRecord(data)) return null;
+  const base = { id, timestampUtc, kind: 'RuntimeLogin' as const, missionId: null, voyageId: null, captainId: null, read: false };
+  if (msg.type === 'login.renewal_failed') {
+    const loginId = String(data.entityId || data.loginId || '');
+    if (!loginId) return null;
+    return {
+      ...base, entityId: loginId, severity: 'warning',
+      title: t('Runtime login renewal failed'),
+      message: typeof data.message === 'string' && data.message.trim()
+        ? data.message.trim()
+        : t('Automatic renewal of a runtime login failed twice. Sign it in again on its host before it expires.'),
+    };
+  }
+  if (msg.type === 'login.changed' && (data.status === 'SignedOut' || data.status === 'Expired')) {
+    const loginId = String(data.loginId || '');
+    if (!loginId) return null;
+    const name = String(data.name || loginId);
+    return {
+      ...base, entityId: loginId, severity: 'error',
+      title: t(data.status === 'Expired' ? 'Runtime login expired' : 'Runtime login signed out'),
+      message: t('Login "{{name}}" needs to sign in again. Its captains wait until it is verified.', { name: name.length > 80 ? `${name.substring(0, 80)}...` : name }),
+    };
+  }
+  return null;
+}
+
+/** Key and value used to drop repeated login notifications (the same login reported again in the same state). */
+export function loginNotificationDedupe(notification: Notification, msg: WebSocketMessage): { key: string; seen: string } {
+  const data = isRecord(msg.data) ? msg.data : {};
+  return { key: `RuntimeLogin:${notification.entityId}:${msg.type}`, seen: msg.type === 'login.changed' ? String(data.status ?? '') : String(data.id ?? msg.timestamp ?? '') };
+}
+
 /** A fresh notification id (`ntf_<ms>_<random>`). */
 export function newNotificationId(now: number = Date.now(), random: () => number = Math.random): string {
   return `ntf_${now}_${random().toString(36).substring(2, 8)}`;

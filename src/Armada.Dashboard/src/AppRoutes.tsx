@@ -16,6 +16,7 @@ const VesselDetail = lazy(() => import('./pages/VesselDetail'));
 const VesselOnboarding = lazy(() => import('./pages/VesselOnboarding'));
 const VesselHistory = lazy(() => import('./pages/VesselHistory'));
 const CaptainDetail = lazy(() => import('./pages/CaptainDetail'));
+const RuntimeLoginDetail = lazy(() => import('./pages/RuntimeLoginDetail'));
 const MissionDetail = lazy(() => import('./pages/MissionDetail'));
 const VoyageDetail = lazy(() => import('./pages/VoyageDetail'));
 const VoyageCreate = lazy(() => import('./pages/VoyageCreate'));
@@ -86,6 +87,8 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
 
         <Route path="battery" element={<LegacyPageRedirect to="/captains?tab=battery" />} />
         <Route path="captains" element={<CaptainsHub />} />
+        <Route path="captains/logins" element={<LegacyPageRedirect to="/captains?tab=logins" />} />
+        <Route path="captains/logins/:id" element={<RuntimeLoginDetail />} />
         <Route path="captains/:id" element={<CaptainDetail />} />
         <Route path="evaluations" element={<Evaluations />} />
         <Route path="evaluations/:id" element={<EvaluationDetail />} />

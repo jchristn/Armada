@@ -17,6 +17,7 @@ const ENTITY_TYPE_ROUTES: Record<string, (id: string) => string> = {
   fleet: (id) => `/fleets/${id}`,
   vessel: (id) => `/vessels/${id}`,
   captain: (id) => `/captains/${id}`,
+  runtimelogin: (id) => `/captains/logins/${encodeURIComponent(id)}`,
   mission: (id) => `/missions/${id}`,
   voyage: (id) => `/voyages/${id}`,
   signal: (id) => `/signals/${id}`,

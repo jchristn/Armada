@@ -16,6 +16,7 @@ export const dashboardHubs = [
     path: '/captains', label: 'Captains', param: 'tab', defaultTab: 'captains',
     tabs: [
       { key: 'captains', label: 'Captains' },
+      { key: 'logins', label: 'Logins' },
       { key: 'profiles', label: 'Model Profiles' },
       { key: 'reliability', label: 'Reliability' },
       { key: 'docks', label: 'Docks' },
@@ -108,6 +109,7 @@ export const dashboardCollections: Record<string, { label: string; to: string }>
   voyages: { label: 'Voyages', to: '/missions?tab=voyages' },
   docks: { label: 'Docks', to: '/captains?tab=docks' },
   'model-profiles': { label: 'Model Profiles', to: '/captains?tab=profiles' },
+  logins: { label: 'Logins', to: '/captains?tab=logins' },
   'merge-queue': { label: 'Merge Queue', to: '/missions?tab=merge-queue' },
   blackbox: { label: 'Black Box', to: '/missions?tab=blackbox' },
   objectives: { label: 'Backlog', to: '/dispatch?tab=backlog' },
@@ -183,6 +185,7 @@ export const dashboardBreadcrumbRoutes = [
   "/workspace/:vesselId",
   "/workspace/:vesselId/:panel",
   "/captains",
+  "/captains/logins/:id",
   "/captains/:id",
   "/evaluations",
   "/evaluations/:id",
@@ -243,6 +246,7 @@ export function dashboardBreadcrumbs(pathname: string, search = '', t: Translate
     return captainId ? [home(t), { label: t('Captains'), to: '/captains' }, { label: captainId, to: `/captains/${encodeURIComponent(captainId)}` }, { label: t('Evaluations') }]
       : collectionTrail('/evaluations', t);
   }
+  if (pattern === '/captains/logins/:id') return [...collectionTrail('/captains?tab=logins', t), { label: match.params.id! }];
   const section = pathname.split('/')[1];
   const collection = dashboardCollections[section];
   let trail = collectionTrail(collection?.to ?? `/${section}`, t);

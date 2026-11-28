@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Mission, Voyage, VoyageProgress } from '../types/models';
-import { formatDeliveryMode, isVoyageActive, parseCaptainOverrides, retryMissionPayload, splitVoyageResponse, voyageProgress, voyageProgressFromDetail } from './voyageDetail';
+import { formatDeliveryMode, isVoyageActive, parseCaptainOverrides, voyageCaptainAssignments, retryMissionPayload, splitVoyageResponse, voyageProgress, voyageProgressFromDetail } from './voyageDetail';
 
 describe('voyage detail helpers', () => {
   it('summarizes progress', () => {
@@ -43,5 +43,10 @@ describe('voyage detail helpers', () => {
   it('computes progress from the server counts, not from one page of missions', () => {
     expect(voyageProgressFromDetail(null)).toEqual({ total: 0, completed: 0, failed: 0, percent: 0 });
     expect(voyageProgressFromDetail({ totalMissions: 2500, missionCountsByStatus: { Complete: 1250, Failed: 10 } })).toEqual({ total: 2500, completed: 1250, failed: 10, percent: 50 });
+  });
+  it('reads assignment rows first and the legacy JSON only when there are none', () => {
+    expect(voyageCaptainAssignments({ captainAssignments: [{ persona: 'Worker', loginId: 'rlg_1' }], captainOverridesJson: '[{"persona":"Judge"}]' })).toEqual([{ persona: 'Worker', loginId: 'rlg_1' }]);
+    expect(voyageCaptainAssignments({ captainAssignments: [], captainOverridesJson: '[{"Persona":"Judge","StrictCaptain":true}]' })).toEqual([{ persona: 'Judge', strictCaptain: true }]);
+    expect(voyageCaptainAssignments({ captainAssignments: null, captainOverridesJson: null })).toEqual([]);
   });
 });

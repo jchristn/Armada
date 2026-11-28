@@ -276,4 +276,13 @@ describe('CaptainUsageCard', () => {
     expect(await screen.findByText('Usage capture settings saved.')).toBeInTheDocument();
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
+  it('says which login the captain runs as, or the host default', async () => {
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view('Ok')]) as never);
+    const { unmount } = render(<MemoryRouter><CaptainUsageCard captain={{ ...baseCaptain, loginId: 'rlg_f', login: { id: 'rlg_f', name: 'Foundation', runtime: 'ClaudeCode', hostName: 'Admiral', mode: 'ConfigDirectory', accountEmail: 'foundation@example.org', status: 'SignedIn', active: true } }} canManage={false} onCaptainSaved={vi.fn()} /></MemoryRouter>);
+    expect(await screen.findByRole('link', { name: 'foundation@example.org' })).toHaveAttribute('href', '/captains/logins/rlg_f');
+    expect(screen.getByText(/captains on the same login share these limits/)).toBeInTheDocument();
+    unmount();
+    renderCard(baseCaptain, false);
+    expect(await screen.findByText('Runs as the host default login.')).toBeInTheDocument();
+  });
 });
