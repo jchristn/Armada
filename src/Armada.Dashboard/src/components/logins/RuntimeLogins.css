@@ -19,7 +19,7 @@
 
 /* Usage: both bars share one 0 to 100 scale and one column width so rows line up. */
 .login-usage { display: grid; gap: 0.25rem; min-width: 15rem; max-width: 24rem; }
-.login-usage-compact { min-width: 17.5rem; }
+.login-usage-compact { min-width: 15.5rem; }
 .login-usage-note { display: inline-block; min-height: 1.2rem; }
 .login-usage-row {
   display: grid; grid-template-columns: minmax(3.6rem, auto) minmax(5rem, 1fr) minmax(5.2rem, auto);

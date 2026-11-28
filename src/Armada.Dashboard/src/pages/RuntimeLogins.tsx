@@ -251,7 +251,7 @@ export default function RuntimeLogins() {
       },
     },
     {
-      key: 'mode', label: t('Mode'), cellClassName: 'cell-nowrap',
+      key: 'mode', label: t('Mode'), defaultHidden: true, cellClassName: 'cell-nowrap',
       headerTitle: t('How the login authenticates: host default, a directory of its own, or an API key.'),
       cellTitle: (l) => t(LOGIN_MODE_HINT[l.mode] ?? ''),
       render: (l) => (
