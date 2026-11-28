@@ -4,7 +4,12 @@ namespace Armada.Tui.Screens.Build
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using System.Net.Http;
+    using System.Text;
+    using System.Threading;
+    using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -18,13 +23,25 @@ namespace Armada.Tui.Screens.Build
     /// (Inherit, Refuse, Approve in Armada, Bypass; admins only, Bypass after the strong warning, saved through its own
     /// endpoint on edit), the Mux fields (config
     /// directory, endpoint with discovery and refresh, base URL, adapter type, temperature, max tokens, system prompt
-    /// path, approval policy), and system instructions; the captain page adds allowed personas (JSON array) and the
+    /// path, approval policy), the runtime login picker (ML-8.5: "Host default login" first, then the logins of the
+    /// chosen harness on the captain's host, which is its credential Harbor or the Admiral), and system instructions;
+    /// the captain page adds allowed personas (JSON array) and the
     /// preferred persona. Runtime options are written the way <c>lib/mux.ts</c> and <c>lib/captainApproval.ts</c>
     /// write them. Edits send the full record so fields the form does not show are kept.
     /// </summary>
     public static class CaptainForm
     {
         #region Public-Members
+
+        /// <summary>
+        /// The picker's label for the host default login.
+        /// </summary>
+        public const string HostDefaultLabel = "Host default login";
+
+        /// <summary>
+        /// Default hint of the runtime login picker.
+        /// </summary>
+        public const string LoginHint = "The vendor account this captain runs as. Host default login uses whatever the host is signed into, as before 1.6.0.";
 
         /// <summary>
         /// Runtimes offered by the create and list edit form, in the dashboard's order.
@@ -144,6 +161,13 @@ namespace Armada.Tui.Screens.Build
             usageHarbor.SetValue(editing?.UsageCaptureHarborId ?? "");
             InputField usageCommand = new InputField { Value = editing?.UsageCaptureCommand ?? "" };
 
+            SelectField<string> login = screen.NewSelect("Runtime login", new List<SelectOption<string>> { new SelectOption<string>("", loc.T(HostDefaultLabel)) });
+            login.SetValue(editing?.LoginId ?? "");
+            List<RuntimeLogin> logins = new List<RuntimeLogin>();
+            bool loginsLoaded = false;
+            bool applyingLogins = false;
+            string currentLogin = editing?.LoginId ?? "";
+
             InputField model = new InputField();
             model.Value = editing?.Model ?? "";
             model.Placeholder = "e.g., gpt-5.4-mini";
@@ -232,6 +256,7 @@ namespace Armada.Tui.Screens.Build
 
             dialog.AddField("Name", name);
             dialog.AddField("Runtime", runtime);
+            dialog.AddField("Runtime login", login, LoginHint);
             dialog.AddField("Model", model);
             dialog.AddField("Inference Endpoint", endpoint);
             dialog.AddField("Reasoning effort", effort);
@@ -266,6 +291,31 @@ namespace Armada.Tui.Screens.Build
             FormRow muxRow = dialog.Form.Rows.First(r => ReferenceEquals(r.Field, muxRefresh));
             FormRow modelRow = dialog.Form.Rows.First(r => ReferenceEquals(r.Field, model));
             FormRow muxEndpointRow = dialog.Form.Rows.First(r => ReferenceEquals(r.Field, muxEndpoint));
+            FormRow loginRow = dialog.Form.Rows.First(r => ReferenceEquals(r.Field, login));
+            Action applyLogins = () =>
+            {
+                string selected = currentLogin;
+                List<RuntimeLogin> matching = LoginsFor(logins, runtime.Value, usageHarbor.Value);
+                List<SelectOption<string>> options = new List<SelectOption<string>> { new SelectOption<string>("", loc.T(HostDefaultLabel)) };
+                options.AddRange(matching.Select(l => new SelectOption<string>(l.Id, LoginLabel(l), loc.T(RuntimeLoginText.StatusWords(l.Status)))));
+                if (selected.Length > 0 && !matching.Any(l => l.Id == selected))
+                {
+                    RuntimeLogin? other = logins.FirstOrDefault(l => l.Id == selected);
+                    options.Add(new SelectOption<string>(selected, (other != null ? LoginLabel(other) : selected) + " " + loc.T("(another harness or host)")));
+                }
+
+                applyingLogins = true;
+                login.Options = options;
+                login.SetValue(selected);
+                applyingLogins = false;
+                login.Visible = runtime.Value == null || RuntimeLoginText.Harnesses.Contains(runtime.Value.Value);
+                RuntimeLogin? chosen = matching.FirstOrDefault(l => l.Id == selected);
+                if (!loginsLoaded) loginRow.Hint = loc.T("Loading logins...");
+                else if (selected.Length > 0 && chosen == null) loginRow.Hint = loc.T("This login is for another harness or host; the server will refuse it. Pick a login on the captain's host, or change the credential Harbor.");
+                else if (chosen != null) loginRow.Hint = RuntimeLoginText.Status(chosen, loc.T) + (String.IsNullOrEmpty(chosen.AccountEmail) ? "" : "  " + chosen.AccountEmail);
+                else if (matching.Count == 0) loginRow.Hint = loc.T("No logins for this harness on this host. Add one under Captains > Logins.");
+                else loginRow.Hint = loc.T(LoginHint);
+            };
             string muxHint = "";
             bool muxLoading = false;
 
@@ -346,9 +396,17 @@ namespace Armada.Tui.Screens.Build
                 };
                 picker.Open();
             };
+            usageHarbor.ValueChanged += (s, e) => applyLogins();
+            login.ValueChanged += (s, e) =>
+            {
+                if (applyingLogins) return;
+                currentLogin = login.Value ?? "";
+                applyLogins();
+            };
             runtime.ValueChanged += (s, e) =>
             {
                 applyRuntime();
+                applyLogins();
                 if (runtime.Value == AgentRuntimeEnum.Mux && discovered.Count == 0) loadMux();
             };
 
@@ -380,7 +438,21 @@ namespace Armada.Tui.Screens.Build
                 applyRuntime();
             });
 
+            screen.Call((c, t) => c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { PageSize = 1000 }, t), result =>
+            {
+                logins.Clear();
+                logins.AddRange(result?.Objects ?? new List<RuntimeLogin>());
+                loginsLoaded = true;
+                applyLogins();
+            }, null, ex =>
+            {
+                loginsLoaded = true;
+                applyLogins();
+                loginRow.Hint = loc.T("Runtime logins could not be loaded; the captain keeps its current login.");
+            });
+
             applyRuntime();
+            applyLogins();
             if (runtime.Value == AgentRuntimeEnum.Mux) loadMux();
 
             dialog.Validate = () =>
@@ -409,6 +481,11 @@ namespace Armada.Tui.Screens.Build
                 body.ModelEndpointId = r == AgentRuntimeEnum.ApiEndpoint && !String.IsNullOrEmpty(endpoint.Value) ? endpoint.Value : null;
                 body.ReasoningEffort = Enum.TryParse<ReasoningEffortEnum>(effort.Value ?? "", out ReasoningEffortEnum re) ? re : (ReasoningEffortEnum?)null;
                 body.Tier = Enum.TryParse<CaptainTierEnum>(tier.Value ?? "", out CaptainTierEnum ct) ? ct : (CaptainTierEnum?)null;
+                bool loginApplies = RuntimeLoginText.Harnesses.Contains(r);
+                body.LoginId = loginApplies && !String.IsNullOrEmpty(login.Value) ? login.Value : null;
+                // A null LoginId is omitted from the body and the server keeps the stored login, so returning a bound
+                // captain to the host default login takes a second, partial update that carries an empty LoginId.
+                bool clearLogin = editing != null && editing.LoginId != null && body.LoginId == null;
                 if (detail)
                 {
                     body.AllowedPersonas = String.IsNullOrEmpty(allowed.Value) ? null : allowed.Value;
@@ -441,7 +518,7 @@ namespace Armada.Tui.Screens.Build
                         saved?.Invoke(result);
                     };
                     Action<Exception> fail = ex => d.Fail(ex, screen.Tr("Save failed."));
-                    screen.Call((c, t) => c.Captains.UpdateAsync(editing.Id, body, t), result =>
+                    screen.Call((c, t) => UpdateAsync(c, editing.Id, body, clearLogin, t), result =>
                     {
                         if (!canManagePolicy || chosenPolicy == storedPolicy)
                         {
@@ -470,9 +547,51 @@ namespace Armada.Tui.Screens.Build
             return dialog;
         }
 
+        /// <summary>
+        /// Logins a captain of <paramref name="runtime"/> launching on <paramref name="harborId"/> (null or empty for the
+        /// Admiral host) may bind: the same harness on the same host, active first, then by name.
+        /// </summary>
+        /// <param name="logins">Every login read.</param>
+        /// <param name="runtime">Captain runtime, or null.</param>
+        /// <param name="harborId">Captain's credential Harbor, or null for the Admiral host.</param>
+        /// <returns>Matching logins.</returns>
+        public static List<RuntimeLogin> LoginsFor(IEnumerable<RuntimeLogin>? logins, AgentRuntimeEnum? runtime, string? harborId)
+        {
+            if (logins == null || runtime == null) return new List<RuntimeLogin>();
+            string host = harborId ?? "";
+            return logins.Where(l => l.Runtime == runtime.Value && (l.HarborId ?? "") == host)
+                .OrderByDescending(l => l.Active).ThenBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        /// <summary>
+        /// "name (account)" for a login.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <returns>Label.</returns>
+        public static string LoginLabel(RuntimeLogin login)
+        {
+            if (login == null) return "";
+            return String.IsNullOrEmpty(login.AccountEmail) ? login.Name : login.Name + " (" + login.AccountEmail + ")";
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private static async Task<Captain?> UpdateAsync(ArmadaClient client, string id, Captain body, bool clearLogin, CancellationToken token)
+        {
+            Captain? result = await client.Captains.UpdateAsync(id, body, token).ConfigureAwait(false);
+            if (!clearLogin) return result;
+            string json = ArmadaJson.Serialize(new CaptainLoginClearRequest());
+            using (StringContent content = new StringContent(json, Encoding.UTF8, "application/json"))
+            using (HttpResponseMessage response = await client.SendRawAsync(HttpMethod.Put, "/api/v1/captains/" + Uri.EscapeDataString(id), content, null, null, token).ConfigureAwait(false))
+            {
+                string text = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                    throw new InvalidOperationException("Could not return the captain to the host default login (HTTP " + ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture) + ").");
+                return ArmadaJson.Deserialize<Captain>(text) ?? result;
+            }
+        }
 
         private static MuxCaptainOptions? SafeMux(Captain captain)
         {

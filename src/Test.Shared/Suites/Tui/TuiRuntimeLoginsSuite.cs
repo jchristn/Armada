@@ -200,6 +200,37 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("API key ...ab12", RuntimeLoginText.Account(login), "API key account");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "usage_limits_by_login", "Activity > Account Limits groups snapshots by the reporting captains' login, host default last", () =>
+            {
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                stub.Json("GET", "/api/v1/captains", "{\"Success\":true,\"Objects\":[" +
+                    "{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_personal\",\"Login\":{\"Id\":\"rlg_personal\",\"Name\":\"personal\",\"HostName\":\"Admiral\",\"AccountEmail\":\"personal@example.com\",\"Status\":\"SignedIn\"}}," +
+                    "{\"Id\":\"cpt_9\",\"Name\":\"claude-9\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}],\"TotalRecords\":2}");
+                stub.Json("GET", "/api/v1/usage/latest", "{\"Objects\":[" +
+                    "{\"HostId\":\"host-unbound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_9\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":10}]}," +
+                    "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}],\"TotalPages\":1}");
+                using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/activity?source=usage-limits", stub))
+                {
+                    AssertTrue(host.WaitForText("Login: personal (personal@example.com), Admiral"), "login group\n" + host.Screen());
+                    string frame = host.Screen();
+                    int bound = frame.IndexOf("Login: personal", StringComparison.Ordinal);
+                    int unbound = frame.IndexOf("Host default login", StringComparison.Ordinal);
+                    AssertTrue(unbound > bound, "host default group last\n" + frame);
+                    AssertTrue(frame.IndexOf("host-bound", StringComparison.Ordinal) < unbound && frame.IndexOf("host-unbound", StringComparison.Ordinal) > unbound, "snapshots under their groups\n" + frame);
+                }
+
+                Dictionary<string, RuntimeLoginSummary> map = new Dictionary<string, RuntimeLoginSummary> { { "cpt_b", new RuntimeLoginSummary { Id = "rlg_b", Name = "beta" } }, { "cpt_a", new RuntimeLoginSummary { Id = "rlg_a", Name = "alpha" } } };
+                List<UsageSnapshotView> views = new List<UsageSnapshotView>
+                {
+                    new UsageSnapshotView { Id = "1", CaptainIds = new List<string> { "cpt_x" } },
+                    new UsageSnapshotView { Id = "2", CaptainIds = new List<string> { "cpt_b" } },
+                    new UsageSnapshotView { Id = "3", CaptainIds = new List<string> { "cpt_x", "cpt_a" } }
+                };
+                List<Armada.Tui.Screens.Activity.UsageLoginGroup> groups = Armada.Tui.Screens.Activity.UsageLoginGrouping.Group(views, map);
+                AssertEqual("rlg_a,rlg_b,", String.Join(",", groups.Select(g => g.LoginId ?? "")), "by name, unbound last");
+                AssertEqual("1", groups[2].Views[0].Id, "unbound snapshot");
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI runtime logins", cases: cases);
         }
 
