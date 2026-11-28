@@ -58,6 +58,13 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(0, (int)codex.TotalRecords, "runtime filter sent");
                 EnumerationResult<RuntimeLogin> enumerated = (await c.RuntimeLogins.EnumerateAsync(new RuntimeLoginQuery { Name = name, Active = true }))!;
                 AssertEqual(created.Id, enumerated.Objects.Single().Id, "enumerate body filters");
+                AssertEqual("Admiral", listed.Objects.Single().HostName, "list rows carry HostName");
+                AssertEqual("Admiral", (await c.RuntimeLogins.GetAsync(created.Id))?.HostName, "get carries HostName");
+                EnumerationResult<RuntimeLogin> byUsage = (await c.RuntimeLogins.ListAsync(new RuntimeLoginQuery { Name = name, SortBy = RuntimeLoginSortEnum.Usage, IncludeUsage = true }))!;
+                AssertEqual(created.Id, byUsage.Objects.Single().Id, "sortBy Usage sent on the querystring");
+                AssertNotNull(byUsage.Objects.Single().Usage, "usage attached");
+                EnumerationResult<RuntimeLogin> byExpiry = (await c.RuntimeLogins.EnumerateAsync(new RuntimeLoginQuery { Name = name, SortBy = RuntimeLoginSortEnum.LoginExpiresUtc }))!;
+                AssertEqual(created.Id, byExpiry.Objects.Single().Id, "SortBy LoginExpiresUtc sent in the body");
                 AssertNotNull(await c.RuntimeLogins.ListAsync(), "no query");
                 AssertNotNull(await c.RuntimeLogins.EnumerateAsync(), "no body");
 
@@ -149,6 +156,9 @@ namespace Test.Shared.Suites.Client
                 RuntimeLoginSignIn signIn = (await c.RuntimeLogins.GetSignInAsync(subscription.Id))!;
                 AssertEqual(subscription.Id, signIn.LoginId, "sign-in login");
                 AssertTrue(signIn.Commands.Count > 0, "sign-in commands");
+                AssertEqual(signIn.Notes.Count, signIn.NoteDetails.Count, "every note has a localizable detail");
+                AssertTrue(signIn.NoteDetails.All(n => n.Key != null && n.Template != null), "notes carry keys and catalog templates");
+                AssertTrue(signIn.NoteDetails.Any(n => n.Key == Armada.Core.Services.RuntimeLoginSignInNotes.ConfirmAccount), "the confirm-account note is keyed");
                 AssertTrue(signIn.Commands.Any(command => command.Command.Contains(signInDirectory, StringComparison.Ordinal)), "the commands name the temp directory");
                 AssertTrue(Directory.Exists(signInDirectory), "sign-in created the temp directory");
 
@@ -223,6 +233,21 @@ namespace Test.Shared.Suites.Client
                 AssertEqual("", preview.MissionId, "no mission");
                 await ClientContract.ExpectErrorAsync(() => c.CaptainSelection.PreviewAsync(new CaptainTargetPreviewRequest { Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Login } }), "login target without loginId", 400, 400);
                 await ClientContract.ExpectErrorAsync(() => c.CaptainSelection.PreviewAsync(new CaptainTargetPreviewRequest { Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = "rlg_missing" } }), "unknown login", 404, 404);
+            }));
+
+            cases.Add(Case("persona_priority_preview", "Persona priority preview: per-row match, eligible and free counts for an unsaved list; invalid matchers are 400", async (c, fx) =>
+            {
+                PersonaPriorityPreview preview = (await c.CaptainSelection.PreviewPersonaPrioritiesAsync(new PersonaPriorityPreviewRequest
+                {
+                    Persona = "Worker",
+                    CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode }, new PersonaCaptainPriority { LoginId = "rlg_missing" } }
+                }))!;
+                AssertTrue(preview.Unsaved, "an unsaved list");
+                AssertEqual(2, preview.Priorities.Count, "one row per matcher");
+                AssertEqual(0, preview.Priorities[1].MatchCount, "an unknown login matches nothing");
+                AssertEqual("NoMatchingCaptain", preview.Priorities[1].ReasonCode, "reason");
+                AssertTrue(preview.Priorities.All(r => r.FreeCount <= r.EligibleCount && r.EligibleCount <= r.MatchCount), "free within eligible within matching");
+                await ClientContract.ExpectErrorAsync(() => c.CaptainSelection.PreviewPersonaPrioritiesAsync(new PersonaPriorityPreviewRequest { CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority() } }), "matcher with no fields", 400, 400);
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: runtime logins and target preview", cases: cases);

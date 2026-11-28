@@ -240,6 +240,38 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(a.Id, second.Objects[0].Id, "third by name");
             }));
 
+            cases.Add(CaseAsync("enumerate_sorts_by_expiry_nulls_last", "SortBy LoginExpiresUtc orders by expiry in both directions with unknown expiry last, ties broken by id, and pages never overlap (UX1-23)", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                DateTime now = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
+                RuntimeLogin soon = NewLogin("ten_rl_x", "soon@example.com", AgentRuntimeEnum.ClaudeCode, null);
+                soon.LoginExpiresUtc = now.AddDays(1);
+                RuntimeLogin later = NewLogin("ten_rl_x", "later@example.com", AgentRuntimeEnum.ClaudeCode, null);
+                later.LoginExpiresUtc = now.AddDays(30);
+                RuntimeLogin never = NewLogin("ten_rl_x", "never@example.com", AgentRuntimeEnum.ClaudeCode, null);
+                RuntimeLogin unknown = NewLogin("ten_rl_x", "unknown@example.com", AgentRuntimeEnum.Codex, null);
+                foreach (RuntimeLogin login in new[] { never, later, soon, unknown }) await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                ScopedEnumerationFilter tenant = ScopedEnumerationFilter.ForTenant("ten_rl_x");
+                RuntimeLoginFilter byExpiry = new RuntimeLoginFilter { SortBy = RuntimeLoginSortEnum.LoginExpiresUtc };
+                List<string> unknownAscending = new[] { never.Id, unknown.Id }.OrderBy(id => id, StringComparer.Ordinal).ToList();
+
+                EnumerationResult<RuntimeLogin> ascending = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, PageSize = 10 }, byExpiry, tenant).ConfigureAwait(false);
+                AssertEqual(String.Join(",", new[] { soon.Id, later.Id }.Concat(unknownAscending)), String.Join(",", ascending.Objects.Select(l => l.Id)), "ascending: soonest first, unknown last by id");
+                EnumerationResult<RuntimeLogin> descending = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedDescending, PageSize = 10 }, byExpiry, tenant).ConfigureAwait(false);
+                List<string> unknownDescending = Enumerable.Reverse(unknownAscending).ToList();
+                AssertEqual(String.Join(",", new[] { later.Id, soon.Id }.Concat(unknownDescending)), String.Join(",", descending.Objects.Select(l => l.Id)), "descending: latest first, unknown still last");
+
+                List<string> paged = new List<string>();
+                for (int pageNumber = 1; pageNumber <= 4; pageNumber++)
+                {
+                    EnumerationResult<RuntimeLogin> page = await db.RuntimeLogins.EnumeratePageAsync(new EnumerationQuery { Order = EnumerationOrderEnum.CreatedAscending, PageSize = 1, PageNumber = pageNumber }, byExpiry, tenant).ConfigureAwait(false);
+                    AssertEqual(4L, page.TotalRecords, "total");
+                    paged.AddRange(page.Objects.Select(l => l.Id));
+                }
+                AssertEqual(String.Join(",", ascending.Objects.Select(l => l.Id)), String.Join(",", paged), "one-row pages walk the same order without overlap");
+            }));
+
             cases.Add(CaseAsync("captain_login_id_roundtrips", "Captain create, update, read and UpdateLoginAsync persist login_id", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

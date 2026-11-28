@@ -159,6 +159,16 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 - **SDK.** `client.RuntimeLogins`, `client.CaptainSelection.PreviewAsync`, `CaptainTarget` on dispatch and voyage
   requests, and `RequestedCaptainId` and `Tier` on `DispatchRequest`, which 1.5.0 lacked. Nothing is removed; see
   `docs/SDK_MIGRATION_1.6.md` (ML-7.1 to ML-7.3).
+- **UX pass 2 backend.** The runtime login list, enumerate and MCP `enumerate` (new `sortBy` argument) sort by
+  `LoginExpiresUtc` and by `Usage` (the binding window's percent used), both directions, unknown values last and pages
+  stable (UX1-23). `POST /api/v1/captain-selection/persona-priorities/preview` (MCP `preview_persona_priorities`, SDK
+  `client.CaptainSelection.PreviewPersonaPrioritiesAsync`) returns, per persona priority row of a saved or unsaved
+  list, `MatchCount`, `EligibleCount` and `FreeCount` from the router's own rules (UX1-24, UX1-M17). Every runtime login
+  response carries `HostName` (the Harbor name, or `Admiral`) (UX1-T24), and the write-only `apiKey` property is left
+  out of responses instead of written as null (UX1-T25). Sign-in guidance adds `NoteDetails`, each note with a stable
+  key, an English template that the i18n catalog translates in every locale, and its parameters (UX1-27). The
+  strategies read Lowest usage (`MostRemainingAllowance`) and Drain one login first (`MostUsedAllowance`) on every
+  surface, including the shared English catalog and the strict-target reason text; the enum names are unchanged.
 - **Postman.** A "Runtime Logins" folder with example accounts, plus "Dispatch to lowest usage Claude Code" and "Any
   Codex" examples (ML-7.4).
 - **Demo and performance seeds.** The demo Admiral seeds three Claude Code logins, two Codex logins (one on an API

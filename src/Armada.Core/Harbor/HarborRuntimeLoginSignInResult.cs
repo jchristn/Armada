@@ -30,6 +30,12 @@ namespace Armada.Core.Harbor
         /// </summary>
         public List<string> Notes { get; set; } = new List<string>();
 
+        /// <summary>
+        /// The notes with their stable keys and templates (1.6.0), in the same order as <see cref="Notes"/>. Empty from a
+        /// Harbor that predates note keys; the Admiral then recognizes what it can from the English text.
+        /// </summary>
+        public List<RuntimeLoginSignInNote> NoteDetails { get; set; } = new List<RuntimeLoginSignInNote>();
+
         #endregion
     }
 }

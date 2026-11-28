@@ -2,6 +2,7 @@ namespace Armada.Runtimes.Logins
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Text;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -64,21 +65,23 @@ namespace Armada.Runtimes.Logins
 
             if (mode == RuntimeLoginModeEnum.ApiKey)
             {
-                signIn.Notes.Add("API-key logins need no sign-in. Set or rotate the key on the login, then choose Verify.");
+                AddNote(signIn, RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.ApiKeyNoSignIn));
                 return signIn;
             }
 
             RuntimeLoginSignInCommand? command = Describe(runtime, name, mode, directory);
             if (command == null)
             {
-                signIn.Notes.Add(runtime == AgentRuntimeEnum.Mux
-                    ? "Mux has no account sign-in. Import an endpoints.json into this login instead."
-                    : runtime + " has no sign-in command Armada can show.");
+                AddNote(signIn, runtime == AgentRuntimeEnum.Mux
+                    ? RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.MuxNoSignIn)
+                    : RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.NoSignInCommand, "runtime", runtime.ToString()));
                 return signIn;
             }
 
-            signIn.Commands.AddRange(Render(command, platform, signIn.Notes));
-            signIn.Notes.AddRange(NotesFor(runtime, name, mode, platform));
+            List<RuntimeLoginSignInNote> renderNotes = new List<RuntimeLoginSignInNote>();
+            signIn.Commands.AddRange(Render(command, platform, renderNotes));
+            foreach (RuntimeLoginSignInNote note in renderNotes) AddNote(signIn, note);
+            foreach (RuntimeLoginSignInNote note in NoteDetailsFor(runtime, name, mode, platform)) AddNote(signIn, note);
             return signIn;
         }
 
@@ -169,6 +172,24 @@ namespace Armada.Runtimes.Logins
         /// <exception cref="ArgumentNullException">command or notes is null.</exception>
         public static List<RuntimeLoginShellCommand> Render(RuntimeLoginSignInCommand command, HostPlatformEnum platform, List<string> notes)
         {
+            if (notes == null) throw new ArgumentNullException(nameof(notes));
+            List<RuntimeLoginSignInNote> details = new List<RuntimeLoginSignInNote>();
+            List<RuntimeLoginShellCommand> commands = Render(command, platform, details);
+            notes.AddRange(details.Select(n => n.Text));
+            return commands;
+        }
+
+        /// <summary>
+        /// Write a command for each shell of a host platform, its preferred shell first, with localizable notes. A shell
+        /// that cannot carry a value unchanged is omitted and a note says why.
+        /// </summary>
+        /// <param name="command">The command.</param>
+        /// <param name="platform">The host platform; Unknown is treated as macOS and Linux.</param>
+        /// <param name="notes">Receives a note for an omitted shell.</param>
+        /// <returns>Commands, the preferred shell first.</returns>
+        /// <exception cref="ArgumentNullException">command or notes is null.</exception>
+        public static List<RuntimeLoginShellCommand> Render(RuntimeLoginSignInCommand command, HostPlatformEnum platform, List<RuntimeLoginSignInNote> notes)
+        {
             if (command == null) throw new ArgumentNullException(nameof(command));
             if (notes == null) throw new ArgumentNullException(nameof(notes));
             List<RuntimeLoginShellCommand> commands = new List<RuntimeLoginShellCommand>();
@@ -177,7 +198,7 @@ namespace Armada.Runtimes.Logins
                 string? text = RenderFor(command, shell);
                 if (text == null)
                 {
-                    notes.Add("No cmd command is shown because the login directory contains a character cmd expands (% or !). Use PowerShell.");
+                    notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.CmdOmitted));
                     continue;
                 }
 
@@ -255,32 +276,46 @@ namespace Armada.Runtimes.Logins
         /// <returns>The notes.</returns>
         public static List<string> NotesFor(AgentRuntimeEnum runtime, string? name, RuntimeLoginModeEnum mode, HostPlatformEnum platform)
         {
-            List<string> notes = new List<string>();
-            string host = platform == HostPlatformEnum.Unknown ? "the login's host" : "the login's " + platform + " host";
-            notes.Add("Armada does not run this command. Run it in a terminal on " + host + ", finish the sign-in, then choose Verify.");
+            return NoteDetailsFor(runtime, name, mode, platform).Select(n => n.Text).ToList();
+        }
+
+        /// <summary>
+        /// Operator notes for a harness's sign-in, with their stable keys and templates (UX1-27).
+        /// </summary>
+        /// <param name="runtime">The harness.</param>
+        /// <param name="name">The login's name.</param>
+        /// <param name="mode">The login's mode.</param>
+        /// <param name="platform">The host platform.</param>
+        /// <returns>The notes.</returns>
+        public static List<RuntimeLoginSignInNote> NoteDetailsFor(AgentRuntimeEnum runtime, string? name, RuntimeLoginModeEnum mode, HostPlatformEnum platform)
+        {
+            List<RuntimeLoginSignInNote> notes = new List<RuntimeLoginSignInNote>();
+            notes.Add(platform == HostPlatformEnum.Unknown
+                ? RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.RunOnHost)
+                : RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.RunOnPlatformHost, "platform", platform.ToString()));
             if (mode == RuntimeLoginModeEnum.HostDefault)
-                notes.Add("This is the host default login: signing in here changes the account every captain without its own login uses.");
+                notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.HostDefault));
 
             switch (runtime)
             {
                 case AgentRuntimeEnum.ClaudeCode:
                     if (RuntimeLoginIdentity.IsEmailShaped(name))
-                        notes.Add("--email only fills in " + name!.Trim() + " on the sign-in page; it does not choose the account.");
+                        notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.ClaudeEmailHint, "email", name!.Trim()));
                     break;
                 case AgentRuntimeEnum.Codex:
-                    notes.Add("Over SSH or on a host without a browser, add --device-auth after login to sign in with a code on another device.");
+                    notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.CodexDeviceAuth));
                     break;
                 case AgentRuntimeEnum.Gemini:
-                    notes.Add("Choose Sign in with Google when gemini starts, then exit gemini.");
+                    notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.GeminiGoogle));
                     break;
                 case AgentRuntimeEnum.Antigravity:
-                    notes.Add("agy prints a sign-in link. After you approve it in the browser, the browser shows a code: paste that code into the terminal running agy, not into Armada.");
+                    notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.AntigravityCode));
                     break;
                 case AgentRuntimeEnum.Cursor:
-                    notes.Add("The Cursor sign-in command has not been verified with this Armada version.");
+                    notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.CursorUnverified));
                     break;
                 case AgentRuntimeEnum.Pi:
-                    notes.Add("Type /login inside pi, sign in, then exit pi.");
+                    notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.PiLogin));
                     break;
                 case AgentRuntimeEnum.OpenCode:
                 case AgentRuntimeEnum.Mux:
@@ -291,13 +326,19 @@ namespace Armada.Runtimes.Logins
             }
 
             if (runtime != AgentRuntimeEnum.Mux && runtime != AgentRuntimeEnum.Pi && runtime != AgentRuntimeEnum.OpenCode)
-                notes.Add("Confirm the account in the browser before you approve: the browser may already be signed in to another account, and Armada cannot keep browser sign-ins apart.");
+                notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.ConfirmAccount));
             return notes;
         }
 
         #endregion
 
         #region Private-Methods
+
+        private static void AddNote(RuntimeLoginSignIn signIn, RuntimeLoginSignInNote note)
+        {
+            signIn.NoteDetails.Add(note);
+            signIn.Notes.Add(note.Text);
+        }
 
         private string ExecutableFor(AgentRuntimeEnum runtime, string fallback)
         {

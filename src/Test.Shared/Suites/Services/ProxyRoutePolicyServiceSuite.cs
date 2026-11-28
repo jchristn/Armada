@@ -62,7 +62,8 @@ namespace Test.Shared.Suites.Services
                     new string[] { "POST", "/api/v1/runtime-logins/rlg_abc123/import" },
                     new string[] { "PUT", "/api/v1/runtime-logins/rlg_abc123/api-key" },
                     new string[] { "POST", "/api/v1/runtime-logins/rlg_abc123/drain" },
-                    new string[] { "POST", "/api/v1/captain-selection/preview" }
+                    new string[] { "POST", "/api/v1/captain-selection/preview" },
+                    new string[] { "POST", "/api/v1/captain-selection/persona-priorities/preview" }
                 };
 
                 foreach (string[] route in routes)

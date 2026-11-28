@@ -27,7 +27,7 @@ namespace Armada.Server.Mcp.Tools
                     loginId = new { type = "string", description = "Runtime login ID for kind Login" },
                     runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>(), description = "Runtime for kind Runtime" },
                     model = new { type = "string", description = "Optional exact model for kind Runtime" },
-                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy; MostRemainingAllowance is lowest usage per login. Omit for the server setting" },
+                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" },
                     strict = new { type = "boolean", description = "Wait for a matching captain instead of falling back (default false)" }
                 },
                 required = new[] { "kind" }

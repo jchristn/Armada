@@ -150,6 +150,17 @@ With `FallThrough`, `priorityExhaustion: Wait` keeps unmatched work Pending unti
 
 All hierarchy candidates must satisfy mission ownership/tenant boundaries, AllowedPersonas, the mission's tier floor, and availability. Within a matched class, PreferredPersona breaks ties, followed by the fewest active missions and then stable captain ID order. Hierarchy choices are reevaluated on every assignment attempt and are not saved as RequestedCaptainId.
 
+### Matches now (1.6.0)
+
+`POST /api/v1/captain-selection/persona-priorities/preview` (MCP `preview_persona_priorities`, SDK
+`client.CaptainSelection.PreviewPersonaPrioritiesAsync`) answers, for each row of a persona's saved priorities or of an
+unsaved list being edited, how many captains the row matches (`MatchCount`), how many of those pass the router's own
+eligibility rules now (`EligibleCount`: active, not quarantined, login signed in and active, envelope, tier and persona
+fences and the availability policy) and how many could start work now (`FreeCount`: a free slot within the runtime,
+endpoint and login capacity limits). A row after the first under `WaitForFirstPriority` reports `Considered` false and
+no eligible captains, and `SelectedIndex` names the row dispatch would draw from. Editors show these counts instead of
+counting configured captains in the client. See [REST_API.md](REST_API.md#post-apiv1captain-selectionpersona-prioritiespreview).
+
 ## Captain slots
 
 Each captain has `MaxConcurrency` slots, one per running mission: 4 by default for ApiEndpoint and Mux captains and 1 for every other runtime (see [CAPTAINS.md](CAPTAINS.md#captain-capacity)). Routing considers only captains with a free slot that are active, `Idle` or `Working`, and not in an exclusive Planning, Refining or Analyzing session; a `Stopping`, `Stalled` or `Quarantined` captain takes no new missions while its running missions continue. Inside each routing bucket (requested captain, persona default, hierarchy entry, tier), captains whose PreferredPersona matches come first, then the captain with the fewest active missions, then (outside a hierarchy) the least recently updated, then captain ID. Equivalent work therefore spreads across captains instead of filling one captain's slots first. When every eligible captain is full, the mission waits with `CaptainConcurrencyLimit`; see [SCHEDULING.md](SCHEDULING.md#capacity).
@@ -411,7 +422,7 @@ explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 A login's identity is its `LoginId`; a captain on its host default login is grouped by its existing usage account.
 With no explicit strategy, the server-wide strategy ranks exactly as in 1.5.0.
 
-`MostUsedAllowance` is the drain strategy: it spends one login before touching the next. Candidates in the
+`MostUsedAllowance` is the drain strategy, shown as Drain one login first: it spends one login before touching the next. Candidates in the
 `Constrained` band rank ahead of `Comfortable` ones, and inside a band the login with the least remaining allowance
 wins, measured by the same binding window. Logins with unknown usage come after both bands, and blocked ones last. Use it when one subscription resets
 sooner than the others and its remaining headroom would otherwise go unused; use `MostRemainingAllowance` when the

@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Runtimes.Mcp;
@@ -493,6 +494,177 @@ namespace Test.Shared.Suites.E2E
                 AssertContains("Unknown", with.Text, "MCP band");
             }));
 
+            cases.Add(CaseAsync("list_sorts_by_usage_and_expiry_and_names_hosts", "sortBy Usage and LoginExpiresUtc order the whole match in both directions with unknowns last and stable pages, on REST and MCP; rows and captain summaries carry HostName (UX1-23, UX1-T24)", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-sort-a", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                using DatabaseDriver db = await UsageTestData.OpenAsync(fx).ConfigureAwait(false);
+                string tag = Guid.NewGuid().ToString("N").Substring(0, 6);
+                DateTime now = DateTime.UtcNow;
+
+                // Binding window used: heavy 80 (five-hour), weekly 55 (weekly wins over five-hour 10), light 20, idle none.
+                RuntimeLogin heavy = await CreateAsync(a, new { Name = "sort-heavy-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sort-heavy-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin weekly = await CreateAsync(a, new { Name = "sort-weekly-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sort-weekly-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin light = await CreateAsync(a, new { Name = "sort-light-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sort-light-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin idle = await CreateAsync(a, new { Name = "sort-idle-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sort-idle-" + tag) }).ConfigureAwait(false);
+                Dictionary<RuntimeLogin, List<UsageWindow>?> windows = new Dictionary<RuntimeLogin, List<UsageWindow>?>
+                {
+                    [heavy] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 80 }, new UsageWindow { Name = "seven_day", UsedPercent = 30 } },
+                    [weekly] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 10 }, new UsageWindow { Name = "seven_day", UsedPercent = 55 } },
+                    [light] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 20 } },
+                    [idle] = null
+                };
+                foreach (KeyValuePair<RuntimeLogin, List<UsageWindow>?> entry in windows)
+                {
+                    HttpResponseMessage bound = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = entry.Key.Name + "-captain", Runtime = "ClaudeCode", LoginId = entry.Key.Id })).ConfigureAwait(false);
+                    string boundText = await bound.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertTrue(bound.IsSuccessStatusCode, "bind a captain: " + boundText);
+                    Captain captain = JsonHelper.Deserialize<Captain>(boundText);
+                    AssertEqual("Admiral", (await GetAsync<Captain>(a, "/api/v1/captains/" + captain.Id).ConfigureAwait(false)).Login?.HostName, "captain Login summary names the Admiral host");
+                    if (entry.Value == null) continue;
+                    UsageSnapshot snapshot = new UsageSnapshot { TenantId = admin.TenantId, HostId = "admiral", AccountKey = "sort-" + entry.Key.Id, Provider = "anthropic", CapturedUtc = now, ReceivedUtc = now, Status = UsageSnapshotStatusEnum.Ok, WindowsJson = UsageWindowsJson.Serialize(entry.Value) };
+                    UsageLatestState state = new UsageLatestState { TenantId = admin.TenantId, HostId = "admiral", Runtime = snapshot.Runtime, AccountKey = snapshot.AccountKey, Provider = "anthropic", LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = now, LastGoodWindowsJson = snapshot.WindowsJson };
+                    await db.UsageSnapshots.CreateWithLatestStateAsync(snapshot, new List<string> { captain.Id }, state).ConfigureAwait(false);
+                }
+
+                EnumerationResult<RuntimeLogin> mostUsed = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=Usage&includeUsage=true").ConfigureAwait(false);
+                AssertEqual(String.Join(",", heavy.Name, weekly.Name, light.Name, idle.Name), String.Join(",", mostUsed.Objects.Select(l => l.Name)), "descending: most used first, unknown usage last");
+                AssertEqual(80.0, mostUsed.Objects[0].Usage?.FiveHourUsedPercent, "usage attached");
+                EnumerationResult<RuntimeLogin> leastUsed = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=usage&order=CreatedAscending").ConfigureAwait(false);
+                AssertEqual(String.Join(",", light.Name, weekly.Name, heavy.Name, idle.Name), String.Join(",", leastUsed.Objects.Select(l => l.Name)), "ascending: least used first, unknown usage still last");
+                AssertTrue(leastUsed.Objects.All(l => l.Usage == null), "no Usage on rows unless includeUsage");
+                AssertEqual(4L, leastUsed.TotalRecords, "total is the whole match");
+                List<string> walked = new List<string>();
+                for (int pageNumber = 1; pageNumber <= 4; pageNumber++)
+                {
+                    EnumerationResult<RuntimeLogin> page = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=Usage&order=CreatedAscending&pageSize=1&pageNumber=" + pageNumber).ConfigureAwait(false);
+                    AssertEqual(4, page.TotalPages, "four one-row pages");
+                    walked.AddRange(page.Objects.Select(l => l.Name));
+                }
+                AssertEqual(String.Join(",", leastUsed.Objects.Select(l => l.Name)), String.Join(",", walked), "pages walk the same order without overlap");
+                HttpResponseMessage enumerated = await a.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { Name = tag, SortBy = "Usage", PageSize = 2 })).ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> enumeratedBody = await JsonHelper.DeserializeAsync<EnumerationResult<RuntimeLogin>>(enumerated).ConfigureAwait(false);
+                AssertEqual(String.Join(",", heavy.Name, weekly.Name), String.Join(",", enumeratedBody.Objects.Select(l => l.Name)), "enumerate body SortBy Usage");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/runtime-logins?sortBy=Popularity").ConfigureAwait(false), "unknown sort key");
+
+                RuntimeLogin soonRow = (await db.RuntimeLogins.ReadAsync(light.Id).ConfigureAwait(false))!;
+                soonRow.LoginExpiresUtc = now.AddDays(2);
+                await db.RuntimeLogins.UpdateAsync(soonRow).ConfigureAwait(false);
+                RuntimeLogin laterRow = (await db.RuntimeLogins.ReadAsync(heavy.Id).ConfigureAwait(false))!;
+                laterRow.LoginExpiresUtc = now.AddDays(20);
+                await db.RuntimeLogins.UpdateAsync(laterRow).ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> expirySoonest = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=LoginExpiresUtc&order=CreatedAscending").ConfigureAwait(false);
+                AssertEqual(light.Name, expirySoonest.Objects[0].Name, "soonest expiry first");
+                AssertEqual(heavy.Name, expirySoonest.Objects[1].Name, "then the later expiry");
+                AssertTrue(expirySoonest.Objects.Skip(2).All(l => l.LoginExpiresUtc == null), "unknown expiry last ascending");
+                EnumerationResult<RuntimeLogin> expiryLatest = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&sortBy=LoginExpiresUtc").ConfigureAwait(false);
+                AssertEqual(heavy.Name, expiryLatest.Objects[0].Name, "latest expiry first descending");
+                AssertTrue(expiryLatest.Objects.Skip(2).All(l => l.LoginExpiresUtc == null), "unknown expiry last descending");
+
+                Harbor harbor = await db.Harbors.CreateAsync(new Harbor { TenantId = admin.TenantId, Name = "studio-mac-" + tag }).ConfigureAwait(false);
+                RuntimeLogin onHarbor = await db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = admin.TenantId, Name = "sort-harbor-" + tag, Runtime = AgentRuntimeEnum.Codex, HarborId = harbor.Id, ConfigDirectory = TestLoginPaths.For("sort-harbor-" + tag) }).ConfigureAwait(false);
+                AssertEqual(harbor.Name, (await GetAsync<RuntimeLogin>(a, "/api/v1/runtime-logins/" + onHarbor.Id).ConfigureAwait(false)).HostName, "get names the Harbor");
+                EnumerationResult<RuntimeLogin> named = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=" + tag + "&pageSize=100").ConfigureAwait(false);
+                AssertEqual(harbor.Name, named.Objects.Single(l => l.Id == onHarbor.Id).HostName, "list names the Harbor");
+                AssertTrue(named.Objects.Where(l => l.HarborId == null).All(l => l.HostName == "Admiral"), "Admiral-host rows say Admiral");
+                AssertEqual("Admiral", (await GetAsync<RuntimeLogin>(a, "/api/v1/runtime-logins/" + idle.Id).ConfigureAwait(false)).HostName, "get on the Admiral host");
+
+                using McpToolClient mcp = Mcp(fx, admin);
+                await mcp.InitializeAsync().ConfigureAwait(false);
+                McpToolCallResult byUsage = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", name = tag, runtime = "ClaudeCode", sortBy = "Usage", order = "CreatedAscending" })).ConfigureAwait(false);
+                AssertFalse(byUsage.IsError, byUsage.Text);
+                EnumerationResult<RuntimeLogin> mcpRows = JsonHelper.Deserialize<EnumerationResult<RuntimeLogin>>(byUsage.Text);
+                AssertEqual(String.Join(",", light.Name, weekly.Name, heavy.Name, idle.Name), String.Join(",", mcpRows.Objects.Select(l => l.Name)), "MCP sortBy Usage");
+                AssertTrue(mcpRows.Objects.All(l => l.HostName == "Admiral"), "MCP rows carry HostName");
+                RuntimeLogin mcpHarbor = await OkAsync<RuntimeLogin>(mcp, "get_runtime_login", new { loginId = onHarbor.Id }).ConfigureAwait(false);
+                AssertEqual(harbor.Name, mcpHarbor.HostName, "MCP get names the Harbor");
+            }));
+
+            cases.Add(CaseAsync("persona_priority_matches_now", "The persona priority preview counts, per row, matching, eligible and free captains with the router's rules, for a saved or unsaved list, on REST, MCP and the SDK, and stays tenant scoped (UX1-24, UX1-M17)", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-prio-a", true).ConfigureAwait(false);
+                E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-prio-b", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                using HttpClient b = other.CreateClient(fx.BaseUrl);
+                string tag = Guid.NewGuid().ToString("N").Substring(0, 6);
+                RuntimeLogin work = await CreateAsync(a, new { Name = "prio-work-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("prio-work-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin drained = await CreateAsync(a, new { Name = "prio-drained-" + tag, Runtime = "Codex", ConfigDirectory = TestLoginPaths.For("prio-drained-" + tag) }).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, await a.PostAsync("/api/v1/runtime-logins/" + drained.Id + "/drain", null).ConfigureAwait(false), "drain");
+                foreach (object captain in new object[]
+                {
+                    new { Name = "prio-claude-on-" + tag, Runtime = "ClaudeCode", LoginId = work.Id },
+                    new { Name = "prio-claude-off-" + tag, Runtime = "ClaudeCode", LoginId = work.Id, Active = false },
+                    new { Name = "prio-codex-drained-" + tag, Runtime = "Codex", LoginId = drained.Id },
+                    new { Name = "prio-codex-free-" + tag, Runtime = "Codex" }
+                })
+                {
+                    HttpResponseMessage created = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(captain)).ConfigureAwait(false);
+                    AssertTrue(created.IsSuccessStatusCode, "create captain: " + await created.Content.ReadAsStringAsync().ConfigureAwait(false));
+                }
+
+                const string route = "/api/v1/captain-selection/persona-priorities/preview";
+                object unsaved = new { Persona = "Worker", CaptainPriorities = new object[] { new { LoginId = work.Id }, new { Runtime = "Codex" }, new { Runtime = "Gemini" } } };
+                PersonaPriorityPreview preview = await PostAsync<PersonaPriorityPreview>(a, route, unsaved).ConfigureAwait(false);
+                AssertTrue(preview.Unsaved, "an unsaved list");
+                AssertEqual(3, preview.Priorities.Count, "one row per matcher");
+                AssertEqual(4, preview.CaptainCount, "only the tenant's captains are considered");
+                PersonaPriorityMatch login = preview.Priorities[0];
+                AssertEqual(2, login.MatchCount, "login row matches both captains on the login");
+                AssertEqual(1, login.EligibleCount, "the inactive captain is not eligible");
+                AssertEqual(1, login.FreeCount, "the active one is free");
+                AssertNull(login.ReasonCode, "no reason when a captain is free");
+                PersonaPriorityMatch codex = preview.Priorities[1];
+                AssertEqual(2, codex.MatchCount, "runtime row matches both Codex captains");
+                AssertEqual(1, codex.EligibleCount, "the captain on the drained login is not eligible");
+                AssertEqual(1, codex.FreeCount, "the unbound Codex captain is free");
+                PersonaPriorityMatch gemini = preview.Priorities[2];
+                AssertEqual(0, gemini.MatchCount, "no Gemini captain");
+                AssertEqual("NoMatchingCaptain", gemini.ReasonCode, "reason for an empty row");
+                AssertEqual((int?)0, preview.SelectedIndex, "dispatch draws from the first row");
+
+                PersonaPriorityPreview drainedOnly = await PostAsync<PersonaPriorityPreview>(a, route, new { CaptainPriorities = new object[] { new { LoginId = drained.Id } } }).ConfigureAwait(false);
+                AssertEqual(1, drainedOnly.Priorities[0].MatchCount, "the drained login's captain matches");
+                AssertEqual(0, drainedOnly.Priorities[0].EligibleCount, "but is not eligible");
+                AssertEqual("LoginInactive", drainedOnly.Priorities[0].ReasonCode, "the router's reason");
+                AssertNull(drainedOnly.SelectedIndex, "nothing to draw from");
+
+                PersonaPriorityPreview waiting = await PostAsync<PersonaPriorityPreview>(a, route, new { CaptainPriorities = new object[] { new { LoginId = drained.Id }, new { Runtime = "Codex" } }, PriorityAvailability = "WaitForFirstPriority" }).ConfigureAwait(false);
+                AssertFalse(waiting.Priorities[1].Considered, "a first-priority wait ignores later rows");
+                AssertEqual(2, waiting.Priorities[1].MatchCount, "the row still reports its matches");
+                AssertEqual(0, waiting.Priorities[1].FreeCount, "but none can take the work");
+                AssertEqual("NotConsidered", waiting.Priorities[1].ReasonCode, "reason");
+                AssertNull(waiting.SelectedIndex, "the persona waits");
+
+                string personaName = "prio-persona-" + tag;
+                HttpResponseMessage persona = await a.PostAsync("/api/v1/personas", JsonHelper.ToJsonContent(new { Name = personaName, PromptTemplateName = "persona.worker", CaptainPriorities = new object[] { new { Runtime = "Codex" } } })).ConfigureAwait(false);
+                AssertTrue(persona.IsSuccessStatusCode, "create persona: " + await persona.Content.ReadAsStringAsync().ConfigureAwait(false));
+                PersonaPriorityPreview saved = await PostAsync<PersonaPriorityPreview>(a, route, new { Persona = personaName }).ConfigureAwait(false);
+                AssertFalse(saved.Unsaved, "the saved list");
+                AssertTrue(saved.PersonaFound, "persona found");
+                AssertEqual(1, saved.Priorities.Count, "saved rows");
+                AssertEqual(2, saved.Priorities[0].MatchCount, "saved row matches");
+
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync(route, JsonHelper.ToJsonContent(new { CaptainPriorities = new object[] { new { } } })).ConfigureAwait(false), "a matcher with no fields");
+                AssertStatusCode(HttpStatusCode.NotFound, await a.PostAsync(route, JsonHelper.ToJsonContent(new { VesselId = "vsl_missing" })).ConfigureAwait(false), "unknown vessel");
+                AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.PostAsync(route, JsonHelper.ToJsonContent(unsaved)).ConfigureAwait(false), "anonymous");
+                PersonaPriorityPreview foreign = await PostAsync<PersonaPriorityPreview>(b, route, unsaved).ConfigureAwait(false);
+                AssertEqual(0, foreign.Priorities[0].MatchCount, "another tenant never counts tenant A's captains");
+                AssertEqual(0, foreign.CaptainCount, "tenant B has no captains");
+
+                using McpToolClient mcp = Mcp(fx, admin);
+                await mcp.InitializeAsync().ConfigureAwait(false);
+                PersonaPriorityPreview viaMcp = await OkAsync<PersonaPriorityPreview>(mcp, "preview_persona_priorities", new { captainPriorities = new object[] { new { loginId = work.Id }, new { runtime = "Codex" } } }).ConfigureAwait(false);
+                AssertEqual(1, viaMcp.Priorities[0].FreeCount, "MCP login row");
+                AssertEqual(1, viaMcp.Priorities[1].EligibleCount, "MCP runtime row");
+                await ErrorAsync(mcp, "preview_persona_priorities", new { captainPriorities = new object[] { new { } } }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
+
+                using Armada.Client.ArmadaClient sdk = new Armada.Client.ArmadaClient(new Armada.Client.ArmadaClientOptions(fx.BaseUrl) { BearerToken = admin.BearerToken });
+                PersonaPriorityPreview? viaSdk = await sdk.CaptainSelection.PreviewPersonaPrioritiesAsync(new PersonaPriorityPreviewRequest { CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex } } }).ConfigureAwait(false);
+                AssertEqual(2, viaSdk?.Priorities[0].MatchCount, "SDK");
+            }));
+
             return new TestSuiteDescriptor(SuiteId, "Runtime login REST and MCP surfaces", cases);
         }
 
@@ -510,6 +682,13 @@ namespace Test.Shared.Suites.E2E
         private static async Task<T> GetAsync<T>(HttpClient client, string path)
         {
             HttpResponseMessage response = await client.GetAsync(path).ConfigureAwait(false);
+            AssertStatusCode(HttpStatusCode.OK, response, path + ": " + await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            return await JsonHelper.DeserializeAsync<T>(response).ConfigureAwait(false);
+        }
+
+        private static async Task<T> PostAsync<T>(HttpClient client, string path, object body)
+        {
+            HttpResponseMessage response = await client.PostAsync(path, JsonHelper.ToJsonContent(body)).ConfigureAwait(false);
             AssertStatusCode(HttpStatusCode.OK, response, path + ": " + await response.Content.ReadAsStringAsync().ConfigureAwait(false));
             return await JsonHelper.DeserializeAsync<T>(response).ConfigureAwait(false);
         }

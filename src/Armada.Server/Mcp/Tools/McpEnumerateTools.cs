@@ -76,6 +76,7 @@ namespace Armada.Server.Mcp.Tools
                         active = new { type = "boolean", description = "Return only active (true) or inactive (false) runtime logins (runtime_logins only)" },
                         includeNotes = new { type = "boolean", description = "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" },
                         includeUsage = new { type = "boolean", description = "Include each runtime_logins row's compact usage summary (usage: five-hour and weekly percent used, reset times, remaining percent, band, observedUtc, stale); default false" },
+                        sortBy = new { type = "string", @enum = Enum.GetNames<RuntimeLoginSortEnum>(), description = "Order runtime_logins rows by CreatedUtc (default), Name, LastVerifiedUtc, LoginExpiresUtc (unknown expiry last) or Usage (binding window percent used, unknown usage last); order sets the direction (runtime_logins only)" },
                         rootsOnly = new { type = "boolean", description = "Return only top-level logical missions: no parent and not a later pipeline stage (missions only)" },
                         waitingGate = new { type = "string", description = "Return only Pending missions currently waiting on this gate (missions only): " + McpToolHelpers.EnumNames<MissionWaitGateEnum>() },
                         includeDescription = new { type = "boolean", description = "Add the full Description to mission/voyage rows (default false; returns descriptionLength hint when false). Rows stay scalar: use get_mission / voyage_status for the full model" },
@@ -246,7 +247,8 @@ namespace Armada.Server.Mcp.Tools
                             {
                                 PageNumber = query.PageNumber, PageSize = query.PageSize, Order = query.Order, CreatedAfter = query.CreatedAfter, CreatedBefore = query.CreatedBefore,
                                 Status = query.Status, Runtime = request.Runtime, HarborId = request.HarborId, Name = request.Name, Active = request.Active,
-                                IncludeUsage = request.IncludeUsage == true
+                                IncludeUsage = request.IncludeUsage == true,
+                                SortBy = request.SortBy ?? RuntimeLoginSortEnum.CreatedUtc
                             };
                             EnumerationResult<RuntimeLogin> loginPage = await runtimeLogins.EnumerateAsync(callerCtx, loginQuery).ConfigureAwait(false);
                             bool includeNotes = request.IncludeNotes == true;
@@ -259,7 +261,7 @@ namespace Armada.Server.Mcp.Tools
                                 loginPage.TotalRecords,
                                 Objects = loginPage.Objects.Select(l => new
                                 {
-                                    l.Id, l.TenantId, l.Name, l.Runtime, l.HarborId, l.HostPlatform, l.Mode, l.ConfigDirectory, l.HasApiKey, l.ApiKeyPreview,
+                                    l.Id, l.TenantId, l.Name, l.Runtime, l.HarborId, l.HostName, l.HostPlatform, l.Mode, l.ConfigDirectory, l.HasApiKey, l.ApiKeyPreview,
                                     l.AccountEmail, l.AccountOrganization, l.AccountPlan, l.Status, l.StatusDetail, l.LoginExpiresUtc, l.LastVerifiedUtc,
                                     l.MaxConcurrentMissions, l.Active, l.CreatedUtc, l.LastUpdateUtc,
                                     Notes = includeNotes ? l.Notes : null,

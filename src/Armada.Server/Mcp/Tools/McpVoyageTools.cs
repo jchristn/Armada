@@ -117,7 +117,7 @@ namespace Armada.Server.Mcp.Tools
                                     loginId = new { type = "string", description = "Any captain on this runtime login (rlg_ prefix); use instead of captainId" },
                                     runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>(), description = "Any captain of this runtime; use instead of captainId and loginId" },
                                     model = new { type = "string", description = "Optional exact model narrowing runtime" },
-                                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is lowest usage per login. Omit for the server setting" }
+                                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" }
                                 },
                                 required = new[] { "persona" }
                             }

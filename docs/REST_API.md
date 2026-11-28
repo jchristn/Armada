@@ -4,7 +4,7 @@
 
 `POST /api/v1/missions/{id}/captain-selection/recovery` authorizes or revokes mission-specific recovery permissions. It requires a tenant/system administrator with a user identity, a visible Pending mission, and `{ "ExpectedRevision": 0, "AllowFallback": false, "ReserveException": false, "Reason": "Operator explanation" }`. Read the current revision from the selection summary first. A stale revision or already-admitted mission returns 409; viewers receive 403 and foreign resources remain 404. Every revision retains actor, reason and time. An admitted decision references its exact authorization, available as `Recovery` in historical detail. Neither permission overrides hard quota, cooldown, strict routing, scope or capacity. Summary also returns role-aware `CanManageRecovery`.
 
-The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemainingAllowance` and `MostUsedAllowance` strategies. GET settings reports the current revision/capabilities; PUT accepts `ExpectedUsageSelectionRevision` and returns 409 for stale revisions. Enforce is available as an explicit opt-in; Observe/FirstAvailable remains the default. New authenticated mission selection summary/history/preview and retained decision/candidate routes are documented in [live configuration and Observe history](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md). Observe preserves actual legacy routing and records the configured strategy’s hypothetical choice. See the [enforcement and inspection guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for operational behavior. Preview is read-only; internal account keys are excluded from selection DTOs.
+The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage) and `MostUsedAllowance` (shown as Drain one login first) strategies. GET settings reports the current revision/capabilities; PUT accepts `ExpectedUsageSelectionRevision` and returns 409 for stale revisions. Enforce is available as an explicit opt-in; Observe/FirstAvailable remains the default. New authenticated mission selection summary/history/preview and retained decision/candidate routes are documented in [live configuration and Observe history](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md). Observe preserves actual legacy routing and records the configured strategy’s hypothetical choice. See the [enforcement and inspection guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for operational behavior. Preview is read-only; internal account keys are excluded from selection DTOs.
 
 
 ### v1.3.0 concurrency schema boundary
@@ -301,6 +301,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/captains` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
 | `/api/v1/runtime-logins` | GET, POST `.../enumerate`, GET `/{id}`, `/{id}/usage`, `/{id}/captains` | Authenticated | Tenant-scoped reads (captain read permission). Create, update, delete, adopt, import, api-key, drain, verify, sign-in, open-terminal and discover are TenantAdmin (captain write permission); another tenant's login is 404 |
 | `/api/v1/captain-selection/preview` | POST | Authenticated | Tenant and user come from the caller; a referenced captain, login or vessel outside the caller's scope is 404 |
+| `/api/v1/captain-selection/persona-priorities/preview` | POST | Authenticated | Tenant and user come from the caller; only captains in the caller's scope are counted, and a vessel outside it is 404 |
 | `/api/v1/captains/{id}/cli-permission-policy` | PUT | TenantAdmin | Global admin, or a tenant admin of the captain's tenant |
 | `/api/v1/cli-permissions/requests/enumerate` | POST | Authenticated | Global admins see all; tenant admins their tenant; other users requests from their own Ask threads and missions |
 | `/api/v1/cli-permissions/requests/{id}/decide` | POST | Authenticated | Checked per request: global admin, tenant admin of the request's tenant, or the owner when `Permissions.AllowOwnerApproval` is true (`403` otherwise); `AllowAndRemember` needs an admin |
@@ -4023,6 +4024,7 @@ stable identifiers; clients translate them for display.
 | POST | `/api/v1/missions/{id}/captain-selection/history/enumerate` | Same as history with a JSON `CaptainSelectionHistoryQuery` body |
 | POST | `/api/v1/missions/{id}/captain-selection/preview` | Read-only evaluation of current state for a Pending mission. Query: `pageNumber`, `pageSize`. No capture, history write, claim or launch |
 | POST | `/api/v1/captain-selection/preview` | Read-only preview without a mission (1.6.0): who would run work for a captain target and optional persona now, and the runner-up |
+| POST | `/api/v1/captain-selection/persona-priorities/preview` | Read-only "matches now" per persona captain priority (1.6.0): matching, eligible and free captains for each row of a saved or unsaved list |
 | POST | `/api/v1/missions/{id}/captain-selection/recovery` | Authorize or revoke recovery permissions for a Pending mission (tenant or system administrator) |
 | GET | `/api/v1/captain-selection-decisions/{id}` | Immutable decision detail: decision, recorded policy, recovery revision applied, candidate page and execution events. Query: `tenantId` (global administrators only), `pageNumber`, `pageSize` |
 | GET | `/api/v1/captain-selection-decisions/{id}/candidates` | Candidate page for a decision (same query as detail) |
@@ -4131,6 +4133,72 @@ invalid target; `503` when the selection service is unavailable.
 Each materially new waiting decision also records a `mission.selection_waiting` event (Events API) whose payload holds
 the decision ID, mode, reason code and recheck hint, without candidates or account identity. Long operator-actionable
 waits appear in the inbox as `selection_blocked`.
+
+#### POST /api/v1/captain-selection/persona-priorities/preview
+
+"Matches now" for a persona's captain priorities (1.6.0): for each row of the persona's saved `CaptainPriorities`, or
+of an unsaved list sent while the persona is being edited, how many captains the row matches, how many of those pass
+the router's eligibility rules right now, and how many of those could start work now. The counts come from the same
+eligibility predicate and capacity limits admission uses, so a persona editor can show "2 match, 1 can run now"
+without counting in the client. It never writes, reserves or launches.
+
+**Permission:** Authenticated. The tenant and user come from the caller (a global administrator may name `TenantId`);
+captains outside the caller's scope are never counted (a regular user's preview counts tenant-wide captains and their
+own), and a `VesselId` outside it is `404`.
+
+**Request Body:** `PersonaPriorityPreviewRequest` (optional):
+
+| Field | Type | Description |
+|---|---|---|
+| `Persona` | string? | Persona whose rows to preview; default Worker. Its saved list and policies apply unless replaced below; a persona that does not exist yet previews the sent fields only |
+| `CaptainPriorities` | object[]? | Unsaved rows to preview in place of the saved list, each a persona priority matcher as on [persona create](#personas) (at most 256); null previews the saved list, an empty list previews legacy routing |
+| `PriorityAvailability` | string? | `FallThrough` or `WaitForFirstPriority`; null uses the persona's saved policy |
+| `PriorityExhaustion` | string? | `Wait` or `UseEligibleCaptain`; null uses the persona's saved policy |
+| `VesselId` | string? | Vessel the work would run on (envelope and capacity rules) |
+| `Tier` | string? | Fallback capability tier the work would ask for |
+| `TenantId` | string? | Global administrator only: the tenant to count captains in |
+
+```json
+{ "Persona": "Worker", "CaptainPriorities": [ { "LoginId": "rlg_foundation" }, { "Runtime": "Codex" } ] }
+```
+
+**Response:** `200 OK` - `PersonaPriorityPreview`:
+
+| Field | Type | Description |
+|---|---|---|
+| `Persona` | string | Persona evaluated |
+| `PersonaFound` | bool | Whether the persona exists in the caller's scope |
+| `Unsaved` | bool | Whether the rows came from the request instead of the saved list |
+| `PriorityAvailability`, `PriorityExhaustion` | string | Policies the evaluation used |
+| `GeneralFallback` | bool | Whether a captain outside every row may take the work when no row has a free captain |
+| `SelectedIndex` | int? | First considered row with a free captain (the row dispatch would draw from now), or null |
+| `CaptainCount` | int | Captains in the caller's scope that were considered |
+| `EvaluatedUtc` | datetime | When the evaluation ran |
+| `Priorities` | `PersonaPriorityMatch`[] | One entry per row, in list order |
+
+Each `PersonaPriorityMatch` carries `Index` (zero-based), `Priority` (the matcher), `Considered` (false for every row
+after the first under `WaitForFirstPriority`), `MatchCount` (captains in scope whose set fields all match, in any
+state), `EligibleCount` (matching captains that pass the router's eligibility rules now: active, not quarantined, login
+signed in and active, envelope, tier and persona fences and the priority policy; busy captains still count),
+`FreeCount` (eligible captains with a free slot within the runtime, endpoint and login capacity limits) and
+`ReasonCode` (null when a captain is free; otherwise `NoMatchingCaptain`, `NotConsidered`, the most common eligibility
+reason among the matching captains such as `CaptainInactive`, `LoginInactive` or `LoginSignedOut`, a capacity reason
+such as `LoginConcurrencyLimit`, or `NoIdleCaptain` when every eligible captain is busy).
+
+```json
+{
+  "Persona": "Worker", "PersonaFound": true, "Unsaved": true, "PriorityAvailability": "FallThrough",
+  "PriorityExhaustion": "Wait", "GeneralFallback": false, "SelectedIndex": 0, "CaptainCount": 4,
+  "EvaluatedUtc": "2026-11-28T10:00:00Z",
+  "Priorities": [
+    { "Index": 0, "Priority": { "LoginId": "rlg_foundation" }, "Considered": true, "MatchCount": 2, "EligibleCount": 1, "FreeCount": 1, "ReasonCode": null },
+    { "Index": 1, "Priority": { "Runtime": "Codex" }, "Considered": true, "MatchCount": 2, "EligibleCount": 1, "FreeCount": 0, "ReasonCode": "NoIdleCaptain" }
+  ]
+}
+```
+
+`400` for an invalid matcher (for example one with no fields) or more than 256 rows; `503` when the selection service is
+unavailable. MCP: `preview_persona_priorities`.
 
 ### Captains
 
@@ -4604,8 +4672,20 @@ One page of logins in the caller's scope.
 | `name` | string | Name contains, without regard to case |
 | `accountEmail` | string | Account email equals, without regard to case |
 | `active` | bool | Only active (`true`) or inactive (`false`) logins |
-| `sortBy` | string | `CreatedUtc` (default), `Name` or `LastVerifiedUtc`; `order` sets the direction |
+| `sortBy` | string | `CreatedUtc` (default), `Name`, `LastVerifiedUtc`, `LoginExpiresUtc` or `Usage`; `order` sets the direction (`CreatedAscending` ascending, `CreatedDescending` descending). See [runtime login sort keys](#runtime-login-sort-keys) |
 | `includeUsage` | bool | `true` adds `Usage` (a [RuntimeLoginUsageSummary](#runtimeloginusagesummary)) to each row, so one call shows every login's plan usage; default `false` (rows carry no `Usage` field) |
+
+##### Runtime login sort keys
+
+| `sortBy` | Orders by | Unknown values | Notes |
+|---|---|---|---|
+| `CreatedUtc` | Creation time | | Default |
+| `Name` | Display name | | |
+| `LastVerifiedUtc` | Last successful verification | First ascending, last descending | |
+| `LoginExpiresUtc` | Sign-in expiry | Last in both directions | Soonest first with `order=CreatedAscending` (1.6.0) |
+| `Usage` | Percent used of the binding plan window: the higher of `Usage.FiveHourUsedPercent` and `Usage.WeeklyUsedPercent` | Last in both directions (nothing captured, or an API-key login without plan windows) | Most used first by default, least used first with `order=CreatedAscending`. The Admiral ranks every login that matches the filters before paging, so pages are stable; rows carry `Usage` only with `includeUsage=true`. More than 10,000 matching logins is `400` (narrow the filters) (1.6.0) |
+
+The login id breaks ties in the same direction, so consecutive pages never overlap or skip a row.
 
 **Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[RuntimeLogin](#runtimelogin)\>
 
@@ -4617,7 +4697,8 @@ curl "http://127.0.0.1:7890/api/v1/runtime-logins?runtime=ClaudeCode&status=Sign
 
 The same page with a JSON body. `RuntimeLoginEnumerateRequest` is the shared [EnumerationQuery](#enumerationquery)
 (`PageNumber`, `PageSize`, `Order`, `CreatedAfter`, `CreatedBefore`, `Status` as the login status) plus `Runtime`,
-`HarborId`, `AdmiralHostOnly`, `Name`, `AccountEmail`, `Active`, `SortBy` and `IncludeUsage` (as on the list route).
+`HarborId`, `AdmiralHostOnly`, `Name`, `AccountEmail`, `Active`, `SortBy` (any [sort key](#runtime-login-sort-keys)) and
+`IncludeUsage` (as on the list route).
 Querystring values override the body.
 
 ```json
@@ -4740,7 +4821,8 @@ The exact command that signs this login in on its host. Armada never runs it; th
 **Response:** `200 OK` - `RuntimeLoginSignIn`: `LoginId`, `HostPlatform`, `ConfigDirectory`, `Commands` (one
 `{ "Shell": "Posix" | "PowerShell" | "Cmd", "Command": "..." }` per shell the host supports, the host's preferred
 shell first: Posix and PowerShell on macOS and Linux, PowerShell and Cmd on Windows),
-`Notes` (operator notes) and `CanOpenTerminal` (whether [open-terminal](#post-apiv1runtime-loginsidopen-terminal) can
+`Notes` (operator notes in English), `NoteDetails` (the same notes, in the same order, in a localizable form; 1.6.0)
+and `CanOpenTerminal` (whether [open-terminal](#post-apiv1runtime-loginsidopen-terminal) can
 open a terminal with the command ready: true only when the login's Harbor is connected and advertises
 `runtime-login-terminal`, or, for a login on the Admiral host, when `RuntimeLogins.AdmiralOpensSignInTerminal` is true
 and the Admiral runs in a desktop session; always false for an API-key login).
@@ -4755,9 +4837,36 @@ and the Admiral runs in a desktop session; always false for an API-key login).
     { "Shell": "PowerShell", "Command": "$env:CLAUDE_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123'; $env:CLAUDE_SECURESTORAGE_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123'; $env:ANTHROPIC_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123/anthropic'; claude auth login --email personal@example.com" }
   ],
   "Notes": [ "Armada does not run this command. Run it in a terminal on the login's MacOs host, finish the sign-in, then choose Verify." ],
+  "NoteDetails": [
+    {
+      "Key": "runtimeLogins.signIn.runOnPlatformHost",
+      "Template": "Armada does not run this command. Run it in a terminal on the login's {{platform}} host, finish the sign-in, then choose Verify.",
+      "Parameters": { "platform": "MacOs" },
+      "Text": "Armada does not run this command. Run it in a terminal on the login's MacOs host, finish the sign-in, then choose Verify."
+    }
+  ],
   "CanOpenTerminal": false
 }
 ```
+
+Each `NoteDetails` entry is a `RuntimeLoginSignInNote`: `Key` (stable, `runtimeLogins.signIn.*`), `Template` (the
+English text with `{{name}}` placeholders, which is also the phrase key of the shared i18n catalog `/i18n/armada.json`,
+translated in every locale), `Parameters` (placeholder values that are never translated: `platform`, `runtime`,
+`email`) and `Text` (the English text, the same as the matching `Notes` entry). A client localizes a note by
+translating `Template` and filling in `Parameters`, and falls back to `Text`. A Harbor that predates note keys sends
+English text only; the Admiral keys the notes it recognizes and leaves `Key` and `Template` null on the rest.
+
+| Key | Parameters | When |
+|---|---|---|
+| `runtimeLogins.signIn.apiKeyNoSignIn` | | API-key login |
+| `runtimeLogins.signIn.muxNoSignIn` | | Mux |
+| `runtimeLogins.signIn.noSignInCommand` | `runtime` | A harness without a sign-in command |
+| `runtimeLogins.signIn.cmdOmitted` | | The cmd command was left out (the directory holds `%` or `!`) |
+| `runtimeLogins.signIn.runOnHost`, `runtimeLogins.signIn.runOnPlatformHost` | `platform` (the second) | Always: Armada does not run the command |
+| `runtimeLogins.signIn.hostDefault` | | Host default login |
+| `runtimeLogins.signIn.claudeEmailHint` | `email` | Claude Code with an email-shaped name |
+| `runtimeLogins.signIn.codexDeviceAuth`, `geminiGoogle`, `antigravityCode`, `cursorUnverified`, `piLogin` | | Per harness |
+| `runtimeLogins.signIn.confirmAccount` | | Browser sign-ins (every harness except Mux, Pi and OpenCode) |
 
 #### POST /api/v1/runtime-logins/{id}/open-terminal
 
@@ -4892,10 +5001,11 @@ key or delete. Reactivate with `PUT` and `"Active": true`, which wakes dispatch 
 | `Name` | string | Display name, unique per tenant, host and runtime |
 | `Runtime` | [AgentRuntimeEnum](#agentruntimeenum) | Harness |
 | `HarborId` | string? | Harbor that hosts the login; null for the Admiral host |
+| `HostName` | string | Host label for display (1.6.0): the Harbor's name, or `Admiral` for the Admiral host (the Harbor id when the Harbor no longer exists). On every list, enumerate and read response; ignored on input |
 | `HostPlatform` | string | Host platform observed at the last probe (`Unknown` until then) |
 | `Mode` | string | `HostDefault`, `ConfigDirectory` or `ApiKey` |
 | `ConfigDirectory` | string? | Config directory on the host, in the host's form |
-| `HasApiKey`, `ApiKeyPreview`, `ApiKeyUpdatedUtc` | bool, string?, datetime? | Whether a key is stored on the host, its last four characters, and when it was set. `apiKey` is accepted on input only and is always null in responses |
+| `HasApiKey`, `ApiKeyPreview`, `ApiKeyUpdatedUtc` | bool, string?, datetime? | Whether a key is stored on the host, its last four characters, and when it was set. `apiKey` is accepted on input only and is never present in a response (not even as null) |
 | `AccountEmail`, `AccountOrganization`, `AccountPlan` | string? | What the harness reported; the email follows `RuntimeLogins.IdentityDisplay` |
 | `Status` | string | `Unverified`, `SignedIn`, `SignedOut`, `Expired`, `Unreachable` or `Error` |
 | `StatusDetail` | string? | Detail of the last observation |
@@ -8846,7 +8956,7 @@ Create a new persona.
 | `PriorityAvailability` | enum | no | FallThrough (default) or WaitForFirstPriority |
 | `PriorityExhaustion` | enum | no | Wait (default) or UseEligibleCaptain; ignored by first-priority wait |
 | `EscalationLadder` | object[] | no | Escalation ladder, lowest rung first (at most 256), with the same matcher shape as a priority; defaults empty |
-| `SelectionStrategy` | enum? | no | Selection strategy for this persona's missions (1.6.0): `FirstAvailable`, `MostRemainingAllowance` (lowest usage per login) or `MostUsedAllowance`; null uses the server setting |
+| `SelectionStrategy` | enum? | no | Selection strategy for this persona's missions (1.6.0): `FirstAvailable`, `MostRemainingAllowance` (Lowest usage, measured per login) or `MostUsedAllowance` (Drain one login first); null uses the server setting |
 
 Each priority has optional Runtime (AgentRuntimeEnum), Model (exact case-insensitive identifier, maximum 1024 characters), Endpoint (Mux endpoint name, case-insensitive, when Runtime is Mux; exact case-sensitive managed inference endpoint ID matching Captain.ModelEndpointId when Runtime is ApiEndpoint; maximum 1024 characters), MinimumTier (Economy, Standard, Premium), CaptainId (an exact captain, 1.6.0) and LoginId (an exact runtime login, 1.6.0). At least one field is required. Entries combine their fields with AND; array order defines priority. Other runtimes cannot specify Endpoint. For example, `{ "Runtime": "ApiEndpoint", "Endpoint": "mep_your_endpoint" }` restricts the priority to captains bound to that endpoint. Runtime ApiEndpoint without Endpoint preserves the legacy any-API-captain match. Invalid routing returns 400. Persona reads and enumerations return these fields, including an empty CaptainPriorities array for legacy personas.
 
@@ -12854,7 +12964,7 @@ What a dispatch, mission, voyage, pipeline stage or preview asks for when choosi
 | `LoginId` | string? | null | Runtime login for kind `Login` |
 | `Runtime` | string? | null | Runtime for kind `Runtime` |
 | `Model` | string? | null | Exact model (case-insensitive) narrowing a `Runtime` target |
-| `Strategy` | string? | null | `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or `MostUsedAllowance`; null uses the server setting |
+| `Strategy` | string? | null | `FirstAvailable`, `MostRemainingAllowance` (Lowest usage, measured per login) or `MostUsedAllowance` (Drain one login first); null uses the server setting |
 | `Strict` | bool | false | Wait for a matching captain instead of falling back to other routing |
 
 A field the kind does not use, or a missing required one, is `400`. A `Captain` or `Login` target whose id does not
@@ -13191,403 +13301,404 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 61 | POST | `/api/v1/blackbox/{id}/resolve` | Resolve a black box entry | Authenticated |
 | 62 | GET | `/api/v1/blackbox/{id}/sections/{section}` | Get one section of a black box record | Authenticated |
 | 63 | POST | `/api/v1/blackbox/{id}/unpin` | Unpin a black box entry | Authenticated |
-| 64 | POST | `/api/v1/captain-selection/preview` | Preview captain selection for a target | Authenticated |
-| 65 | GET | `/api/v1/captains` | List all captains | Authenticated |
-| 66 | POST | `/api/v1/captains` | Create a captain | TenantAdmin |
-| 67 | POST | `/api/v1/captains/delete/multiple` | Batch delete multiple captains | TenantAdmin |
-| 68 | POST | `/api/v1/captains/enumerate` | Enumerate captains | Authenticated |
-| 69 | POST | `/api/v1/captains/stop-all` | Stop all captains | TenantAdmin |
-| 70 | GET | `/api/v1/captains/{id}` | Get a captain | Authenticated |
-| 71 | PUT | `/api/v1/captains/{id}` | Update a captain | TenantAdmin |
-| 72 | DELETE | `/api/v1/captains/{id}` | Delete a captain | TenantAdmin |
-| 73 | POST | `/api/v1/captains/{id}/chat` | Chat with a captain | TenantAdmin |
-| 74 | PUT | `/api/v1/captains/{id}/cli-permission-policy` | Set a captain's CLI tool permission policy | TenantAdmin |
-| 75 | GET | `/api/v1/captains/{id}/log` | Get current log for a captain | Authenticated |
-| 76 | POST | `/api/v1/captains/{id}/stop` | Stop a captain | TenantAdmin |
-| 77 | GET | `/api/v1/captains/{id}/tools` | Describe captain tools | Authenticated |
-| 78 | POST | `/api/v1/captains/{id}/unquarantine` | Lift a captain's quarantine | TenantAdmin |
-| 79 | POST | `/api/v1/captains/{id}/usage/capture` | Capture captain account usage | TenantAdmin |
-| 80 | GET | `/api/v1/check-runs` | List check runs | Authenticated |
-| 81 | POST | `/api/v1/check-runs` | Run a check | TenantAdmin |
-| 82 | POST | `/api/v1/check-runs/enumerate` | Enumerate check runs | Authenticated |
-| 83 | POST | `/api/v1/check-runs/import` | Import an external check | TenantAdmin |
-| 84 | POST | `/api/v1/check-runs/sync/github-actions` | Sync GitHub Actions runs | TenantAdmin |
-| 85 | GET | `/api/v1/check-runs/{id}` | Get a check run | Authenticated |
-| 86 | DELETE | `/api/v1/check-runs/{id}` | Delete a check run | TenantAdmin |
-| 87 | POST | `/api/v1/check-runs/{id}/retry` | Retry a check run | TenantAdmin |
-| 88 | POST | `/api/v1/cli-permissions/requests/enumerate` | Enumerate CLI permission requests | Authenticated |
-| 89 | GET | `/api/v1/cli-permissions/requests/{id}` | Get a CLI permission request | Authenticated |
-| 90 | POST | `/api/v1/cli-permissions/requests/{id}/decide` | Decide a CLI permission request | Authenticated |
-| 91 | POST | `/api/v1/cli-permissions/rules` | Create a CLI permission rule | TenantAdmin |
-| 92 | POST | `/api/v1/cli-permissions/rules/enumerate` | Enumerate CLI permission rules | Authenticated |
-| 93 | GET | `/api/v1/cli-permissions/rules/{id}` | Get a CLI permission rule | Authenticated |
-| 94 | PUT | `/api/v1/cli-permissions/rules/{id}` | Update a CLI permission rule | TenantAdmin |
-| 95 | DELETE | `/api/v1/cli-permissions/rules/{id}` | Delete a CLI permission rule | TenantAdmin |
-| 96 | GET | `/api/v1/credentials` | List credentials | Authenticated |
-| 97 | POST | `/api/v1/credentials` | Create credential | Authenticated |
-| 98 | POST | `/api/v1/credentials/enumerate` | Enumerate credentials | Authenticated |
-| 99 | GET | `/api/v1/credentials/{id}` | Get credential by ID | Authenticated |
-| 100 | PUT | `/api/v1/credentials/{id}` | Update credential (admin only) | Authenticated |
-| 101 | DELETE | `/api/v1/credentials/{id}` | Delete credential | Authenticated |
-| 102 | GET | `/api/v1/deployments` | List deployments | Authenticated |
-| 103 | POST | `/api/v1/deployments` | Create a deployment | TenantAdmin |
-| 104 | POST | `/api/v1/deployments/enumerate` | Enumerate deployments | Authenticated |
-| 105 | GET | `/api/v1/deployments/{id}` | Get a deployment | Authenticated |
-| 106 | PUT | `/api/v1/deployments/{id}` | Update a deployment | TenantAdmin |
-| 107 | DELETE | `/api/v1/deployments/{id}` | Delete a deployment | TenantAdmin |
-| 108 | POST | `/api/v1/deployments/{id}/approve` | Approve a deployment | TenantAdmin |
-| 109 | POST | `/api/v1/deployments/{id}/deny` | Deny a deployment | TenantAdmin |
-| 110 | POST | `/api/v1/deployments/{id}/rollback` | Rollback a deployment | TenantAdmin |
-| 111 | POST | `/api/v1/deployments/{id}/verify` | Run post-deploy verification | TenantAdmin |
-| 112 | GET | `/api/v1/docks` | List docks | Authenticated |
-| 113 | POST | `/api/v1/docks/delete/multiple` | Batch delete multiple docks | TenantAdmin |
-| 114 | POST | `/api/v1/docks/enumerate` | Enumerate docks | Authenticated |
-| 115 | GET | `/api/v1/docks/{id}` | Get a dock | Authenticated |
-| 116 | DELETE | `/api/v1/docks/{id}` | Delete a dock | TenantAdmin |
-| 117 | DELETE | `/api/v1/docks/{id}/purge` | Force purge a dock | TenantAdmin |
-| 118 | POST | `/api/v1/docks/{id}/repair` | Repair a dock worktree | TenantAdmin |
-| 119 | POST | `/api/v1/docks/{id}/unstick` | Unstick a wedged dock | TenantAdmin |
-| 120 | GET | `/api/v1/doctor` | Run system health diagnostics | Authenticated |
-| 121 | GET | `/api/v1/environments` | List environments | Authenticated |
-| 122 | POST | `/api/v1/environments` | Create an environment | TenantAdmin |
-| 123 | POST | `/api/v1/environments/enumerate` | Enumerate environments | Authenticated |
-| 124 | GET | `/api/v1/environments/{id}` | Get an environment | Authenticated |
-| 125 | PUT | `/api/v1/environments/{id}` | Update an environment | TenantAdmin |
-| 126 | DELETE | `/api/v1/environments/{id}` | Delete an environment | TenantAdmin |
-| 127 | GET | `/api/v1/events` | List events | Authenticated |
-| 128 | POST | `/api/v1/events/delete/multiple` | Batch delete multiple events | TenantAdmin |
-| 129 | POST | `/api/v1/events/enumerate` | Enumerate events | Authenticated |
-| 130 | GET | `/api/v1/events/{id}` | Get an event | Authenticated |
-| 131 | POST | `/api/v1/failure-cause-rules/enumerate` | Enumerate failure-cause rules | Authenticated |
-| 132 | DELETE | `/api/v1/events/{id}` | Delete an event | TenantAdmin |
-| 133 | POST | `/api/v1/fleet-action-runs/enumerate` | Enumerate fleet action runs | Authenticated |
-| 134 | GET | `/api/v1/fleet-action-runs/{id}` | Get a fleet action run | Authenticated |
-| 135 | POST | `/api/v1/fleet-action-runs/{id}/cancel` | Cancel a fleet action run | TenantAdmin |
-| 136 | POST | `/api/v1/fleet-action-runs/{id}/targets/enumerate` | Enumerate fleet action run targets | Authenticated |
-| 137 | GET | `/api/v1/fleet-action-runs/{id}/targets/{targetId}` | Get a fleet action run target | Authenticated |
-| 138 | POST | `/api/v1/fleet-actions` | Create a fleet action | TenantAdmin |
-| 139 | POST | `/api/v1/fleet-actions/enumerate` | Enumerate fleet actions | Authenticated |
-| 140 | POST | `/api/v1/fleet-actions/run` | Start an ad hoc fleet action run | TenantAdmin |
-| 141 | GET | `/api/v1/fleet-actions/{id}` | Get a fleet action | Authenticated |
-| 142 | PUT | `/api/v1/fleet-actions/{id}` | Update a fleet action | TenantAdmin |
-| 143 | DELETE | `/api/v1/fleet-actions/{id}` | Delete a fleet action | TenantAdmin |
-| 144 | POST | `/api/v1/fleet-actions/{id}/run` | Run a fleet action | TenantAdmin |
-| 145 | GET | `/api/v1/fleets` | List all fleets | Authenticated |
-| 146 | POST | `/api/v1/fleets` | Create a fleet | TenantAdmin |
-| 147 | POST | `/api/v1/fleets/delete/multiple` | Batch delete multiple fleets | TenantAdmin |
-| 148 | POST | `/api/v1/fleets/enumerate` | Enumerate fleets | Authenticated |
-| 149 | GET | `/api/v1/fleets/{id}` | Get a fleet | Authenticated |
-| 150 | PUT | `/api/v1/fleets/{id}` | Update a fleet | TenantAdmin |
-| 151 | DELETE | `/api/v1/fleets/{id}` | Delete a fleet | TenantAdmin |
-| 152 | POST | `/api/v1/harbors` | Register a Harbor (experimental) | Authenticated |
-| 153 | POST | `/api/v1/harbors/enumerate` | Enumerate Harbors (experimental) | Authenticated |
-| 154 | GET | `/api/v1/harbors/{id}` | Get a Harbor (experimental) | Authenticated |
-| 155 | PUT | `/api/v1/harbors/{id}` | Update a Harbor (experimental) | Authenticated |
-| 156 | DELETE | `/api/v1/harbors/{id}` | Delete a Harbor (experimental) | Authenticated |
-| 157 | POST | `/api/v1/harbors/{id}/disable` | Disable a Harbor (experimental) | Authenticated |
-| 158 | POST | `/api/v1/harbors/{id}/enable` | Enable a Harbor (experimental) | Authenticated |
-| 159 | POST | `/api/v1/harbors/{id}/jobs/enumerate` | Enumerate a Harbor's jobs (experimental) | Authenticated |
-| 160 | POST | `/api/v1/harbors/{id}/probe` | Probe a Harbor (experimental) | TenantAdmin |
-| 161 | GET | `/api/v1/history` | List historical timeline entries | Authenticated |
-| 162 | POST | `/api/v1/history/enumerate` | Enumerate historical timeline entries | Authenticated |
-| 163 | POST | `/api/v1/inbox/enumerate` | Enumerate the needs-you inbox | Authenticated |
-| 164 | GET | `/api/v1/incidents` | List incidents | Authenticated |
-| 165 | POST | `/api/v1/incidents` | Create an incident | TenantAdmin |
-| 166 | POST | `/api/v1/incidents/enumerate` | Enumerate incidents | Authenticated |
-| 167 | GET | `/api/v1/incidents/{id}` | Get an incident | Authenticated |
-| 168 | PUT | `/api/v1/incidents/{id}` | Update an incident | TenantAdmin |
-| 169 | DELETE | `/api/v1/incidents/{id}` | Delete an incident | TenantAdmin |
-| 170 | GET | `/api/v1/jobs` | List background jobs | Authenticated |
-| 171 | POST | `/api/v1/jobs/enumerate` | Enumerate background jobs | Authenticated |
-| 172 | GET | `/api/v1/jobs/{id}` | Get a background job | Authenticated |
-| 173 | POST | `/api/v1/jobs/{id}/cancel` | Cancel a background job | Authenticated |
-| 174 | GET | `/api/v1/memories` | List/search memories | Authenticated |
-| 175 | POST | `/api/v1/memories` | Create or upsert a memory | Authenticated |
-| 176 | POST | `/api/v1/memories/enumerate` | Enumerate memories | Authenticated |
-| 177 | GET | `/api/v1/memories/{id}` | Get a memory | Authenticated |
-| 178 | PUT | `/api/v1/memories/{id}` | Update a memory | Authenticated |
-| 179 | DELETE | `/api/v1/memories/{id}` | Delete a memory | Authenticated |
-| 180 | GET | `/api/v1/merge-queue` | List merge queue entries | Authenticated |
-| 181 | POST | `/api/v1/merge-queue` | Enqueue a branch for merge | TenantAdmin |
-| 182 | POST | `/api/v1/merge-queue/enumerate` | Enumerate merge queue entries | Authenticated |
-| 183 | POST | `/api/v1/merge-queue/process` | Process the merge queue | TenantAdmin |
-| 184 | POST | `/api/v1/merge-queue/purge` | Batch purge merge queue entries | TenantAdmin |
-| 185 | GET | `/api/v1/merge-queue/{id}` | Get a merge queue entry | Authenticated |
-| 186 | DELETE | `/api/v1/merge-queue/{id}` | Delete or cancel a merge queue entry | TenantAdmin |
-| 187 | POST | `/api/v1/merge-queue/{id}/process` | Process a single merge queue entry | TenantAdmin |
-| 188 | DELETE | `/api/v1/merge-queue/{id}/purge` | Purge a single merge queue entry | TenantAdmin |
-| 189 | GET | `/api/v1/missions` | List all missions | Authenticated |
-| 190 | POST | `/api/v1/missions` | Create a mission | TenantAdmin |
-| 191 | POST | `/api/v1/missions/delete/multiple` | Batch delete multiple missions | TenantAdmin |
-| 192 | POST | `/api/v1/missions/enumerate` | Enumerate missions | Authenticated |
-| 193 | GET | `/api/v1/missions/history` | Get aggregated mission history | Authenticated |
-| 194 | GET | `/api/v1/missions/summaries` | List lightweight mission summaries | Authenticated |
-| 195 | POST | `/api/v1/missions/summaries/enumerate` | Enumerate lightweight mission summaries | Authenticated |
-| 196 | GET | `/api/v1/missions/{id}` | Get a mission | Authenticated |
-| 197 | PUT | `/api/v1/missions/{id}` | Update a mission | TenantAdmin |
-| 198 | DELETE | `/api/v1/missions/{id}` | Cancel a mission | TenantAdmin |
-| 199 | GET | `/api/v1/missions/{id}/blackbox` | Get a mission's current black box entry | Authenticated |
-| 200 | GET | `/api/v1/missions/{id}/blackbox/brief` | Get the FIX THIS brief of a mission's current black box entry | Authenticated |
-| 201 | GET | `/api/v1/missions/{id}/blackbox/entries` | List a mission's black box entries | Authenticated |
-| 202 | POST | `/api/v1/missions/{id}/blackbox/entries/enumerate` | Enumerate a mission's black box entries | Authenticated |
-| 203 | GET | `/api/v1/missions/{id}/diff` | Get diff for a mission | Authenticated |
-| 204 | GET | `/api/v1/missions/{id}/evaluate-autoland` | Dry-run the auto-land predicate for a mission | Authenticated |
-| 205 | GET | `/api/v1/missions/{id}/github/pull-request` | Get GitHub pull-request evidence for a mission | Authenticated |
-| 206 | POST | `/api/v1/missions/{id}/handoff-artifacts/enumerate` | Enumerate a mission's handoff artifacts | Authenticated |
-| 207 | GET | `/api/v1/missions/{id}/instructions` | Get mission instructions | Authenticated |
-| 208 | GET | `/api/v1/missions/{id}/landing-preview` | Preview mission landing readiness | Authenticated |
-| 209 | GET | `/api/v1/missions/{id}/log` | Get log for a mission | Authenticated |
-| 210 | DELETE | `/api/v1/missions/{id}/purge` | Permanently delete a mission | TenantAdmin |
-| 211 | POST | `/api/v1/missions/{id}/restart` | Restart a failed or cancelled mission, or start a pending one | TenantAdmin |
-| 212 | POST | `/api/v1/missions/{id}/retry-landing` | Retry landing for a mission | TenantAdmin |
-| 213 | POST | `/api/v1/missions/{id}/review/approve` | Approve a mission review gate | TenantAdmin |
-| 214 | POST | `/api/v1/missions/{id}/review/deny` | Deny a mission review gate | TenantAdmin |
-| 215 | PUT | `/api/v1/missions/{id}/status` | Transition mission status | TenantAdmin |
-| 216 | POST | `/api/v1/model-endpoints` | Create a model endpoint | Authenticated |
-| 217 | POST | `/api/v1/model-endpoints/enumerate` | Enumerate model endpoints | Authenticated |
-| 218 | POST | `/api/v1/model-endpoints/health-check` | Run a health sweep | Authenticated |
-| 219 | GET | `/api/v1/model-endpoints/{id}` | Get a model endpoint | Authenticated |
-| 220 | PUT | `/api/v1/model-endpoints/{id}` | Update a model endpoint | Authenticated |
-| 221 | DELETE | `/api/v1/model-endpoints/{id}` | Delete a model endpoint | Authenticated |
-| 222 | POST | `/api/v1/model-endpoints/{id}/validate` | Validate a model endpoint | Authenticated |
-| 223 | POST | `/api/v1/model-probe-runs/enumerate` | Enumerate model probe runs | Authenticated |
-| 224 | GET | `/api/v1/model-alerts` | List model alerts | Authenticated |
-| 225 | POST | `/api/v1/model-alerts/enumerate` | Enumerate model alerts | Authenticated |
-| 226 | POST | `/api/v1/model-alerts/evaluate` | Evaluate model alerts now | Authenticated |
-| 227 | GET | `/api/v1/model-alerts/thresholds` | Get model alert thresholds | Authenticated |
-| 228 | PUT | `/api/v1/model-alerts/thresholds` | Update model alert thresholds | Authenticated |
-| 229 | GET | `/api/v1/model-alerts/{id}` | Get a model alert | Authenticated |
-| 230 | POST | `/api/v1/model-alerts/{id}/apply` | Apply a model alert suggested action | Authenticated |
-| 231 | POST | `/api/v1/model-alerts/{id}/ignore` | Ignore a model alert | Authenticated |
-| 232 | GET | `/api/v1/model-profiles` | List model profiles | Authenticated |
-| 233 | POST | `/api/v1/model-profiles/enumerate` | Enumerate model profiles | Authenticated |
-| 234 | GET | `/api/v1/model-profiles/{id}` | Get a model profile | Authenticated |
-| 235 | PUT | `/api/v1/model-profiles/{id}` | Update a model profile | TenantAdmin |
-| 236 | PUT | `/api/v1/model-profiles/{id}/revisions/{revisionId}/compatible-with` | Mark model profile revisions compatible | TenantAdmin |
-| 237 | GET | `/api/v1/model-profiles/{id}/scorecard` | Get a model scorecard | Authenticated |
-| 238 | GET | `/api/v1/objective-refinement-sessions/{id}` | Get an objective refinement session | Authenticated |
-| 239 | DELETE | `/api/v1/objective-refinement-sessions/{id}` | Delete an objective refinement session | TenantAdmin |
-| 240 | POST | `/api/v1/objective-refinement-sessions/{id}/apply` | Apply an objective refinement summary | TenantAdmin |
-| 241 | POST | `/api/v1/objective-refinement-sessions/{id}/messages` | Send an objective refinement message | TenantAdmin |
-| 242 | POST | `/api/v1/objective-refinement-sessions/{id}/stop` | Stop an objective refinement session | TenantAdmin |
-| 243 | POST | `/api/v1/objective-refinement-sessions/{id}/summarize` | Summarize an objective refinement session | TenantAdmin |
-| 244 | GET | `/api/v1/objectives` | List objectives | Authenticated |
-| 245 | POST | `/api/v1/objectives` | Create an objective | TenantAdmin |
-| 246 | POST | `/api/v1/objectives/enumerate` | Enumerate objectives | Authenticated |
-| 247 | POST | `/api/v1/objectives/import/github` | Import an objective from GitHub | TenantAdmin |
-| 248 | POST | `/api/v1/objectives/reorder` | Reorder objectives | TenantAdmin |
-| 249 | GET | `/api/v1/objectives/{id}` | Get an objective | Authenticated |
-| 250 | PUT | `/api/v1/objectives/{id}` | Update an objective | TenantAdmin |
-| 251 | DELETE | `/api/v1/objectives/{id}` | Delete an objective | TenantAdmin |
-| 252 | POST | `/api/v1/objectives/{id}/refinement-sessions` | Create an objective refinement session | TenantAdmin |
-| 253 | POST | `/api/v1/objectives/{id}/refinement-sessions/enumerate` | Enumerate refinement sessions for a objective | Authenticated |
-| 254 | POST | `/api/v1/onboarding` | Self-register a new user | NoAuthRequired |
-| 255 | GET | `/api/v1/personas` | List all personas | Authenticated |
-| 256 | POST | `/api/v1/personas` | Create a persona | Authenticated |
-| 257 | POST | `/api/v1/personas/enumerate` | Enumerate personas | Authenticated |
-| 258 | GET | `/api/v1/personas/{name}` | Get a persona by name | Authenticated |
-| 259 | PUT | `/api/v1/personas/{name}` | Update a persona | Authenticated |
-| 260 | DELETE | `/api/v1/personas/{name}` | Delete a persona | Authenticated |
-| 261 | GET | `/api/v1/pipelines` | List all pipelines | Authenticated |
-| 262 | POST | `/api/v1/pipelines` | Create a pipeline | Authenticated |
-| 263 | POST | `/api/v1/pipelines/enumerate` | Enumerate pipelines | Authenticated |
-| 264 | GET | `/api/v1/pipelines/{name}` | Get a pipeline by name | Authenticated |
-| 265 | PUT | `/api/v1/pipelines/{name}` | Update a pipeline | Authenticated |
-| 266 | DELETE | `/api/v1/pipelines/{name}` | Delete a pipeline | Authenticated |
-| 267 | POST | `/api/v1/planning-sessions` | Create a planning session | TenantAdmin |
-| 268 | POST | `/api/v1/planning-sessions/enumerate` | Enumerate planning sessions | Authenticated |
-| 269 | GET | `/api/v1/planning-sessions/{id}` | Get a planning session | Authenticated |
-| 270 | DELETE | `/api/v1/planning-sessions/{id}` | Delete a planning session | TenantAdmin |
-| 271 | POST | `/api/v1/planning-sessions/{id}/dispatch` | Dispatch from a planning session | TenantAdmin |
-| 272 | POST | `/api/v1/planning-sessions/{id}/messages` | Send a planning message | TenantAdmin |
-| 273 | POST | `/api/v1/planning-sessions/{id}/stop` | Stop a planning session | TenantAdmin |
-| 274 | POST | `/api/v1/planning-sessions/{id}/stop-turn` | Stop the current planning turn | TenantAdmin |
-| 275 | POST | `/api/v1/planning-sessions/{id}/summarize` | Summarize planning output into a dispatch draft | TenantAdmin |
-| 276 | GET | `/api/v1/playbooks` | List playbooks | Authenticated |
-| 277 | POST | `/api/v1/playbooks` | Create a playbook | TenantAdmin |
-| 278 | POST | `/api/v1/playbooks/enumerate` | Enumerate playbooks | Authenticated |
-| 279 | GET | `/api/v1/playbooks/{id}` | Get a playbook | Authenticated |
-| 280 | PUT | `/api/v1/playbooks/{id}` | Update a playbook | TenantAdmin |
-| 281 | DELETE | `/api/v1/playbooks/{id}` | Delete a playbook | TenantAdmin |
-| 282 | GET | `/api/v1/project-profiles` | List project profiles | Authenticated |
-| 283 | POST | `/api/v1/project-profiles` | Create a project profile | Authenticated |
-| 284 | POST | `/api/v1/project-profiles/enumerate` | Enumerate project profiles | Authenticated |
-| 285 | GET | `/api/v1/project-profiles/resolve/vessels/{vesselId}` | Resolve the active project profile for a vessel | Authenticated |
-| 286 | POST | `/api/v1/project-profiles/validate` | Validate a project profile | Authenticated |
-| 287 | GET | `/api/v1/project-profiles/{id}` | Get a project profile | Authenticated |
-| 288 | PUT | `/api/v1/project-profiles/{id}` | Update a project profile | Authenticated |
-| 289 | DELETE | `/api/v1/project-profiles/{id}` | Delete a project profile | Authenticated |
-| 290 | GET | `/api/v1/project-profiles/{id}/persona-preview/{persona}` | Preview a persona prompt for a project profile | Authenticated |
-| 291 | GET | `/api/v1/prompt-templates` | List all prompt templates | Authenticated |
-| 292 | POST | `/api/v1/prompt-templates` | Create a prompt template | Authenticated |
-| 293 | POST | `/api/v1/prompt-templates/enumerate` | Enumerate prompt templates | Authenticated |
-| 294 | GET | `/api/v1/prompt-templates/{name}` | Get a prompt template by name | Authenticated |
-| 295 | PUT | `/api/v1/prompt-templates/{name}` | Update a prompt template | Authenticated |
-| 296 | POST | `/api/v1/prompt-templates/{name}/reset` | Reset a prompt template to default | Authenticated |
-| 297 | POST | `/api/v1/push/devices/enumerate` | Enumerate push devices | Authenticated |
-| 298 | GET | `/api/v1/releases` | List releases | Authenticated |
-| 299 | POST | `/api/v1/releases` | Create a release | TenantAdmin |
-| 300 | POST | `/api/v1/releases/enumerate` | Enumerate releases | Authenticated |
-| 301 | GET | `/api/v1/releases/{id}` | Get a release | Authenticated |
-| 302 | PUT | `/api/v1/releases/{id}` | Update a release | TenantAdmin |
-| 303 | POST | `/api/v1/releases/{id}/github/pull-requests/enumerate` | Enumerate a release's GitHub pull requests | Authenticated |
-| 304 | DELETE | `/api/v1/releases/{id}` | Delete a release | TenantAdmin |
-| 305 | POST | `/api/v1/releases/{id}/refresh` | Refresh a release | TenantAdmin |
-| 306 | GET | `/api/v1/request-history` | List request-history entries | Authenticated |
-| 307 | POST | `/api/v1/request-history/delete/by-filter` | Delete filtered request-history entries | TenantAdmin |
-| 308 | POST | `/api/v1/request-history/delete/multiple` | Delete multiple request-history entries | TenantAdmin |
-| 309 | POST | `/api/v1/request-history/enumerate` | Enumerate request-history entries | Authenticated |
-| 310 | GET | `/api/v1/request-history/summary` | Summarize request history | Authenticated |
-| 311 | GET | `/api/v1/request-history/{id}` | Get one request-history entry | Authenticated |
-| 312 | DELETE | `/api/v1/request-history/{id}` | Delete one request-history entry | TenantAdmin |
-| 313 | POST | `/api/v1/restore` | Restore from backup | AdminOnly |
-| 314 | GET | `/api/v1/runbook-executions` | List runbook executions | Authenticated |
-| 315 | POST | `/api/v1/runbook-executions/enumerate` | Enumerate runbook executions | Authenticated |
-| 316 | GET | `/api/v1/runbook-executions/{id}` | Get a runbook execution | Authenticated |
-| 317 | PUT | `/api/v1/runbook-executions/{id}` | Update a runbook execution | TenantAdmin |
-| 318 | DELETE | `/api/v1/runbook-executions/{id}` | Delete a runbook execution | TenantAdmin |
-| 319 | GET | `/api/v1/runbooks` | List runbooks | Authenticated |
-| 320 | POST | `/api/v1/runbooks` | Create a runbook | TenantAdmin |
-| 321 | POST | `/api/v1/runbooks/enumerate` | Enumerate runbooks | Authenticated |
-| 322 | GET | `/api/v1/runbooks/{id}` | Get a runbook | Authenticated |
-| 323 | PUT | `/api/v1/runbooks/{id}` | Update a runbook | TenantAdmin |
-| 324 | DELETE | `/api/v1/runbooks/{id}` | Delete a runbook | TenantAdmin |
-| 325 | POST | `/api/v1/runbooks/{id}/executions` | Start a runbook execution | TenantAdmin |
-| 326 | GET | `/api/v1/runtime-logins` | List runtime logins | Authenticated |
-| 327 | POST | `/api/v1/runtime-logins` | Create a runtime login | TenantAdmin |
-| 328 | POST | `/api/v1/runtime-logins/adopt` | Adopt a discovered runtime login | TenantAdmin |
-| 329 | GET | `/api/v1/runtime-logins/discover` | Discover runtime logins on a host | TenantAdmin |
-| 330 | POST | `/api/v1/runtime-logins/enumerate` | Enumerate runtime logins | Authenticated |
-| 331 | GET | `/api/v1/runtime-logins/{id}` | Get a runtime login | Authenticated |
-| 332 | PUT | `/api/v1/runtime-logins/{id}` | Update a runtime login | TenantAdmin |
-| 333 | DELETE | `/api/v1/runtime-logins/{id}` | Delete a runtime login | TenantAdmin |
-| 334 | PUT | `/api/v1/runtime-logins/{id}/api-key` | Set a runtime login's API key | TenantAdmin |
-| 335 | GET | `/api/v1/runtime-logins/{id}/captains` | List captains bound to a runtime login | Authenticated |
-| 336 | POST | `/api/v1/runtime-logins/{id}/captains/enumerate` | Enumerate captains bound to a runtime login | Authenticated |
-| 337 | POST | `/api/v1/runtime-logins/{id}/drain` | Drain a runtime login | TenantAdmin |
-| 338 | POST | `/api/v1/runtime-logins/{id}/import` | Import a credential into a runtime login | TenantAdmin |
-| 339 | GET | `/api/v1/runtime-logins/{id}/sign-in` | Get sign-in commands for a runtime login | TenantAdmin |
-| 340 | GET | `/api/v1/runtime-logins/{id}/usage` | Get usage for a runtime login | Authenticated |
-| 341 | POST | `/api/v1/runtime-logins/{id}/verify` | Verify a runtime login | TenantAdmin |
-| 342 | GET | `/api/v1/runtimes/installed` | List the runtimes installed on the Admiral host | Authenticated |
-| 343 | GET | `/api/v1/runtimes/mux/endpoints` | List saved Mux endpoints | Authenticated |
-| 344 | GET | `/api/v1/runtimes/mux/endpoints/{name}` | Inspect a saved Mux endpoint | Authenticated |
-| 345 | POST | `/api/v1/server/rebuild` | Rebuild the Admiral server (experimental) | AdminOnly |
-| 346 | GET | `/api/v1/server/rebuild/status` | Get the latest rebuild status (experimental) | AdminOnly |
-| 347 | POST | `/api/v1/server/reset` | Factory reset | AdminOnly |
-| 348 | POST | `/api/v1/server/restart` | Restart the Admiral server | AdminOnly |
-| 349 | POST | `/api/v1/server/rollback` | Roll back the last rebuild (experimental) | AdminOnly |
-| 350 | POST | `/api/v1/server/stop` | Stop the Admiral server | AdminOnly |
-| 351 | GET | `/api/v1/settings` | Get server settings | AdminOnly |
-| 352 | PUT | `/api/v1/settings` | Update server settings | AdminOnly |
-| 353 | GET | `/api/v1/signals` | List recent signals | Authenticated |
-| 354 | POST | `/api/v1/signals` | Send a signal | TenantAdmin |
-| 355 | POST | `/api/v1/signals/delete/multiple` | Batch delete multiple signals | TenantAdmin |
-| 356 | POST | `/api/v1/signals/enumerate` | Enumerate signals | Authenticated |
-| 357 | GET | `/api/v1/signals/{id}` | Get a signal | Authenticated |
-| 358 | DELETE | `/api/v1/signals/{id}` | Delete a signal | TenantAdmin |
-| 359 | PUT | `/api/v1/signals/{id}/read` | Mark a signal as read | TenantAdmin |
-| 360 | GET | `/api/v1/skills` | List skills | Authenticated |
-| 361 | POST | `/api/v1/skills` | Create a skill | Authenticated |
-| 362 | POST | `/api/v1/skills/enumerate` | Enumerate skills | Authenticated |
-| 363 | GET | `/api/v1/skills/{id}` | Get a skill | Authenticated |
-| 364 | PUT | `/api/v1/skills/{id}` | Update a skill | Authenticated |
-| 365 | POST | `/api/v1/stage-outcomes/enumerate` | Enumerate stage outcomes | Authenticated |
-| 366 | DELETE | `/api/v1/skills/{id}` | Delete a skill | Authenticated |
-| 367 | GET | `/api/v1/status` | Get Armada status | Authenticated |
-| 368 | GET | `/api/v1/status/health` | Health check | NoAuthRequired |
-| 369 | GET | `/api/v1/tenants` | List tenants (admin only) | AdminOnly |
-| 370 | POST | `/api/v1/tenants` | Create tenant (admin only) | AdminOnly |
-| 371 | POST | `/api/v1/tenants/enumerate` | Enumerate tenants (admin only) | AdminOnly |
-| 372 | POST | `/api/v1/tenants/lookup` | Look up tenants by email | NoAuthRequired |
-| 373 | GET | `/api/v1/tenants/{id}` | Get tenant by ID | Authenticated |
-| 374 | PUT | `/api/v1/tenants/{id}` | Update tenant (admin only) | AdminOnly |
-| 375 | DELETE | `/api/v1/tenants/{id}` | Delete tenant (admin only) | AdminOnly |
-| 376 | GET | `/api/v1/token-usage` | List token-usage records | Authenticated |
-| 377 | POST | `/api/v1/token-usage/delete/by-filter` | Delete filtered token-usage records | Authenticated |
-| 378 | POST | `/api/v1/token-usage/enumerate` | Enumerate token-usage records | Authenticated |
-| 379 | GET | `/api/v1/token-usage/summary` | Summarize token usage | Authenticated |
-| 380 | GET | `/api/v1/usage/latest` | Read latest account usage | Authenticated |
-| 381 | GET | `/api/v1/usage/missions` | Read usage attributed to completed missions | Authenticated |
-| 382 | GET | `/api/v1/usage/series` | Read bounded usage series | Authenticated |
-| 383 | GET | `/api/v1/usage/snapshots` | Read sanitized usage snapshots | Authenticated |
-| 384 | GET | `/api/v1/users` | List users | Authenticated |
-| 385 | POST | `/api/v1/users` | Create user (admin only) | TenantAdmin |
-| 386 | POST | `/api/v1/users/enumerate` | Enumerate users | Authenticated |
-| 387 | GET | `/api/v1/users/{id}` | Get user by ID | Authenticated |
-| 388 | PUT | `/api/v1/users/{id}` | Update user (admin only) | Authenticated |
-| 389 | DELETE | `/api/v1/users/{id}` | Delete user (admin only) | Authenticated |
-| 390 | POST | `/api/v1/vessel-health/enumerate` | Enumerate vessel health | Authenticated |
-| 391 | POST | `/api/v1/vessel-health/evaluate` | Evaluate vessel health | TenantAdmin |
-| 392 | GET | `/api/v1/vessel-health/summary` | Vessel health summary | Authenticated |
-| 393 | GET | `/api/v1/vessels` | List all vessels | Authenticated |
-| 394 | POST | `/api/v1/vessels` | Create a vessel | TenantAdmin |
-| 395 | POST | `/api/v1/vessels/delete/multiple` | Batch delete multiple vessels | TenantAdmin |
-| 396 | POST | `/api/v1/vessels/enumerate` | Enumerate vessels | Authenticated |
-| 397 | POST | `/api/v1/vessels/import` | Import discovered vessels | TenantAdmin |
-| 398 | POST | `/api/v1/vessels/import/batches/enumerate` | Enumerate import batches | Authenticated |
-| 399 | GET | `/api/v1/vessels/import/batches/{id}` | Get an import batch | Authenticated |
-| 400 | POST | `/api/v1/vessels/import/batches/{id}/categorize` | Run or retry fleet categorization | TenantAdmin |
-| 401 | POST | `/api/v1/vessels/import/batches/{id}/fleet-recommendations/apply` | Apply fleet recommendations | TenantAdmin |
-| 402 | GET | `/api/v1/vessels/import/browse` | Browse directories for import | TenantAdmin |
-| 403 | GET | `/api/v1/vessels/import/categorization/default-prompt` | Get the default fleet categorization prompt | TenantAdmin |
-| 404 | POST | `/api/v1/vessels/import/discover` | Discover vessel import candidates | TenantAdmin |
-| 405 | GET | `/api/v1/vessels/{id}` | Get a vessel | Authenticated |
-| 406 | PUT | `/api/v1/vessels/{id}` | Update a vessel | TenantAdmin |
-| 407 | POST | `/api/v1/vessels/{id}/branches/enumerate` | Enumerate vessel branches | Authenticated |
-| 408 | DELETE | `/api/v1/vessels/{id}` | Delete a vessel | TenantAdmin |
-| 409 | POST | `/api/v1/vessels/{id}/branches/merge` | Merge a vessel branch into another | TenantAdmin |
-| 410 | POST | `/api/v1/vessels/{id}/branches/push` | Push a vessel branch | TenantAdmin |
-| 411 | POST | `/api/v1/vessels/{id}/build-context` | Build or refine the vessel Model Context | TenantAdmin |
-| 412 | PATCH | `/api/v1/vessels/{id}/context` | Update vessel context | TenantAdmin |
-| 413 | GET | `/api/v1/vessels/{id}/git-status` | Get vessel git status | Authenticated |
-| 414 | GET | `/api/v1/vessels/{id}/health` | Get vessel health | Authenticated |
-| 415 | PUT | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Set a vessel health override | TenantAdmin |
-| 416 | DELETE | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Remove a vessel health override | TenantAdmin |
-| 417 | GET | `/api/v1/vessels/{id}/landing-preview` | Preview landing readiness | Authenticated |
-| 418 | GET | `/api/v1/vessels/{id}/readiness` | Get vessel readiness | Authenticated |
-| 419 | GET | `/api/v1/voyages` | List all voyages | Authenticated |
-| 420 | POST | `/api/v1/voyages` | Create a voyage | TenantAdmin |
-| 421 | POST | `/api/v1/voyages/delete/multiple` | Batch delete multiple voyages | TenantAdmin |
-| 422 | POST | `/api/v1/voyages/enumerate` | Enumerate voyages | Authenticated |
-| 423 | GET | `/api/v1/voyages/{id}` | Get a voyage | Authenticated |
-| 424 | DELETE | `/api/v1/voyages/{id}` | Cancel a voyage | TenantAdmin |
-| 425 | GET | `/api/v1/voyages/{id}/blackbox` | Get a voyage's current black box entry | Authenticated |
-| 426 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Get the FIX THIS brief of a voyage's current black box entry | Authenticated |
-| 427 | DELETE | `/api/v1/voyages/{id}/purge` | Permanently delete a voyage | TenantAdmin |
-| 428 | GET | `/api/v1/whoami` | Get current identity | Authenticated |
-| 429 | GET | `/api/v1/workflow-profiles` | List workflow profiles | Authenticated |
-| 430 | POST | `/api/v1/workflow-profiles` | Create a workflow profile | TenantAdmin |
-| 431 | POST | `/api/v1/workflow-profiles/delete/multiple` | Batch delete multiple workflow profiles | TenantAdmin |
-| 432 | POST | `/api/v1/workflow-profiles/enumerate` | Enumerate workflow profiles | Authenticated |
-| 433 | GET | `/api/v1/workflow-profiles/preview/vessels/{vesselId}` | Preview resolved workflow commands for a vessel | Authenticated |
-| 434 | GET | `/api/v1/workflow-profiles/resolve/vessels/{vesselId}` | Resolve the active workflow profile for a vessel | Authenticated |
-| 435 | POST | `/api/v1/workflow-profiles/validate` | Validate a workflow profile | TenantAdmin |
-| 436 | GET | `/api/v1/workflow-profiles/{id}` | Get a workflow profile | Authenticated |
-| 437 | PUT | `/api/v1/workflow-profiles/{id}` | Update a workflow profile | TenantAdmin |
-| 438 | DELETE | `/api/v1/workflow-profiles/{id}` | Delete a workflow profile | TenantAdmin |
-| 439 | GET | `/api/v1/workspace/vessels/{vesselId}/changes` | Get workspace changes | Authenticated |
-| 440 | GET | `/api/v1/workspace/vessels/{vesselId}/diff` | Get a working-tree diff | Authenticated |
-| 441 | POST | `/api/v1/workspace/vessels/{vesselId}/directory` | Create one workspace directory | Authenticated |
-| 442 | DELETE | `/api/v1/workspace/vessels/{vesselId}/entry` | Delete one workspace entry | Authenticated |
-| 443 | POST | `/api/v1/workspace/vessels/{vesselId}/exec` | Run a command in the vessel workspace | TenantAdmin |
-| 444 | GET | `/api/v1/workspace/vessels/{vesselId}/file` | Read one workspace file | Authenticated |
-| 445 | PUT | `/api/v1/workspace/vessels/{vesselId}/file` | Save one workspace file | Authenticated |
-| 446 | POST | `/api/v1/workspace/vessels/{vesselId}/open-terminal` | Open a terminal at the vessel checkout | Authenticated |
-| 447 | POST | `/api/v1/workspace/vessels/{vesselId}/rename` | Rename or move one workspace entry | Authenticated |
-| 448 | GET | `/api/v1/workspace/vessels/{vesselId}/search` | Search one workspace | Authenticated |
-| 449 | GET | `/api/v1/workspace/vessels/{vesselId}/status` | Get workspace status | Authenticated |
-| 450 | GET | `/api/v1/workspace/vessels/{vesselId}/tree` | List one workspace directory | Authenticated |
-| 451 | GET | `/openapi.json` |  | NoAuthRequired |
-| 452 | GET | `/swagger` |  | NoAuthRequired |
-| 453 | GET | `/api/v1/battery/packs/{packId}` | Get battery pack | Authenticated |
-| 454 | GET | `/api/v1/battery/packs/{packId}/files` | Read battery pack file | Authenticated |
-| 455 | POST | `/api/v1/battery/packs` | Create battery pack | AdminOnly |
-| 456 | PUT | `/api/v1/battery/packs/{packId}/manifest` | Update battery pack manifest | AdminOnly |
-| 457 | PUT | `/api/v1/battery/packs/{packId}/files` | Write battery pack file | AdminOnly |
-| 458 | DELETE | `/api/v1/battery/packs/{packId}/files` | Delete battery pack file | AdminOnly |
-| 459 | DELETE | `/api/v1/battery/packs/{packId}` | Delete battery pack | AdminOnly |
-| 460 | POST | `/api/v1/battery/packs/{packId}/validate` | Validate battery pack | Authenticated |
+| 64 | POST | `/api/v1/captain-selection/persona-priorities/preview` | Preview persona captain priorities | Authenticated |
+| 65 | POST | `/api/v1/captain-selection/preview` | Preview captain selection for a target | Authenticated |
+| 66 | GET | `/api/v1/captains` | List all captains | Authenticated |
+| 67 | POST | `/api/v1/captains` | Create a captain | TenantAdmin |
+| 68 | POST | `/api/v1/captains/delete/multiple` | Batch delete multiple captains | TenantAdmin |
+| 69 | POST | `/api/v1/captains/enumerate` | Enumerate captains | Authenticated |
+| 70 | POST | `/api/v1/captains/stop-all` | Stop all captains | TenantAdmin |
+| 71 | GET | `/api/v1/captains/{id}` | Get a captain | Authenticated |
+| 72 | PUT | `/api/v1/captains/{id}` | Update a captain | TenantAdmin |
+| 73 | DELETE | `/api/v1/captains/{id}` | Delete a captain | TenantAdmin |
+| 74 | POST | `/api/v1/captains/{id}/chat` | Chat with a captain | TenantAdmin |
+| 75 | PUT | `/api/v1/captains/{id}/cli-permission-policy` | Set a captain's CLI tool permission policy | TenantAdmin |
+| 76 | GET | `/api/v1/captains/{id}/log` | Get current log for a captain | Authenticated |
+| 77 | POST | `/api/v1/captains/{id}/stop` | Stop a captain | TenantAdmin |
+| 78 | GET | `/api/v1/captains/{id}/tools` | Describe captain tools | Authenticated |
+| 79 | POST | `/api/v1/captains/{id}/unquarantine` | Lift a captain's quarantine | TenantAdmin |
+| 80 | POST | `/api/v1/captains/{id}/usage/capture` | Capture captain account usage | TenantAdmin |
+| 81 | GET | `/api/v1/check-runs` | List check runs | Authenticated |
+| 82 | POST | `/api/v1/check-runs` | Run a check | TenantAdmin |
+| 83 | POST | `/api/v1/check-runs/enumerate` | Enumerate check runs | Authenticated |
+| 84 | POST | `/api/v1/check-runs/import` | Import an external check | TenantAdmin |
+| 85 | POST | `/api/v1/check-runs/sync/github-actions` | Sync GitHub Actions runs | TenantAdmin |
+| 86 | GET | `/api/v1/check-runs/{id}` | Get a check run | Authenticated |
+| 87 | DELETE | `/api/v1/check-runs/{id}` | Delete a check run | TenantAdmin |
+| 88 | POST | `/api/v1/check-runs/{id}/retry` | Retry a check run | TenantAdmin |
+| 89 | POST | `/api/v1/cli-permissions/requests/enumerate` | Enumerate CLI permission requests | Authenticated |
+| 90 | GET | `/api/v1/cli-permissions/requests/{id}` | Get a CLI permission request | Authenticated |
+| 91 | POST | `/api/v1/cli-permissions/requests/{id}/decide` | Decide a CLI permission request | Authenticated |
+| 92 | POST | `/api/v1/cli-permissions/rules` | Create a CLI permission rule | TenantAdmin |
+| 93 | POST | `/api/v1/cli-permissions/rules/enumerate` | Enumerate CLI permission rules | Authenticated |
+| 94 | GET | `/api/v1/cli-permissions/rules/{id}` | Get a CLI permission rule | Authenticated |
+| 95 | PUT | `/api/v1/cli-permissions/rules/{id}` | Update a CLI permission rule | TenantAdmin |
+| 96 | DELETE | `/api/v1/cli-permissions/rules/{id}` | Delete a CLI permission rule | TenantAdmin |
+| 97 | GET | `/api/v1/credentials` | List credentials | Authenticated |
+| 98 | POST | `/api/v1/credentials` | Create credential | Authenticated |
+| 99 | POST | `/api/v1/credentials/enumerate` | Enumerate credentials | Authenticated |
+| 100 | GET | `/api/v1/credentials/{id}` | Get credential by ID | Authenticated |
+| 101 | PUT | `/api/v1/credentials/{id}` | Update credential (admin only) | Authenticated |
+| 102 | DELETE | `/api/v1/credentials/{id}` | Delete credential | Authenticated |
+| 103 | GET | `/api/v1/deployments` | List deployments | Authenticated |
+| 104 | POST | `/api/v1/deployments` | Create a deployment | TenantAdmin |
+| 105 | POST | `/api/v1/deployments/enumerate` | Enumerate deployments | Authenticated |
+| 106 | GET | `/api/v1/deployments/{id}` | Get a deployment | Authenticated |
+| 107 | PUT | `/api/v1/deployments/{id}` | Update a deployment | TenantAdmin |
+| 108 | DELETE | `/api/v1/deployments/{id}` | Delete a deployment | TenantAdmin |
+| 109 | POST | `/api/v1/deployments/{id}/approve` | Approve a deployment | TenantAdmin |
+| 110 | POST | `/api/v1/deployments/{id}/deny` | Deny a deployment | TenantAdmin |
+| 111 | POST | `/api/v1/deployments/{id}/rollback` | Rollback a deployment | TenantAdmin |
+| 112 | POST | `/api/v1/deployments/{id}/verify` | Run post-deploy verification | TenantAdmin |
+| 113 | GET | `/api/v1/docks` | List docks | Authenticated |
+| 114 | POST | `/api/v1/docks/delete/multiple` | Batch delete multiple docks | TenantAdmin |
+| 115 | POST | `/api/v1/docks/enumerate` | Enumerate docks | Authenticated |
+| 116 | GET | `/api/v1/docks/{id}` | Get a dock | Authenticated |
+| 117 | DELETE | `/api/v1/docks/{id}` | Delete a dock | TenantAdmin |
+| 118 | DELETE | `/api/v1/docks/{id}/purge` | Force purge a dock | TenantAdmin |
+| 119 | POST | `/api/v1/docks/{id}/repair` | Repair a dock worktree | TenantAdmin |
+| 120 | POST | `/api/v1/docks/{id}/unstick` | Unstick a wedged dock | TenantAdmin |
+| 121 | GET | `/api/v1/doctor` | Run system health diagnostics | Authenticated |
+| 122 | GET | `/api/v1/environments` | List environments | Authenticated |
+| 123 | POST | `/api/v1/environments` | Create an environment | TenantAdmin |
+| 124 | POST | `/api/v1/environments/enumerate` | Enumerate environments | Authenticated |
+| 125 | GET | `/api/v1/environments/{id}` | Get an environment | Authenticated |
+| 126 | PUT | `/api/v1/environments/{id}` | Update an environment | TenantAdmin |
+| 127 | DELETE | `/api/v1/environments/{id}` | Delete an environment | TenantAdmin |
+| 128 | GET | `/api/v1/events` | List events | Authenticated |
+| 129 | POST | `/api/v1/events/delete/multiple` | Batch delete multiple events | TenantAdmin |
+| 130 | POST | `/api/v1/events/enumerate` | Enumerate events | Authenticated |
+| 131 | GET | `/api/v1/events/{id}` | Get an event | Authenticated |
+| 132 | POST | `/api/v1/failure-cause-rules/enumerate` | Enumerate failure-cause rules | Authenticated |
+| 133 | DELETE | `/api/v1/events/{id}` | Delete an event | TenantAdmin |
+| 134 | POST | `/api/v1/fleet-action-runs/enumerate` | Enumerate fleet action runs | Authenticated |
+| 135 | GET | `/api/v1/fleet-action-runs/{id}` | Get a fleet action run | Authenticated |
+| 136 | POST | `/api/v1/fleet-action-runs/{id}/cancel` | Cancel a fleet action run | TenantAdmin |
+| 137 | POST | `/api/v1/fleet-action-runs/{id}/targets/enumerate` | Enumerate fleet action run targets | Authenticated |
+| 138 | GET | `/api/v1/fleet-action-runs/{id}/targets/{targetId}` | Get a fleet action run target | Authenticated |
+| 139 | POST | `/api/v1/fleet-actions` | Create a fleet action | TenantAdmin |
+| 140 | POST | `/api/v1/fleet-actions/enumerate` | Enumerate fleet actions | Authenticated |
+| 141 | POST | `/api/v1/fleet-actions/run` | Start an ad hoc fleet action run | TenantAdmin |
+| 142 | GET | `/api/v1/fleet-actions/{id}` | Get a fleet action | Authenticated |
+| 143 | PUT | `/api/v1/fleet-actions/{id}` | Update a fleet action | TenantAdmin |
+| 144 | DELETE | `/api/v1/fleet-actions/{id}` | Delete a fleet action | TenantAdmin |
+| 145 | POST | `/api/v1/fleet-actions/{id}/run` | Run a fleet action | TenantAdmin |
+| 146 | GET | `/api/v1/fleets` | List all fleets | Authenticated |
+| 147 | POST | `/api/v1/fleets` | Create a fleet | TenantAdmin |
+| 148 | POST | `/api/v1/fleets/delete/multiple` | Batch delete multiple fleets | TenantAdmin |
+| 149 | POST | `/api/v1/fleets/enumerate` | Enumerate fleets | Authenticated |
+| 150 | GET | `/api/v1/fleets/{id}` | Get a fleet | Authenticated |
+| 151 | PUT | `/api/v1/fleets/{id}` | Update a fleet | TenantAdmin |
+| 152 | DELETE | `/api/v1/fleets/{id}` | Delete a fleet | TenantAdmin |
+| 153 | POST | `/api/v1/harbors` | Register a Harbor (experimental) | Authenticated |
+| 154 | POST | `/api/v1/harbors/enumerate` | Enumerate Harbors (experimental) | Authenticated |
+| 155 | GET | `/api/v1/harbors/{id}` | Get a Harbor (experimental) | Authenticated |
+| 156 | PUT | `/api/v1/harbors/{id}` | Update a Harbor (experimental) | Authenticated |
+| 157 | DELETE | `/api/v1/harbors/{id}` | Delete a Harbor (experimental) | Authenticated |
+| 158 | POST | `/api/v1/harbors/{id}/disable` | Disable a Harbor (experimental) | Authenticated |
+| 159 | POST | `/api/v1/harbors/{id}/enable` | Enable a Harbor (experimental) | Authenticated |
+| 160 | POST | `/api/v1/harbors/{id}/jobs/enumerate` | Enumerate a Harbor's jobs (experimental) | Authenticated |
+| 161 | POST | `/api/v1/harbors/{id}/probe` | Probe a Harbor (experimental) | TenantAdmin |
+| 162 | GET | `/api/v1/history` | List historical timeline entries | Authenticated |
+| 163 | POST | `/api/v1/history/enumerate` | Enumerate historical timeline entries | Authenticated |
+| 164 | POST | `/api/v1/inbox/enumerate` | Enumerate the needs-you inbox | Authenticated |
+| 165 | GET | `/api/v1/incidents` | List incidents | Authenticated |
+| 166 | POST | `/api/v1/incidents` | Create an incident | TenantAdmin |
+| 167 | POST | `/api/v1/incidents/enumerate` | Enumerate incidents | Authenticated |
+| 168 | GET | `/api/v1/incidents/{id}` | Get an incident | Authenticated |
+| 169 | PUT | `/api/v1/incidents/{id}` | Update an incident | TenantAdmin |
+| 170 | DELETE | `/api/v1/incidents/{id}` | Delete an incident | TenantAdmin |
+| 171 | GET | `/api/v1/jobs` | List background jobs | Authenticated |
+| 172 | POST | `/api/v1/jobs/enumerate` | Enumerate background jobs | Authenticated |
+| 173 | GET | `/api/v1/jobs/{id}` | Get a background job | Authenticated |
+| 174 | POST | `/api/v1/jobs/{id}/cancel` | Cancel a background job | Authenticated |
+| 175 | GET | `/api/v1/memories` | List/search memories | Authenticated |
+| 176 | POST | `/api/v1/memories` | Create or upsert a memory | Authenticated |
+| 177 | POST | `/api/v1/memories/enumerate` | Enumerate memories | Authenticated |
+| 178 | GET | `/api/v1/memories/{id}` | Get a memory | Authenticated |
+| 179 | PUT | `/api/v1/memories/{id}` | Update a memory | Authenticated |
+| 180 | DELETE | `/api/v1/memories/{id}` | Delete a memory | Authenticated |
+| 181 | GET | `/api/v1/merge-queue` | List merge queue entries | Authenticated |
+| 182 | POST | `/api/v1/merge-queue` | Enqueue a branch for merge | TenantAdmin |
+| 183 | POST | `/api/v1/merge-queue/enumerate` | Enumerate merge queue entries | Authenticated |
+| 184 | POST | `/api/v1/merge-queue/process` | Process the merge queue | TenantAdmin |
+| 185 | POST | `/api/v1/merge-queue/purge` | Batch purge merge queue entries | TenantAdmin |
+| 186 | GET | `/api/v1/merge-queue/{id}` | Get a merge queue entry | Authenticated |
+| 187 | DELETE | `/api/v1/merge-queue/{id}` | Delete or cancel a merge queue entry | TenantAdmin |
+| 188 | POST | `/api/v1/merge-queue/{id}/process` | Process a single merge queue entry | TenantAdmin |
+| 189 | DELETE | `/api/v1/merge-queue/{id}/purge` | Purge a single merge queue entry | TenantAdmin |
+| 190 | GET | `/api/v1/missions` | List all missions | Authenticated |
+| 191 | POST | `/api/v1/missions` | Create a mission | TenantAdmin |
+| 192 | POST | `/api/v1/missions/delete/multiple` | Batch delete multiple missions | TenantAdmin |
+| 193 | POST | `/api/v1/missions/enumerate` | Enumerate missions | Authenticated |
+| 194 | GET | `/api/v1/missions/history` | Get aggregated mission history | Authenticated |
+| 195 | GET | `/api/v1/missions/summaries` | List lightweight mission summaries | Authenticated |
+| 196 | POST | `/api/v1/missions/summaries/enumerate` | Enumerate lightweight mission summaries | Authenticated |
+| 197 | GET | `/api/v1/missions/{id}` | Get a mission | Authenticated |
+| 198 | PUT | `/api/v1/missions/{id}` | Update a mission | TenantAdmin |
+| 199 | DELETE | `/api/v1/missions/{id}` | Cancel a mission | TenantAdmin |
+| 200 | GET | `/api/v1/missions/{id}/blackbox` | Get a mission's current black box entry | Authenticated |
+| 201 | GET | `/api/v1/missions/{id}/blackbox/brief` | Get the FIX THIS brief of a mission's current black box entry | Authenticated |
+| 202 | GET | `/api/v1/missions/{id}/blackbox/entries` | List a mission's black box entries | Authenticated |
+| 203 | POST | `/api/v1/missions/{id}/blackbox/entries/enumerate` | Enumerate a mission's black box entries | Authenticated |
+| 204 | GET | `/api/v1/missions/{id}/diff` | Get diff for a mission | Authenticated |
+| 205 | GET | `/api/v1/missions/{id}/evaluate-autoland` | Dry-run the auto-land predicate for a mission | Authenticated |
+| 206 | GET | `/api/v1/missions/{id}/github/pull-request` | Get GitHub pull-request evidence for a mission | Authenticated |
+| 207 | POST | `/api/v1/missions/{id}/handoff-artifacts/enumerate` | Enumerate a mission's handoff artifacts | Authenticated |
+| 208 | GET | `/api/v1/missions/{id}/instructions` | Get mission instructions | Authenticated |
+| 209 | GET | `/api/v1/missions/{id}/landing-preview` | Preview mission landing readiness | Authenticated |
+| 210 | GET | `/api/v1/missions/{id}/log` | Get log for a mission | Authenticated |
+| 211 | DELETE | `/api/v1/missions/{id}/purge` | Permanently delete a mission | TenantAdmin |
+| 212 | POST | `/api/v1/missions/{id}/restart` | Restart a failed or cancelled mission, or start a pending one | TenantAdmin |
+| 213 | POST | `/api/v1/missions/{id}/retry-landing` | Retry landing for a mission | TenantAdmin |
+| 214 | POST | `/api/v1/missions/{id}/review/approve` | Approve a mission review gate | TenantAdmin |
+| 215 | POST | `/api/v1/missions/{id}/review/deny` | Deny a mission review gate | TenantAdmin |
+| 216 | PUT | `/api/v1/missions/{id}/status` | Transition mission status | TenantAdmin |
+| 217 | POST | `/api/v1/model-endpoints` | Create a model endpoint | Authenticated |
+| 218 | POST | `/api/v1/model-endpoints/enumerate` | Enumerate model endpoints | Authenticated |
+| 219 | POST | `/api/v1/model-endpoints/health-check` | Run a health sweep | Authenticated |
+| 220 | GET | `/api/v1/model-endpoints/{id}` | Get a model endpoint | Authenticated |
+| 221 | PUT | `/api/v1/model-endpoints/{id}` | Update a model endpoint | Authenticated |
+| 222 | DELETE | `/api/v1/model-endpoints/{id}` | Delete a model endpoint | Authenticated |
+| 223 | POST | `/api/v1/model-endpoints/{id}/validate` | Validate a model endpoint | Authenticated |
+| 224 | POST | `/api/v1/model-probe-runs/enumerate` | Enumerate model probe runs | Authenticated |
+| 225 | GET | `/api/v1/model-alerts` | List model alerts | Authenticated |
+| 226 | POST | `/api/v1/model-alerts/enumerate` | Enumerate model alerts | Authenticated |
+| 227 | POST | `/api/v1/model-alerts/evaluate` | Evaluate model alerts now | Authenticated |
+| 228 | GET | `/api/v1/model-alerts/thresholds` | Get model alert thresholds | Authenticated |
+| 229 | PUT | `/api/v1/model-alerts/thresholds` | Update model alert thresholds | Authenticated |
+| 230 | GET | `/api/v1/model-alerts/{id}` | Get a model alert | Authenticated |
+| 231 | POST | `/api/v1/model-alerts/{id}/apply` | Apply a model alert suggested action | Authenticated |
+| 232 | POST | `/api/v1/model-alerts/{id}/ignore` | Ignore a model alert | Authenticated |
+| 233 | GET | `/api/v1/model-profiles` | List model profiles | Authenticated |
+| 234 | POST | `/api/v1/model-profiles/enumerate` | Enumerate model profiles | Authenticated |
+| 235 | GET | `/api/v1/model-profiles/{id}` | Get a model profile | Authenticated |
+| 236 | PUT | `/api/v1/model-profiles/{id}` | Update a model profile | TenantAdmin |
+| 237 | PUT | `/api/v1/model-profiles/{id}/revisions/{revisionId}/compatible-with` | Mark model profile revisions compatible | TenantAdmin |
+| 238 | GET | `/api/v1/model-profiles/{id}/scorecard` | Get a model scorecard | Authenticated |
+| 239 | GET | `/api/v1/objective-refinement-sessions/{id}` | Get an objective refinement session | Authenticated |
+| 240 | DELETE | `/api/v1/objective-refinement-sessions/{id}` | Delete an objective refinement session | TenantAdmin |
+| 241 | POST | `/api/v1/objective-refinement-sessions/{id}/apply` | Apply an objective refinement summary | TenantAdmin |
+| 242 | POST | `/api/v1/objective-refinement-sessions/{id}/messages` | Send an objective refinement message | TenantAdmin |
+| 243 | POST | `/api/v1/objective-refinement-sessions/{id}/stop` | Stop an objective refinement session | TenantAdmin |
+| 244 | POST | `/api/v1/objective-refinement-sessions/{id}/summarize` | Summarize an objective refinement session | TenantAdmin |
+| 245 | GET | `/api/v1/objectives` | List objectives | Authenticated |
+| 246 | POST | `/api/v1/objectives` | Create an objective | TenantAdmin |
+| 247 | POST | `/api/v1/objectives/enumerate` | Enumerate objectives | Authenticated |
+| 248 | POST | `/api/v1/objectives/import/github` | Import an objective from GitHub | TenantAdmin |
+| 249 | POST | `/api/v1/objectives/reorder` | Reorder objectives | TenantAdmin |
+| 250 | GET | `/api/v1/objectives/{id}` | Get an objective | Authenticated |
+| 251 | PUT | `/api/v1/objectives/{id}` | Update an objective | TenantAdmin |
+| 252 | DELETE | `/api/v1/objectives/{id}` | Delete an objective | TenantAdmin |
+| 253 | POST | `/api/v1/objectives/{id}/refinement-sessions` | Create an objective refinement session | TenantAdmin |
+| 254 | POST | `/api/v1/objectives/{id}/refinement-sessions/enumerate` | Enumerate refinement sessions for a objective | Authenticated |
+| 255 | POST | `/api/v1/onboarding` | Self-register a new user | NoAuthRequired |
+| 256 | GET | `/api/v1/personas` | List all personas | Authenticated |
+| 257 | POST | `/api/v1/personas` | Create a persona | Authenticated |
+| 258 | POST | `/api/v1/personas/enumerate` | Enumerate personas | Authenticated |
+| 259 | GET | `/api/v1/personas/{name}` | Get a persona by name | Authenticated |
+| 260 | PUT | `/api/v1/personas/{name}` | Update a persona | Authenticated |
+| 261 | DELETE | `/api/v1/personas/{name}` | Delete a persona | Authenticated |
+| 262 | GET | `/api/v1/pipelines` | List all pipelines | Authenticated |
+| 263 | POST | `/api/v1/pipelines` | Create a pipeline | Authenticated |
+| 264 | POST | `/api/v1/pipelines/enumerate` | Enumerate pipelines | Authenticated |
+| 265 | GET | `/api/v1/pipelines/{name}` | Get a pipeline by name | Authenticated |
+| 266 | PUT | `/api/v1/pipelines/{name}` | Update a pipeline | Authenticated |
+| 267 | DELETE | `/api/v1/pipelines/{name}` | Delete a pipeline | Authenticated |
+| 268 | POST | `/api/v1/planning-sessions` | Create a planning session | TenantAdmin |
+| 269 | POST | `/api/v1/planning-sessions/enumerate` | Enumerate planning sessions | Authenticated |
+| 270 | GET | `/api/v1/planning-sessions/{id}` | Get a planning session | Authenticated |
+| 271 | DELETE | `/api/v1/planning-sessions/{id}` | Delete a planning session | TenantAdmin |
+| 272 | POST | `/api/v1/planning-sessions/{id}/dispatch` | Dispatch from a planning session | TenantAdmin |
+| 273 | POST | `/api/v1/planning-sessions/{id}/messages` | Send a planning message | TenantAdmin |
+| 274 | POST | `/api/v1/planning-sessions/{id}/stop` | Stop a planning session | TenantAdmin |
+| 275 | POST | `/api/v1/planning-sessions/{id}/stop-turn` | Stop the current planning turn | TenantAdmin |
+| 276 | POST | `/api/v1/planning-sessions/{id}/summarize` | Summarize planning output into a dispatch draft | TenantAdmin |
+| 277 | GET | `/api/v1/playbooks` | List playbooks | Authenticated |
+| 278 | POST | `/api/v1/playbooks` | Create a playbook | TenantAdmin |
+| 279 | POST | `/api/v1/playbooks/enumerate` | Enumerate playbooks | Authenticated |
+| 280 | GET | `/api/v1/playbooks/{id}` | Get a playbook | Authenticated |
+| 281 | PUT | `/api/v1/playbooks/{id}` | Update a playbook | TenantAdmin |
+| 282 | DELETE | `/api/v1/playbooks/{id}` | Delete a playbook | TenantAdmin |
+| 283 | GET | `/api/v1/project-profiles` | List project profiles | Authenticated |
+| 284 | POST | `/api/v1/project-profiles` | Create a project profile | Authenticated |
+| 285 | POST | `/api/v1/project-profiles/enumerate` | Enumerate project profiles | Authenticated |
+| 286 | GET | `/api/v1/project-profiles/resolve/vessels/{vesselId}` | Resolve the active project profile for a vessel | Authenticated |
+| 287 | POST | `/api/v1/project-profiles/validate` | Validate a project profile | Authenticated |
+| 288 | GET | `/api/v1/project-profiles/{id}` | Get a project profile | Authenticated |
+| 289 | PUT | `/api/v1/project-profiles/{id}` | Update a project profile | Authenticated |
+| 290 | DELETE | `/api/v1/project-profiles/{id}` | Delete a project profile | Authenticated |
+| 291 | GET | `/api/v1/project-profiles/{id}/persona-preview/{persona}` | Preview a persona prompt for a project profile | Authenticated |
+| 292 | GET | `/api/v1/prompt-templates` | List all prompt templates | Authenticated |
+| 293 | POST | `/api/v1/prompt-templates` | Create a prompt template | Authenticated |
+| 294 | POST | `/api/v1/prompt-templates/enumerate` | Enumerate prompt templates | Authenticated |
+| 295 | GET | `/api/v1/prompt-templates/{name}` | Get a prompt template by name | Authenticated |
+| 296 | PUT | `/api/v1/prompt-templates/{name}` | Update a prompt template | Authenticated |
+| 297 | POST | `/api/v1/prompt-templates/{name}/reset` | Reset a prompt template to default | Authenticated |
+| 298 | POST | `/api/v1/push/devices/enumerate` | Enumerate push devices | Authenticated |
+| 299 | GET | `/api/v1/releases` | List releases | Authenticated |
+| 300 | POST | `/api/v1/releases` | Create a release | TenantAdmin |
+| 301 | POST | `/api/v1/releases/enumerate` | Enumerate releases | Authenticated |
+| 302 | GET | `/api/v1/releases/{id}` | Get a release | Authenticated |
+| 303 | PUT | `/api/v1/releases/{id}` | Update a release | TenantAdmin |
+| 304 | POST | `/api/v1/releases/{id}/github/pull-requests/enumerate` | Enumerate a release's GitHub pull requests | Authenticated |
+| 305 | DELETE | `/api/v1/releases/{id}` | Delete a release | TenantAdmin |
+| 306 | POST | `/api/v1/releases/{id}/refresh` | Refresh a release | TenantAdmin |
+| 307 | GET | `/api/v1/request-history` | List request-history entries | Authenticated |
+| 308 | POST | `/api/v1/request-history/delete/by-filter` | Delete filtered request-history entries | TenantAdmin |
+| 309 | POST | `/api/v1/request-history/delete/multiple` | Delete multiple request-history entries | TenantAdmin |
+| 310 | POST | `/api/v1/request-history/enumerate` | Enumerate request-history entries | Authenticated |
+| 311 | GET | `/api/v1/request-history/summary` | Summarize request history | Authenticated |
+| 312 | GET | `/api/v1/request-history/{id}` | Get one request-history entry | Authenticated |
+| 313 | DELETE | `/api/v1/request-history/{id}` | Delete one request-history entry | TenantAdmin |
+| 314 | POST | `/api/v1/restore` | Restore from backup | AdminOnly |
+| 315 | GET | `/api/v1/runbook-executions` | List runbook executions | Authenticated |
+| 316 | POST | `/api/v1/runbook-executions/enumerate` | Enumerate runbook executions | Authenticated |
+| 317 | GET | `/api/v1/runbook-executions/{id}` | Get a runbook execution | Authenticated |
+| 318 | PUT | `/api/v1/runbook-executions/{id}` | Update a runbook execution | TenantAdmin |
+| 319 | DELETE | `/api/v1/runbook-executions/{id}` | Delete a runbook execution | TenantAdmin |
+| 320 | GET | `/api/v1/runbooks` | List runbooks | Authenticated |
+| 321 | POST | `/api/v1/runbooks` | Create a runbook | TenantAdmin |
+| 322 | POST | `/api/v1/runbooks/enumerate` | Enumerate runbooks | Authenticated |
+| 323 | GET | `/api/v1/runbooks/{id}` | Get a runbook | Authenticated |
+| 324 | PUT | `/api/v1/runbooks/{id}` | Update a runbook | TenantAdmin |
+| 325 | DELETE | `/api/v1/runbooks/{id}` | Delete a runbook | TenantAdmin |
+| 326 | POST | `/api/v1/runbooks/{id}/executions` | Start a runbook execution | TenantAdmin |
+| 327 | GET | `/api/v1/runtime-logins` | List runtime logins | Authenticated |
+| 328 | POST | `/api/v1/runtime-logins` | Create a runtime login | TenantAdmin |
+| 329 | POST | `/api/v1/runtime-logins/adopt` | Adopt a discovered runtime login | TenantAdmin |
+| 330 | GET | `/api/v1/runtime-logins/discover` | Discover runtime logins on a host | TenantAdmin |
+| 331 | POST | `/api/v1/runtime-logins/enumerate` | Enumerate runtime logins | Authenticated |
+| 332 | GET | `/api/v1/runtime-logins/{id}` | Get a runtime login | Authenticated |
+| 333 | PUT | `/api/v1/runtime-logins/{id}` | Update a runtime login | TenantAdmin |
+| 334 | DELETE | `/api/v1/runtime-logins/{id}` | Delete a runtime login | TenantAdmin |
+| 335 | PUT | `/api/v1/runtime-logins/{id}/api-key` | Set a runtime login's API key | TenantAdmin |
+| 336 | GET | `/api/v1/runtime-logins/{id}/captains` | List captains bound to a runtime login | Authenticated |
+| 337 | POST | `/api/v1/runtime-logins/{id}/captains/enumerate` | Enumerate captains bound to a runtime login | Authenticated |
+| 338 | POST | `/api/v1/runtime-logins/{id}/drain` | Drain a runtime login | TenantAdmin |
+| 339 | POST | `/api/v1/runtime-logins/{id}/import` | Import a credential into a runtime login | TenantAdmin |
+| 340 | GET | `/api/v1/runtime-logins/{id}/sign-in` | Get sign-in commands for a runtime login | TenantAdmin |
+| 341 | GET | `/api/v1/runtime-logins/{id}/usage` | Get usage for a runtime login | Authenticated |
+| 342 | POST | `/api/v1/runtime-logins/{id}/verify` | Verify a runtime login | TenantAdmin |
+| 343 | GET | `/api/v1/runtimes/installed` | List the runtimes installed on the Admiral host | Authenticated |
+| 344 | GET | `/api/v1/runtimes/mux/endpoints` | List saved Mux endpoints | Authenticated |
+| 345 | GET | `/api/v1/runtimes/mux/endpoints/{name}` | Inspect a saved Mux endpoint | Authenticated |
+| 346 | POST | `/api/v1/server/rebuild` | Rebuild the Admiral server (experimental) | AdminOnly |
+| 347 | GET | `/api/v1/server/rebuild/status` | Get the latest rebuild status (experimental) | AdminOnly |
+| 348 | POST | `/api/v1/server/reset` | Factory reset | AdminOnly |
+| 349 | POST | `/api/v1/server/restart` | Restart the Admiral server | AdminOnly |
+| 350 | POST | `/api/v1/server/rollback` | Roll back the last rebuild (experimental) | AdminOnly |
+| 351 | POST | `/api/v1/server/stop` | Stop the Admiral server | AdminOnly |
+| 352 | GET | `/api/v1/settings` | Get server settings | AdminOnly |
+| 353 | PUT | `/api/v1/settings` | Update server settings | AdminOnly |
+| 354 | GET | `/api/v1/signals` | List recent signals | Authenticated |
+| 355 | POST | `/api/v1/signals` | Send a signal | TenantAdmin |
+| 356 | POST | `/api/v1/signals/delete/multiple` | Batch delete multiple signals | TenantAdmin |
+| 357 | POST | `/api/v1/signals/enumerate` | Enumerate signals | Authenticated |
+| 358 | GET | `/api/v1/signals/{id}` | Get a signal | Authenticated |
+| 359 | DELETE | `/api/v1/signals/{id}` | Delete a signal | TenantAdmin |
+| 360 | PUT | `/api/v1/signals/{id}/read` | Mark a signal as read | TenantAdmin |
+| 361 | GET | `/api/v1/skills` | List skills | Authenticated |
+| 362 | POST | `/api/v1/skills` | Create a skill | Authenticated |
+| 363 | POST | `/api/v1/skills/enumerate` | Enumerate skills | Authenticated |
+| 364 | GET | `/api/v1/skills/{id}` | Get a skill | Authenticated |
+| 365 | PUT | `/api/v1/skills/{id}` | Update a skill | Authenticated |
+| 366 | POST | `/api/v1/stage-outcomes/enumerate` | Enumerate stage outcomes | Authenticated |
+| 367 | DELETE | `/api/v1/skills/{id}` | Delete a skill | Authenticated |
+| 368 | GET | `/api/v1/status` | Get Armada status | Authenticated |
+| 369 | GET | `/api/v1/status/health` | Health check | NoAuthRequired |
+| 370 | GET | `/api/v1/tenants` | List tenants (admin only) | AdminOnly |
+| 371 | POST | `/api/v1/tenants` | Create tenant (admin only) | AdminOnly |
+| 372 | POST | `/api/v1/tenants/enumerate` | Enumerate tenants (admin only) | AdminOnly |
+| 373 | POST | `/api/v1/tenants/lookup` | Look up tenants by email | NoAuthRequired |
+| 374 | GET | `/api/v1/tenants/{id}` | Get tenant by ID | Authenticated |
+| 375 | PUT | `/api/v1/tenants/{id}` | Update tenant (admin only) | AdminOnly |
+| 376 | DELETE | `/api/v1/tenants/{id}` | Delete tenant (admin only) | AdminOnly |
+| 377 | GET | `/api/v1/token-usage` | List token-usage records | Authenticated |
+| 378 | POST | `/api/v1/token-usage/delete/by-filter` | Delete filtered token-usage records | Authenticated |
+| 379 | POST | `/api/v1/token-usage/enumerate` | Enumerate token-usage records | Authenticated |
+| 380 | GET | `/api/v1/token-usage/summary` | Summarize token usage | Authenticated |
+| 381 | GET | `/api/v1/usage/latest` | Read latest account usage | Authenticated |
+| 382 | GET | `/api/v1/usage/missions` | Read usage attributed to completed missions | Authenticated |
+| 383 | GET | `/api/v1/usage/series` | Read bounded usage series | Authenticated |
+| 384 | GET | `/api/v1/usage/snapshots` | Read sanitized usage snapshots | Authenticated |
+| 385 | GET | `/api/v1/users` | List users | Authenticated |
+| 386 | POST | `/api/v1/users` | Create user (admin only) | TenantAdmin |
+| 387 | POST | `/api/v1/users/enumerate` | Enumerate users | Authenticated |
+| 388 | GET | `/api/v1/users/{id}` | Get user by ID | Authenticated |
+| 389 | PUT | `/api/v1/users/{id}` | Update user (admin only) | Authenticated |
+| 390 | DELETE | `/api/v1/users/{id}` | Delete user (admin only) | Authenticated |
+| 391 | POST | `/api/v1/vessel-health/enumerate` | Enumerate vessel health | Authenticated |
+| 392 | POST | `/api/v1/vessel-health/evaluate` | Evaluate vessel health | TenantAdmin |
+| 393 | GET | `/api/v1/vessel-health/summary` | Vessel health summary | Authenticated |
+| 394 | GET | `/api/v1/vessels` | List all vessels | Authenticated |
+| 395 | POST | `/api/v1/vessels` | Create a vessel | TenantAdmin |
+| 396 | POST | `/api/v1/vessels/delete/multiple` | Batch delete multiple vessels | TenantAdmin |
+| 397 | POST | `/api/v1/vessels/enumerate` | Enumerate vessels | Authenticated |
+| 398 | POST | `/api/v1/vessels/import` | Import discovered vessels | TenantAdmin |
+| 399 | POST | `/api/v1/vessels/import/batches/enumerate` | Enumerate import batches | Authenticated |
+| 400 | GET | `/api/v1/vessels/import/batches/{id}` | Get an import batch | Authenticated |
+| 401 | POST | `/api/v1/vessels/import/batches/{id}/categorize` | Run or retry fleet categorization | TenantAdmin |
+| 402 | POST | `/api/v1/vessels/import/batches/{id}/fleet-recommendations/apply` | Apply fleet recommendations | TenantAdmin |
+| 403 | GET | `/api/v1/vessels/import/browse` | Browse directories for import | TenantAdmin |
+| 404 | GET | `/api/v1/vessels/import/categorization/default-prompt` | Get the default fleet categorization prompt | TenantAdmin |
+| 405 | POST | `/api/v1/vessels/import/discover` | Discover vessel import candidates | TenantAdmin |
+| 406 | GET | `/api/v1/vessels/{id}` | Get a vessel | Authenticated |
+| 407 | PUT | `/api/v1/vessels/{id}` | Update a vessel | TenantAdmin |
+| 408 | POST | `/api/v1/vessels/{id}/branches/enumerate` | Enumerate vessel branches | Authenticated |
+| 409 | DELETE | `/api/v1/vessels/{id}` | Delete a vessel | TenantAdmin |
+| 410 | POST | `/api/v1/vessels/{id}/branches/merge` | Merge a vessel branch into another | TenantAdmin |
+| 411 | POST | `/api/v1/vessels/{id}/branches/push` | Push a vessel branch | TenantAdmin |
+| 412 | POST | `/api/v1/vessels/{id}/build-context` | Build or refine the vessel Model Context | TenantAdmin |
+| 413 | PATCH | `/api/v1/vessels/{id}/context` | Update vessel context | TenantAdmin |
+| 414 | GET | `/api/v1/vessels/{id}/git-status` | Get vessel git status | Authenticated |
+| 415 | GET | `/api/v1/vessels/{id}/health` | Get vessel health | Authenticated |
+| 416 | PUT | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Set a vessel health override | TenantAdmin |
+| 417 | DELETE | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Remove a vessel health override | TenantAdmin |
+| 418 | GET | `/api/v1/vessels/{id}/landing-preview` | Preview landing readiness | Authenticated |
+| 419 | GET | `/api/v1/vessels/{id}/readiness` | Get vessel readiness | Authenticated |
+| 420 | GET | `/api/v1/voyages` | List all voyages | Authenticated |
+| 421 | POST | `/api/v1/voyages` | Create a voyage | TenantAdmin |
+| 422 | POST | `/api/v1/voyages/delete/multiple` | Batch delete multiple voyages | TenantAdmin |
+| 423 | POST | `/api/v1/voyages/enumerate` | Enumerate voyages | Authenticated |
+| 424 | GET | `/api/v1/voyages/{id}` | Get a voyage | Authenticated |
+| 425 | DELETE | `/api/v1/voyages/{id}` | Cancel a voyage | TenantAdmin |
+| 426 | GET | `/api/v1/voyages/{id}/blackbox` | Get a voyage's current black box entry | Authenticated |
+| 427 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Get the FIX THIS brief of a voyage's current black box entry | Authenticated |
+| 428 | DELETE | `/api/v1/voyages/{id}/purge` | Permanently delete a voyage | TenantAdmin |
+| 429 | GET | `/api/v1/whoami` | Get current identity | Authenticated |
+| 430 | GET | `/api/v1/workflow-profiles` | List workflow profiles | Authenticated |
+| 431 | POST | `/api/v1/workflow-profiles` | Create a workflow profile | TenantAdmin |
+| 432 | POST | `/api/v1/workflow-profiles/delete/multiple` | Batch delete multiple workflow profiles | TenantAdmin |
+| 433 | POST | `/api/v1/workflow-profiles/enumerate` | Enumerate workflow profiles | Authenticated |
+| 434 | GET | `/api/v1/workflow-profiles/preview/vessels/{vesselId}` | Preview resolved workflow commands for a vessel | Authenticated |
+| 435 | GET | `/api/v1/workflow-profiles/resolve/vessels/{vesselId}` | Resolve the active workflow profile for a vessel | Authenticated |
+| 436 | POST | `/api/v1/workflow-profiles/validate` | Validate a workflow profile | TenantAdmin |
+| 437 | GET | `/api/v1/workflow-profiles/{id}` | Get a workflow profile | Authenticated |
+| 438 | PUT | `/api/v1/workflow-profiles/{id}` | Update a workflow profile | TenantAdmin |
+| 439 | DELETE | `/api/v1/workflow-profiles/{id}` | Delete a workflow profile | TenantAdmin |
+| 440 | GET | `/api/v1/workspace/vessels/{vesselId}/changes` | Get workspace changes | Authenticated |
+| 441 | GET | `/api/v1/workspace/vessels/{vesselId}/diff` | Get a working-tree diff | Authenticated |
+| 442 | POST | `/api/v1/workspace/vessels/{vesselId}/directory` | Create one workspace directory | Authenticated |
+| 443 | DELETE | `/api/v1/workspace/vessels/{vesselId}/entry` | Delete one workspace entry | Authenticated |
+| 444 | POST | `/api/v1/workspace/vessels/{vesselId}/exec` | Run a command in the vessel workspace | TenantAdmin |
+| 445 | GET | `/api/v1/workspace/vessels/{vesselId}/file` | Read one workspace file | Authenticated |
+| 446 | PUT | `/api/v1/workspace/vessels/{vesselId}/file` | Save one workspace file | Authenticated |
+| 447 | POST | `/api/v1/workspace/vessels/{vesselId}/open-terminal` | Open a terminal at the vessel checkout | Authenticated |
+| 448 | POST | `/api/v1/workspace/vessels/{vesselId}/rename` | Rename or move one workspace entry | Authenticated |
+| 449 | GET | `/api/v1/workspace/vessels/{vesselId}/search` | Search one workspace | Authenticated |
+| 450 | GET | `/api/v1/workspace/vessels/{vesselId}/status` | Get workspace status | Authenticated |
+| 451 | GET | `/api/v1/workspace/vessels/{vesselId}/tree` | List one workspace directory | Authenticated |
+| 452 | GET | `/openapi.json` |  | NoAuthRequired |
+| 453 | GET | `/swagger` |  | NoAuthRequired |
+| 454 | GET | `/api/v1/battery/packs/{packId}` | Get battery pack | Authenticated |
+| 455 | GET | `/api/v1/battery/packs/{packId}/files` | Read battery pack file | Authenticated |
+| 456 | POST | `/api/v1/battery/packs` | Create battery pack | AdminOnly |
+| 457 | PUT | `/api/v1/battery/packs/{packId}/manifest` | Update battery pack manifest | AdminOnly |
+| 458 | PUT | `/api/v1/battery/packs/{packId}/files` | Write battery pack file | AdminOnly |
+| 459 | DELETE | `/api/v1/battery/packs/{packId}/files` | Delete battery pack file | AdminOnly |
+| 460 | DELETE | `/api/v1/battery/packs/{packId}` | Delete battery pack | AdminOnly |
+| 461 | POST | `/api/v1/battery/packs/{packId}/validate` | Validate battery pack | Authenticated |
 
 ---
 
