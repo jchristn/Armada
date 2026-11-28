@@ -208,12 +208,12 @@ namespace Armada.Tui.Screens.Operations
             Playbooks.Empty = "No playbooks.";
             AddPanel("overview", "Overview", Overview);
             AddPanel("description", "Description", Description);
+            AddPanel("selection", "Captain Selection", Selection);
             AddPanel("linked", "Linked Checks and Deployments", Linked);
             AddPanel("playbooks", "Playbooks", Playbooks);
             Attempts.Builder = doc => MissionAttemptsText.Build(doc, AttemptHistory, s => Tr(s));
             Attempts.Empty = "No attempts recorded yet.";
             AddPanel("attempts", "Attempts", Attempts);
-            AddPanel("selection", "Captain Selection", Selection);
             AddPanel("failure", "Failure", Failure);
             Tabs.SelectedChanged += (s, e) =>
             {
