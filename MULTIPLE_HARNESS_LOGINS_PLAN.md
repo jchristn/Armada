@@ -164,7 +164,7 @@ The feature is done when every line below passes on a release candidate, with ev
 | **A7** | Split mode: a Harbor on a second machine advertises its logins; a captain bound to a Harbor login runs there, and a captain cannot be bound to a login on a different host (validation error on every surface). |
 | **A8** | A persona with priorities `[login A, login B, runtime ClaudeCode]` and a pipeline whose Judge stage targets "lowest usage Codex" route as configured; the routing explanation on the mission shows which matcher won. |
 | **A9** | Upgrade from v1.5.0 on all four providers: every existing captain keeps working with no login, every existing persona and voyage routes the same, no data lost. |
-| **A12** | Antigravity and Gemini: two Antigravity Google-account logins and two Gemini logins on one host each run missions under their own account, concurrently, with no token written to the shared OS keyring; an Antigravity captain on an unsupported `agy` version is refused at launch with a message naming the supported versions. |
+| **A12** | Antigravity and Gemini: two Antigravity Google-account logins and two Gemini logins on one host each run missions under their own account, concurrently, with no token written to the shared OS keyring; an Antigravity captain on an `agy` version that lacks a required capability (or is below the configured minimum) is refused at launch with a message naming what is missing, and an unverified newer version runs with a warning. |
 | **A13** | API-key logins: one API-key login each for Claude Code, Codex, Gemini and Antigravity runs missions billed to that key; the key never appears in any API response, log, event, black box entry, `ps` output or request history (checked by a grep over all of them after the run); rotating the key takes effect on the next launch. |
 | **A11** | Cross-platform: A1, A2, A4 and A5 pass on macOS, Windows 11 and Linux (Ubuntu LTS, desktop and headless with no keyring) for Claude Code and Codex, with at least two logins each, both as the Admiral host and as a Harbor; and one mixed run with a Linux Admiral driving a Windows Harbor and a macOS Harbor. Recorded per OS in `benchmarks/VERIFICATION_1.6.0.md`. |
 | **A10** | Every product surface in Phases 6 to 11 is complete or marked not applicable with a reason; the full test matrix (ML-13.1) is green; UI/UX passes 1 and 2 (Phases 14 and 15) are complete with no open S1 or S2 findings. |
@@ -202,7 +202,7 @@ What Kameo established, with the CLI versions it was checked against:
 |---|---|---|---|
 | Claude Code (2.1.331) | `CLAUDE_CONFIG_DIR` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` both set to the login directory; `ANTHROPIC_CONFIG_DIR` set to `<dir>/anthropic` so an expired subscription cannot fall back to an unrelated `ant` login; sign-in is `claude auth login`, with `--email <name>` as a browser hint when the login name is an email | Linux and Windows: `<dir>/.credentials.json`. macOS: always a Keychain item named `Claude Code-credentials-` plus the first 8 lowercase hex characters of SHA-256 over the normalized directory (default login: `Claude Code-credentials`), kept in step with the file by a bridge at every launch and exit | `LaunchService.cs`, `MacCredentialBridge.cs`, `SecurityKeychain.cs`, `IClaudeKeychain.cs`, `ClaudeSavedLogin.cs` |
 | Codex (0.171.0) | `CODEX_HOME` set to the login directory plus `-c cli_auth_credentials_store="file"`, so the login never goes to an OS store; sign-in is `codex login`, optionally `--device-auth` (works over SSH) | `<dir>/auth.json` (API keys are written into the same file) | `LaunchService.cs`, `CodexUsage.cs` |
-| Antigravity (`agy` 1.5.7 only) | `agy --gemini_dir <dir>`; Google-account logins set a nonempty `SSH_CONNECTION` so `agy` uses its file token store instead of the shared OS keyring, and `AGY_CLI_DISABLE_AUTO_UPDATE=true`; a five-second `agy --version` probe must return a supported version before each account session; directory, provider, remote-agent and updater arguments are rejected; API-key logins pass `GEMINI_API_KEY` and `--settings {"modelProvider":"gemini"}` | `<dir>/antigravity-cli/antigravity-oauth-token` | `AntigravityAuthentication.cs`, `AntigravityCompatibility.cs` |
+| Antigravity (`agy`, Kameo verified 1.5.7; Armada is permissive, ML-2.21) | `agy --gemini_dir <dir>`; Google-account logins set a nonempty `SSH_CONNECTION` so `agy` uses its file token store instead of the shared OS keyring, and `AGY_CLI_DISABLE_AUTO_UPDATE=true`; a five-second `agy --version` probe must return a supported version before each account session; directory, provider, remote-agent and updater arguments are rejected; API-key logins pass `GEMINI_API_KEY` and `--settings {"modelProvider":"gemini"}` | `<dir>/antigravity-cli/antigravity-oauth-token` | `AntigravityAuthentication.cs`, `AntigravityCompatibility.cs` |
 | Mux | `MUX_CONFIG_DIR` | `<dir>/endpoints.json` | `MuxEndpointLink.cs`, `MuxCredentialImport.cs` |
 | All | Strip every inherited credential and selector variable before applying the login's (Kameo's list covers `ANTHROPIC_*`, `CLAUDE_CODE_OAUTH_TOKEN*`, `CLAUDE_CODE_USE_BEDROCK/VERTEX/FOUNDRY`, `OPENAI_*`, `CODEX_*`, `GEMINI_*`, `GOOGLE_*`, `GEMINI_CLI_HOME`, `GEMINI_FORCE_FILE_STORAGE`, `AGY_*`, `ANTIGRAVITY_*`, `MUX_CONFIG_DIR`) | | `LaunchService.cs:19-30` |
 
@@ -486,11 +486,14 @@ records that path); read it first.
   `src/Armada.Runtimes/AntigravityRuntime.cs`, registered in `AgentRuntimeFactory.cs`; command `agy` (override per
   captain, as other runtimes allow); headless arguments, model flag, permission levels and MCP configuration from
   ML-0.16. Evidence:
-- [ ] **ML-2.21** Antigravity version gate: before each Google-account session, run `agy --version` (timeout
-  `RuntimeLogins.AntigravityVersionProbeSeconds`, default 5) and refuse the launch unless the version is in the
-  configurable `RuntimeLogins.AntigravitySupportedVersions` list (default `["1.5.7"]` or whatever ML-0.16 verifies),
-  with a `RuntimeLoginUnavailable` failure that names the supported versions. API-key logins skip the gate, as in
-  Kameo. Evidence:
+- [ ] **ML-2.21** Antigravity version handling, permissive by design (Joel, 2026-11-27: do not be restrictive about
+  `agy` versions). Run `agy --version` and record the version on the launch record. Check capabilities, not exact
+  versions: before a Google-account session, confirm the isolation the login relies on is present (`--gemini_dir`
+  accepted, file token store under `<dir>/antigravity-cli/` used), cached per executable path and version so it runs
+  once per version. Refuse only when a required capability is missing, naming what is missing, or when the version is
+  below the configurable `RuntimeLogins.AntigravityMinimumVersion` (default: the oldest verified working version). A
+  version not seen before launches normally with a one-time "not yet verified with Armada" warning;
+  `RuntimeLogins.AntigravityKnownGoodVersions` only suppresses that warning. No exact-version pinning. Evidence:
 - [ ] **ML-2.22** Antigravity login environment per the Kameo contract (`AntigravityAuthentication.cs`):
   `--gemini_dir <dir>`; Google-account logins keep a real `SSH_CONNECTION` or set a placeholder, set
   `AGY_CLI_DISABLE_AUTO_UPDATE=true`, remove inherited provider credentials and clear the persisted `modelProvider`;
@@ -896,8 +899,7 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   the runtime comparison (`:97`), linking `docs/RUNTIME_LOGINS.md`; add Antigravity to the runtime list (`:1076`) and
   the comparison table. `DOCKERHUB_README.md`, `GETTING_STARTED.md`,
   `FAST_TRACK_SETUP.md`: one paragraph each and the link. Evidence:
-- [ ] **ML-12.11** `docs/BACKLOG.md`: Antigravity versions beyond the
-  supported list, Cursor subscription logins if ML-0.13 could not isolate them, encrypted at-rest storage for
+- [ ] **ML-12.11** `docs/BACKLOG.md`:  Cursor subscription logins if ML-0.13 could not isolate them, encrypted at-rest storage for
   `ModelEndpoint` keys (they are stored in the database today), and anything deferred by the UI/UX passes, each with a
   reason. Evidence:
 - [ ] **ML-12.12** `CHANGELOG.md`: a `## Unreleased` (or `## v1.6.0`, after ML-0.2) section covering every
