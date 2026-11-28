@@ -371,6 +371,7 @@ export default function RuntimeLogins() {
       <BindCaptainsDialog
         login={binding}
         hostLabel={binding ? hostLabel(binding) : ''}
+        harbors={harbors}
         onClose={() => setBinding(null)}
         onBound={(bound, failed) => {
           if (bound > 0 && binding) pushToast(failed > 0 ? 'warning' : 'success', t('{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}', { count: bound, name: loginIdentity(binding) }));

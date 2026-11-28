@@ -143,6 +143,13 @@ describe('BindCaptainsDialog', () => {
     await waitFor(() => expect(updateCaptain).toHaveBeenCalledWith('cpt_a', { loginId: 'rlg_1' }));
     expect(onBound).toHaveBeenCalledWith(1, 0);
   });
+
+  it('names the Harbor a captain launches on, not its id (UX3-3)', async () => {
+    vi.mocked(listCaptains).mockResolvedValue(page([captain('cpt_b', 'bravo', { launchHarborId: 'hbr_1', launchesOnAdmiral: false })]) as never);
+    render(<BindCaptainsDialog login={login()} hostLabel="Admiral host" harbors={[{ id: 'hbr_1', name: 'studio-mac' }]} onClose={vi.fn()} onBound={vi.fn()} />);
+    expect(await screen.findByText('Launches on another host (studio-mac); bind a login there instead.')).toBeInTheDocument();
+    expect(screen.queryByText(/hbr_1/)).toBeNull();
+  });
 });
 
 describe('SignInHelpDialog', () => {
