@@ -131,14 +131,18 @@ namespace Test.Shared.Suites.Tui
                         "{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_personal\",\"Login\":{\"Id\":\"rlg_personal\",\"Name\":\"personal\",\"HostName\":\"Admiral\",\"AccountEmail\":\"personal@example.com\",\"Status\":\"SignedIn\"}}," +
                         "{\"Id\":\"cpt_9\",\"Name\":\"claude-9\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}],\"TotalRecords\":2}");
                     stub.Json("GET", "/api/v1/usage/latest", "{\"Objects\":[" +
-                        "{\"HostId\":\"host-unbound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_9\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":10}]}," +
-                        "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}],\"TotalPages\":1}");
+                        "{\"HostId\":\"host-unbound\",\"Provider\":\"anthropic\",\"LoginId\":null,\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_9\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":10}]}," +
+                        "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"LoginId\":\"rlg_personal\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}],\"TotalPages\":1}");
                     using (TuiTestHost host = TuiCase.SignedIn(width, height, "/activity?source=usage-limits", stub))
                     {
-                        host.PumpUntil(() => host.Screen().Contains("personal@example.com", StringComparison.Ordinal), 3000);
+                        AssertTrue(host.PumpUntil(() => host.Screen().Contains("personal@example.com", StringComparison.Ordinal), 3000), "login group\n" + host.Screen());
                         host.Pump();
                         string frame = Save(host, "usage-limits-by-login-" + suffix);
                         WholeAccounts(frame);
+                        // Snapshots carry the login they were captured under (UX2-T19), as a 1.6.0 Admiral sends them.
+                        int bound = frame.IndexOf("Login: personal (personal@example.com), Admiral", StringComparison.Ordinal);
+                        int hostDefault = frame.IndexOf("Host default login", StringComparison.Ordinal);
+                        AssertTrue(bound >= 0 && hostDefault > bound, "grouped by login, host default last\n" + frame);
                     }
                 }));
             }

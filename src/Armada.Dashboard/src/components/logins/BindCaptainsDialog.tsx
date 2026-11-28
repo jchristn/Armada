@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { apiErrorMessage, listCaptains, updateCaptain } from '../../api/client';
 import { listAll } from '../../api/paging';
 import { useLocale } from '../../context/LocaleContext';
-import type { Captain, RuntimeLogin } from '../../types/models';
-import { captainLoginText, loginFailureText, loginIdentity, runtimeLabel } from '../../lib/runtimeLogins';
+import type { Captain, Harbor, RuntimeLogin } from '../../types/models';
+import { captainLoginText, loginFailureText, loginHostLabel, loginIdentity, runtimeLabel } from '../../lib/runtimeLogins';
 import { canBindCaptain, captainLaunchHost } from '../../lib/loginsTab';
 import DialogShell from '../shared/DialogShell';
 import LoadingIndicator from '../shared/LoadingIndicator';
@@ -12,6 +12,8 @@ import './LoginsPages.css';
 interface BindCaptainsDialogProps {
   login: RuntimeLogin | null;
   hostLabel: string;
+  /** Harbors, so a captain that launches elsewhere names its Harbor rather than its id. */
+  harbors?: Pick<Harbor, 'id' | 'name'>[];
   onClose: () => void;
   /** Called after the binds, with how many captains were bound and how many failed. */
   onBound: (bound: number, failed: number) => void;
@@ -21,7 +23,7 @@ interface BindCaptainsDialogProps {
  * Bind captains to a login: lists the captains of the login's harness, enables only those that launch on the login's
  * host, and sets their LoginId. Captains already on another login show it, so moving them is a visible choice.
  */
-export default function BindCaptainsDialog({ login, hostLabel, onClose, onBound }: BindCaptainsDialogProps) {
+export default function BindCaptainsDialog({ login, hostLabel, harbors = [], onClose, onBound }: BindCaptainsDialogProps) {
   const { t } = useLocale();
   const [captains, setCaptains] = useState<Captain[] | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -99,7 +101,7 @@ export default function BindCaptainsDialog({ login, hostLabel, onClose, onBound 
                   <strong>{c.name}</strong>
                   <span className="text-dim">
                     {ok ? t('Now: {{login}}', { login: captainLoginText(c, t) })
-                      : t('Launches on another host ({{host}}); bind a login there instead.', { host: captainLaunchHost(c) || t('Admiral host') })}
+                      : t('Launches on another host ({{host}}); bind a login there instead.', { host: loginHostLabel(captainLaunchHost(c) || null, harbors, t) })}
                   </span>
                 </span>
               </label>

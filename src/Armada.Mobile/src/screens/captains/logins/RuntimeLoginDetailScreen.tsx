@@ -163,7 +163,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
         query.setData((d) => (d ? { ...d, login: saved } : d));
       }
     } catch (err: unknown) {
-      setActionError(loginFailureText(err, t('Save failed.'), t));
+      setActionError(loginFailureText(err, login.active ? t('Drain failed.') : t('Save failed.'), t));
     } finally {
       setBusy(false);
     }

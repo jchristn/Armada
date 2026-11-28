@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DrainLoginDialog from './DrainLoginDialog';
 import VerifyPoller from './VerifyPoller';
-import { drainRuntimeLogin, listRuntimeLoginCaptains, verifyRuntimeLogin } from '../../api/client';
+import { ApiError, drainRuntimeLogin, listRuntimeLoginCaptains, verifyRuntimeLogin } from '../../api/client';
 import type { Captain, RuntimeLogin } from '../../types/models';
 
 vi.mock('../../api/client', async (importOriginal) => ({
@@ -47,6 +47,15 @@ describe('DrainLoginDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Drain login' }));
     await waitFor(() => expect(onDrained).toHaveBeenCalled());
     expect(drainRuntimeLogin).toHaveBeenCalledWith('rlg_1');
+  });
+
+  it('names the drain, not a save, when the Admiral answers without a reason (UX3-2)', async () => {
+    vi.mocked(listRuntimeLoginCaptains).mockResolvedValue(page([]) as never);
+    vi.mocked(drainRuntimeLogin).mockRejectedValue(new ApiError('', 500, null));
+    render(<DrainLoginDialog login={login()} onClose={vi.fn()} onDrained={vi.fn()} />);
+    await screen.findByText('No captains run as this login, so no captain is affected.');
+    fireEvent.click(screen.getByRole('button', { name: 'Drain login' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Drain failed. The Admiral answered 500 without a reason. Check the Admiral log, then try again.');
   });
 
   it('says when no captain is affected', async () => {

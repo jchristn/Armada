@@ -381,7 +381,7 @@ describe('persona priorities', () => {
       }),
     }));
     await renderScreen(<PersonaPrioritySheet persona={{ name: 'Worker', captainPriorities: [{ runtime: 'ClaudeCode' }] }} onClose={() => undefined} onSave={onSave} />);
-    await waitFor(() => expect(screen.getByTestId('priority-matches-0')).toHaveTextContent('Matches now: 1 captains, 1 can take work, 1 free'));
+    await waitFor(() => expect(screen.getByTestId('priority-matches-0')).toHaveTextContent('Matches now: 1 captain, 1 can take work, 1 free'));
     expect(api.previewPersonaPriorities).toHaveBeenCalledWith(expect.objectContaining({ persona: 'Worker', captainPriorities: [{ runtime: 'ClaudeCode' }] }), expect.anything());
     await fireEvent.press(screen.getByTestId('priority-login-0'));
     await fireEvent.press(await screen.findByTestId('priority-login-0-option-rlg_work'));

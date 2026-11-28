@@ -211,6 +211,15 @@ describe('login detail fix-up actions', () => {
     await waitFor(() => expect(screen.getByTestId('toasts')).toHaveTextContent('The login was already drained. Missions still running: 3.'));
   });
 
+  it('names the drain, not a save, when the Admiral answers without a reason (UX3-2)', async () => {
+    api.getRuntimeLogin.mockResolvedValue(login({ status: 'SignedIn' }));
+    api.drainRuntimeLogin.mockRejectedValue(new ApiError('', 500, null));
+    await renderScreen(<RuntimeLoginDetailScreen id="rlg_work" />);
+    await act(async () => { await fireEvent.press(await screen.findByTestId('login-toggle-active')); });
+    await act(async () => { await fireEvent.press(await screen.findByTestId('login-drain-confirm-confirm')); });
+    await waitFor(() => expect(screen.getByText('Drain failed. The Admiral answered 500 without a reason. Check the Admiral log, then try again.')).toBeTruthy());
+  });
+
   it('retries usage and captains that failed to load', async () => {
     api.getRuntimeLoginUsage.mockRejectedValueOnce(new Error('down'));
     api.listRuntimeLoginCaptains.mockRejectedValueOnce(new Error('down'));

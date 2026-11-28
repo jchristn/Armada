@@ -53,7 +53,7 @@ export default function DrainLoginDialog({ login, onClose, onDrained }: DrainLog
     try {
       onDrained(await drainRuntimeLogin(login.id));
     } catch (err: unknown) {
-      setError(loginFailureText(err, t('Save failed.'), t));
+      setError(loginFailureText(err, t('Drain failed.'), t));
     } finally {
       setBusy(false);
     }

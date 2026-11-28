@@ -108,11 +108,11 @@ export function PersonaPrioritySheet({ persona, onClose, onSave, list = 'captain
         onChange={loginId => update(index, { loginId: loginId || null })} testID={`priority-login-${index}`} />
       {(() => {
         // The router's own count for this row (unsaved edits included), never a guess from the captain list.
-        const row = preview.preview?.priorities.find((p) => p.index === index);
+        const row = preview.preview?.priorities?.find((p) => p.index === index);
         if (!row) return null;
         const none = row.matchCount === 0;
         return <AppText variant="caption" color={none ? 'warning' : undefined} muted={!none} accessibilityRole={none ? 'alert' : undefined} style={styles.matches} testID={`priority-matches-${index}`}>
-          {none ? t('Matches no captain today') : t('Matches now: {{matched}} captains, {{eligible}} can take work, {{free}} free', { matched: row.matchCount, eligible: row.eligibleCount, free: row.freeCount })}
+          {none ? t('Matches no captain today') : t('{matched, plural, one {Matches now: # captain} other {Matches now: # captains}}, {{eligible}} can take work, {{free}} free', { matched: row.matchCount, eligible: row.eligibleCount, free: row.freeCount })}
         </AppText>;
       })()}
       <View style={styles.actions}>
