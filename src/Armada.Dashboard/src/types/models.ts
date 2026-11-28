@@ -446,6 +446,7 @@ export type MissionAssignmentBlockerReason =
   | 'CaptainConcurrencyLimit'
   | 'RuntimeMissionLimit'
   | 'EndpointMissionLimit'
+  | 'LoginConcurrencyLimit'
   | 'EndpointUnavailable'
   | 'NoCaptains'
   | 'NoIdleCaptain'

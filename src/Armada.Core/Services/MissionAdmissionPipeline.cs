@@ -167,6 +167,8 @@ namespace Armada.Core.Services
                 && c.CurrentSessionId == null && MissionCaptainRouter.CaptainIneligibilityReason(c, routingView, selection.Eligibility) == null).ToList();
             if (full.Count == 0 && selection.Available.Count > 0)
             {
+                MissionAssignmentBlocker? loginHold = LoginConcurrencyBlocker(routingView, selection);
+                if (loginHold != null) return loginHold;
                 blocker.Reason = MissionAssignmentBlockerReasonEnum.NoEligibleCaptain;
                 blocker.Summary = "Waiting for a captain: no available captain may take this mission"
                     + (!String.IsNullOrEmpty(routingView.Persona) ? " (persona " + routingView.Persona + ")" : "")
@@ -370,6 +372,54 @@ namespace Armada.Core.Services
                 blocker.Summary = "Waiting for a captain: no available captain's served context can hold this mission's prompt (description, output"
                     + " contract and handoff). Use a captain with a larger context, raise the endpoint's context length, or shorten the description.";
             }
+        }
+
+        // ML-2.9: when no captain may take the mission and some are held only because their runtime login already runs its
+        // MaxConcurrentMissions, the mission waits for a login slot (a capacity hold), not for an eligible captain.
+        internal static MissionAssignmentBlocker? LoginConcurrencyBlocker(Mission mission, CaptainAdmissionSelection selection)
+        {
+            List<Captain> held = selection.Available
+                .Where(c => MissionCaptainRouter.EvaluateCaptainIneligibility(c, mission, selection.Eligibility)?.Code == UsageSelectionReasonCodes.LoginConcurrencyLimit)
+                .ToList();
+            if (held.Count == 0) return null;
+
+            List<RuntimeLoginRoutingFact> logins = held
+                .Select(c => selection.Eligibility.LoginFacts.TryGetValue(c.LoginId!, out RuntimeLoginRoutingFact? fact) ? fact : null)
+                .Where(f => f != null && f.MaxConcurrentMissions.HasValue)
+                .Select(f => f!)
+                .GroupBy(f => f.LoginId, StringComparer.Ordinal)
+                .Select(g => g.First())
+                .OrderBy(f => f.LoginId, StringComparer.Ordinal)
+                .ToList();
+            if (logins.Count == 0) return null;
+
+            HashSet<string> loginIds = new HashSet<string>(logins.Select(f => f.LoginId), StringComparer.Ordinal);
+            MissionAssignmentBlocker blocker = new MissionAssignmentBlocker
+            {
+                Reason = MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit,
+                SelectionReasonCode = UsageSelectionReasonCodes.LoginConcurrencyLimit,
+                Summary = "Waiting for a runtime login slot: " + String.Join("; ", logins.Take(MissionAssignmentBlocker.MaxListed)
+                    .Select(f => "login " + f.LoginId + " runs " + f.ActiveMissionCount + " / limit " + f.MaxConcurrentMissions!.Value))
+                    + ". A slot opens when a mission on the login finishes."
+            };
+            blocker.SetBlockingMissions(selection.Visible.Where(c => c.LoginId != null && loginIds.Contains(c.LoginId)).SelectMany(c => c.ActiveMissionIds));
+            foreach (RuntimeLoginRoutingFact login in logins.Take(MissionAssignmentBlocker.MaxListed))
+            {
+                int limit = login.MaxConcurrentMissions!.Value;
+                int? suggested = limit < 64 ? Math.Min(64, Math.Max(limit, login.ActiveMissionCount) + 1) : null;
+                blocker.Advice.Add(new AssignmentBlockerAdvice
+                {
+                    Text = suggested.HasValue
+                        ? "To admit one more mission on login " + login.LoginId + " now, raise its MaxConcurrentMissions from " + limit + " to " + suggested + ", or bind another login."
+                        : "Wait for a mission on login " + login.LoginId + " to finish, or bind another login.",
+                    TargetType = "runtime_login",
+                    TargetId = login.LoginId,
+                    Setting = "MaxConcurrentMissions",
+                    CurrentValue = limit,
+                    SuggestedValue = suggested
+                });
+            }
+            return blocker;
         }
 
         private void AddCaptainCapacityAdvice(MissionAssignmentBlocker blocker, List<Captain> full)
