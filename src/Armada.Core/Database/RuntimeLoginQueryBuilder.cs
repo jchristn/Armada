@@ -110,7 +110,12 @@ namespace Armada.Core.Database
                 case RuntimeLoginSortEnum.LastVerifiedUtc:
                     result.OrderBy = " ORDER BY CASE WHEN last_verified_utc IS NULL THEN 0 ELSE 1 END " + direction + ", last_verified_utc " + direction + ", id " + direction;
                     break;
+                case RuntimeLoginSortEnum.LoginExpiresUtc:
+                    // Unknown expiry sorts last in both directions.
+                    result.OrderBy = " ORDER BY CASE WHEN login_expires_utc IS NULL THEN 1 ELSE 0 END ASC, login_expires_utc " + direction + ", id " + direction;
+                    break;
                 default:
+                    // CreatedUtc, and Usage, which the Admiral orders in memory after reading every matching login.
                     break;
             }
 

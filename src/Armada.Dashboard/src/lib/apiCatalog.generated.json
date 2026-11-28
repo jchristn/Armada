@@ -859,6 +859,14 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/captain-selection/persona-priorities/preview",
+   "summary": "Preview persona captain priorities",
+   "tag": "Captain selection",
+   "requestType": "PersonaPriorityPreviewRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/captain-selection/preview",
    "summary": "Preview captain selection for a target",
    "tag": "Captain selection",

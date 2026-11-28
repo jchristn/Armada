@@ -88,6 +88,18 @@ namespace Armada.Core.Services.Interfaces
         Task<CaptainSelectionPreview> PreviewCaptainTargetAsync(CaptainTargetPreviewRequest request, CancellationToken token = default);
 
         /// <summary>
+        /// Read-only "matches now" for a persona's captain priorities (UX1-24): per priority row, the captains it
+        /// matches, how many pass the router's eligibility rules and how many have a free slot. Previews the saved list,
+        /// or an unsaved list sent with the request. Never writes, reserves or launches.
+        /// </summary>
+        /// <param name="request">Persona, optional unsaved priorities and tenant scope.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preview.</returns>
+        /// <exception cref="ArgumentNullException">The request is null.</exception>
+        /// <exception cref="ArgumentException">The priorities or policies are invalid.</exception>
+        Task<PersonaPriorityPreview> PreviewPersonaPrioritiesAsync(PersonaPriorityPreviewRequest request, CancellationToken token = default);
+
+        /// <summary>
         /// Explain why a Pending mission is still waiting for a captain, using the same gates as
         /// <see cref="TryAssignAsync(Mission, Vessel, CancellationToken)"/> without changing anything. Returns null when the mission is not Pending.
         /// </summary>

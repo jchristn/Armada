@@ -222,6 +222,7 @@ namespace Armada.Runtimes.Logins
             reply.ConfigDirectory = directory;
             reply.Commands = guidance.Commands;
             reply.Notes = guidance.Notes;
+            reply.NoteDetails = guidance.NoteDetails;
         }
 
         private void OpenTerminal(HarborRuntimeLoginOpenTerminalRequest request, HarborRuntimeLoginOpenTerminalResult reply)

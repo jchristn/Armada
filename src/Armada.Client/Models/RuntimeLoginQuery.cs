@@ -44,7 +44,9 @@ namespace Armada.Client.Models
         public bool? Active { get; set; } = null;
 
         /// <summary>
-        /// Field the page is ordered by. Default CreatedUtc; Order sets the direction.
+        /// Field the page is ordered by: CreatedUtc (default), Name, LastVerifiedUtc, LoginExpiresUtc (unknown expiry
+        /// last) or Usage (binding window percent used, unknown usage last, ranked by the Admiral over the whole match).
+        /// Order sets the direction: CreatedAscending is ascending, CreatedDescending descending.
         /// </summary>
         public RuntimeLoginSortEnum SortBy { get; set; } = RuntimeLoginSortEnum.CreatedUtc;
 

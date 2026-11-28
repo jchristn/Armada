@@ -82,7 +82,7 @@ Harbor to server:
 | `runtimeLoginSetSecretResult` | `HarborRuntimeLoginSetSecretResult` | the result of a set-secret request: `success`, the key's four-character `apiKeyPreview`, `resolvedDirectory`, an access `warning`, or an `error`; never the key |
 | `runtimeLoginProbeResult` | `HarborRuntimeLoginProbeResult` | the observed `status`, `statusDetail`, `accountEmail`, `accountOrganization`, `accountPlan` and `loginExpiresUtc`; never a token |
 | `runtimeLoginDiscoverResult` | `HarborRuntimeLoginDiscoverResult` | the probed `candidates` (runtime, mode, directory, status, email, plan) |
-| `runtimeLoginSignInResult` | `HarborRuntimeLoginSignInResult` | the login's `configDirectory`, whether it was `createdDirectory`, the `commands` per shell (preferred shell first) and `notes` |
+| `runtimeLoginSignInResult` | `HarborRuntimeLoginSignInResult` | the login's `configDirectory`, whether it was `createdDirectory`, the `commands` per shell (preferred shell first), `notes` and, from 1.6.0, `noteDetails` (each note's `key`, `template` and `parameters`; an older Harbor omits it and the Admiral keys what it recognizes from `notes`) |
 | `runtimeLoginOpenTerminalResult` | `HarborRuntimeLoginOpenTerminalResult` | whether a terminal `opened`, the `message` saying why not, the `command` it runs and its `workingDirectory`; never a credential |
 | `runtimeLoginImportResult` | `HarborRuntimeLoginImportResult` | the `importedFiles` (relative names only), `wroteKeychainItem` and a `warning`; never the credential |
 | `runtimeLoginCleanupResult` | `HarborRuntimeLoginCleanupResult` | the result of a cleanup request: `success`, or an `error` |

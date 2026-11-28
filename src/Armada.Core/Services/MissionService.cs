@@ -295,6 +295,7 @@ namespace Armada.Core.Services
             _Context.MissionUsageSelector = new MissionUsageSelector(this, _Context);
             _Context.MissionWaitCoordinator = new MissionWaitCoordinator(this, _Context);
             _Context.OutputRepairService = new OutputRepairService(this, _Context);
+            _Context.PersonaPriorityPreviewService = new PersonaPriorityPreviewService(_Context);
             _Context.StageCheckRunner = new StageCheckRunner(this, _Context);
             _Context.StageCompletionHandler = new StageCompletionHandler(this, _Context);
             _Context.WorkerEnvelopeService = new WorkerEnvelopeService(this, _Context);
@@ -331,6 +332,10 @@ namespace Armada.Core.Services
         /// <inheritdoc />
         public Task<CaptainSelectionPreview> PreviewCaptainTargetAsync(CaptainTargetPreviewRequest request, CancellationToken token = default)
             => _Context.MissionUsageSelector.PreviewCaptainTargetAsync(request, token);
+
+        /// <inheritdoc />
+        public Task<PersonaPriorityPreview> PreviewPersonaPrioritiesAsync(PersonaPriorityPreviewRequest request, CancellationToken token = default)
+            => _Context.PersonaPriorityPreviewService.PreviewAsync(request, token);
 
         /// <inheritdoc />
         public Task<AutoLandDecision?> EvaluateAutoLandAsync(string missionId, CancellationToken token = default)

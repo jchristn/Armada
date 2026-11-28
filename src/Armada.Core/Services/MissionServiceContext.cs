@@ -146,6 +146,9 @@ namespace Armada.Core.Services
         /// <summary>The OutputRepairService.</summary>
         internal OutputRepairService OutputRepairService { get; set; } = null!;
 
+        /// <summary>The PersonaPriorityPreviewService.</summary>
+        internal PersonaPriorityPreviewService PersonaPriorityPreviewService { get; set; } = null!;
+
         /// <summary>The StageCheckRunner.</summary>
         internal StageCheckRunner StageCheckRunner { get; set; } = null!;
 

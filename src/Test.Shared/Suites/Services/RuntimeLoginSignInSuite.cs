@@ -14,6 +14,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Runtimes;
     using Armada.Runtimes.Logins;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.ApiSurface;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -121,6 +122,62 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(notes.Any(n => n.Contains("--email only fills in personal@example.com", StringComparison.Ordinal)));
                 AssertTrue(RuntimeLoginSignInBuilder.NotesFor(AgentRuntimeEnum.Codex, "codex-a@example.com", RuntimeLoginModeEnum.ConfigDirectory, HostPlatformEnum.Linux).Any(n => n.Contains("--device-auth", StringComparison.Ordinal)));
                 AssertTrue(RuntimeLoginSignInBuilder.NotesFor(AgentRuntimeEnum.Antigravity, "a", RuntimeLoginModeEnum.ConfigDirectory, HostPlatformEnum.Linux).Any(n => n.Contains("paste that code into the terminal", StringComparison.Ordinal)));
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("notes_carry_keys_and_catalog_templates", "Every sign-in note has a stable key and an English template that the shared i18n catalog translates in every locale; Notes and NoteDetails agree, and an old host's English text is recognized (UX1-27)", TestTags.Positive, ct =>
+            {
+                string root = ApiSurfaceFiles.FindRepositoryRoot();
+                Armada.Client.Models.I18nCatalog catalog = Armada.Client.ArmadaJson.Deserialize<Armada.Client.Models.I18nCatalog>(File.ReadAllText(Path.Combine(root, "src", "Armada.Server", "wwwroot", "i18n", "armada.json")))
+                    ?? throw new AssertionException("catalog");
+                AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
+                List<string> missing = new List<string>();
+                foreach (KeyValuePair<string, string> template in RuntimeLoginSignInNotes.Templates)
+                {
+                    AssertStartsWith("runtimeLogins.signIn.", template.Key, "key namespace");
+                    AssertFalse(template.Value.Contains('\u2014'), template.Key + " has no em-dash");
+                    foreach (KeyValuePair<string, Armada.Client.Models.I18nLocalePack> locale in catalog.Locales)
+                    {
+                        if (locale.Value.Phrases == null || !locale.Value.Phrases.TryGetValue(template.Value, out string? translated) || String.IsNullOrWhiteSpace(translated))
+                            missing.Add(locale.Key + ": " + template.Key);
+                        else
+                            foreach (string placeholder in new[] { "{{runtime}}", "{{platform}}", "{{email}}" })
+                                if (template.Value.Contains(placeholder, StringComparison.Ordinal) != translated.Contains(placeholder, StringComparison.Ordinal))
+                                    missing.Add(locale.Key + ": " + template.Key + " placeholder " + placeholder);
+                    }
+                }
+                AssertTrue(missing.Count == 0, "untranslated sign-in notes:\n" + String.Join("\n", missing));
+
+                using RuntimeLoginHostTestKit kit = new RuntimeLoginHostTestKit("armada-signin-keys");
+                HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (AgentRuntimeEnum runtime in Enum.GetValues<AgentRuntimeEnum>())
+                {
+                    foreach (RuntimeLoginModeEnum mode in new[] { RuntimeLoginModeEnum.HostDefault, RuntimeLoginModeEnum.ApiKey })
+                    {
+                        RuntimeLoginSignIn signIn = kit.Operations.SignIn.Build("rlg_keys", runtime, "personal@example.com", mode, null);
+                        AssertEqual(signIn.Notes.Count, signIn.NoteDetails.Count, runtime + " " + mode + ": one detail per note");
+                        for (int i = 0; i < signIn.Notes.Count; i++)
+                        {
+                            RuntimeLoginSignInNote note = signIn.NoteDetails[i];
+                            AssertNotNull(note.Key, runtime + " note " + i + " has a key");
+                            AssertEqual(RuntimeLoginSignInNotes.Templates[note.Key!], note.Template, "template matches the key");
+                            AssertEqual(signIn.Notes[i], note.Text, "the English text is the same as Notes");
+                            AssertEqual(note.Text, RuntimeLoginSignInNotes.Fill(note.Template!, note.Parameters), "parameters fill the template");
+                            seen.Add(note.Key!);
+                        }
+                    }
+                }
+                AssertTrue(seen.Contains(RuntimeLoginSignInNotes.ClaudeEmailHint), "Claude email hint keyed");
+                AssertTrue(seen.Contains(RuntimeLoginSignInNotes.ApiKeyNoSignIn), "API key note keyed");
+                RuntimeLoginSignInNote email = RuntimeLoginSignInBuilder.NoteDetailsFor(AgentRuntimeEnum.ClaudeCode, "personal@example.com", RuntimeLoginModeEnum.ConfigDirectory, HostPlatformEnum.MacOs)
+                    .Single(n => n.Key == RuntimeLoginSignInNotes.ClaudeEmailHint);
+                AssertEqual("personal@example.com", email.Parameters["email"], "the email is a parameter, not translated text");
+
+                RuntimeLoginSignInNote recognized = RuntimeLoginSignInNotes.FromText(RuntimeLoginSignInNotes.Templates[RuntimeLoginSignInNotes.ConfirmAccount]);
+                AssertEqual(RuntimeLoginSignInNotes.ConfirmAccount, recognized.Key, "an old Harbor's fixed English note is keyed");
+                RuntimeLoginSignInNote unknown = RuntimeLoginSignInNotes.FromText("Something a newer host says.");
+                AssertNull(unknown.Key, "unknown text keeps no key");
+                AssertEqual("Something a newer host says.", unknown.Text, "and keeps its text");
                 return Task.CompletedTask;
             }));
 

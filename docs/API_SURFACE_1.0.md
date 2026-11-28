@@ -27,12 +27,12 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 563 | 15 |
-| MCP tools | 292 | 8 |
+| REST routes | 564 | 15 |
+| MCP tools | 293 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
-| CLI commands | 124 | 0 |
+| CLI commands | 126 | 0 |
 | Settings keys | 388 | 12 |
 
 ## REST API
@@ -140,6 +140,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/captain-selection-decisions/{id}` | Authenticated |  | 200 `CaptainSelectionDecisionDetail`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/captain-selection-decisions/{id}/candidates` | Authenticated |  | 200 `EnumerationResult<CaptainSelectionCandidateView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/captain-selection-decisions/{id}/candidates/enumerate` | Authenticated | `CaptainSelectionHistoryQuery` (optional) | 200 `EnumerationResult<CaptainSelectionCandidateView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/captain-selection/persona-priorities/preview` | Authenticated | `PersonaPriorityPreviewRequest` (optional) | 200 `PersonaPriorityPreview`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/captain-selection/preview` | Authenticated | `CaptainTargetPreviewRequest` (optional) | 200 `CaptainSelectionPreview`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/captains` | Authenticated |  | 200 `EnumerationResult<Captain>` |  |
 | POST | `/api/v1/captains` | TenantAdmin | `Captain` | 201 `Captain`, 400, 409 `ApiErrorResponse` |  |
@@ -703,7 +704,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `draft_failure_cause_rule` | Authenticated | `outcomeId*: string` |  |
 | `duplicate_model_endpoint` | Authenticated | `configuration*: object`, `endpointId*: string` |  |
 | `enqueue_merge` | TenantAdmin | `branchName*: string`, `missionId: string`, `priority: integer`, `targetBranch: string`, `testCommand: string`, `vesselId*: string` |  |
-| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `loginId: string`, `maxConcurrency: integer`, `missionId: string`, `name: string`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
+| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `loginId: string`, `maxConcurrency: integer`, `missionId: string`, `name: string`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `sortBy: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
 | `evaluate_autoland` | Authenticated | `missionId*: string` |  |
 | `evaluate_captain` | Authenticated | `captainId: string`, `depth: string`, `evaluatorCaptainId: string`, `modelEndpointId: string`, `packs: array<string>`, `personas: array<string>`, `runCount: integer` |  |
 | `evaluate_model_alerts` | Authenticated |  |  |
@@ -815,6 +816,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `pin_blackbox` | Authenticated | `entryId: string`, `missionId: string`, `pinned: boolean`, `voyageId: string` |  |
 | `preview_captain_selection` | Authenticated | `missionId: string`, `pageNumber: integer`, `pageSize: integer`, `persona: string`, `target: object`, `tier: string`, `vesselId: string` |  |
 | `preview_mission_overlap` | Authenticated | `dependsOnMissionId: string`, `description: string`, `excludeMissionId: string`, `title: string`, `vesselId*: string` |  |
+| `preview_persona_priorities` | Authenticated | `captainPriorities: array<object>`, `persona: string`, `priorityAvailability: string`, `priorityExhaustion: string`, `tenantId: string`, `tier: string`, `vesselId: string` |  |
 | `preview_workflow_profile` | Authenticated | `vesselId*: string`, `workflowProfileId: string` |  |
 | `process_merge_entry` | TenantAdmin | `entryId*: string` |  |
 | `process_merge_queue` | TenantAdmin |  |  |
@@ -1106,6 +1108,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada persona list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada persona priorities` | `<name>*` | `--clear`, `--json`, `--page`, `--page-size`, `--priority`, `--profile`, `--server`, `--strategy`, `--token`, `--verbose` |
 | `armada persona show` | `<name>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada pipeline stage-target` | `<pipeline>*` `<stage-order>` | `--captain`, `--clear`, `--json`, `--login`, `--model`, `--no-strict`, `--page`, `--page-size`, `--profile`, `--runtime`, `--server`, `--strategy`, `--strict`, `--token`, `--verbose` |
 | `armada playbook add` | `<file-name>*` | `--content\|-c`, `--description\|-d`, `--from-file\|-f`, `--inactive`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada playbook list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada playbook remove` | `<playbook>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1121,6 +1124,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada runtime-login drain` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login import` | `<login>*` | `--file`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login list` |  | `--admiral-host`, `--harbor`, `--json`, `--name`, `--page`, `--page-size`, `--profile`, `--runtime`, `--server`, `--status`, `--token`, `--verbose` |
+| `armada runtime-login open-terminal` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login remove` | `<login>*` | `--json`, `--profile`, `--replacement`, `--server`, `--token`, `--unbind`, `--verbose`, `--yes\|-y` |
 | `armada runtime-login set-key` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login show` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |

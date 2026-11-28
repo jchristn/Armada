@@ -4,7 +4,7 @@
 
 `authorize_captain_selection_recovery` uses the same audited administrator service as REST. Arguments are `missionId` and `recovery: { expectedRevision, allowFallback, reserveException, reason }`; property names use camelCase. The mission must still be Pending. Permissions default false, hard gates remain enforced, and stale revisions require a refresh. Use `get_captain_selection` to obtain the current authorization/revision.
 
-`get_usage_selection_settings` and `update_usage_selection_settings` expose the same live policy coordinator as REST and require global administrator access. Update arguments are `settings` (complete group) and optional `expectedRevision`. `get_captain_selection`, `get_captain_selection_history`, `get_captain_selection_decision` and `preview_captain_selection` use shared tenant/owner/mission-token scope. The default is Observe/FirstAvailable; the other strategies are MostRemainingAllowance and MostUsedAllowance. Enforce is available as an explicit opt-in. `enumerate` also supports `captain_selection_decision` (requires `missionId`, optional `status=Admitted|Waiting`, UTC date range) and `captain_selection_candidate` (requires `decisionId`, optional global-admin-only `tenantId`); authorization precedes counts and paging. See the [current enforcement guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) and [contracts, scope and examples](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md).
+`get_usage_selection_settings` and `update_usage_selection_settings` expose the same live policy coordinator as REST and require global administrator access. Update arguments are `settings` (complete group) and optional `expectedRevision`. `get_captain_selection`, `get_captain_selection_history`, `get_captain_selection_decision` and `preview_captain_selection` use shared tenant/owner/mission-token scope. The default is Observe/FirstAvailable; the other strategies are MostRemainingAllowance (shown as Lowest usage) and MostUsedAllowance (shown as Drain one login first). Enforce is available as an explicit opt-in. `enumerate` also supports `captain_selection_decision` (requires `missionId`, optional `status=Admitted|Waiting`, UTC date range) and `captain_selection_candidate` (requires `decisionId`, optional global-admin-only `tenantId`); authorization precedes counts and paging. See the [current enforcement guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) and [contracts, scope and examples](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md).
 
 
 ### v1.3.0 concurrency schema boundary
@@ -855,7 +855,8 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "name": { "type": "string", "description": "Return only runtime logins whose name contains this text (runtime_logins only)" },
     "active": { "type": "boolean", "description": "Return only active (true) or inactive (false) runtime logins (runtime_logins only)" },
     "includeNotes": { "type": "boolean", "description": "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" },
-    "includeUsage": { "type": "boolean", "description": "Include each runtime_logins row's compact usage summary (usage: five-hour and weekly percent used, reset times, remaining percent, band, observedUtc, stale); default false" }
+    "includeUsage": { "type": "boolean", "description": "Include each runtime_logins row's compact usage summary (usage: five-hour and weekly percent used, reset times, remaining percent, band, observedUtc, stale); default false" },
+    "sortBy": { "type": "string", "enum": ["CreatedUtc", "Name", "LastVerifiedUtc", "LoginExpiresUtc", "Usage"], "description": "Order runtime_logins rows by CreatedUtc (default), Name, LastVerifiedUtc, LoginExpiresUtc (unknown expiry last) or Usage (binding window percent used, unknown usage last); order sets the direction (runtime_logins only)" }
   },
   "required": ["entityType"]
 }
@@ -870,7 +871,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `fleets` | `createdAfter`, `createdBefore` |
 | `vessels` | `fleetId`, `createdAfter`, `createdBefore` |
 | `captains` | `status` (Idle/Working/Planning/Refining/Stalled/Stopping/Quarantined/Analyzing), `loginId` (captains bound to that runtime login), `createdAfter`, `createdBefore`. Rows carry `LoginId` |
-| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key. `includeUsage` true adds `Usage`, the compact usage summary (`FiveHourUsedPercent`, `FiveHourResetsUtc`, `WeeklyUsedPercent`, `WeeklyResetsUtc`, `RemainingPercent`, `Band`, `ObservedUtc`, `Stale`, `Status`, `SnapshotCount`; see REST_API.md RuntimeLoginUsageSummary), null otherwise |
+| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key. `includeUsage` true adds `Usage`, the compact usage summary (`FiveHourUsedPercent`, `FiveHourResetsUtc`, `WeeklyUsedPercent`, `WeeklyResetsUtc`, `RemainingPercent`, `Band`, `ObservedUtc`, `Stale`, `Status`, `SnapshotCount`; see REST_API.md RuntimeLoginUsageSummary), null otherwise. `sortBy` (1.6.0) orders by `CreatedUtc` (default), `Name`, `LastVerifiedUtc`, `LoginExpiresUtc` (unknown expiry last in both directions) or `Usage` (the higher of the five-hour and weekly percent used, unknown usage last in both directions, ranked over the whole match so pages are stable); `order` `CreatedAscending` is ascending. Every row carries `HostName`: the Harbor name, or `Admiral` |
 | `missions` | `status`, `vesselId`, `captainId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `voyages` | `status` (Building/Open/InProgress/Complete/Failed/Cancelled), `createdAfter`, `createdBefore` |
 | `docks` | `vesselId`, `createdAfter`, `createdBefore` |
@@ -1139,6 +1140,7 @@ internal account keys are never accepted or returned.
 | `get_captain_selection_history` | `missionId`, optional `query` (`pageNumber`, `pageSize`, `trigger`, `outcome`, `fromUtc`, `toUtc`) | Paged retained decisions; filters apply before counts |
 | `get_captain_selection_decision` | `decisionId`, optional `tenantId` (global administrators), `pageNumber`, `pageSize` | Immutable decision, recorded policy, candidate page and runtime model evidence |
 | `preview_captain_selection` | `missionId`, optional `pageNumber`, `pageSize`; or, without `missionId` (1.6.0), `target` (a [captain target](#captain-targets)), `persona`, `vesselId`, `tier`, `pageSize` | Read-only evaluation of a Pending mission, or of who would run work for a target now and the runner-up (`MissionId` empty, `SelectedLoginId`, `SelectedBand`, `SelectedAvailablePercent`), with `CandidateCount` (every candidate considered) and `EligibleCount` (how many could be picked now) counted across all pages; no capture, write, claim or launch. A captain, login or vessel outside the caller's scope is not found |
+| `preview_persona_priorities` | optional `persona` (default Worker), `captainPriorities` (unsaved matchers, at most 256; omit to preview the saved list), `priorityAvailability`, `priorityExhaustion`, `vesselId`, `tier`, `tenantId` (global administrators) | Read-only "matches now" per persona captain priority (1.6.0): for each row, `matchCount` (captains in scope that match), `eligibleCount` (passing the router's eligibility rules now) and `freeCount` (eligible with a free slot within capacity limits), with `considered`, `reasonCode` and the `selectedIndex` dispatch would draw from. Same body as REST `POST /api/v1/captain-selection/persona-priorities/preview`; an invalid matcher is `InvalidArgument` |
 | `authorize_captain_selection_recovery` | `missionId`, `recovery` (`expectedRevision`, `allowFallback`, `reserveException`, `reason`) | Audited recovery permissions; tenant or system administrator; stale revision is a conflict |
 | `get_usage_selection_settings` | none | Effective server-wide policy, live revision and override metadata (global administrator) |
 | `update_usage_selection_settings` | `settings`, optional `expectedRevision` | Replace the live policy (global administrator); environment overrides stay read-only |
@@ -1153,7 +1155,8 @@ bound to it (`loginId`) runs as that account, and a captain without one uses the
 tools mirror the [REST runtime login routes](REST_API.md#runtime-logins) through the same tenant-scoped service: a login
 of another tenant is the structured not-found error. Account emails follow `RuntimeLogins.IdentityDisplay` (`Full`, or
 `Masked` such as `p***@example.com`). No tool returns an API key: `apiKey` is write-only, and responses carry only
-`HasApiKey` and the four-character `ApiKeyPreview`. List logins with `enumerate` and `entityType` `runtime_logins`.
+`HasApiKey` and the four-character `ApiKeyPreview` (the `apiKey` property is absent, not null). Every login carries
+`HostName` (the Harbor name, or `Admiral`). List logins with `enumerate` and `entityType` `runtime_logins`.
 
 All of these are operator tools (see [Captain tools and operator tools](#captain-tools-and-operator-tools)).
 `get_runtime_login` needs captain read permission; the others need tenant admin (captain write).
@@ -1165,7 +1168,7 @@ All of these are operator tools (see [Captain tools and operator tools](#captain
 | `update_runtime_login` | Operator | `loginId`, then any create field | Omitted fields keep their values; an empty string clears `configDirectory`, `harborId` and `notes`; `maxConcurrentMissions` 0 clears the cap; `active` false drains the login |
 | `delete_runtime_login` | Operator | `loginId`, optional `replacementLoginId` or `unbind` | Delete; bound captains move to the replacement (same runtime and host) or return to the host default login |
 | `verify_runtime_login` | Operator | `loginId` | Probe the login on its host now and record the observed status |
-| `get_runtime_login_sign_in` | Operator | `loginId` | The sign-in command per shell (POSIX, PowerShell) and notes; the operator runs it, then verifies |
+| `get_runtime_login_sign_in` | Operator | `loginId` | The sign-in command per shell (POSIX, PowerShell) and notes; the operator runs it, then verifies. `NoteDetails` (1.6.0) carries each note's stable `Key`, English `Template` (an i18n catalog phrase) and `Parameters`, so clients can localize it; `Notes` stays English |
 | `open_runtime_login_terminal` | Operator | `loginId` | Open a terminal running the sign-in command on the login's host desktop (only when the sign-in guidance reports `CanOpenTerminal`); returns `Opened`, and `Message` with the `Command` to run by hand when no terminal started. `Conflict` (`RuntimeLoginUnsupportedOnHost`) when the host cannot open terminals, `InvalidArgument` for an API-key login |
 | `discover_runtime_logins` | Operator | optional `harborId` | Untracked login locations on the Admiral host or a Harbor, ready to adopt (read-only) |
 
@@ -1189,7 +1192,7 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 |---|---|
 | `kind` | `Captain` (needs `captainId`), `Login` (needs `loginId`: any captain on that login) or `Runtime` (needs `runtime`, optional `model`: any captain of that runtime) |
 | `captainId`, `loginId`, `runtime`, `model` | The matching fields for the kind; a field the kind does not use, or a missing required one, is `InvalidArgument` |
-| `strategy` | `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or `MostUsedAllowance`; omit for the server setting |
+| `strategy` | `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage, measured per login) or `MostUsedAllowance` (shown as Drain one login first); omit for the server setting |
 | `strict` | Wait for a matching captain instead of falling back (default false) |
 
 ```json
@@ -3301,7 +3304,7 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
           "loginId": { "type": "string", "description": "Any captain on this runtime login (rlg_ prefix); use instead of captainId" },
           "runtime": { "type": "string", "description": "Any captain of this runtime; use instead of captainId and loginId" },
           "model": { "type": "string", "description": "Optional exact model narrowing runtime" },
-          "strategy": { "type": "string", "description": "FirstAvailable, MostRemainingAllowance (lowest usage per login) or MostUsedAllowance; omit for the server setting" }
+          "strategy": { "type": "string", "description": "FirstAvailable, MostRemainingAllowance (Lowest usage per login) or MostUsedAllowance (Drain one login first); omit for the server setting" }
         },
         "required": ["persona"]
       }

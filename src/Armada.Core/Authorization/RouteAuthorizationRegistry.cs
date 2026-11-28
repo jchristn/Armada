@@ -202,6 +202,7 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/runtime-logins/{id}/api-key", "RuntimeLogin", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/runtime-logins/{id}/drain", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/captain-selection/preview", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/captain-selection/persona-priorities/preview", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
             // CheckRunRoutes
             Add("GET", "/api/v1/check-runs", "CheckRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
