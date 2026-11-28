@@ -265,6 +265,12 @@ namespace Armada.Client
         public RunbooksClient Runbooks { get; }
 
         /// <summary>
+        /// Runtime login calls (<c>/api/v1/runtime-logins</c>): the vendor accounts captains run as, with verify, sign-in,
+        /// discovery, adoption, import, the write-only API key and drain.
+        /// </summary>
+        public RuntimeLoginsClient RuntimeLogins { get; }
+
+        /// <summary>
         /// Server API calls.
         /// </summary>
         public ServerClient Server { get; }
@@ -435,6 +441,7 @@ namespace Armada.Client
             Reliability = new ReliabilityClient(_Transport);
             RequestHistory = new RequestHistoryClient(_Transport);
             Runbooks = new RunbooksClient(_Transport);
+            RuntimeLogins = new RuntimeLoginsClient(_Transport);
             Server = new ServerClient(_Transport);
             Signals = new SignalsClient(_Transport);
             Skills = new SkillsClient(_Transport);

@@ -59,6 +59,12 @@ namespace Armada.Client.Models
         public List<Armada.Core.Models.CaptainAssignmentOverride>? CaptainAssignments { get; set; } = null;
 
         /// <summary>
+        /// Optional default captain target (1.6.0) for every mission that names neither its own CaptainTarget nor a
+        /// RequestedCaptainId, for example any Codex or lowest usage Claude Code. Null leaves missions as sent.
+        /// </summary>
+        public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
         /// Optional landing mode for this voyage's missions; null inherits the vessel's, then the global default.
         /// </summary>
         public Armada.Core.Enums.LandingModeEnum? LandingMode { get; set; } = null;

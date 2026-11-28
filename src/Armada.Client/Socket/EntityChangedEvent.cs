@@ -38,6 +38,11 @@ namespace Armada.Client.Socket
         public string? State { get; set; } = null;
 
         /// <summary>
+        /// Runtime login the captain runs as (captain.changed, 1.6.0), or null for the host default login or other events.
+        /// </summary>
+        public string? LoginId { get; set; } = null;
+
+        /// <summary>
         /// Voyage id (missions).
         /// </summary>
         public string? VoyageId { get; set; } = null;
