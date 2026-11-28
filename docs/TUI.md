@@ -218,7 +218,7 @@ The dashboard passes pre-fill data between pages in router state; the TUI carrie
 
 ## Build
 
-The BUILD screens are the dashboard's Vessels hub (Vessels, Health, Fleets, and Workspace tabs, `g v`), the import wizard, the vessel page, onboarding, and history, and the Captains hub (Captains and Docks tabs, `g c`). They use the same list and detail conventions as the Operations screens: `/` for the filters, `.` for the row menu, `Space` to mark rows, `j` for View JSON, `y` to copy the id, and `Del` to delete after the dashboard's confirmation.
+The BUILD screens are the dashboard's Vessels hub (Vessels, Health, Fleets, and Workspace tabs, `g v`), the import wizard, the vessel page, onboarding, and history, and the Captains hub (Captains, Logins, Model Profiles, Reliability, Docks, and Battery Runs tabs, `g c`). They use the same list and detail conventions as the Operations screens: `/` for the filters, `.` for the row menu, `Space` to mark rows, `j` for View JSON, `y` to copy the id, and `Del` to delete after the dashboard's confirmation.
 
 ### Vessels
 
@@ -260,7 +260,7 @@ The Workspace tab of the Vessels hub lists vessels, recent ones first, with thei
 
 ### Captains and Docks
 
-The Captains tab (`g c`) lists captains with their tier, runtime, state (quarantined captains say until when), current missions, heartbeat, and created time, filtered by name, runtime, and state (and by user for administrators). `n` opens the captain form: name, runtime, model, the inference endpoint for API Endpoint captains, reasoning effort, capability tier, Maximum Concurrent Missions (1 for CLI runtimes and 4 for ApiEndpoint and Mux by default; lowering it leaves running missions alone), the auto-approve switch for CLI runtimes, the CLI tool permissions policy (Inherit, Refuse, Approve in Armada, or Bypass; only admins and tenant admins can change it, Bypass first shows the strong warning, and on an existing captain it is saved through its own endpoint after the rest of the form), system instructions, and, for Mux captains, the config directory, the endpoint (discovered endpoints are listed and can be chosen, and Refresh Mux Endpoints reloads them), base URL, adapter type, temperature, maximum tokens, system prompt path, and approval policy. The row menu has View Detail, Start Planning (`P`, for idle captains that support planning), Edit, Duplicate, View Tools (`t`, the MCP servers, runtime sources, internal tools, and MCP tools with their reachability), View JSON, View Notifications, Stop (`x`), Recall (`R`), Restart (`r`), and Delete, each with the dashboard's confirmation; Stop All (`X`) stops every captain after asking. A captain's page shows every field (including its CLI tool permissions policy, or "Inherit (auto-approve option, then server default)"), the Mux endpoint settings, the quarantine with Lift Quarantine (`q`), and the current mission (Active Missions when it runs several), with Recent Missions on the second panel. View Log (`l`) opens the captain log at 500 lines with the server's readable formatting (tool calls named, secrets redacted, noise dropped); `r` switches between readable and raw, and the usual log keys apply. The page's Edit form adds the allowed personas (a JSON array) and the preferred persona.
+The Captains tab (`g c`) lists captains with their tier, runtime, state (quarantined captains say until when), current missions, the runtime login they run as (its account, or its name until it is verified, tagged when it is not signed in; "Host default login" for a captain without one), heartbeat, and created time, filtered by name, runtime, and state (and by user for administrators). `n` opens the captain form: name, runtime, the runtime login (see [Runtime logins](#runtime-logins)), model, the inference endpoint for API Endpoint captains, reasoning effort, capability tier, Maximum Concurrent Missions (1 for CLI runtimes and 4 for ApiEndpoint and Mux by default; lowering it leaves running missions alone), the auto-approve switch for CLI runtimes, the CLI tool permissions policy (Inherit, Refuse, Approve in Armada, or Bypass; only admins and tenant admins can change it, Bypass first shows the strong warning, and on an existing captain it is saved through its own endpoint after the rest of the form), system instructions, and, for Mux captains, the config directory, the endpoint (discovered endpoints are listed and can be chosen, and Refresh Mux Endpoints reloads them), base URL, adapter type, temperature, maximum tokens, system prompt path, and approval policy. The row menu has View Detail, Start Planning (`P`, for idle captains that support planning), Open Login (`L`, for a bound captain), Edit, Duplicate, View Tools (`t`, the MCP servers, runtime sources, internal tools, and MCP tools with their reachability), View JSON, View Notifications, Stop (`x`), Recall (`R`), Restart (`r`), and Delete, each with the dashboard's confirmation; Stop All (`X`) stops every captain after asking. A captain's page shows every field (including its CLI tool permissions policy, or "Inherit (auto-approve option, then server default)"), the Mux endpoint settings, the quarantine with Lift Quarantine (`q`), and the current mission (Active Missions when it runs several), with Recent Missions on the second panel. View Log (`l`) opens the captain log at 500 lines with the server's readable formatting (tool calls named, secrets redacted, noise dropped); `r` switches between readable and raw, and the usual log keys apply. The page's Edit form adds the allowed personas (a JSON array) and the preferred persona.
 
 The Model Profiles tab (`/captains?tab=profiles`; `/model-profiles` redirects there) lists the models as served with their runtime, provider, served context, tier and outcome-data tier suggestion, filtered by model on the server. A profile's page (`/model-profiles/ID`) shows the served context and its source, tools and MCP as set by an admin or as probed, the tier and suggestion with its reason and samples, and the recovery policy and timeouts as override / value in effect (timeouts also show their source and the speed scale). Admins edit the tier, recovery policy and timeouts with `e`; a blank number clears that override, and the limits match the server's.
 
@@ -269,6 +269,55 @@ The Reliability tab (`/captains?tab=reliability`) shows each model and persona o
 The Battery Runs tab (`/captains?tab=battery-runs`) lists Full captain evaluations and acceptance gate runs, newest first, filtered by status. Cancel Run (`x`, queued or running runs only) asks first, then cancels the run's open mission and releases its dock.
 
 The Docks tab lists the git worktrees provisioned for captains with their vessel, captain, branch, worktree path, active state, and created time, filtered by branch and worktree path. Deleting a dock also cleans up its worktree. A dock's page (`/docks/ID`) shows every field and, when the dock recorded them, its starting point: the start commit, target and working branches, recent commits on the relevant paths, and the subject terms already in the tree.
+
+### Runtime logins
+
+A runtime login is one vendor account for one harness (Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, Pi,
+or Mux) on one host, the Admiral or a Harbor. A captain bound to a login runs as that account; a captain without one
+uses whatever the host is signed into, as before 1.6.0. Several captains can share a login, and then share its quota.
+
+The Logins tab (`/captains?tab=logins`; `/captains/logins` redirects there) lists every login with its name, account,
+harness, status, five-hour and weekly usage, bound captain count, and host, filtered by name, account or ID, harness,
+and status. The account is shown exactly as the server returns it, so it is masked when the server's identity display
+setting says so. Status always carries a text marker (`+` signed in, `!` signed out, expired, or drained, `x`
+unreachable or error, `-` unverified) as well as its color. Usage bars use one `#` per 20 percent used and `-` for the
+rest, followed by the percent (`####-  81%`), so they read in a monochrome terminal; `-` alone means no usage has been
+observed yet. Name and account never drop off: at 120x40 with the sidebar shown the table keeps name, account,
+harness, status, and both bars, and drops the captain count and host first; at 80x24 it keeps name, account, harness,
+status, and the five-hour bar. Hidden columns come back with `c` (Columns) or a wider terminal.
+
+A text capture of the tab at 120x40 with example accounts is in [tui-screens/logins-120x40.txt](tui-screens/logins-120x40.txt).
+
+Keys on the list: `Enter` opens the login, `v` verifies the login under the cursor on its host, `i` shows its sign-in
+commands, `n` adds a login, `e` edits it, `.` opens the row menu (Verify, Sign-in commands, Edit, Set API key for
+API-key logins, Drain, View JSON, Copy ID, Copy account, Delete), and `Del` deletes it after asking; deleting a login
+returns its captains to the host default login and does not sign the account out. Adding, verifying, and changing
+logins needs a tenant administrator; everyone else sees the list read-only. The list refreshes on `login.changed`,
+`login.deleted`, and `usage.snapshot`.
+
+The Add Login form takes a name, the harness, the host (the Admiral host or a Harbor), the mode (sign in to an account
+in its own directory, use the host default login, or API key), the config directory (blank picks a managed directory
+under `~/.armada/logins/`), a concurrency cap, notes, and whether it accepts new missions. The API key field is masked,
+appears only for API-key logins, is sent once, and is never shown again; the login keeps only the last four characters.
+After you add a login that needs a sign-in, its sign-in commands open: run one on the login's host, sign in in the
+browser, then verify. Armada never runs the command for you.
+
+A login's page (`/captains/logins/ID`) has four panels. Overview shows the account, status and its detail, the next
+step when the login is signed out, expired, or unverified, the harness, host and platform, mode, directory, API key
+preview, organization, plan, expiry, last verification and renewal, cap, and notes. Usage repeats the two bars and
+lists every window of the newest snapshots with their reset times. Captains lists the bound captains; `Enter` opens
+one. Sign-in lists one command per shell the host supports, the host's preferred shell first; `y` copies the command
+under the cursor. Actions: Verify (`v`), Sign-in commands (`i`), Edit (`e`), Set API key (`k`), Drain (`D`), View JSON
+(`j`), and Delete.
+
+In the captain form, Runtime login offers "Host default login" first, then the logins of the chosen runtime on the
+captain's host: its Credential Harbor, or the Admiral when that is Automatic. Changing the runtime or the Credential
+Harbor refilters the list, and the hint under the field shows the chosen login's status and account. A login on
+another host or harness is shown as such and the server refuses it. Choosing Host default login on a bound captain
+unbinds it. The field is hidden for API Endpoint and Custom captains, which have no harness login.
+
+Activity > Account Limits groups the usage snapshots by login (`Login: name (account), host`), logins by name, with
+snapshots from captains on the host default login last.
 
 ## Delivery
 
