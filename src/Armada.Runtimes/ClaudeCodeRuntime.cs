@@ -65,6 +65,17 @@ namespace Armada.Runtimes
         /// </summary>
         public int? PermissionPromptTimeoutSeconds { get; set; } = null;
 
+        /// <summary>
+        /// Keychain bridge that keeps a runtime login's scoped macOS Keychain item and its <c>.credentials.json</c> in step at
+        /// launch and exit. Default <see cref="Logins.ClaudeKeychainBridge.Default"/> (a no-op off macOS); setting null restores it.
+        /// Used only for captains bound to a login whose launch sets <c>CLAUDE_CONFIG_DIR</c>.
+        /// </summary>
+        public Logins.ClaudeKeychainBridge KeychainBridge
+        {
+            get => _KeychainBridge;
+            set => _KeychainBridge = value ?? Logins.ClaudeKeychainBridge.Default;
+        }
+
         #endregion
 
         #region Private-Members
@@ -73,6 +84,7 @@ namespace Armada.Runtimes
         private readonly object _FinalMessageLock = new object();
         private string? _FinalMessageFilePath = null;
         private string? _FinalResultText = null;
+        private Logins.ClaudeKeychainBridge _KeychainBridge = Logins.ClaudeKeychainBridge.Default;
 
         #endregion
 
@@ -281,6 +293,20 @@ namespace Armada.Runtimes
         /// from stdin in --print mode, and this avoids the Windows cmd.exe multi-line-argument truncation.
         /// </summary>
         protected override bool UsePromptStdin => true;
+
+        /// <summary>
+        /// For a captain bound to a runtime login whose launch sets <c>CLAUDE_CONFIG_DIR</c>, synchronize the login's scoped
+        /// macOS Keychain item with its file under the login's preparation lock (restoring the file only when the item is
+        /// missing, blanked or older, and skipping the restore while another mission on the login runs). The returned
+        /// session saves a refreshed Keychain login back to the file after exit. Host default captains are untouched.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The Keychain could not be read or written; the launch must not start.</exception>
+        protected override async Task<Interfaces.IRuntimeCredentialSession?> BeginCredentialSessionAsync(ProcessStartInfo startInfo, Captain? captain, CancellationToken token)
+        {
+            if (captain?.LoginId == null || !_KeychainBridge.Enabled) return null;
+            if (!startInfo.Environment.TryGetValue("CLAUDE_CONFIG_DIR", out string? directory) || String.IsNullOrWhiteSpace(directory)) return null;
+            return await _KeychainBridge.BeginLaunchAsync(directory, token).ConfigureAwait(false);
+        }
 
         /// <summary>
         /// Apply Claude Code specific environment variables.

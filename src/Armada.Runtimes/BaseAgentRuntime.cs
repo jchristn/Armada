@@ -333,6 +333,19 @@ namespace Armada.Runtimes
                 startInfo.Environment[kvp.Key] = kvp.Value;
             }
 
+            // Credential preparation for the login this launch runs as (the macOS Keychain bridge for a Claude Code login).
+            // A failure stops the launch before anything starts.
+            Armada.Runtimes.Interfaces.IRuntimeCredentialSession? credentialSession;
+            try
+            {
+                credentialSession = await BeginCredentialSessionAsync(startInfo, captain, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                RemoveLaunchFiles(workingDirectory, removeAfterExit);
+                throw;
+            }
+
             // Set up optional log file writer
             StreamWriter? logWriter = null;
             if (!String.IsNullOrEmpty(logFilePath))
@@ -493,6 +506,9 @@ namespace Armada.Runtimes
                     // the dock's git status is clean when completion and landing look at it.
                     RemoveLaunchFiles(workingDirectory, removeAfterExit);
 
+                    // Save what the CLI refreshed while it ran (a Claude Code login in the macOS Keychain) before the exit is reported.
+                    await EndCredentialSessionAsync(credentialSession, launchedPid).ConfigureAwait(false);
+
                     // Notify subscribers that the process has exited BEFORE disposing.
                     // Disposing first invalidates the PID, which can cause the health check
                     // to race with the exit handler and trigger spurious recovery.
@@ -530,6 +546,7 @@ namespace Armada.Runtimes
                 // them apart so the caller can say which one (the CLI not installed on this host, or a bad directory).
                 logWriter?.Dispose();
                 RemoveLaunchFiles(workingDirectory, removeAfterExit);
+                await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
                 if (!Directory.Exists(workingDirectory))
                     throw new DirectoryNotFoundException("The working directory '" + workingDirectory + "' does not exist on this host.", startFailure);
                 throw new Armada.Core.Services.AgentRuntimeNotInstalledException(RuntimeType, command, startFailure);
@@ -538,6 +555,7 @@ namespace Armada.Runtimes
             if (!started)
             {
                 RemoveLaunchFiles(workingDirectory, removeAfterExit);
+                await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
                 throw new InvalidOperationException("Failed to start agent process: " + command);
             }
             launchedPid = process.Id;
@@ -826,6 +844,20 @@ namespace Armada.Runtimes
         }
 
         /// <summary>
+        /// Prepare the credentials of the login a launch runs as, after its environment is final and before the process
+        /// starts. The returned session is ended once the process exits or fails to start. The default does nothing.
+        /// </summary>
+        /// <param name="startInfo">The launch's final start info (environment included).</param>
+        /// <param name="captain">Captain being launched, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A session to end after exit, or null when there is nothing to finish.</returns>
+        /// <exception cref="InvalidOperationException">The credentials could not be prepared; the launch must not start.</exception>
+        protected virtual Task<Armada.Runtimes.Interfaces.IRuntimeCredentialSession?> BeginCredentialSessionAsync(ProcessStartInfo startInfo, Captain? captain, CancellationToken token)
+        {
+            return Task.FromResult<Armada.Runtimes.Interfaces.IRuntimeCredentialSession?>(null);
+        }
+
+        /// <summary>
         /// Append launch-plan arguments (isolation or thread-scoped MCP) to the runtime's arguments. The default appends
         /// them at the end, which suits every runtime that reads its prompt from stdin; a runtime whose last argument is
         /// a positional prompt overrides this to insert them earlier.
@@ -933,6 +965,22 @@ namespace Armada.Runtimes
 
             try { OnProviderError?.Invoke(processId, error); }
             catch (Exception ex) { _Logging.Warn(_Header + "error in OnProviderError handler for process " + processId + ": " + ex.ToString()); }
+        }
+
+        private async Task EndCredentialSessionAsync(Armada.Runtimes.Interfaces.IRuntimeCredentialSession? session, int processId)
+        {
+            if (session == null) return;
+            try
+            {
+                using (CancellationTokenSource deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60)))
+                {
+                    await session.EndAsync(deadline.Token).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "credential session for process " + processId + " could not be finished: " + ex.Message);
+            }
         }
 
         /// <summary>
