@@ -15,6 +15,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Input;
     using Armada.Tui.Modals;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Activity;
     using Armada.Tui.Screens.Build;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
@@ -26,7 +27,8 @@ namespace Armada.Tui.Screens.Admin
 
     /// <summary>
     /// Settings, Server tab (dashboard <c>Server.tsx</c> with <c>RepositoryHealthSettingsSection</c>,
-    /// <c>ImportFleetActionSettings</c>, <c>CliPermissionSettings</c>, <c>RetentionSettings</c>, and <c>AskSettings</c>):
+    /// <c>ImportFleetActionSettings</c>, <c>CliPermissionSettings</c>, <c>RetentionSettings</c>, <c>AskSettings</c>, and
+    /// <c>WeathertopSettings</c>):
     /// health, uptime,
     /// connection, and tunnel
     /// cards; server detail fields; every settings group with its own Save (and Discard where the dashboard has it),
@@ -257,6 +259,24 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>Ask Armada: turn timeout in minutes.</summary>
         public InputField AskTurnTimeout { get; } = new InputField();
 
+        /// <summary>Usage cost: show the API-equivalent cost priced from Weathertop rate cards.</summary>
+        public ToggleField WeathertopEnabled { get; } = new ToggleField();
+
+        /// <summary>Usage cost: Weathertop base URL.</summary>
+        public InputField WeathertopBaseUrl { get; } = new InputField();
+
+        /// <summary>Usage cost: minutes between rate card refreshes.</summary>
+        public InputField WeathertopRefreshMinutes { get; } = new InputField();
+
+        /// <summary>Usage cost: seconds to wait for one Weathertop request.</summary>
+        public InputField WeathertopTimeoutSeconds { get; } = new InputField();
+
+        /// <summary>Usage cost: Test connection (refresh the rate cards now and show the status).</summary>
+        public Button WeathertopTestButton { get; }
+
+        /// <summary>Last Weathertop pricing status, or null before it loads (or when the server predates it).</summary>
+        public UsagePricingStatus? WeathertopStatus { get; private set; } = null;
+
         /// <summary>CLI tool permissions: Ask conversation default policy.</summary>
         public SelectField<string> PermissionsAskDefault { get; } = new SelectField<string>();
 
@@ -394,6 +414,8 @@ namespace Armada.Tui.Screens.Admin
         private bool _BackupLoading = false;
         private bool _SuppressRemoteConfirm = false;
         private bool _AskCaptainAutoApprove = false;
+        private bool _WeathertopTesting = false;
+        private readonly TextBlock _WeathertopStatusText = new TextBlock("", t => t.Muted);
         private string? _BranchesFor = null;
         private int _RebuildPollIntervalMs = 1500;
         private CancellationTokenSource? _PollCts = null;
@@ -413,6 +435,7 @@ namespace Armada.Tui.Screens.Admin
         public ServerSettingsScreen(RouteMatch route, TuiContext context)
             : base(route, context)
         {
+            WeathertopTestButton = new Button("Test connection", TestWeathertop);
             Header = new ScreenHeader("Server Settings", "Admiral server health, configuration, and operational controls.");
             Header.AddButton("Refresh", LoadData, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
@@ -539,6 +562,7 @@ namespace Armada.Tui.Screens.Admin
                     LoadBranches();
                 });
             });
+            LoadWeathertopStatus();
             ScreenOps.Quiet(Context, () => Context.Client.Vessels.ListAsync(new ArmadaPageQuery(1, 9999)), r =>
             {
                 string current = SelfVessel.Value ?? "";
@@ -584,6 +608,8 @@ namespace Armada.Tui.Screens.Admin
                 if (_DirtyMarkers.TryGetValue(g.Key, out TextBlock? marker)) marker.Text = g.Editable && g.IsDirty ? "Unsaved changes" : "";
             }
 
+            ServerSettingsGroup weathertop = _Groups["weathertop"];
+            WeathertopTestButton.Enabled = weathertop.Editable && !weathertop.IsDirty && !_WeathertopTesting && (WeathertopStatus?.Enabled ?? Settings?.Weathertop?.Enabled ?? false);
             List<string> cross = HealthCrossErrors();
             _HealthCross.Text = String.Join("\n", cross);
             if (_HealthCrossRow != null) _HealthCrossRow.Height = Math.Max(1, cross.Count);
@@ -696,6 +722,7 @@ namespace Armada.Tui.Screens.Admin
             BuildRetention();
             BuildBlackBoxRetention();
             BuildAsk();
+            BuildWeathertop();
             BuildRemoteControl();
             BuildMcp();
 
@@ -1285,6 +1312,80 @@ namespace Armada.Tui.Screens.Admin
             AddButtons(g);
         }
 
+        private void BuildWeathertop()
+        {
+            Form.AddSection("Usage Cost (Weathertop)");
+            AddNote("Weathertop publishes AI provider rate cards. When this is on, the Usage tab shows what token usage would cost at the provider's published API rates. Captains on a subscription login do not pay per token, so the figure is a comparison, not a bill.");
+            if (!IsAdmin) AddNote("Only administrators can change these settings.");
+            foreach (IWidget widget in new IWidget[] { WeathertopEnabled, WeathertopBaseUrl, WeathertopRefreshMinutes, WeathertopTimeoutSeconds }) _AdminOnlyEditable.Add(widget);
+            ServerSettingsGroup g = Group("weathertop", "Save Weathertop Settings", SaveWeathertop, () => DiscardGroup("weathertop"));
+            g.RequireDirty = true;
+            WeathertopSettings defaults = new WeathertopSettings();
+            WeathertopEnabled.Caption = "Show usage cost";
+            WeathertopEnabled.SetValue(defaults.Enabled, false);
+            AddTracked(g, "Show usage cost", WeathertopEnabled, "Show the API-equivalent cost of token usage on the Usage tab, priced from Weathertop rate cards. Armada downloads the rate cards and computes cost itself; usage is never sent to Weathertop.");
+            WeathertopBaseUrl.Placeholder = WeathertopSettings.DefaultBaseUrl;
+            WeathertopBaseUrl.Validator = v => UsageCostFormat.IsValidBaseUrl(v) ? null : Context.Loc.T("Must be an absolute http or https URL without a query.");
+            WeathertopBaseUrl.ValueChanged += (s, e) => WeathertopBaseUrl.ValidateField();
+            AddTracked(g, "Weathertop URL", WeathertopBaseUrl, "Absolute http or https URL of the Weathertop instance. The default is the public instance; a local container is usually http://weathertop:8000.");
+            int refreshMin = WeathertopSettings.MinimumRefreshIntervalMinutes;
+            int refreshMax = WeathertopSettings.MaximumRefreshIntervalMinutes;
+            int timeoutMin = WeathertopSettings.MinimumRequestTimeoutSeconds;
+            int timeoutMax = WeathertopSettings.MaximumRequestTimeoutSeconds;
+            string refreshHint = Context.Loc.T("Minutes between rate card refreshes ({{min}}-{{max}}, default {{def}}).", LocalizationArgs.Of("min", refreshMin, "max", refreshMax, "def", defaults.RefreshIntervalMinutes));
+            string timeoutHint = Context.Loc.T("Seconds to wait for one Weathertop request ({{min}}-{{max}}, default {{def}}).", LocalizationArgs.Of("min", timeoutMin, "max", timeoutMax, "def", defaults.RequestTimeoutSeconds));
+            AddNumber(g, "Refresh interval (minutes)", WeathertopRefreshMinutes, refreshHint, v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, refreshMin, refreshMax));
+            AddNumber(g, "Request timeout (seconds)", WeathertopTimeoutSeconds, timeoutHint, v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, timeoutMin, timeoutMax));
+            _WeathertopStatusText.Translate = false;
+            Form.AddField("Weathertop status", _WeathertopStatusText);
+            _Notes.Add(new KeyValuePair<FormRow, TextBlock>(Form.Rows[Form.Rows.Count - 1], _WeathertopStatusText));
+            WeathertopTestButton.Hint = "Fetch the Weathertop rate cards now with the saved settings and show the result. Save first; only GET requests are sent.";
+            g.Buttons.Add(WeathertopTestButton);
+            AddButtons(g);
+            UpdateWeathertopStatus();
+        }
+
+        private void LoadWeathertopStatus()
+        {
+            ScreenOps.Quiet(Context, async () =>
+            {
+                try { return await Context.Client.Usage.GetPricingStatusAsync().ConfigureAwait(false); }
+                catch (Exception) { return null; }
+            }, status =>
+            {
+                WeathertopStatus = status;
+                UpdateWeathertopStatus();
+            });
+        }
+
+        private void UpdateWeathertopStatus()
+        {
+            _WeathertopStatusText.Text = WeathertopStatusText.Build(WeathertopStatus, Context.Loc);
+        }
+
+        private void TestWeathertop()
+        {
+            if (_WeathertopTesting || !WeathertopTestButton.Enabled) return;
+            _WeathertopTesting = true;
+            WeathertopTestButton.Label = "Testing...";
+            ScreenOps.Run(Context, () => Context.Client.Usage.RefreshPricingAsync(), status =>
+            {
+                _WeathertopTesting = false;
+                WeathertopTestButton.Label = "Test connection";
+                if (status == null) return;
+                WeathertopStatus = status;
+                UpdateWeathertopStatus();
+                if (status.State == "Ready")
+                    ScreenOps.Toast(Context, NotificationSeverityEnum.Success, "Connected to Weathertop: {{count}} priced models.", LocalizationArgs.Of("count", status.ModelCount));
+                else
+                    ScreenOps.Toast(Context, NotificationSeverityEnum.Error, "Weathertop could not be reached: {{message}}", LocalizationArgs.Of("message", status.LastError ?? Context.Loc.T(status.State)));
+            }, "Test connection", ex =>
+            {
+                _WeathertopTesting = false;
+                WeathertopTestButton.Label = "Test connection";
+            });
+        }
+
         private void BuildRemoteControl()
         {
             Form.AddSection("Remote Control");
@@ -1458,6 +1559,7 @@ namespace Armada.Tui.Screens.Admin
             // Captain selection is a global-admin policy; an environment override makes it read-only for everyone.
             _Groups["usageSelection"].Editable = !locked && IsAdmin && Settings != null && !SelectionReadOnly;
             _Groups["permissions"].Editable = !locked && IsAdmin && Settings != null;
+            _Groups["weathertop"].Editable = !locked && IsAdmin && Settings != null && Settings.Weathertop != null;
             if (Form.Scope.Focused is ArmadaWidget focused && !focused.CanFocus) Form.Scope.FocusFirst();
         }
 
@@ -1626,6 +1728,14 @@ namespace Armada.Tui.Screens.Admin
                 AskTrackerInterval.Value = Num(a.TrackerIntervalSeconds);
                 AskNarrationTimeout.Value = Num(a.NarrationTimeoutSeconds);
                 AskTurnTimeout.Value = Num(a.TurnTimeoutMinutes);
+            });
+            Apply("weathertop", force, () =>
+            {
+                WeathertopSettings w = s.Weathertop ?? new WeathertopSettings();
+                WeathertopEnabled.SetValue(w.Enabled, false);
+                WeathertopBaseUrl.Value = w.BaseUrl;
+                WeathertopRefreshMinutes.Value = Num(w.RefreshIntervalMinutes);
+                WeathertopTimeoutSeconds.Value = Num(w.RequestTimeoutSeconds);
             });
             Apply("permissions", force, () =>
             {
@@ -2024,6 +2134,21 @@ namespace Armada.Tui.Screens.Admin
                 d.Ask = a;
                 return d;
             }, "Ask Armada settings saved and applied.");
+        }
+
+        private void SaveWeathertop()
+        {
+            SaveWith(_Groups["weathertop"], () =>
+            {
+                WeathertopSettings w = new WeathertopSettings();
+                w.Enabled = WeathertopEnabled.Value;
+                w.BaseUrl = WeathertopBaseUrl.Value;
+                w.RefreshIntervalMinutes = IntOf(WeathertopRefreshMinutes);
+                w.RequestTimeoutSeconds = IntOf(WeathertopTimeoutSeconds);
+                SettingsData d = new SettingsData();
+                d.Weathertop = w;
+                return d;
+            }, "Weathertop settings saved and applied.", LoadWeathertopStatus);
         }
 
         private void SavePermissions()

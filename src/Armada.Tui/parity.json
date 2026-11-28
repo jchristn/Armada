@@ -3335,6 +3335,14 @@
     },
     {
       "kind": "api",
+      "key": "getUsagePricingStatus",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W0.2",
+      "notes": "Usage Cost (Weathertop) status readout in Server settings"
+    },
+    {
+      "kind": "api",
       "key": "getUsageSeries",
       "status": "implemented",
       "tui": "ArmadaClient.Usage.GetSeriesAsync",
@@ -4412,6 +4420,14 @@
       "tui": "ArmadaClient.Server.RefreshStorageAsync",
       "workstream": "W0.2",
       "notes": "Fleet Actions"
+    },
+    {
+      "kind": "api",
+      "key": "refreshUsagePricing",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W0.2",
+      "notes": "Usage Cost (Weathertop) Test connection in Server settings"
     },
     {
       "kind": "api",
@@ -6028,6 +6044,14 @@
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
       "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.weathertop",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": "Usage Cost (Weathertop) section: Show usage cost, Weathertop URL, refresh interval, request timeout, status and Test connection; Token Usage shows the API-equivalent cost"
     }
   ]
 }

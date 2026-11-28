@@ -505,7 +505,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI Settings: Server tab", cases: cases);
         }
 
-        private static string SettingsJson(bool? requireHarborForLaunch, bool environmentOverride)
+        internal static string SettingsJson(bool? requireHarborForLaunch, bool environmentOverride)
         {
             string settings = "{\"AdmiralPort\":7890,\"McpPort\":7891,\"MaxCaptains\":12,\"HeartbeatIntervalSeconds\":30,\"StallThresholdMinutes\":10,\"IdleCaptainTimeoutSeconds\":0,"
                 + "\"PlanningSessionInactivityTimeoutMinutes\":30,\"PlanningSessionAbandonmentTimeoutMinutes\":240,\"PlanningSessionRetentionDays\":14,\"LandingMode\":\"PullRequest\","

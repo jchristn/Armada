@@ -16,7 +16,9 @@ namespace Armada.Tui.Screens.Activity
     /// Activity, Token Usage tab (dashboard <c>TokenUsage.tsx</c>, route <c>/activity?source=tokens</c>): range (last
     /// hour, day, week, month), metric (total by model, or by token type), shape (stacked bars or lines), totals
     /// (total, input, output, cached) with the estimated-records note, a "Usage over time" chart and a "Usage by
-    /// model" chart. The dashboard copies each chart as an image; the TUI copies a text table of each chart and
+    /// model" chart. With Weathertop pricing on, an "API-equivalent cost" total card (flagged Partial when some usage
+    /// could not be priced) and a cost panel by provider and by model with the Weathertop attribution
+    /// (<c>UsageCostPanel.tsx</c>); with it off, a one-line note for administrators. The dashboard copies each chart as an image; the TUI copies a text table of each chart and
     /// exports the buckets as CSV to a file. <c>?harborId=</c> (from the Harbors screen's <c>u</c>) limits the page to
     /// captains run on that Harbor, with a line that says so; <c>x</c> shows every Harbor again. Not thread-safe.
     /// </summary>
@@ -63,6 +65,12 @@ namespace Armada.Tui.Screens.Activity
         /// Usage by model.
         /// </summary>
         public TokenUsageModelChart ModelChart { get; } = new TokenUsageModelChart();
+
+        /// <summary>
+        /// API-equivalent cost panel (Weathertop pricing on) or the one-line note that points administrators to Server
+        /// settings (pricing off). Already translated.
+        /// </summary>
+        public TextBlock CostPanel { get; } = new TextBlock("", t => t.Muted);
 
         /// <summary>Daily UTC calendar for the last 365 days, independent of chart range.</summary>
         public TokenActivityHeatmap Heatmap { get; } = new TokenActivityHeatmap();
@@ -118,6 +126,7 @@ namespace Armada.Tui.Screens.Activity
         #region Private-Members
 
         private const int _ModelLimit = 20;
+        private const int _CostPanelMaxLines = 16;
         private readonly TextBlock _Note = new TextBlock("", t => t.Muted);
         private readonly TextBlock _HarborNote = new TextBlock("", t => t.Accent);
 
@@ -171,9 +180,11 @@ namespace Armada.Tui.Screens.Activity
             MetricField.ValueChanged += (s, e) => Rebuild();
             ShapeField.ValueChanged += (s, e) => Rebuild();
             AddFixed(Controls, w => Controls.HeightFor(w));
-            AddFixed(Totals, w => 3);
+            AddFixed(Totals, w => Totals.PreferredHeight);
             _Note.Translate = false;
             AddFixed(_Note, w => _Note.Text.Length > 0 ? 1 : 0);
+            CostPanel.Translate = false;
+            AddFixed(CostPanel, w => CostPanel.Text.Length > 0 ? Math.Min(_CostPanelMaxLines, CostPanel.Lines(Math.Max(1, w)).Count) : 0);
             AddFixed(ModelChart, w => Math.Min(12, ModelChart.PreferredHeight) + 1);
             Heatmap.CanFocus = false;
             AddFixed(new TextBlock("Token activity (UTC)", t => t.Accent), w => 1);
@@ -387,13 +398,16 @@ namespace Armada.Tui.Screens.Activity
             TokenUsageSummaryResult? data = Data;
             bool byType = MetricField.Value == "byType";
             TimeChart.Kind = ShapeField.Value == "lines" ? ChartKindEnum.Line : ChartKindEnum.Bar;
-            Totals.SetCards(new List<KpiCard>
+            List<KpiCard> cards = new List<KpiCard>
             {
                 new KpiCard("Total", TokenUsageFormat.Tokens(data?.TotalTokens ?? 0)),
                 new KpiCard("Input", TokenUsageFormat.Tokens(data?.InputTokens ?? 0), t => t.Accent),
                 new KpiCard("Output", TokenUsageFormat.Tokens(data?.OutputTokens ?? 0), t => t.Success),
                 new KpiCard("Cached", TokenUsageFormat.Tokens(data?.CachedTokens ?? 0), t => t.Warning),
-            });
+            };
+            if (data?.Cost != null)
+                cards.Add(new KpiCard(UsageCostFormat.ApiEquivalentLabel, TokenUsageCostText.Total(data.Cost, Context.Loc), null, data.Cost.Partial ? Context.Loc.T("Partial") : ""));
+            Totals.SetCards(cards);
             _HarborNote.Text = HarborId.Length > 0
                 ? Context.Loc.T("Showing captains run on Harbor {{id}}", LocalizationArgs.Of("id", HarborId)) + "   x " + Context.Loc.T("All Harbors")
                 : "";
@@ -404,6 +418,7 @@ namespace Armada.Tui.Screens.Activity
             List<TokenUsageModelBreakdown> modelRows = new List<TokenUsageModelBreakdown>(data?.ByModel ?? new List<TokenUsageModelBreakdown>());
             if (data?.OtherModels != null) modelRows.Add(data.OtherModels);
             ModelChart.Models = modelRows;
+            CostPanel.Text = Loading ? "" : TokenUsageCostText.Build(data, modelRows, Context.Loc);
             if (Loading)
             {
                 TimeChart.EmptyText = "Loading token usage...";

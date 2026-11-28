@@ -195,6 +195,13 @@ namespace Armada.Client.Models
         /// </summary>
         public Armada.Core.Settings.BlackBoxSettings? BlackBox { get; set; } = null;
 
+        /// <summary>
+        /// Optional Weathertop rate cards for the API-equivalent cost of token usage (enabled, base URL, refresh
+        /// interval, request timeout), or null when the server predates them. A PUT replaces the whole object and
+        /// applies it live.
+        /// </summary>
+        public Armada.Core.Settings.WeathertopSettings? Weathertop { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories
