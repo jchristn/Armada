@@ -179,7 +179,12 @@ namespace Armada.Tui.Screens.Build
             Overview.Row("Status", RuntimeLoginText.Status(login, T), t => StatusBadge.Style(RuntimeLoginText.Severity(login.Status), t));
             if (!String.IsNullOrEmpty(login.StatusDetail)) Overview.Row("Detail", login.StatusDetail);
             if (login.Status == RuntimeLoginStatusEnum.SignedOut || login.Status == RuntimeLoginStatusEnum.Expired || login.Status == RuntimeLoginStatusEnum.Unverified)
+            {
                 Overview.Row("Next step", T("Run the sign-in command on the login's host (Sign-in tab), then press v to verify."), t => t.Warning);
+                // Recovery starts from who is stuck: name the captains that wait for this sign-in.
+                if (login.Status != RuntimeLoginStatusEnum.Unverified && _Captains.Count > 0)
+                    Overview.Row("Waiting", EntityUi.T(Context, "{{count}} captain(s) wait for this sign-in: {{names}}", "count", _CaptainTotal, "names", String.Join(", ", _Captains.Select(c => c.Name))), t => t.Warning);
+            }
             Overview.Row("Harness", CaptainForm.RuntimeLabel(login.Runtime));
             string platform = RuntimeLoginText.PlatformWords(login.HostPlatform);
             Overview.Row("Host", RuntimeLoginText.HostOf(login, _HarborNames) + (platform.Length == 0 ? "" : " (" + platform + ")"));

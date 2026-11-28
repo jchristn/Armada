@@ -191,6 +191,16 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "signed_out_names_waiting_captains", "UX2: a signed-out login's page names the captains that wait for its sign-in", () =>
+            {
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_work/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"cpt_w\",\"Name\":\"claude-work\",\"Runtime\":\"ClaudeCode\",\"State\":\"Quarantined\",\"LoginId\":\"rlg_work\"}]}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_work", stub))
+                {
+                    AssertTrue(host.WaitForText("1 captain(s) wait for this sign-in: claude-work"), "waiting captains\n" + host.Screen());
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "text_helpers", "Usage bars, status words, host labels, and window selection", () =>
             {
                 AssertEqual("####-  19%", RuntimeLoginText.LeftBar(81), "left bar fills with what is used, says what is left");
