@@ -156,6 +156,9 @@ namespace Test.Shared.Suites.Client
                 RuntimeLoginSignIn signIn = (await c.RuntimeLogins.GetSignInAsync(subscription.Id))!;
                 AssertEqual(subscription.Id, signIn.LoginId, "sign-in login");
                 AssertTrue(signIn.Commands.Count > 0, "sign-in commands");
+                AssertEqual(signIn.Notes.Count, signIn.NoteDetails.Count, "every note has a localizable detail");
+                AssertTrue(signIn.NoteDetails.All(n => n.Key != null && n.Template != null), "notes carry keys and catalog templates");
+                AssertTrue(signIn.NoteDetails.Any(n => n.Key == Armada.Core.Services.RuntimeLoginSignInNotes.ConfirmAccount), "the confirm-account note is keyed");
                 AssertTrue(signIn.Commands.Any(command => command.Command.Contains(signInDirectory, StringComparison.Ordinal)), "the commands name the temp directory");
                 AssertTrue(Directory.Exists(signInDirectory), "sign-in created the temp directory");
 

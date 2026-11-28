@@ -6416,7 +6416,7 @@
                                 "sign-in"
                             ]
                         },
-                        "description": "The exact command to sign this login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; run it in a terminal on the host, then Verify Runtime Login."
+                        "description": "The exact command to sign this login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; run it in a terminal on the host, then Verify Runtime Login. NoteDetails (1.6.0) repeats Notes in a localizable form: each entry has a stable Key (runtimeLogins.signIn.*), the English Template with {{name}} placeholders (a phrase key of /i18n/armada.json, translated in every locale), its Parameters and the English Text."
                     }
                 },
                 {

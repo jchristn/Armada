@@ -4821,7 +4821,8 @@ The exact command that signs this login in on its host. Armada never runs it; th
 **Response:** `200 OK` - `RuntimeLoginSignIn`: `LoginId`, `HostPlatform`, `ConfigDirectory`, `Commands` (one
 `{ "Shell": "Posix" | "PowerShell" | "Cmd", "Command": "..." }` per shell the host supports, the host's preferred
 shell first: Posix and PowerShell on macOS and Linux, PowerShell and Cmd on Windows),
-`Notes` (operator notes) and `CanOpenTerminal` (whether [open-terminal](#post-apiv1runtime-loginsidopen-terminal) can
+`Notes` (operator notes in English), `NoteDetails` (the same notes, in the same order, in a localizable form; 1.6.0)
+and `CanOpenTerminal` (whether [open-terminal](#post-apiv1runtime-loginsidopen-terminal) can
 open a terminal with the command ready: true only when the login's Harbor is connected and advertises
 `runtime-login-terminal`, or, for a login on the Admiral host, when `RuntimeLogins.AdmiralOpensSignInTerminal` is true
 and the Admiral runs in a desktop session; always false for an API-key login).
@@ -4836,9 +4837,36 @@ and the Admiral runs in a desktop session; always false for an API-key login).
     { "Shell": "PowerShell", "Command": "$env:CLAUDE_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123'; $env:CLAUDE_SECURESTORAGE_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123'; $env:ANTHROPIC_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123/anthropic'; claude auth login --email personal@example.com" }
   ],
   "Notes": [ "Armada does not run this command. Run it in a terminal on the login's MacOs host, finish the sign-in, then choose Verify." ],
+  "NoteDetails": [
+    {
+      "Key": "runtimeLogins.signIn.runOnPlatformHost",
+      "Template": "Armada does not run this command. Run it in a terminal on the login's {{platform}} host, finish the sign-in, then choose Verify.",
+      "Parameters": { "platform": "MacOs" },
+      "Text": "Armada does not run this command. Run it in a terminal on the login's MacOs host, finish the sign-in, then choose Verify."
+    }
+  ],
   "CanOpenTerminal": false
 }
 ```
+
+Each `NoteDetails` entry is a `RuntimeLoginSignInNote`: `Key` (stable, `runtimeLogins.signIn.*`), `Template` (the
+English text with `{{name}}` placeholders, which is also the phrase key of the shared i18n catalog `/i18n/armada.json`,
+translated in every locale), `Parameters` (placeholder values that are never translated: `platform`, `runtime`,
+`email`) and `Text` (the English text, the same as the matching `Notes` entry). A client localizes a note by
+translating `Template` and filling in `Parameters`, and falls back to `Text`. A Harbor that predates note keys sends
+English text only; the Admiral keys the notes it recognizes and leaves `Key` and `Template` null on the rest.
+
+| Key | Parameters | When |
+|---|---|---|
+| `runtimeLogins.signIn.apiKeyNoSignIn` | | API-key login |
+| `runtimeLogins.signIn.muxNoSignIn` | | Mux |
+| `runtimeLogins.signIn.noSignInCommand` | `runtime` | A harness without a sign-in command |
+| `runtimeLogins.signIn.cmdOmitted` | | The cmd command was left out (the directory holds `%` or `!`) |
+| `runtimeLogins.signIn.runOnHost`, `runtimeLogins.signIn.runOnPlatformHost` | `platform` (the second) | Always: Armada does not run the command |
+| `runtimeLogins.signIn.hostDefault` | | Host default login |
+| `runtimeLogins.signIn.claudeEmailHint` | `email` | Claude Code with an email-shaped name |
+| `runtimeLogins.signIn.codexDeviceAuth`, `geminiGoogle`, `antigravityCode`, `cursorUnverified`, `piLogin` | | Per harness |
+| `runtimeLogins.signIn.confirmAccount` | | Browser sign-ins (every harness except Mux, Pi and OpenCode) |
 
 #### POST /api/v1/runtime-logins/{id}/open-terminal
 

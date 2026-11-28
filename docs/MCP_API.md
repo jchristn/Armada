@@ -1168,7 +1168,7 @@ All of these are operator tools (see [Captain tools and operator tools](#captain
 | `update_runtime_login` | Operator | `loginId`, then any create field | Omitted fields keep their values; an empty string clears `configDirectory`, `harborId` and `notes`; `maxConcurrentMissions` 0 clears the cap; `active` false drains the login |
 | `delete_runtime_login` | Operator | `loginId`, optional `replacementLoginId` or `unbind` | Delete; bound captains move to the replacement (same runtime and host) or return to the host default login |
 | `verify_runtime_login` | Operator | `loginId` | Probe the login on its host now and record the observed status |
-| `get_runtime_login_sign_in` | Operator | `loginId` | The sign-in command per shell (POSIX, PowerShell) and notes; the operator runs it, then verifies |
+| `get_runtime_login_sign_in` | Operator | `loginId` | The sign-in command per shell (POSIX, PowerShell) and notes; the operator runs it, then verifies. `NoteDetails` (1.6.0) carries each note's stable `Key`, English `Template` (an i18n catalog phrase) and `Parameters`, so clients can localize it; `Notes` stays English |
 | `open_runtime_login_terminal` | Operator | `loginId` | Open a terminal running the sign-in command on the login's host desktop (only when the sign-in guidance reports `CanOpenTerminal`); returns `Opened`, and `Message` with the `Command` to run by hand when no terminal started. `Conflict` (`RuntimeLoginUnsupportedOnHost`) when the host cannot open terminals, `InvalidArgument` for an API-key login |
 | `discover_runtime_logins` | Operator | optional `harborId` | Untracked login locations on the Admiral host or a Harbor, ready to adopt (read-only) |
 
