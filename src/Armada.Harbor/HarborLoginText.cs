@@ -72,6 +72,21 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// Where a login keeps its sign-in: its directory, the harness's default location for a host default login, or,
+        /// for an API-key login with no directory, that it runs with a key instead of a sign-in.
+        /// </summary>
+        /// <param name="entry">The login.</param>
+        /// <returns>The directory or a sentence.</returns>
+        /// <exception cref="ArgumentNullException">entry is null.</exception>
+        public static string Location(RuntimeLoginLocalEntry entry)
+        {
+            if (entry == null) throw new ArgumentNullException(nameof(entry));
+            if (entry.Mode != RuntimeLoginModeEnum.HostDefault && !String.IsNullOrWhiteSpace(entry.ConfigDirectory)) return entry.ConfigDirectory!;
+            if (entry.Mode == RuntimeLoginModeEnum.ApiKey) return "Runs with an API key Armada holds on this computer; no sign-in directory";
+            return "The harness's default location for this computer's user";
+        }
+
+        /// <summary>
         /// What an Admiral error means for the operator.
         /// </summary>
         /// <param name="ex">Error.</param>

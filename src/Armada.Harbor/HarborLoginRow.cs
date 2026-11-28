@@ -95,9 +95,7 @@ namespace Armada.Harbor
             text.Children.Add(title);
             text.Children.Add(factLine);
 
-            string where = entry.Mode == RuntimeLoginModeEnum.HostDefault || String.IsNullOrWhiteSpace(entry.ConfigDirectory)
-                ? "The harness's default location for this computer's user"
-                : entry.ConfigDirectory!;
+            string where = HarborLoginText.Location(entry);
             SelectableTextBlock directory = HarborUi.Secondary(new SelectableTextBlock
             {
                 Text = where,
