@@ -1401,6 +1401,14 @@
     },
     {
       "kind": "api",
+      "key": "clearCaptainLogin",
+      "status": "implemented",
+      "surface": "command:armada.resource.edit",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the captain edit form's Runtime login select; Host default login sends an explicit null LoginId (captain spec update), the same request as clearCaptainLogin"
+    },
+    {
+      "kind": "api",
       "key": "clearProxySessionInstance",
       "status": "not-applicable",
       "surface": "",
@@ -2921,6 +2929,14 @@
     },
     {
       "kind": "api",
+      "key": "getInstalledRuntimes",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the Add login wizard on the Logins tab (Captains hub dashboard page) reads it through the page bridge"
+    },
+    {
+      "kind": "api",
       "key": "getJob",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4190,6 +4206,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "openRuntimeLoginTerminal",
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Open Sign-in Terminal on Host when the sign-in plan says CanOpenTerminal (hostClient.openRuntimeLoginTerminal)"
     },
     {
       "kind": "api",
