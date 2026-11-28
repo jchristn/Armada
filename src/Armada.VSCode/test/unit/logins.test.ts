@@ -205,9 +205,9 @@ describe('logins surfaces', () => {
   it('opens the Logins tab of the Captains hub in a dashboard page', () => {
     assert.ok(isDashboardRoute('/captains/logins'));
     assert.ok(isDashboardRoute('/captains/logins/rlg_1'));
-    assert.strictEqual(KIND_ROUTES.runtimeLogin, '/captains/logins');
+    assert.strictEqual(KIND_ROUTES.runtimeLogin, '/captains?tab=logins');
     assert.strictEqual(routeForId('rlg_1'), '/captains/logins/rlg_1');
     const captains = dashboardHubs().find((h) => h.key === 'captains');
-    assert.deepStrictEqual(captains?.pages.slice(0, 2).map((p) => p.route), ['/captains?tab=captains', '/captains/logins']);
+    assert.deepStrictEqual(captains?.pages.slice(0, 2).map((p) => p.route), ['/captains?tab=captains', '/captains?tab=logins']);
   });
 });
