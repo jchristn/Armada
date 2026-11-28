@@ -8,7 +8,7 @@ namespace Armada.Runtimes.Logins
     using Armada.Core.Services;
 
     /// <summary>
-    /// Imports a credential into a login's directory on this host (ML-3.11), ported from Kameo's import contract: only the
+    /// Imports a credential into a login's directory on this host (ML-3.11): only the
     /// authentication artifact is copied (Claude Code <c>.credentials.json</c>, or on macOS the default Keychain item, into
     /// the file and the login's scoped item; Codex <c>auth.json</c>; Gemini <c>.gemini/oauth_creds.json</c> plus the
     /// account list <c>.gemini/google_accounts.json</c>, which names the account and holds no credential; Antigravity

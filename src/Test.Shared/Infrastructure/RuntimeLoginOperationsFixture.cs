@@ -60,14 +60,15 @@ namespace Test.Shared.Infrastructure
         /// <param name="database">Database.</param>
         /// <param name="host">The Admiral host's operations, or null for <see cref="Host"/>.</param>
         /// <param name="settings">Settings, or null for defaults.</param>
+        /// <param name="harbors">Harbor links, or null for none.</param>
         /// <exception cref="ArgumentNullException">database is null.</exception>
-        public RuntimeLoginOperationsFixture(DatabaseDriver database, IHarborRuntimeLoginHandler? host = null, RuntimeLoginSettings? settings = null)
+        public RuntimeLoginOperationsFixture(DatabaseDriver database, IHarborRuntimeLoginHandler? host = null, RuntimeLoginSettings? settings = null, HarborConnectionManager? harbors = null)
         {
             Database = database ?? throw new ArgumentNullException(nameof(database));
             LoggingModule logging = RuntimeLoginTestKit.QuietLogging();
             Settings = settings ?? new RuntimeLoginSettings();
             Logins = new RuntimeLoginService(database, logging);
-            Operations = new RuntimeLoginOperations(Logins, database, Settings, host ?? Host, null, logging);
+            Operations = new RuntimeLoginOperations(Logins, database, Settings, host ?? Host, harbors, logging);
             Operations.OnCaptainsChanged = (login, result) => { lock (Changed) Changed.Add(result); return Task.CompletedTask; };
         }
 
