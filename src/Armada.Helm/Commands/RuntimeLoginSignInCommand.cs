@@ -23,13 +23,14 @@ namespace Armada.Helm.Commands
             RuntimeLoginSignIn? signIn = await GetAsync<RuntimeLoginSignIn>(LoginPath(login.Id) + "/sign-in").ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(signIn);
+                WriteResponseJson(signIn);
                 return signIn == null ? 1 : 0;
             }
 
             if (signIn == null) return 1;
-            RuntimeLoginRendering.WriteSignIn(signIn);
-            AnsiConsole.MarkupLine("Then run [green]armada runtime-login verify " + Markup.Escape(login.Id) + "[/].");
+            RuntimeLoginRendering.WriteSignIn(signIn, RuntimeLoginRendering.CommandArgument(login.Name));
+            AnsiConsole.MarkupLine("Then check it:");
+            RuntimeLoginRendering.WriteCommand("armada runtime-login verify " + RuntimeLoginRendering.CommandArgument(login.Name));
             return 0;
         }
     }

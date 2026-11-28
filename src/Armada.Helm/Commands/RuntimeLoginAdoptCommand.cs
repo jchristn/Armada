@@ -46,7 +46,7 @@ namespace Armada.Helm.Commands
             RuntimeLogin? login = await PostAsync<RuntimeLogin>("/api/v1/runtime-logins/adopt", request).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(login);
+                WriteResponseJson(login);
                 return login == null ? 1 : 0;
             }
 

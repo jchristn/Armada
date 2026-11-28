@@ -51,7 +51,7 @@ namespace Armada.Helm.Commands
             RuntimeLoginDeleteResult? result = await DeleteWithResultAsync<RuntimeLoginDeleteResult>(path).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(result);
+                WriteResponseJson(result);
                 return 0;
             }
 

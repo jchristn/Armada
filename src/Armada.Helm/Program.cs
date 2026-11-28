@@ -597,12 +597,13 @@ namespace Armada.Helm
 
             config.AddBranch("runtime-login", login =>
             {
-                login.SetDescription("Manage runtime logins (the vendor accounts captains run as)");
+                login.SetDescription("Manage runtime logins (the vendor accounts captains run as); every <login> is a name or an ID");
                 login.AddCommand<RuntimeLoginListCommand>("list")
-                    .WithDescription("List runtime logins")
-                    .WithExample("runtime-login", "list", "--runtime", "claude");
+                    .WithDescription("List runtime logins with status and the 5-hour and weekly limits left")
+                    .WithExample("runtime-login", "list", "--runtime", "claude")
+                    .WithExample("runtime-login", "list", "--sort", "weekly");
                 login.AddCommand<RuntimeLoginShowCommand>("show")
-                    .WithDescription("Show a runtime login, its usage and its captains (accepts name or ID)");
+                    .WithDescription("Show a runtime login, its usage and its captains");
                 login.AddCommand<RuntimeLoginAddCommand>("add")
                     .WithDescription("Add a runtime login, print its sign-in commands and offer to verify")
                     .WithExample("runtime-login", "add", "personal", "--runtime", "claude")
@@ -613,9 +614,11 @@ namespace Armada.Helm
                     .WithDescription("Remove a runtime login (--replacement <login> or --unbind for bound captains)")
                     .WithExample("runtime-login", "remove", "work", "--unbind");
                 login.AddCommand<RuntimeLoginVerifyCommand>("verify")
-                    .WithDescription("Probe a runtime login on its host now");
+                    .WithDescription("Check a runtime login on its host now")
+                    .WithExample("runtime-login", "verify", "personal");
                 login.AddCommand<RuntimeLoginSignInCommand>("sign-in")
-                    .WithDescription("Print the commands that sign a runtime login in on its host");
+                    .WithDescription("Print the commands that sign a runtime login in on its host")
+                    .WithExample("runtime-login", "sign-in", "personal");
                 login.AddCommand<RuntimeLoginDiscoverCommand>("discover")
                     .WithDescription("List untracked login locations on the Admiral host or a Harbor");
                 login.AddCommand<RuntimeLoginAdoptCommand>("adopt")

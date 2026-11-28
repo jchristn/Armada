@@ -35,6 +35,13 @@ namespace Armada.Helm.Commands
             WriteIndented = true,
             Converters = { new JsonStringEnumConverter() }
         };
+        private static readonly JsonSerializerOptions _ResponseJsonOptions = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            WriteIndented = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            Converters = { new JsonStringEnumConverter() }
+        };
         private ArmadaApiClient? _ApiClient;
         private HttpClient? _Client;
         private bool _ServerReady = false;
@@ -162,6 +169,17 @@ namespace Armada.Helm.Commands
         protected void WriteJson(object? value)
         {
             string json = JsonSerializer.Serialize(value, _JsonOptions);
+            Console.WriteLine(json);
+        }
+
+        /// <summary>
+        /// Write a server response as JSON the way the Admiral sends it: null fields are left out, so request-only
+        /// fields (for example a login's API key input) never appear as <c>null</c>.
+        /// </summary>
+        /// <param name="value">Response object.</param>
+        protected void WriteResponseJson(object? value)
+        {
+            string json = JsonSerializer.Serialize(value, _ResponseJsonOptions);
             Console.WriteLine(json);
         }
 

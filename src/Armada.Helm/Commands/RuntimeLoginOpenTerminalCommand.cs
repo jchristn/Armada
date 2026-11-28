@@ -34,7 +34,7 @@ namespace Armada.Helm.Commands
             RuntimeLoginTerminalResult? result = await PostAsync<RuntimeLoginTerminalResult>(LoginPath(login.Id) + "/open-terminal", new { }).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(result);
+                WriteResponseJson(result);
                 return result != null && result.Opened ? 0 : 1;
             }
 

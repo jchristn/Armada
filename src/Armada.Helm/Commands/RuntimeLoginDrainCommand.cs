@@ -22,7 +22,7 @@ namespace Armada.Helm.Commands
             RuntimeLoginDrainResult? result = await PostAsync<RuntimeLoginDrainResult>(LoginPath(login.Id) + "/drain", new { }).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(result);
+                WriteResponseJson(result);
                 return result == null ? 1 : 0;
             }
 

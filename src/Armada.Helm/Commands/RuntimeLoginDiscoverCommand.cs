@@ -23,7 +23,7 @@ namespace Armada.Helm.Commands
             RuntimeLoginDiscoveryResult? result = await GetAsync<RuntimeLoginDiscoveryResult>(path).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(result);
+                WriteResponseJson(result);
                 return result == null ? 1 : 0;
             }
 

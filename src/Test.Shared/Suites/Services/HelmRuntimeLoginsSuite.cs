@@ -129,7 +129,7 @@ namespace Test.Shared.Suites.Services
                     int posix = run.Output.IndexOf("Terminal", StringComparison.Ordinal);
                     AssertTrue(powershell >= 0 && posix > powershell, "host's preferred shell first: " + run.Output);
                     AssertContains("$env:CLAUDE_CONFIG_DIR", run.Output, "command printed verbatim");
-                    AssertContains("armada runtime-login verify rlg_n", run.Output, "verify hint");
+                    AssertContains("armada runtime-login verify foundation", run.Output, "verify hint names the login");
                     AssertFalse(stub.Requests().Any(r => r.Path.EndsWith("/verify", StringComparison.Ordinal)), "no verify without a terminal");
                 }
             }));
@@ -323,12 +323,12 @@ namespace Test.Shared.Suites.Services
                     HelmCliRun list = await Run(stub, "captain", "list", "--login", "personal").ConfigureAwait(false);
                     AssertEqual(0, list.ExitCode, list.StandardError + list.Output);
                     AssertContains("loginId=rlg_a", stub.Requests().Last(r => r.Path == "/api/v1/captains" && r.Method == "GET").Query, "filter sent");
-                    AssertContains("Login", list.Output, "Login column");
+                    AssertContains("Runs as", list.Output, "login column");
                     AssertContains("personal@example.com", list.Output, "account in the Login cell, unwrapped");
                 }
             }));
 
-            cases.Add(CaseAsync("list_shows_usage_from_include_usage", "list asks for includeUsage and shows the five-hour and weekly used percent per row", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("list_shows_usage_from_include_usage", "list asks for includeUsage and shows what is left of the five-hour and weekly limits per row, as the dashboard does", TestTags.Positive, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
@@ -338,10 +338,70 @@ namespace Test.Shared.Suites.Services
                     HelmCliRun run = await Run(stub, "runtime-login", "list").ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
                     AssertContains("includeUsage=true", stub.Requests().Last(r => r.Path == Logins).Query, "usage asked on the list");
-                    AssertContains("38%", run.Output, "five-hour used");
-                    AssertContains("64%", run.Output, "weekly used");
+                    AssertContains("62% / 36%", run.Output, "five-hour and weekly left");
                     AssertContains("Claude Code", run.Output, "runtime by display name");
                     AssertFalse(stub.Requests().Any(r => r.Path.EndsWith("/usage", StringComparison.Ordinal)), "no per-row usage reads");
+                }
+            }));
+
+            cases.Add(CaseAsync("list_sort_status_words_and_json", "UX2: --sort weekly puts the login with the least weekly allowance left first (unknown last), --status takes the table's words, --json leaves null and request-only fields out", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    RuntimeLogin personal = Login("rlg_a", "personal", "personal@example.com");
+                    personal.Usage = new RuntimeLoginUsageSummary { FiveHourUsedPercent = 18, WeeklyUsedPercent = 31, SnapshotCount = 1 };
+                    RuntimeLogin work = Login("rlg_b", "work", "work@example.net");
+                    work.Usage = new RuntimeLoginUsageSummary { FiveHourUsedPercent = 71, WeeklyUsedPercent = 88, SnapshotCount = 1 };
+                    RuntimeLogin fresh = Login("rlg_c", "fresh", null, RuntimeLoginStatusEnum.Unverified);
+                    stub.Replies["GET " + Logins] = StubAdmiralReply.Json(Page(personal, fresh, work));
+                    HelmCliRun run = await Run(stub, "runtime-login", "list", "--sort", "weekly").ConfigureAwait(false);
+                    AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+                    int workAt = run.Output.IndexOf("work@example.net", StringComparison.Ordinal);
+                    int personalAt = run.Output.IndexOf("personal@example.com", StringComparison.Ordinal);
+                    int freshAt = run.Output.IndexOf("fresh", StringComparison.Ordinal);
+                    AssertTrue(workAt >= 0 && workAt < personalAt && personalAt < freshAt, "least weekly left first, unknown last:\n" + run.Output);
+                    AssertContains("12%", run.Output, "work has 12% of its week left");
+
+                    HelmCliRun status = await Run(stub, "runtime-login", "list", "--status", "host-unreachable").ConfigureAwait(false);
+                    AssertEqual(0, status.ExitCode, status.StandardError + status.Output);
+                    AssertContains("status=Unreachable", stub.Requests().Last(r => r.Path == Logins).Query, "table words map to the API status");
+                    HelmCliRun bad = await RunHandled(stub, "runtime-login", "list", "--status", "online").ConfigureAwait(false);
+                    AssertEqual(1, bad.ExitCode, "unknown status refused");
+                    AssertContains("signed-in, signed-out", bad.StandardError + bad.Output, "error lists the accepted words");
+
+                    HelmCliRun json = await Run(stub, "runtime-login", "list", "--json").ConfigureAwait(false);
+                    AssertEqual(0, json.ExitCode, json.StandardError + json.Output);
+                    string body = json.Output.Length > 0 ? json.Output : json.StandardOutput;
+                    AssertFalse(body.Contains("\"apiKey\"", StringComparison.Ordinal), "no request-only apiKey field: " + body);
+                    AssertFalse(body.Contains(": null", StringComparison.Ordinal), "nulls left out as the server leaves them out");
+                    AssertContains("\"Id\": \"rlg_a\"", body, "IDs in --json");
+                }
+            }));
+
+            cases.Add(CaseAsync("sign_in_commands_unwrapped_and_update_names_login", "UX2: sign-in commands print on one line however long (copyable), follow-ups use the login name, and captain update confirms the login it now runs as", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    string longCommand = "CLAUDE_CONFIG_DIR=/Users/example/.armada/logins/rlg_0123456789abcdef CLAUDE_SECURESTORAGE_CONFIG_DIR=/Users/example/.armada/logins/rlg_0123456789abcdef claude auth login";
+                    stub.Replies["GET " + Logins] = StubAdmiralReply.Json(Page(Login("rlg_a", "personal", "personal@example.com")));
+                    stub.Replies["GET " + Logins + "/rlg_a"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Login("rlg_a", "personal", "personal@example.com")));
+                    stub.Replies["GET " + Logins + "/rlg_a/sign-in"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginSignIn { LoginId = "rlg_a", HostPlatform = HostPlatformEnum.MacOs, CanOpenTerminal = true,
+                        Commands = new List<RuntimeLoginShellCommand> { new RuntimeLoginShellCommand { Shell = HostShellEnum.Posix, Command = longCommand } } }));
+                    HelmCliRun signIn = await Run(stub, "runtime-login", "sign-in", "personal").ConfigureAwait(false);
+                    AssertEqual(0, signIn.ExitCode, signIn.StandardError + signIn.Output);
+                    string text = signIn.Output + signIn.StandardOutput;
+                    AssertContains("    " + longCommand, text, "the whole command on one line");
+                    AssertContains("armada runtime-login open-terminal personal", text, "open-terminal names the login");
+                    AssertContains("armada runtime-login verify personal", text, "verify names the login");
+
+                    Captain before = new Captain("claude-1") { Id = "cpt_1" };
+                    Captain after = new Captain("claude-1") { Id = "cpt_1", LoginId = "rlg_a", Login = new RuntimeLoginSummary { Id = "rlg_a", Name = "personal", AccountEmail = "personal@example.com" } };
+                    stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 }, new List<Captain> { before }, 1)));
+                    stub.Replies["GET /api/v1/captains/cpt_1"] = StubAdmiralReply.Json(ArmadaJson.Serialize(after));
+                    stub.Replies["PUT /api/v1/captains/cpt_1"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Captain("claude-1") { Id = "cpt_1", LoginId = "rlg_a" }));
+                    HelmCliRun update = await Run(stub, "captain", "update", "cpt_1", "--login", "personal").ConfigureAwait(false);
+                    AssertEqual(0, update.ExitCode, update.StandardError + update.Output);
+                    AssertContains("Login: personal@example.com (personal)", update.Output, "confirms the new login, not the host default");
                 }
             }));
 

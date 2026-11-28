@@ -27,7 +27,7 @@ namespace Armada.Helm.Commands
             RuntimeLogin? imported = await PostAsync<RuntimeLogin>(LoginPath(login.Id) + "/import", request).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
-                WriteJson(imported);
+                WriteResponseJson(imported);
                 return imported == null ? 1 : 0;
             }
 
