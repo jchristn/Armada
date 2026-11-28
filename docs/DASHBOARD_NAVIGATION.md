@@ -24,6 +24,15 @@ Reliability shows completion, failures, repairs, escalations and the `Unclassifi
 the latest gate report, and Battery Runs lists evaluation and gate runs with a Cancel action. The TUI has the same three
 tabs and the mobile app has Model Profiles; their parity manifests track what each surface covers.
 
+## Runtime logins in 1.6.0 (planned dashboard tab)
+
+Runtime logins belong in the Captains hub for the same reason model profiles do: a login is part of who does the work.
+The 1.6.0 plan adds a Logins tab (`/captains/logins`) after Captains, and a login detail page at
+`/captains/logins/{id}` with the trail `Dashboard > Captains > Logins > {name}`, where the name links back to nothing
+and Logins links to the tab. The REST and MCP surfaces for logins ship first; the dashboard tab and detail page are
+not built yet, so until they are, logins are managed through `armada runtime-login`, the API, or the API Explorer.
+A page that adds the tab registers both routes in `App.tsx` and the ancestry in `dashboardNavigation.ts`, as below.
+
 ## Adding a page
 
 1. Register its route in `App.tsx` and add its fallback ancestry to `dashboardNavigation.ts`. Every page must be reachable through a route or a mounted hub tab.

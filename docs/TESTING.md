@@ -51,6 +51,45 @@ env -u NO_COLOR bash scripts/common/run-upgrade-test.sh --from-ref HEAD --provid
 
 The upgrade command is meaningful while HEAD is the older baseline and the feature changes remain in the working tree. After committing the feature, pass the prior release commit or tag explicitly. Migration 83 preserves legacy persona defaults and creates empty priorities with FallThrough/Wait defaults; the upgrade descriptors also save and reread a new hierarchy after migration.
 
+## Runtime logins (1.6.0)
+
+No automated suite signs in to a real vendor account. Login tests drive fake harness CLIs that replay recorded status
+output (signed in, signed out, expired, CLI missing, timeout, garbage) and echo the environment they were started
+with, so the login variables, the stripped credentials, path quoting and Windows shim resolution are asserted on
+macOS, Linux and Windows without a subscription. The macOS Keychain and the Claude token endpoint are fakes too.
+
+The suites group by layer. Persistence and the model: `Models.RuntimeLogin`, `Database.RuntimeLogin` (all four
+providers through the parity run), `Database.MuxLoginBackfill` (migration 145) and `Database.UsageEnforcement` (per-login
+cooldowns, plus the regression showing that in 1.5.0 one captain's limit blocked its siblings). Launch:
+`Services.RuntimeLoginEnvironment`, `Services.RuntimeLoginPlatform`, `Services.RuntimeLoginApiKey`,
+`Services.ExecutableResolver`, `Services.CaptainLaunchIsolation` (`isolation_never_hides_login`),
+`Services.ClaudeKeychainBridge`, `Services.AntigravityRuntime` and `Services.HarborRuntimeLogins`. Host operations:
+`Services.RuntimeLoginProbe`, `Services.RuntimeLoginVerification`, `Services.RuntimeLoginDiscovery`,
+`Services.RuntimeLoginSignIn` (commands for sh, PowerShell and cmd, checked against a fake CLI with spaces, quotes and
+non-ASCII in the path), `Services.RuntimeLoginImport` and `Services.RuntimeLoginService`. Usage and renewal:
+`Services.UsagePerLogin` and `Services.ClaudeLoginRenewer`. Routing: `Services.CaptainTarget`,
+`Services.CaptainRoutingTargets`, `Services.PipelineStageTargets` and `Services.UsageSelectionPolicy`, which carry the
+gate A3, A4 and A8 scenarios with seeded usage. Surfaces: `E2E.RuntimeLogin`, `E2E.RuntimeLoginEvents`,
+`E2E.McpTenantIsolation`, `E2E.PersonaSurfaceParity`, `Client.Contract.RuntimeLogins`, `Services.RuntimeLoginTelemetry`
+and `Services.RuntimeLoginWiring`. `Services.SourceGuards` adds two rules: every `runtime.StartAsync` call site binds
+the captain's login (`every_launch_binds_runtime_login`), and every switch over `AgentRuntimeEnum` has an Antigravity
+arm.
+
+```bash
+dotnet run --project src/Test.Automated --framework net10.0 -- \
+  --suites Models.RuntimeLogin,Database.RuntimeLogin,Services.RuntimeLogin,Services.CaptainTarget,Services.CaptainRoutingTargets,Services.PipelineStageTargets,Services.UsagePerLogin,Services.UsageSelectionPolicy,Services.ClaudeKeychainBridge,Services.ClaudeLoginRenewer,Services.AntigravityRuntime,E2E.RuntimeLogin
+```
+
+The prefix `Services.RuntimeLogin` picks up every host-operation suite at once.
+
+What the fakes cannot prove is that a vendor CLI still behaves as recorded. That is a person's job, done once per
+release on the maintainer machine: sign in three Claude Code, two Codex, two Antigravity and two Gemini logins and one
+API-key login per harness with the Add login wizard, then run the live gates (each mission's launch record names the
+expected account, a forced limit cools down only its login, lowest usage picks the login with the most headroom).
+Results that show real accounts go in `benchmarks/results/1.6.0/runtime-logins.local.md`, which git ignores; only a
+redacted summary is committed. The CLI facts the fakes were recorded from, and the versions they came from, are in
+[runtime-logins/CLI_VERIFICATION_1.6.0.md](runtime-logins/CLI_VERIFICATION_1.6.0.md).
+
 ## Test Projects
 
 | Project | What It Covers |
