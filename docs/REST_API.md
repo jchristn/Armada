@@ -3220,7 +3220,8 @@ Create a new voyage with optional missions. Missions are automatically dispatche
 | `CaptainAssignments` | array | no | Per-persona [CaptainAssignmentOverride](#captainassignmentoverride) rows |
 
 Each [MissionRequest](#missionrequest) may carry its own `CaptainTarget`. An invalid target (on a mission, the voyage
-or an assignment) is `400` and creates nothing.
+or an assignment), or a target or assignment naming a captain or login that does not exist in the vessel's tenant, is
+`400` and creates nothing.
 
 ```json
 {
@@ -4572,7 +4573,9 @@ claude` creates the login, prints the sign-in commands for the host's shell, and
 (`armada runtime-login set-key billing < key.txt`), and print only its preview. `armada runtime-login remove <login>
 --replacement <login>` or `--unbind` handles bound captains. `armada captain add|update --login <id|name>` binds a
 captain (`--host-default` unbinds it), and `armada captain list --login <id|name>` filters by login and shows a Login
-column.
+column. Over REST, `PUT /api/v1/captains/{id}` with `{"LoginId": null}` (or `""`) unbinds a captain and keeps its other
+fields; an omitted `LoginId` keeps the binding. The .NET client sends that body with
+`client.Captains.ClearLoginAsync(id)`, because `Captains.UpdateAsync` omits null members.
 
 #### GET /api/v1/runtime-logins
 
@@ -9770,11 +9773,15 @@ Create a voyage directly from planning output.
 {
   "MessageId": "psm_abc123",
   "Title": "Refresh request history docs",
-  "Description": "Update docs and validation assets for the shipped request-history feature."
+  "Description": "Update docs and validation assets for the shipped request-history feature.",
+  "CaptainTarget": { "Kind": "Runtime", "Runtime": "Codex", "Strategy": "MostRemainingAllowance" }
 }
 ```
 
 - Response: `200 OK` - `Voyage`
+- `CaptainTarget` (optional, 1.6.0): a [CaptainTarget](#captaintarget) applied to every dispatched mission. Omit it to
+  route as 1.5.0. An invalid target, or one naming a captain or login that does not exist in the tenant, is `400` and
+  creates no voyage.
 - The voyage is linked to every objective linked to the session. When that would push an objective's id lists over 1000
   the call fails with `400` `CollectionLimitExceeded`, naming the voyage that was dispatched.
 
@@ -12756,7 +12763,11 @@ What a dispatch, mission, voyage, pipeline stage or preview asks for when choosi
 | `Strategy` | string? | null | `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or `MostUsedAllowance`; null uses the server setting |
 | `Strict` | bool | false | Wait for a matching captain instead of falling back to other routing |
 
-A field the kind does not use, or a missing required one, is `400`.
+A field the kind does not use, or a missing required one, is `400`. A `Captain` or `Login` target whose id does not
+name a captain or runtime login in the caller's tenant is also `400`, with a message naming the field and the id (for
+example `CaptainTarget.LoginId: runtime login 'rlg_x' was not found in this tenant.`). The same check applies on create
+and update to persona `CaptainPriorities` and `EscalationLadder` matchers (`CaptainId`, `LoginId`), pipeline stage
+targets, voyage `CaptainAssignments` rows and planning dispatch targets; nothing is stored when it fails.
 
 ```json
 { "Kind": "Runtime", "Runtime": "Codex", "Strategy": "MostRemainingAllowance" }

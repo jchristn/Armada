@@ -11757,10 +11757,10 @@
                                 "dispatch"
                             ]
                         },
-                        "description": "Launch a voyage directly from planning output.",
+                        "description": "Launch a voyage directly from planning output. Optional CaptainTarget (1.6.0) applies to every dispatched mission; an unknown captain or login id is 400.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Title\": \"Refresh API docs\",\n  \"Description\": \"Update docs and validation assets for the shipped features.\"\n}",
+                            "raw": "{\n  \"Title\": \"Refresh API docs\",\n  \"Description\": \"Update docs and validation assets for the shipped features.\",\n  \"CaptainTarget\": { \"Kind\": \"Runtime\", \"Runtime\": \"Codex\", \"Strategy\": \"MostRemainingAllowance\" }\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"

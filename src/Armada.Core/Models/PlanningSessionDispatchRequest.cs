@@ -22,6 +22,14 @@ namespace Armada.Core.Models
         public string? Description { get; set; } = null;
 
         /// <summary>
+        /// Optional captain target (1.6.0) for every dispatched mission: a captain, any captain on a runtime login, or any
+        /// captain of a runtime, with an optional model, strategy and strict flag. Null keeps the 1.5.0 routing (the
+        /// pipeline, persona and server settings decide). An invalid target, or one naming a captain or login that does
+        /// not exist in the tenant, is refused before the voyage is created.
+        /// </summary>
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
         /// Optional missions for a tree dispatch: each with a key, an optional parentKey, a title, a description and
         /// owned paths. Empty means the draft is the single mission in Title and Description.
         /// </summary>

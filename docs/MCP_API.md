@@ -1180,8 +1180,8 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 
 ### Captain targets
 
-`dispatch` (per mission and voyage-wide), `create_mission`, pipeline stages and `preview_captain_selection` take a
-`captainTarget` object:
+`dispatch` (per mission and voyage-wide), `create_mission`, pipeline stages, `dispatch_backlog_planning_session` and
+`preview_captain_selection` take a `captainTarget` object:
 
 | Field | Description |
 |---|---|
@@ -1193,6 +1193,12 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 ```json
 { "kind": "Runtime", "runtime": "ClaudeCode", "strategy": "MostRemainingAllowance" }
 ```
+
+A `Captain` or `Login` target whose id does not name a captain or runtime login in the caller's tenant is
+`InvalidArgument` with a message naming the field and the id (for example `captainTarget.LoginId: runtime login
+'rlg_x' was not found in this tenant.`), and nothing is stored. The same check applies on create and update to
+persona `captainPriorities` and `escalationLadder` matchers (`captainId`, `loginId`), pipeline stage targets and
+`dispatch` `captainAssignments` rows.
 
 ## Memory
 
@@ -6333,7 +6339,7 @@ Planning handoff tools:
 | `create_backlog_planning_session` | TenantAdmin | `objectiveId`*, `captainId`*, `vesselId`*, `fleetId`, `pipelineId`, `title`, `selectedPlaybooks` | Start a repository-aware planning session from one backlog item |
 | `get_backlog_planning_session` | Authenticated | `sessionId`* (`psn_`) | Returns `PlanningSessionDetail`: session, captain, vessel, `messageCount`, and `linkedObjectiveCount` (no transcript or linked items; list the items with `list_backlog` filtered by `planningSessionId`) |
 | `list_backlog_planning_session_messages` | Authenticated | `sessionId`* (`psn_`), `pageNumber`, `pageSize` (1 to 1000, default 10), `order` | One page of the transcript, newest first by default |
-| `dispatch_backlog_planning_session` | TenantAdmin | `sessionId`*, `messageId`, `title`, `description` | Dispatch a voyage from the planning session and link it to every linked backlog item. Returns `PlanningSessionDispatchResult { voyage, linkedObjectiveCount }` |
+| `dispatch_backlog_planning_session` | TenantAdmin | `sessionId`*, `messageId`, `title`, `description`, `captainTarget` | Dispatch a voyage from the planning session and link it to every linked backlog item. An optional `captainTarget` (1.6.0, see [Captain targets](#captain-targets)) applies to every dispatched mission. Returns `PlanningSessionDispatchResult { voyage, linkedObjectiveCount }` |
 
 Shared input notes:
 
