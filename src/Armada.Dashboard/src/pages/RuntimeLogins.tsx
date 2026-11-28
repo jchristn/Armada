@@ -268,7 +268,7 @@ export default function RuntimeLogins() {
       render: (l) => (l.loginExpiresUtc ? formatRelativeTime(l.loginExpiresUtc) : '-'),
     },
     {
-      key: 'verified', label: t('Last verified'), sortKey: 'lastVerifiedUtc', cellClassName: 'text-dim cell-nowrap',
+      key: 'verified', label: t('Last verified'), sortKey: 'lastVerifiedUtc', defaultHidden: true, cellClassName: 'text-dim cell-nowrap',
       headerTitle: t('When Armada last confirmed the login was signed in. Click to sort.'),
       cellTitle: (l) => (l.lastVerifiedUtc ? formatDateTime(l.lastVerifiedUtc) : undefined),
       render: (l) => (l.lastVerifiedUtc ? formatRelativeTime(l.lastVerifiedUtc) : t('Never')),
