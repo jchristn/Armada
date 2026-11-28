@@ -1417,7 +1417,7 @@
       "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
-      "tui": "ArmadaClient.ClearCaptainLoginAsync",
+      "tui": "ArmadaClient.Captains.ClearLoginAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
     },
@@ -2945,7 +2945,7 @@
       "kind": "api",
       "key": "getInstalledRuntimes",
       "status": "implemented",
-      "tui": "ArmadaClient.GetInstalledRuntimesAsync",
+      "tui": "ArmadaClient.Runtimes.GetInstalledAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
     },
@@ -4225,7 +4225,7 @@
       "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
-      "tui": "ArmadaClient.OpenRuntimeLoginTerminalAsync",
+      "tui": "ArmadaClient.RuntimeLogins.OpenTerminalAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
     },
