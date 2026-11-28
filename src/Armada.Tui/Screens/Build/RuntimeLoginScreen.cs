@@ -277,7 +277,7 @@ namespace Armada.Tui.Screens.Build
                 : EntityUi.T(Context, "Delete login \"{{name}}\"? Any captains bound to it return to the host default login. The account itself is not signed out.", "name", login.Name);
             Context.Confirm("Delete Login", message, () =>
             {
-                DeleteProgress.RunVoid(Context, "Deleting login", ct => Context.Client.RuntimeLogins.DeleteAsync(login.Id, null, true, ct), () =>
+                DeleteProgress.RunVoid(Context, "Deleting record", ct => Context.Client.RuntimeLogins.DeleteAsync(login.Id, null, true, ct), () =>
                 {
                     EntityUi.Toast(Context, NotificationSeverityEnum.Warning, EntityUi.T(Context, "Login \"{{name}}\" deleted.", "name", login.Name));
                     Context.Navigate("/captains?tab=logins");

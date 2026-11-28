@@ -264,18 +264,6 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <inheritdoc />
-        protected override string DeletingTitle
-        {
-            get { return "Deleting login"; }
-        }
-
-        /// <inheritdoc />
-        protected override string DeletingManyTitle
-        {
-            get { return "{count, plural, one {Deleting # login} other {Deleting # logins}}"; }
-        }
-
-        /// <inheritdoc />
         protected override Task DeleteAsync(RuntimeLogin row, CancellationToken token)
         {
             return Context.Client.RuntimeLogins.DeleteAsync(row.Id, null, true, token);
