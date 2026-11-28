@@ -31,6 +31,14 @@ namespace Armada.Core.Harbor
     [JsonDerivedType(typeof(HarborFileResult), "fileResult")]
     [JsonDerivedType(typeof(HarborRuntimeLoginSetSecretRequest), "runtimeLoginSetSecret")]
     [JsonDerivedType(typeof(HarborRuntimeLoginSetSecretResult), "runtimeLoginSetSecretResult")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginProbeRequest), "runtimeLoginProbe")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginProbeResult), "runtimeLoginProbeResult")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginDiscoverRequest), "runtimeLoginDiscover")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginDiscoverResult), "runtimeLoginDiscoverResult")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginSignInRequest), "runtimeLoginSignIn")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginSignInResult), "runtimeLoginSignInResult")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginImportRequest), "runtimeLoginImport")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginImportResult), "runtimeLoginImportResult")]
     public abstract class HarborMessage
     {
         #region Public-Members

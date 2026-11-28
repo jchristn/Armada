@@ -92,6 +92,7 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborDeferredLaunchAck>> _PendingDeferredLaunch = new ConcurrentDictionary<string, TaskCompletionSource<HarborDeferredLaunchAck>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborDockResult>> _PendingDock = new ConcurrentDictionary<string, TaskCompletionSource<HarborDockResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborFileResult>> _PendingFile = new ConcurrentDictionary<string, TaskCompletionSource<HarborFileResult>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>> _PendingRuntimeLogin = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, string> _PendingOwners = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, IHarborJobListener> _JobListeners = new ConcurrentDictionary<string, IHarborJobListener>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<int, HarborJobHandle> _JobsByProcessId = new ConcurrentDictionary<int, HarborJobHandle>();
@@ -367,6 +368,7 @@ namespace Armada.Core.Services
                 HarborGitResult gitReply => gitReply.RequestId ?? String.Empty,
                 HarborDockResult dockReply => dockReply.RequestId ?? String.Empty,
                 HarborFileResult fileReply => fileReply.RequestId ?? String.Empty,
+                HarborRuntimeLoginReply loginReply => loginReply.RequestId ?? String.Empty,
                 HarborDeferredLaunchAck deferredReply => deferredReply.RequestId ?? String.Empty,
                 _ => null
             };
@@ -558,6 +560,32 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(request.RequestId)) throw new ArgumentException("File request is missing a request id.");
             HarborConnection connection = RequireDockHost(harborId);
             return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingFile, timeoutMs, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Send a runtime login request (probe, discover, sign-in or import) to a connected Harbor that advertises
+        /// <see cref="HarborCapabilityFlags.RuntimeLogins"/> and await its reply. Returns null when the Harbor does not reply
+        /// within the timeout.
+        /// </summary>
+        /// <param name="harborId">Target Harbor identifier.</param>
+        /// <param name="request">Request (its RequestId correlates the reply).</param>
+        /// <param name="timeoutMs">Timeout in milliseconds; values below 1 mean wait indefinitely.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The reply, or null on timeout.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null or empty.</exception>
+        /// <exception cref="ArgumentException">Thrown when the request has no request id.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the Harbor is not connected, does not support runtime
+        /// logins, or its link closes before it replies.</exception>
+        public async Task<HarborRuntimeLoginReply?> SendRuntimeLoginAsync(string harborId, HarborRuntimeLoginRequest request, int timeoutMs, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            if (String.IsNullOrWhiteSpace(request.RequestId)) throw new ArgumentException("Runtime login request is missing a request id.", nameof(request));
+            if (!_Connections.TryGetValue(harborId, out HarborConnection? connection) || connection == null)
+                throw new InvalidOperationException("Harbor " + harborId + " is not connected.");
+            if (!HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.RuntimeLogins))
+                throw new InvalidOperationException("Harbor " + harborId + " does not support runtime logins (capability '" + HarborCapabilityFlags.RuntimeLogins + "'); update it.");
+            return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingRuntimeLogin, timeoutMs, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1271,6 +1299,13 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborRuntimeLoginReply loginResult)
+            {
+                if (_PendingRuntimeLogin.TryRemove(loginResult.RequestId, out TaskCompletionSource<HarborRuntimeLoginReply>? pendingLogin))
+                    pendingLogin.TrySetResult(loginResult);
+                return;
+            }
+
             if (message is HarborDeferredLaunchAck deferredAck)
             {
                 if (_PendingDeferredLaunch.TryRemove(deferredAck.RequestId, out TaskCompletionSource<HarborDeferredLaunchAck>? pendingDeferred))
@@ -1588,6 +1623,7 @@ namespace Armada.Core.Services
                 if (_PendingDeferredLaunch.TryGetValue(owner.Key, out TaskCompletionSource<HarborDeferredLaunchAck>? deferred) && deferred.TrySetException(reason)) failed++;
                 if (_PendingDock.TryGetValue(owner.Key, out TaskCompletionSource<HarborDockResult>? dock) && dock.TrySetException(reason)) failed++;
                 if (_PendingFile.TryGetValue(owner.Key, out TaskCompletionSource<HarborFileResult>? file) && file.TrySetException(reason)) failed++;
+                if (_PendingRuntimeLogin.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginReply>? login) && login.TrySetException(reason)) failed++;
             }
             return failed;
         }
