@@ -225,6 +225,11 @@ namespace Armada.Core
         public static readonly string ModelEndpointIdPrefix = "mep_";
 
         /// <summary>
+        /// Runtime login ID prefix.
+        /// </summary>
+        public static readonly string RuntimeLoginIdPrefix = "rlg_";
+
+        /// <summary>
         /// Harbor (host runner) ID prefix.
         /// </summary>
         public static readonly string HarborIdPrefix = "hbr_";

@@ -100,6 +100,16 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Runtime login (rlg_ prefix) this captain runs as, or null to use the host default login (1.5.0 behavior).
+        /// The login's runtime and host must match the captain's.
+        /// </summary>
+        public string? LoginId
+        {
+            get => _LoginId;
+            set => _LoginId = String.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        /// <summary>
         /// User-supplied system instructions for this captain. Injected into every mission's
         /// instructions before vessel context and mission details. Use this to specialize
         /// captain behavior, add guardrails, or provide persistent context.
@@ -323,6 +333,7 @@ namespace Armada.Core.Models
 
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.CaptainIdPrefix, 24);
         private string _Name = "Captain";
+        private string? _LoginId = null;
         private string? _Model = null;
         private string? _ModelEndpointId = null;
         private string? _ModelProfileId = null;
