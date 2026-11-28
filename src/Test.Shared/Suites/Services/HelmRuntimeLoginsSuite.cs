@@ -411,6 +411,24 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("persona_priorities_name_login_accounts", "UX2-T21: persona priorities keeps the copyable login=rlg_ spec and adds the login's account after it; an unreadable login keeps the spec alone", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    Persona persona = new Persona("Subscription Worker", "persona.worker");
+                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = "rlg_a" });
+                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { LoginId = "rlg_gone" });
+                    stub.Replies["GET /api/v1/personas/Subscription Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(persona));
+                    stub.Replies["GET /api/v1/personas/Subscription%20Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(persona));
+                    stub.Replies["GET " + Logins + "/rlg_a"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Login("rlg_a", "personal", "personal@example.com")));
+                    stub.Replies["POST /api/v1/captain-selection/persona-priorities/preview"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new PersonaPriorityPreview { Persona = "Subscription Worker" }));
+                    HelmCliRun show = await Run(stub, "persona", "priorities", "Subscription Worker").ConfigureAwait(false);
+                    AssertEqual(0, show.ExitCode, show.StandardError + show.Output);
+                    AssertContains("login=rlg_a personal@example.com", show.Output, "account after the copyable spec");
+                    AssertContains("login=rlg_gone", show.Output, "unreadable login keeps its spec");
+                }
+            }));
+
             cases.Add(CaseAsync("sign_in_commands_unwrapped_and_update_names_login", "UX2: sign-in commands print on one line however long (copyable), follow-ups use the login name, and captain update confirms the login it now runs as", TestTags.Positive, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())

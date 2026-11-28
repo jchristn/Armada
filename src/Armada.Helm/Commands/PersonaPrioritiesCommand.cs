@@ -44,7 +44,7 @@ namespace Armada.Helm.Commands
                     return 1;
                 }
 
-                PersonaRendering.Write(current);
+                PersonaRendering.Write(current, await PersonaLoginAccountsAsync(current).ConfigureAwait(false));
                 await WriteMatchesNowAsync(current.Name).ConfigureAwait(false);
                 return 0;
             }
@@ -102,7 +102,7 @@ namespace Armada.Helm.Commands
 
             if (updated != null)
             {
-                PersonaRendering.Write(updated);
+                PersonaRendering.Write(updated, await PersonaLoginAccountsAsync(updated).ConfigureAwait(false));
                 if (priorities != null && priorities.Count > 0) await WriteMatchesNowAsync(updated.Name).ConfigureAwait(false);
             }
 
