@@ -775,7 +775,7 @@ namespace Armada.Tui.Widgets
                     {
                         if (widths[i] <= 0) continue;
                         GridColumn<T> col = cols[i];
-                        string text = CellText(col, row);
+                        string text = CellText(col, row, widths[i]);
                         CellStyle cellStyle = rowStyle;
                         if (!cursor && col.Style != null)
                         {
@@ -977,12 +977,14 @@ namespace Armada.Tui.Widgets
             return best;
         }
 
-        private string CellText(GridColumn<T> column, T row)
+        private string CellText(GridColumn<T> column, T row, int width)
         {
-            if (!_Compact || column.CompactValue == null) return SafeValue(column, row);
+            bool compact = _Compact && column.CompactValue != null;
+            if (!compact && column.FitValue == null) return SafeValue(column, row);
             try
             {
-                return (column.CompactValue(row) ?? "").Replace('\n', ' ').Replace('\r', ' ');
+                string? text = compact ? column.CompactValue!(row) : column.FitValue!(row, width);
+                return (text ?? "").Replace('\n', ' ').Replace('\r', ' ');
             }
             catch (Exception)
             {

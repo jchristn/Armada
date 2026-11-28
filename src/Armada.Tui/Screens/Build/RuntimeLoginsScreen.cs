@@ -150,6 +150,11 @@ namespace Armada.Tui.Screens.Build
             get { return new[] { "login.changed", "login.deleted", "usage.snapshot" }; }
         }
 
+        private string InactiveText(string status)
+        {
+            return EntityUi.T(Context, "{{status}}, inactive", "status", status);
+        }
+
         /// <inheritdoc />
         protected override void BuildColumns(ArmadaGrid<RuntimeLogin> grid)
         {
@@ -159,7 +164,8 @@ namespace Armada.Tui.Screens.Build
             // harness, whether it is healthy, how much is left and how many captains share it all stay visible.
             grid.AddColumn(new GridColumn<RuntimeLogin>("account", "Account", RuntimeLoginText.Identity) { Weight = 2, MinWidth = 12, Sortable = true, Pinned = true, Primary = true });
             grid.AddColumn(new GridColumn<RuntimeLogin>("runtime", "Harness", l => CaptainForm.RuntimeLabel(l.Runtime)) { Width = 11, Sortable = true });
-            grid.AddColumn(new GridColumn<RuntimeLogin>("status", "Status", l => RuntimeLoginText.Status(l, T)) { Width = StatusWidth, Sortable = true, Style = (l, t) => StatusBadge.Style(l.Active ? RuntimeLoginText.Severity(l.Status) : StatusSeverityEnum.Warning, t) });
+            // An inactive login reads "Signed out, inactive" when the column has room, "Inactive" when it does not.
+            grid.AddColumn(new GridColumn<RuntimeLogin>("status", "Status", l => RuntimeLoginText.StatusLong(l, T, InactiveText)) { MinWidth = StatusWidth, Weight = 1, Sortable = true, FitValue = (l, w) => RuntimeLoginText.StatusFit(l, T, InactiveText, w), CompactWidth = StatusWidth, CompactValue = l => RuntimeLoginText.Status(l, T), Style = (l, t) => StatusBadge.Style(RuntimeLoginText.StatusSeverity(l), t) });
             grid.AddColumn(new GridColumn<RuntimeLogin>("fiveHour", "5h left", l => RuntimeLoginText.LeftBar(l.Usage?.FiveHourUsedPercent)) { Width = 10, Align = TUIKit.Widgets.CellAlignment.Right, Sortable = true, CompactWidth = 9, CompactTitle = "5h left", CompactValue = l => RuntimeLoginText.LeftPercent(l.Usage?.FiveHourUsedPercent) });
             grid.AddColumn(new GridColumn<RuntimeLogin>("weekly", "Week left", l => RuntimeLoginText.LeftBar(l.Usage?.WeeklyUsedPercent)) { Width = 10, Align = TUIKit.Widgets.CellAlignment.Right, Sortable = true, CompactWidth = 9, CompactTitle = "Wk left", CompactValue = l => RuntimeLoginText.LeftPercent(l.Usage?.WeeklyUsedPercent) });
             grid.AddColumn(new GridColumn<RuntimeLogin>("captains", "Captains", CaptainsText) { Width = 8, Align = TUIKit.Widgets.CellAlignment.Right, Sortable = true, CompactWidth = 4, CompactTitle = "Capt" });

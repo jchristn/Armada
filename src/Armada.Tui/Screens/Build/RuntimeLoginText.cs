@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Build
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Text;
     using Armada.Tui.Widgets;
 
     /// <summary>
@@ -93,8 +94,70 @@ namespace Armada.Tui.Screens.Build
         {
             if (login == null) throw new ArgumentNullException(nameof(login));
             if (translate == null) throw new ArgumentNullException(nameof(translate));
-            if (!login.Active) return StatusBadge.Marker(StatusSeverityEnum.Warning) + " " + translate("Inactive");
+            if (!login.Active) return StatusBadge.Marker(StatusSeverity(login)) + " " + translate("Inactive");
             return StatusBadge.Marker(Severity(login.Status)) + " " + translate(StatusWords(login.Status));
+        }
+
+        /// <summary>
+        /// Status with both facts for an inactive login: "Signed out, inactive" (the dashboard shows the sign-in status
+        /// and an Inactive tag). An active login reads as <see cref="Status(RuntimeLogin, Func{string, string})"/>.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="translate">Translator for the English words.</param>
+        /// <param name="inactive">Turns the translated status words into the translated "{{status}}, inactive" text.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string StatusLong(RuntimeLogin login, Func<string, string> translate, Func<string, string> inactive)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            if (translate == null) throw new ArgumentNullException(nameof(translate));
+            if (inactive == null) throw new ArgumentNullException(nameof(inactive));
+            if (login.Active) return Status(login, translate);
+            return StatusBadge.Marker(StatusSeverity(login)) + " " + inactive(translate(StatusWords(login.Status)));
+        }
+
+        /// <summary>
+        /// Status cell for a column width: <see cref="StatusLong"/> when it fits, otherwise
+        /// <see cref="Status(RuntimeLogin, Func{string, string})"/>.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="translate">Translator for the English words.</param>
+        /// <param name="inactive">Turns the translated status words into the translated "{{status}}, inactive" text.</param>
+        /// <param name="width">Cell width in cells.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string StatusFit(RuntimeLogin login, Func<string, string> translate, Func<string, string> inactive, int width)
+        {
+            string full = StatusLong(login, translate, inactive);
+            return TextCells.Width(full) <= width ? full : Status(login, translate);
+        }
+
+        /// <summary>
+        /// English words for a login with no plan limits to show, as the dashboard says them: "API key: no plan limits"
+        /// for an API-key login, otherwise "No usage yet".
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <returns>Words.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when login is null.</exception>
+        public static string NoLimitsWords(RuntimeLogin login)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            return login.Mode == RuntimeLoginModeEnum.ApiKey ? "API key: no plan limits" : "No usage yet";
+        }
+
+        /// <summary>
+        /// Severity of the status cell: the sign-in status's, raised to a warning for an inactive login (no new mission
+        /// starts on it).
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <returns>Severity.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when login is null.</exception>
+        public static StatusSeverityEnum StatusSeverity(RuntimeLogin login)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            StatusSeverityEnum severity = Severity(login.Status);
+            if (login.Active || severity == StatusSeverityEnum.Error) return severity;
+            return StatusSeverityEnum.Warning;
         }
 
         /// <summary>
