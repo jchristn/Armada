@@ -60,12 +60,21 @@ namespace Armada.Core.Harbor
         public const string ModelWarmup = "api-model-warmup-v1";
 
         /// <summary>
+        /// Applies runtime logins on the Harbor (1.6.0): honors <see cref="HarborLaunchRequest.LoginId"/>,
+        /// <see cref="HarborLaunchRequest.LoginMode"/> and <see cref="HarborLaunchRequest.LoginConfigDirectory"/> by resolving
+        /// the login directory on the Harbor host and launching the harness against it, and accepts the
+        /// <c>runtimeLoginSetSecret</c> message. An Admiral never routes a bound captain to a Harbor without it.
+        /// </summary>
+        public const string RuntimeLogins = "runtime-logins";
+
+        /// <summary>
         /// Every flag name this class declares, whether or not this build implements it yet.
         /// </summary>
         public static IReadOnlyList<string> All { get; } = new List<string>
         {
             InferenceStreaming, SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, MalformedCallRetry,
-            RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup
+            RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup,
+            RuntimeLogins
         };
 
         /// <summary>
@@ -75,7 +84,7 @@ namespace Armada.Core.Harbor
         public static IReadOnlyList<string> Advertised { get; } = new List<string>
         {
             SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, RepetitionGuard, ToolLimitsScaled, EditEncodingPreserve,
-            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup
+            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins
         };
 
         #endregion
