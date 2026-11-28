@@ -100,21 +100,14 @@ describe('Logins tab', () => {
     expect(listCaptains).toHaveBeenCalledTimes(1);
   });
 
-  it('sorts by usage across every login, not only the shown page', async () => {
-    const rows = Array.from({ length: 30 }, (_, i) => login({
-      id: `rlg_${i}`, name: `L${String(i).padStart(2, '0')}`, accountEmail: `l${i}@example.com`,
-      usage: { ...usageSummary, fiveHourUsedPercent: i === 27 ? 1 : 50 + i, weeklyUsedPercent: 0 },
-    }));
-    vi.mocked(listRuntimeLogins).mockImplementation(async (q) => (q?.pageSize === 1000 ? { ...page(rows), pageSize: 1000 } : { ...page(rows.slice(0, 25)), totalPages: 2, totalRecords: 30 }));
+  it('sorts by usage on the server, one page per request', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
     renderTab();
-    const table = await screen.findByRole('table', { name: 'Logins' });
-    await within(table).findByText('l0@example.com');
+    await within(await screen.findByRole('table', { name: 'Logins' })).findByText('personal@example.com');
     fireEvent.click(screen.getByRole('button', { name: /Usage left/ }));
-    // l27 has the least used and is on page 2 of the server order; a usage sort puts it first on page 1.
-    expect(await within(screen.getByRole('table', { name: 'Logins' })).findByText('l27@example.com')).toBeInTheDocument();
-    expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, pageSize: 1000, includeUsage: true }));
-    expect(screen.getAllByText('30 records').length).toBeGreaterThan(0);
-    expect(within(screen.getByRole('table', { name: 'Logins' })).queryByText('l24@example.com')).toBeNull();
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, pageSize: 25, sortBy: 'Usage', order: 'CreatedAscending', includeUsage: true })));
+    fireEvent.click(screen.getByRole('button', { name: /Expires/ }));
+    await waitFor(() => expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'LoginExpiresUtc' })));
   });
 
   it('shows the empty state with Add and Discover for admins', async () => {

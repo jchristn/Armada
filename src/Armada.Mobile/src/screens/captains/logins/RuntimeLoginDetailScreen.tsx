@@ -123,7 +123,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
   const harbors = query.data?.harbors ?? [];
   const identity = loginIdentity(login);
   const secondary = loginSecondary(login);
-  const host = loginHostLabel(login.harborId, harbors, t);
+  const host = loginHostLabel(login.harborId, harbors, t, login.hostName);
   const attention = loginAttention(login);
   const headline = usage.data ? loginUsageHeadline(usage.data.snapshots, login.mode) : null;
   const bound: Captain[] = captains.data?.objects ?? [];

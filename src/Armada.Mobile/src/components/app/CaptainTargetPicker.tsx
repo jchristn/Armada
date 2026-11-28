@@ -148,7 +148,7 @@ export function CaptainTargetPicker({
         <SelectField
           label={t('Login')}
           value={value.loginId}
-          options={loginList.map((l) => ({ value: l.id, label: loginIdentity(l), description: `${runtimeLabel(l.runtime)} · ${loginHostLabel(l.harborId, harbors, t)} · ${t(LOGIN_STATUS_TEXT[l.status] ?? l.status)}` }))}
+          options={loginList.map((l) => ({ value: l.id, label: loginIdentity(l), description: `${runtimeLabel(l.runtime)} · ${loginHostLabel(l.harborId, harbors, t, l.hostName)} · ${t(LOGIN_STATUS_TEXT[l.status] ?? l.status)}` }))}
           onChange={(loginId) => set({ loginId })}
           placeholder={logins === null ? t('Loading...') : t('Choose a login...')}
           closeLabel={t('Close')}

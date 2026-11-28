@@ -25,7 +25,7 @@ import {
   runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText, usageSummaryHeadline, type LoginUsageHeadline,
 } from '../lib/runtimeLogins';
 import {
-  ALL_LOGINS_MAX_PAGES, ALL_LOGINS_PAGE_SIZE, countCaptainsByLogin, emptyLoginFilters, isServerSort, loginListQuery, pageOfSorted, sortPageRows,
+  ALL_LOGINS_MAX_PAGES, ALL_LOGINS_PAGE_SIZE, countCaptainsByLogin, emptyLoginFilters, loginListQuery,
   statusFromQuery, summarizeLogins, type LoginFilters, type LoginSortField,
 } from '../lib/loginsTab';
 import { useNotifications } from '../context/NotificationContext';
@@ -94,9 +94,8 @@ export default function RuntimeLogins() {
     }
   }, []);
 
-  // The summary strip covers every login, whatever the filters and page. When the table already read every login
-  // (a client sort with no filter) it reuses those rows; otherwise one unfiltered read (pages of 1000) feeds it,
-  // on open and on each refresh or change, but not when only a filter, sort or page changes.
+  // The summary strip covers every login, whatever the filters and page: one unfiltered read (pages of 1000) feeds
+  // it on open and on each refresh or change, but not when only a filter, sort or page changes.
   const loadSummary = useCallback(async () => {
     const run = ++summaryRun.current;
     try {
@@ -112,43 +111,18 @@ export default function RuntimeLogins() {
     }
   }, []);
 
-  // A client sort reads every matching login once; paging through it then needs no request.
-  const serverSort = isServerSort(sortField);
-  const fetchPage = serverSort ? pageNumber : 0;
-  const fetchSize = serverSort ? pageSize : 0;
-  const fetchDir = serverSort ? sortDir : 'asc';
-
+  // Every sort, usage and expiry included, runs on the server: one page per request.
   const load = useCallback(async () => {
     const run = ++loadRun.current;
     setLoading(true);
     try {
-      let objects: RuntimeLogin[];
-      let pages: number;
-      let total: number;
-      if (fetchPage > 0) {
-        const result = await listRuntimeLogins(loginListQuery(applied, fetchPage, fetchSize, sortField, fetchDir));
-        objects = result.objects ?? [];
-        pages = result.totalPages || 1;
-        total = result.totalRecords || 0;
-      } else {
-        // Usage and expiry sort on the client, so read every matching login (with usage) and page here.
-        objects = [];
-        total = 0;
-        for (let page = 1; page <= ALL_LOGINS_MAX_PAGES; page++) {
-          const result = await listRuntimeLogins(loginListQuery(applied, page, ALL_LOGINS_PAGE_SIZE, sortField, fetchDir));
-          objects.push(...(result.objects ?? []));
-          total = result.totalRecords || objects.length;
-          if (page >= (result.totalPages || 1)) break;
-        }
-        pages = 1;
-      }
+      const result = await listRuntimeLogins(loginListQuery(applied, pageNumber, pageSize, sortField, sortDir));
       if (run !== loadRun.current) return;
-      setRows(objects);
-      setTotalPages(pages);
-      setTotalRecords(total);
+      setRows(result.objects ?? []);
+      setTotalPages(result.totalPages || 1);
+      setTotalRecords(result.totalRecords || 0);
       setLoadError('');
       void loadCaptainCounts(run);
-      if (fetchPage === 0 && !Object.values(applied).some(Boolean)) { summaryRun.current++; setSummaryRows(objects); }
     } catch (err: unknown) {
       if (run !== loadRun.current) return;
       const detail = runtimeLoginErrorDetail(err);
@@ -157,14 +131,13 @@ export default function RuntimeLogins() {
     } finally {
       if (run === loadRun.current) { setLoading(false); setLoaded(true); }
     }
-  }, [applied, fetchPage, fetchSize, sortField, fetchDir, loadCaptainCounts, t]);
+  }, [applied, pageNumber, pageSize, sortField, sortDir, loadCaptainCounts, t]);
 
-  const summaryFromTable = fetchPage === 0 && !Object.values(applied).some(Boolean);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { if (!summaryFromTable) void loadSummary(); }, [summaryFromTable, loadSummary]);
+  useEffect(() => { void loadSummary(); }, [loadSummary]);
   const reloadAll = useCallback(async () => {
-    await Promise.all([load(), summaryFromTable ? Promise.resolve() : loadSummary()]);
-  }, [load, loadSummary, summaryFromTable]);
+    await Promise.all([load(), loadSummary()]);
+  }, [load, loadSummary]);
   useLiveRefresh(['login.', 'captain.'], () => { void reloadAll(); });
 
   const hostLabel = useCallback((login: RuntimeLogin) => loginHostLabel(login.harborId, harbors, t, login.hostName), [harbors, t]);
@@ -183,11 +156,6 @@ export default function RuntimeLogins() {
   }
 
   const usage = useMemo(() => new Map<string, LoginUsageHeadline>(rows.map((l) => [l.id, usageSummaryHeadline(l.usage, l.mode)])), [rows]);
-  const shown = useMemo(
-    () => (serverSort ? rows : pageOfSorted(sortPageRows(rows, sortField, sortDir, usage), pageNumber, pageSize)),
-    [rows, serverSort, sortField, sortDir, usage, pageNumber, pageSize],
-  );
-  const shownTotalPages = serverSort ? totalPages : Math.max(1, Math.ceil(rows.length / pageSize));
   const summary = useMemo(() => {
     if (!summaryRows || summaryRows.length === 0) return null;
     const headlines = new Map<string, LoginUsageHeadline>(summaryRows.map((l) => [l.id, usageSummaryHeadline(l.usage, l.mode)]));
@@ -386,12 +354,12 @@ export default function RuntimeLogins() {
         wrapClassName="logins-table-wrap"
         ariaLabel={t('Logins')}
         columns={columns}
-        rows={shown}
+        rows={rows}
         rowKey={(l) => l.id}
         onRowClick={(l) => (canWrite ? actions.edit(l) : navigate(`/captains/logins/${encodeURIComponent(l.id)}`))}
         sort={{ field: sortField === 'name' ? 'name' : sortField, dir: sortDir, onSort }}
         pagination={{
-          pageNumber, pageSize, totalPages: shownTotalPages, totalRecords,
+          pageNumber, pageSize, totalPages, totalRecords,
           onPageChange: setPageNumber,
           onPageSizeChange: (size) => { setPageSize(size); setPageNumber(1); },
         }}

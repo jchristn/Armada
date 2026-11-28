@@ -1401,6 +1401,14 @@
     },
     {
       "kind": "api",
+      "key": "clearCaptainLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearProxySessionInstance",
       "status": "not-applicable",
       "surface": "",
@@ -2921,6 +2929,14 @@
     },
     {
       "kind": "api",
+      "key": "getInstalledRuntimes",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "getJob",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4193,6 +4209,14 @@
     },
     {
       "kind": "api",
+      "key": "openRuntimeLoginTerminal",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "openWorkspaceTerminal",
       "status": "implemented",
       "surface": "command:armada.vessel.openWorkspace",
@@ -4230,6 +4254,14 @@
       "surface": "command:armada.previewMissionOverlap",
       "milestone": "V0",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "previewPersonaPriorities",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",

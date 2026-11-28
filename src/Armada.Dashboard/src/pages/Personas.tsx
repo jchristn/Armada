@@ -227,8 +227,8 @@ export default function Personas() {
             </label>
             <ScopeSelect viewer={viewer} value={form.scope} onChange={(scope) => setForm({ ...form, scope })} />
           </div>
-          <PersonaPriorityEditor value={routing} onChange={setRouting} />
-          <PersonaPriorityEditor value={routing} onChange={setRouting} list="escalationLadder" />
+          <PersonaPriorityEditor value={routing} onChange={setRouting} persona={form.name} />
+          <PersonaPriorityEditor value={routing} onChange={setRouting} list="escalationLadder" persona={form.name} />
         </form>
       </DialogShell>
 

@@ -1,11 +1,11 @@
 /**
  * Pure helpers of the Logins tab and the login detail page: the list query from the filter bar, bounded-concurrency
- * loading, the sorts the backend cannot do (usage and expiry, applied to every matching login before paging), the
+ * loading, the summary strip (signed in, needs attention, closest to each limit), the
  * logins a deleted login's captains can move to, the captains a login can bind, and the account-name mismatch
  * warning after sign-in.
  */
 import type { Captain, RuntimeLogin, RuntimeLoginQuery, RuntimeLoginSort, RuntimeLoginStatus } from '../types/models';
-import { bindingUsedPercent, loginAttention, remainingPercent, type LoginAttention, type LoginUsageHeadline } from './runtimeLogins';
+import { loginAttention, remainingPercent, type LoginAttention, type LoginUsageHeadline } from './runtimeLogins';
 
 /** The filter bar. `host` is '' (any), 'admiral' (the Admiral host) or a Harbor id. */
 export interface LoginFilters {
@@ -20,25 +20,26 @@ export function emptyLoginFilters(): LoginFilters {
   return { runtime: '', host: '', status: '', name: '', accountEmail: '' };
 }
 
-/** Sort fields of the tab. The first three sort on the server; usage and expiry sort every matching login here. */
+/**
+ * Sort fields of the tab, all sorted on the server (1.6.0): Usage ranks by the higher of the five-hour and weekly
+ * percent used and LoginExpiresUtc by expiry, unknown values last in both directions, over every matching login.
+ */
 export type LoginSortField = 'name' | 'createdUtc' | 'lastVerifiedUtc' | 'usage' | 'expiry';
 
-export const SERVER_SORTS: Record<'name' | 'createdUtc' | 'lastVerifiedUtc', RuntimeLoginSort> = {
+export const SERVER_SORTS: Record<LoginSortField, RuntimeLoginSort> = {
   name: 'Name',
   createdUtc: 'CreatedUtc',
   lastVerifiedUtc: 'LastVerifiedUtc',
+  usage: 'Usage',
+  expiry: 'LoginExpiresUtc',
 };
 
-export function isServerSort(field: LoginSortField): field is 'name' | 'createdUtc' | 'lastVerifiedUtc' {
-  return field === 'name' || field === 'createdUtc' || field === 'lastVerifiedUtc';
-}
-
-/** Page size and page cap of the fetch-all pass that usage and expiry sorting needs (the route allows 1000 a page). */
+/** Page size and page cap of the summary strip's read of every login (the route allows 1000 a page). */
 export const ALL_LOGINS_PAGE_SIZE = 1000;
 export const ALL_LOGINS_MAX_PAGES = 10;
 
 /**
- * The GET /api/v1/runtime-logins query for a page, the filters and the sort (client sorts keep the server default).
+ * The GET /api/v1/runtime-logins query for a page, the filters and the sort (every sort runs on the server).
  * Rows always carry their compact usage summary (includeUsage), so the tab needs no per-row usage request.
  */
 export function loginListQuery(filters: LoginFilters, pageNumber: number, pageSize: number, sortField: LoginSortField, sortDir: 'asc' | 'desc'): RuntimeLoginQuery {
@@ -49,10 +50,8 @@ export function loginListQuery(filters: LoginFilters, pageNumber: number, pageSi
   if (filters.status) query.status = filters.status;
   if (filters.name.trim()) query.name = filters.name.trim();
   if (filters.accountEmail.trim()) query.accountEmail = filters.accountEmail.trim();
-  if (isServerSort(sortField)) {
-    query.sortBy = SERVER_SORTS[sortField];
-    query.order = sortDir === 'asc' ? 'CreatedAscending' : 'CreatedDescending';
-  }
+  query.sortBy = SERVER_SORTS[sortField];
+  query.order = sortDir === 'asc' ? 'CreatedAscending' : 'CreatedDescending';
   return query;
 }
 
@@ -78,32 +77,7 @@ export function countCaptainsByLogin(captains: readonly Pick<Captain, 'loginId'>
   return counts;
 }
 
-/** One page of rows sorted here: sort them all, then take the page. */
-export function pageOfSorted<T>(rows: readonly T[], pageNumber: number, pageSize: number): T[] {
-  const start = Math.max(0, (pageNumber - 1) * pageSize);
-  return rows.slice(start, start + pageSize);
-}
 
-/** Sort rows by binding usage or expiry; unknown values go last either way. */
-export function sortPageRows(rows: RuntimeLogin[], field: LoginSortField, dir: 'asc' | 'desc', usage: Map<string, LoginUsageHeadline>): RuntimeLogin[] {
-  if (isServerSort(field)) return rows;
-  const value = (login: RuntimeLogin): number | null => {
-    if (field === 'usage') {
-      const headline = usage.get(login.id);
-      return headline ? bindingUsedPercent(headline) : null;
-    }
-    const ms = login.loginExpiresUtc ? Date.parse(login.loginExpiresUtc) : NaN;
-    return Number.isFinite(ms) ? ms : null;
-  };
-  return [...rows].sort((a, b) => {
-    const va = value(a);
-    const vb = value(b);
-    if (va === null && vb === null) return 0;
-    if (va === null) return 1;
-    if (vb === null) return -1;
-    return dir === 'asc' ? va - vb : vb - va;
-  });
-}
 
 /** Logins a deleted login's captains can move to: same runtime and host, not the login itself. */
 export function replacementLogins(all: RuntimeLogin[], login: RuntimeLogin): RuntimeLogin[] {

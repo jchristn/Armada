@@ -196,17 +196,13 @@ export function signInHints(runtime: string): string[] {
 }
 
 /**
- * The server's sign-in notes in the operator's language: a note whose catalog key (`noteKeys`, newer servers) the
- * catalog translates is shown translated with its values; any other note is shown in the server's English.
+ * The server's sign-in notes in the operator's language. Newer servers send `noteDetails`: each note's English
+ * template is a catalog phrase, translated and filled with its parameters; a note without a template shows its
+ * English text. Older servers send only the English `notes`, shown as they are.
  */
-export function localizedSignInNotes(signIn: Pick<RuntimeLoginSignIn, 'notes' | 'noteKeys' | 'noteValues'>, t: Translate): string[] {
-  const notes = signIn.notes ?? [];
-  return notes.map((note, index) => {
-    const key = signIn.noteKeys?.[index];
-    if (!key) return note;
-    const text = t(key, signIn.noteValues?.[index] ?? undefined);
-    return text && text !== key ? text : note;
-  });
+export function localizedSignInNotes(signIn: Pick<RuntimeLoginSignIn, 'notes' | 'noteDetails'>, t: Translate): string[] {
+  if (!signIn.noteDetails || signIn.noteDetails.length === 0) return signIn.notes ?? [];
+  return signIn.noteDetails.map((note) => (note.template ? t(note.template, note.parameters ?? undefined) : note.text));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import PersonaPriorityEditor from './PersonaPriorityEditor';
+import { previewPersonaPriorities } from '../../api/client';
 import { personaRoutingForm, type PersonaRoutingForm } from '../../lib/personaPriorities';
 
 function page<T>(objects: T[]) {
@@ -21,6 +22,11 @@ vi.mock('../../api/client', () => ({
     { id: 'rlg_codex', name: 'Codex A', runtime: 'Codex', accountEmail: 'codex-a@example.com', status: 'SignedIn', active: true },
   ])),
   listHarbors: vi.fn(async () => []),
+  previewPersonaPriorities: vi.fn(async (body: { persona?: string | null; captainPriorities: unknown[] }) => ({
+    persona: body.persona ?? 'Worker', personaFound: true, unsaved: true, priorityAvailability: 'FallThrough', priorityExhaustion: 'Wait', generalFallback: false,
+    selectedIndex: 0, captainCount: 3, evaluatedUtc: '',
+    priorities: body.captainPriorities.map((priority, index) => ({ index, priority, considered: index === 0, matchCount: index === 0 ? 2 : 0, eligibleCount: index === 0 ? 2 : 0, freeCount: index === 0 ? 1 : 0, reasonCode: null })),
+  })),
 }));
 
 vi.mock('../../context/LocaleContext', () => ({
@@ -49,10 +55,14 @@ describe('Persona priority editor captain and login matchers', () => {
     expect(payload().captainPriorities[0].loginId).toBeNull();
   });
 
-  it('shows how many captains each row matches now and warns when it matches none', async () => {
+  it('shows the router\'s matches now for each row, sends the unsaved list, and warns when a row matches none', async () => {
     render(<Harness initial={personaRoutingForm({ captainPriorities: [{ runtime: 'ClaudeCode' }, { loginId: 'rlg_codex' }] })} />);
-    expect(await screen.findByText('Captains matching now: 2')).toBeInTheDocument();
+    expect(await screen.findByText('Matches now: 2 captains, 2 can take work, 1 free', {}, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.getByText('Matches no captain today')).toHaveClass('priority-matches-none');
+    expect(vi.mocked(previewPersonaPriorities)).toHaveBeenCalledWith(
+      expect.objectContaining({ captainPriorities: [{ runtime: 'ClaudeCode' }, { loginId: 'rlg_codex' }], priorityAvailability: 'FallThrough' }),
+      expect.anything(),
+    );
   });
 
   it('edits the persona selection strategy, with Server setting as null', async () => {

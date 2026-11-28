@@ -82,15 +82,18 @@ describe('host names and sign-in notes', () => {
     expect(loginHostLabel('hbr_9', [], t)).toBe('hbr_9');
   });
 
-  it('translates a note by its key when the catalog knows it, else keeps the English note', () => {
-    const catalog: Record<string, string> = { 'runtimeLogin.note.signInAs': 'Melden Sie sich als {{account}} an.' };
-    const tr = (key: string, params?: Record<string, string | number | null | undefined>) => (catalog[key] ? t(catalog[key], params) : key);
+  it('translates each note from its catalog template and parameters, else shows the English text', () => {
+    const catalog: Record<string, string> = { 'Sign in as {{account}} in the browser, then verify the login.': 'Melden Sie sich im Browser als {{account}} an und prüfen Sie dann die Anmeldung.' };
+    const tr = (key: string, params?: Record<string, string | number | null | undefined>) => t(catalog[key] ?? key, params);
     const notes = localizedSignInNotes({
-      notes: ['Sign in as work@example.net.', 'Second note.', 'Third note.'],
-      noteKeys: ['runtimeLogin.note.signInAs', null, 'runtimeLogin.note.unknown'],
-      noteValues: [{ account: 'work@example.net' }, {}, {}],
+      notes: ['Sign in as work@example.net in the browser, then verify the login.', 'A note with no template.'],
+      noteDetails: [
+        { key: 'runtimeLogins.signIn.signInAs', template: 'Sign in as {{account}} in the browser, then verify the login.', parameters: { account: 'work@example.net' }, text: 'Sign in as work@example.net in the browser, then verify the login.' },
+        { key: null, template: null, parameters: null, text: 'A note with no template.' },
+      ],
     }, tr);
-    expect(notes).toEqual(['Melden Sie sich als work@example.net an.', 'Second note.', 'Third note.']);
+    expect(notes).toEqual(['Melden Sie sich im Browser als work@example.net an und prüfen Sie dann die Anmeldung.', 'A note with no template.']);
+    // An older server sends only the English notes.
     expect(localizedSignInNotes({ notes: ['Only English.'] }, tr)).toEqual(['Only English.']);
   });
 });

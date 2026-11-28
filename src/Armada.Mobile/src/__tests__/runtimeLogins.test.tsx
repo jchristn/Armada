@@ -371,8 +371,18 @@ describe('captain target picker', () => {
 describe('persona priorities', () => {
   it('matches on a captain and a login and saves the persona strategy', async () => {
     const onSave = jest.fn(async () => undefined);
+    // "Matches now" is the router's own count for the unsaved list (POST persona-priorities/preview).
+    api.previewPersonaPriorities.mockImplementation(async (body) => ({
+      persona: 'Worker', personaFound: true, unsaved: true, priorityAvailability: 'FallThrough', priorityExhaustion: 'Wait', generalFallback: false,
+      selectedIndex: 0, captainCount: 2, evaluatedUtc: '',
+      priorities: (body.captainPriorities ?? []).map((priority, index) => {
+        const n = priority.loginId === 'rlg_work' ? 0 : 1;
+        return { index, priority, considered: true, matchCount: n, eligibleCount: n, freeCount: n, reasonCode: null };
+      }),
+    }));
     await renderScreen(<PersonaPrioritySheet persona={{ name: 'Worker', captainPriorities: [{ runtime: 'ClaudeCode' }] }} onClose={() => undefined} onSave={onSave} />);
-    await waitFor(() => expect(screen.getByTestId('priority-matches-0')).toHaveTextContent('Captains matching now: 1'));
+    await waitFor(() => expect(screen.getByTestId('priority-matches-0')).toHaveTextContent('Matches now: 1 captains, 1 can take work, 1 free'));
+    expect(api.previewPersonaPriorities).toHaveBeenCalledWith(expect.objectContaining({ persona: 'Worker', captainPriorities: [{ runtime: 'ClaudeCode' }] }), expect.anything());
     await fireEvent.press(screen.getByTestId('priority-login-0'));
     await fireEvent.press(await screen.findByTestId('priority-login-0-option-rlg_work'));
     expect(await screen.findByText('Matches no captain today')).toBeTruthy();

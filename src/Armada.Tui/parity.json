@@ -1415,6 +1415,14 @@
     },
     {
       "kind": "api",
+      "key": "clearCaptainLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.ClearCaptainLoginAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearProxySessionInstance",
       "status": "implemented",
       "tui": "ArmadaClient.Auth.ClearProxySessionInstanceAsync",
@@ -2935,6 +2943,14 @@
     },
     {
       "kind": "api",
+      "key": "getInstalledRuntimes",
+      "status": "implemented",
+      "tui": "ArmadaClient.GetInstalledRuntimesAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "getJob",
       "status": "implemented",
       "tui": "ArmadaClient.Jobs.GetAsync",
@@ -4207,6 +4223,14 @@
     },
     {
       "kind": "api",
+      "key": "openRuntimeLoginTerminal",
+      "status": "implemented",
+      "tui": "ArmadaClient.OpenRuntimeLoginTerminalAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "openWorkspaceTerminal",
       "status": "implemented",
       "tui": "ArmadaClient.Workspace.OpenTerminalAsync",
@@ -4244,6 +4268,14 @@
       "tui": "ArmadaClient.BlackBoxInsights.PreviewMissionOverlapAsync",
       "workstream": "BB",
       "notes": "Alt+P dispatch preview on Dispatch, Create Voyage and Create Mission"
+    },
+    {
+      "kind": "api",
+      "key": "previewPersonaPriorities",
+      "status": "implemented",
+      "tui": "ArmadaClient.CaptainSelection.PreviewPersonaPrioritiesAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
