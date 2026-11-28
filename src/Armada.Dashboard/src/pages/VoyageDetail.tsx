@@ -15,10 +15,10 @@ import {
   listCaptains,
 } from '../api/client';
 import { listAll } from '../api/paging';
-import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook, CaptainAssignmentOverride } from '../types/models';
-import CaptainRef from '../components/shared/CaptainRef';
+import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook } from '../types/models';
 import BlackBoxPanel from '../components/blackbox/BlackBoxPanel';
 import VoyageMissionTree from '../components/missions/VoyageMissionTree';
+import VoyageAssignmentsCard from '../components/missions/VoyageAssignmentsCard';
 import VoyageCascadeGraph from '../components/blackbox/VoyageCascadeGraph';
 import { DispatchWarningsBanner } from '../components/blackbox/DispatchWarnings';
 import { dispatchWarningsFromState } from '../lib/dispatchPreview';
@@ -35,7 +35,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { findLandingMode, getVoyageLandingModes } from '../lib/vesselForm';
-import { formatDeliveryMode, isVoyageActive, parseCaptainOverrides, retryMissionPayload, splitVoyageResponse, voyageProgressFromDetail, VOYAGE_MISSION_PAGE_SIZE } from '../lib/voyageDetail';
+import { formatDeliveryMode, isVoyageActive, retryMissionPayload, voyageCaptainAssignments, splitVoyageResponse, voyageProgressFromDetail, VOYAGE_MISSION_PAGE_SIZE } from '../lib/voyageDetail';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 // ── Main component ──
@@ -331,26 +331,7 @@ export default function VoyageDetail() {
           </div>
         </div>
 
-        {(() => {
-          const overrides: CaptainAssignmentOverride[] = parseCaptainOverrides(voyage.captainOverridesJson);
-          if (!overrides.length) return null;
-          return (
-            <div className="card">
-              <h3 title={t('Captains this voyage asked for by persona. If one is busy, dispatch falls back to an idle captain at the listed tier or above.')}>{t('Captain Assignments')}</h3>
-              <div style={{ display: 'grid', gap: 8 }}>
-                {overrides.map((override, index) => (
-                  <div key={`${override.persona}-${index}`}>
-                    <span className="text-muted" style={{ fontSize: 12 }}>{override.persona}</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      <CaptainRef captainId={override.captainId} captains={captains} />
-                      {override.strictCaptain ? <span className="text-muted">{t('Wait for selected captain')}</span> : override.fallbackTier ? <span className="text-muted" style={{ fontSize: 11 }} title={t('Lowest capability tier dispatch may fall back to when this captain is busy.')}>{t('fallback: {{tier}}', { tier: t(override.fallbackTier) })}</span> : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
+        <VoyageAssignmentsCard assignments={voyageCaptainAssignments(voyage)} target={voyage.captainTarget} captains={captains} />
 
         <div className="card">
           <h3>{t('Timestamps')}</h3>

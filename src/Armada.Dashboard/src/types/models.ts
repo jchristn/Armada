@@ -757,6 +757,10 @@ export interface Voyage {
   sourcePlanningMessageId?: string | null;
   selectedPlaybooks?: SelectedPlaybook[];
   captainOverridesJson?: string | null;
+  /** Per-persona assignment rows (1.6.0, voyage_captain_assignments); read these first, the JSON only when empty. */
+  captainAssignments?: CaptainAssignmentOverride[] | null;
+  /** Default captain target of the voyage (1.6.0). */
+  captainTarget?: CaptainTarget | null;
   /** True for evaluation work (fixture battery, model evaluation); its stage outcomes never count as production data. */
   /** Current black box entry when the voyage failed. Absent on older servers. */
   lastBlackBoxEntryId?: string | null;

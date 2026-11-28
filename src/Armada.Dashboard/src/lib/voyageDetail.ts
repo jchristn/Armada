@@ -35,15 +35,33 @@ export function isVoyageActive(status: string | null | undefined): boolean {
   return status === 'Open' || status === 'InProgress';
 }
 
-/** The per-persona captain overrides recorded on the voyage (an empty list for none or unparseable JSON). */
+function camelKeys(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object') return {};
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k ? k.charAt(0).toLowerCase() + k.slice(1) : k, v]));
+}
+
+/**
+ * The per-persona captain overrides recorded in the legacy JSON column (an empty list for none or unparseable JSON).
+ * Keys are read in either casing, since the stored JSON predates the camelCase client.
+ */
 export function parseCaptainOverrides(json: string | null | undefined): CaptainAssignmentOverride[] {
   if (!json) return [];
   try {
     const parsed: unknown = JSON.parse(json);
-    return Array.isArray(parsed) ? (parsed as CaptainAssignmentOverride[]) : [];
+    return Array.isArray(parsed) ? parsed.map((row) => camelKeys(row) as unknown as CaptainAssignmentOverride) : [];
   } catch {
     return [];
   }
+}
+
+/**
+ * The voyage's per-persona captain assignments. 1.6.0 voyages store them as rows (`captainAssignments`, from the
+ * voyage_captain_assignments table) and leave the JSON column empty; older voyages have only the JSON. Rows win;
+ * the JSON is read only when there are none.
+ */
+export function voyageCaptainAssignments(voyage: Pick<Voyage, 'captainAssignments' | 'captainOverridesJson'>): CaptainAssignmentOverride[] {
+  if (voyage.captainAssignments && voyage.captainAssignments.length > 0) return voyage.captainAssignments;
+  return parseCaptainOverrides(voyage.captainOverridesJson);
 }
 
 /** A playbook delivery mode for display: 'InlineFullContent' becomes 'Inline Full Content'. */
