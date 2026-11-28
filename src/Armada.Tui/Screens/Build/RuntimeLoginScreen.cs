@@ -159,7 +159,7 @@ namespace Armada.Tui.Screens.Build
         protected override IEnumerable<string> HeaderStatuses(RuntimeLogin entity)
         {
             List<string> statuses = new List<string> { RuntimeLoginText.StatusWords(entity.Status) };
-            if (!entity.Active) statuses.Add("Drained");
+            if (!entity.Active) statuses.Add("Inactive");
             return statuses;
         }
 
@@ -214,8 +214,8 @@ namespace Armada.Tui.Screens.Build
         {
             UsagePanel.Reset();
             UsagePanel.Section("Limits");
-            UsagePanel.Row("5-hour", RuntimeLoginText.Bar(RuntimeLoginText.FiveHour(_Usage)));
-            UsagePanel.Row("Weekly", RuntimeLoginText.Bar(RuntimeLoginText.Weekly(_Usage)));
+            UsagePanel.Row("5-hour", UsageText(RuntimeLoginText.FiveHour(_Usage)));
+            UsagePanel.Row("Weekly", UsageText(RuntimeLoginText.Weekly(_Usage)));
             if (_Usage == null || _Usage.Snapshots.Count == 0)
             {
                 UsagePanel.Row("Usage", T("No usage observed yet. Usage appears after a captain on this login runs or captures."), t => t.Muted);
@@ -230,9 +230,18 @@ namespace Armada.Tui.Screens.Build
                 {
                     string label = T(RuntimeLoginText.WindowLabel(window)) + (String.IsNullOrEmpty(window.Model) ? "" : " (" + window.Model + ")");
                     string resets = window.ResetsUtc.HasValue ? "  " + T("resets") + " " + Context.Loc.FormatRelative(window.ResetsUtc.Value, Context.Clock.UtcNow) : "";
-                    UsagePanel.Row(label, RuntimeLoginText.Bar(window.UsedPercent) + resets);
+                    UsagePanel.Row(label, UsageText(window.UsedPercent) + resets);
                 }
             }
+        }
+
+        private string UsageText(double? usedPercent)
+        {
+            // The bar fills with what is used; the words say both, as the dashboard's tooltip does.
+            if (!usedPercent.HasValue) return T("Unknown");
+            string used = RuntimeLoginText.Bar(usedPercent).Substring(0, RuntimeLoginText.BarCells);
+            string usedText = Math.Round(Math.Max(0, Math.Min(100, usedPercent.Value))).ToString("0", CultureInfo.InvariantCulture) + "%";
+            return used + " " + EntityUi.T(Context, "{{used}} used, {{left}} left", "used", usedText, "left", RuntimeLoginText.LeftPercent(usedPercent));
         }
 
         private void PopulateCaptains()
