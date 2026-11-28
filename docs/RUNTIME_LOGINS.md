@@ -370,6 +370,12 @@ Armada never signs in or out on your behalf, never moves or edits an original cr
 a symbolic link or reparse point inside a login directory, and never touches your host default login unless you
 adopted it as a login and then signed it in through Armada's command.
 
+Armada creates a missing login directory only under the host user's home or `ManagedRoot`; a directory elsewhere must
+already exist. On the Admiral host, which tenants share, a login directory may not be, contain or sit inside another
+tenant's login directory, and discovery does not offer another tenant's tracked directories. When an API-key login
+changes to another mode, moves its directory or host, or is deleted, its key file (and, for Codex, the API-key
+`auth.json`) is removed from the host.
+
 Launch isolation (`IsolateCaptainLaunch`) changed in 1.6.0 for the same reason. In 1.5.0 it pointed `CODEX_HOME`, and
 `HOME` for Gemini and Cursor, at an empty temp directory, which hid the login entirely. Now it scopes only the MCP
 configuration (Codex `-c` overrides, Gemini system settings, the Cursor project file, Mux strict config) and leaves the
