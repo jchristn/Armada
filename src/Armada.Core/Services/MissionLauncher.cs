@@ -1146,7 +1146,10 @@ namespace Armada.Core.Services
         {
             HarborJobFailedException? harborFailure = FindInnerException<HarborJobFailedException>(ex);
             AgentRuntimeNotInstalledException? notInstalled = FindInnerException<AgentRuntimeNotInstalledException>(ex);
-            string reason = notInstalled != null ? notInstalled.Message : harborFailure != null ? harborFailure.HarborMessage : ex.Message;
+            RuntimeLoginUnavailableException? loginUnavailable = FindInnerException<RuntimeLoginUnavailableException>(ex);
+            string reason = notInstalled != null ? notInstalled.Message
+                : loginUnavailable != null ? loginUnavailable.Message
+                : harborFailure != null ? harborFailure.HarborMessage : ex.Message;
             MissionLaunchFailure failure = _LaunchBackoff.Record(mission.Id, captain.Id, reason, out double seconds);
             _Logging.Warn(_Header + "mission " + mission.Id + ": launch " + failure.Count + " of captain " + captain.Id + " failed (" + failure.Reason + "); next attempt in " + seconds.ToString("0") + "s");
             return failure;
@@ -1155,6 +1158,8 @@ namespace Armada.Core.Services
         private static bool IsRuntimeMissing(Exception ex)
         {
             if (FindInnerException<AgentRuntimeNotInstalledException>(ex) != null) return true;
+            // A bound captain whose login cannot be used is unavailable the same way: retrying does not help.
+            if (FindInnerException<RuntimeLoginUnavailableException>(ex) != null) return true;
             HarborJobFailedException? harborFailure = FindInnerException<HarborJobFailedException>(ex);
             return harborFailure != null && harborFailure.HarborMessage.Contains("not installed", StringComparison.OrdinalIgnoreCase);
         }

@@ -95,7 +95,24 @@ namespace Armada.Runtimes
         {
             MuxCaptainOptions? options = CaptainRuntimeOptions.GetMuxOptions(captain);
             string? effort = ReasoningEffortTranslator.ToMuxEffort(captain?.ReasoningEffort);
-            return MuxCommandBuilder.BuildPrintArguments(workingDirectory, prompt, model, finalMessageFilePath, options, effort, ShowThinking, PermissionPrompt);
+            List<string> args = MuxCommandBuilder.BuildPrintArguments(workingDirectory, prompt, model, finalMessageFilePath, options, effort, ShowThinking, PermissionPrompt);
+
+            // A bound login's MUX_CONFIG_DIR is its directory: load that directory's mcp-servers.json, not the host's. A
+            // config directory option on a bound captain is refused by the launch's argument check.
+            Armada.Runtimes.Logins.RuntimeLoginLaunchPlan loginPlan = ActiveLoginPlan;
+            if (loginPlan.IsBound && String.IsNullOrWhiteSpace(options?.ConfigDirectory))
+            {
+                int existing = args.IndexOf("--mcp-config");
+                if (existing >= 0 && existing + 1 < args.Count) args.RemoveRange(existing, 2);
+                string loginServers = System.IO.Path.Combine(loginPlan.ConfigDirectory!, "mcp-servers.json");
+                if (System.IO.File.Exists(loginServers))
+                {
+                    int insertAt = args.Count > 0 ? args.Count - 1 : 0;
+                    args.InsertRange(insertAt, new[] { "--mcp-config", loginServers });
+                }
+            }
+
+            return args;
         }
 
         /// <summary>

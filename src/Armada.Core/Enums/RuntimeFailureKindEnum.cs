@@ -67,6 +67,14 @@ namespace Armada.Core.Enums
         /// escalation. Counted per runtime and model by acceptance gate G6.
         /// </summary>
         [EnumMember(Value = "Unclassified")]
-        Unclassified
+        Unclassified,
+
+        /// <summary>
+        /// The captain is bound to a runtime login that cannot be used on its host: the login directory or API key is
+        /// missing, the login belongs to another runtime or host, or the Harbor cannot apply logins. The launch is refused
+        /// instead of running as the host default login; the captain is unavailable until the login is fixed.
+        /// </summary>
+        [EnumMember(Value = "RuntimeLoginUnavailable")]
+        RuntimeLoginUnavailable
     }
 }

@@ -69,6 +69,7 @@ namespace Armada.Core.Models
                 _ => FailureKind switch
                 {
                     RuntimeFailureKindEnum.AuthFailure => "Check the endpoint credentials and provider permissions, then re-enable the captain.",
+                    RuntimeFailureKindEnum.RuntimeLoginUnavailable => "Check the captain's runtime login on its host: the login directory or API key must exist there, and the login must match the captain's runtime and host.",
                     RuntimeFailureKindEnum.UsageLimit => "Check provider quota, billing and rate limits; wait for the limit to reset or select an available endpoint.",
                     RuntimeFailureKindEnum.ModelUnavailable => "Check the endpoint URL, model identifier and account access to that model.",
                     RuntimeFailureKindEnum.Transient when ProviderError?.HttpStatusCode == 429 => "The endpoint is rate limiting requests. Armada resumes the captain after the endpoint's Retry-After; if this repeats, lower the concurrency for this endpoint.",

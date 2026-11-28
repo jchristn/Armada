@@ -119,6 +119,7 @@ namespace Armada.Core.BlackBox
             {
                 case RuntimeFailureKindEnum.UsageLimit: return BlackBoxStepEnum.UsageLimit;
                 case RuntimeFailureKindEnum.AuthFailure: return BlackBoxStepEnum.AuthFailure;
+                case RuntimeFailureKindEnum.RuntimeLoginUnavailable: return BlackBoxStepEnum.AuthFailure;
                 case RuntimeFailureKindEnum.ModelUnavailable: return BlackBoxStepEnum.ModelUnavailable;
                 case RuntimeFailureKindEnum.Transient: return BlackBoxStepEnum.RecoveryExhausted;
                 case RuntimeFailureKindEnum.TaskFailure: return BlackBoxStepEnum.InvalidOutput;
