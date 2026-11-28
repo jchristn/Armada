@@ -208,14 +208,16 @@ namespace Armada.Tui.Screens.Kit
         {
             if (form == null) throw new ArgumentNullException(nameof(form));
             if (section != null) form.AddSection(section);
+            // The preview sits under the mode, three lines tall, so it stays on screen at 80x24 while the fields below
+            // change and the whole sentence (captain, login, percent left, counts) is never cut.
             form.AddField("Target", Mode, hint);
+            form.AddField("Preview", PreviewLine, null, 3);
             form.AddField("Captain", Captain);
             form.AddField("Login", Login);
             form.AddField("Runtime", Runtime);
             form.AddField("Model", Model);
             form.AddField("Strategy", Strategy);
             form.AddField("", Strict);
-            form.AddField("Preview", PreviewLine);
         }
 
         /// <summary>

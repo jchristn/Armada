@@ -155,6 +155,8 @@ namespace Test.Shared.Suites.Tui
                             mode.Choose(mode.Options.First(o => o.Value == Armada.Tui.Screens.Kit.CaptainTargetModeEnum.LowestUsage));
                             SelectField<string> runtime = (SelectField<string>)stageDialog.Form.Rows.First(r => r.Label == "Runtime").Field!;
                             runtime.Choose(runtime.Options.First(o => o.Value == "Codex"));
+                            host.Pump();
+                            TuiUxCaptureSuite.Save(host, "pipeline-stage-target-" + host.Width + "x" + host.Height);
                         }
 
                         host.Press("ctrl+s");

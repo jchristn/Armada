@@ -254,6 +254,7 @@ namespace Armada.Tui.Screens.Build
 
             dialog.AddField("Name", name);
             dialog.AddField("Runtime", runtime);
+            dialog.AddField("Credential Harbor", usageHarbor, "The machine where this runtime is signed in: the Runtime login list below shows that host's logins, and usage is captured there even while idle.");
             dialog.AddField("Runtime login", login, LoginHint);
             dialog.AddField("Model", model);
             dialog.AddField("Inference Endpoint", endpoint);
@@ -266,7 +267,6 @@ namespace Armada.Tui.Screens.Build
             dialog.AddField("Capture account usage", usageEnabled);
             dialog.AddField("Capture mode", usageMode);
             dialog.AddField("Requested interval", usageInterval);
-            dialog.AddField("Credential Harbor", usageHarbor, "The machine where this runtime is signed in. Used for scheduled capture even while idle; does not change mission placement.");
             dialog.AddField("Custom command JSON", usageCommand);
             dialog.AddField("Mux Config Directory", muxConfig);
             dialog.AddField("Mux Endpoint", muxEndpoint);

@@ -334,6 +334,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => screen.Selection.Login != null), "login loaded");
                     AssertTrue(host.WaitForText("foundation@example.org"), "login account\n" + host.Screen());
                     string frame = host.Screen();
+                    TuiUxCaptureSuite.Save(host, "mission-selection-panel-180x60");
                     TuiCase.Contains(frame, "Lowest usage Claude Code, strict  (Voyage assignment)", "target and source");
                     TuiCase.Contains(frame, "from Persona", "strategy source");
                     TuiCase.Contains(frame, "foundation (foundation@example.org)", "login name and account");
