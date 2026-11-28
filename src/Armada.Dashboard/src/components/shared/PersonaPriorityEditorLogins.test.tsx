@@ -29,9 +29,11 @@ vi.mock('../../api/client', () => ({
   })),
 }));
 
-vi.mock('../../context/LocaleContext', () => ({
-  useLocale: () => ({ t: (text: string, params?: Record<string, unknown>) => text.replace(/\{\{(\w+)\}\}/g, (_, k) => String(params?.[k] ?? '')) }),
-}));
+vi.mock('../../context/LocaleContext', async () => {
+  const { translateTemplate } = await import('../../i18n/runtime');
+  const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
+  return { useLocale: () => ({ t }) };
+});
 
 function Harness({ initial }: { initial: PersonaRoutingForm }) {
   const [value, setValue] = useState(initial);

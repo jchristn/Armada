@@ -116,7 +116,7 @@ export default function PersonaPriorityEditor({ value, onChange, list = 'captain
             title={t('What the router would match for this entry right now: captains that fit every field, those that can take this work, and those free this moment.')}>
             {row.matchCount === 0
               ? t('Matches no captain today')
-              : t('Matches now: {{matched}} captains, {{eligible}} can take work, {{free}} free', { matched: row.matchCount, eligible: row.eligibleCount, free: row.freeCount })}
+              : t('{matched, plural, one {Matches now: # captain} other {Matches now: # captains}}, {{eligible}} can take work, {{free}} free', { matched: row.matchCount, eligible: row.eligibleCount, free: row.freeCount })}
             {!ladder && !row.considered && row.matchCount > 0 && <span> {t('(not tried while an earlier priority has a free captain)')}</span>}
           </p>;
         })()}
