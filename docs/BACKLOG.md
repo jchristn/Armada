@@ -193,3 +193,20 @@ The same backlog item remains the system-of-record link through:
 - history
 
 `Activity` (All Activity) and `GET /api/v1/history` can filter by `objectiveId` to reconstruct the delivery story of one backlog item. Timeline entries for backlog refinement sessions link back to `/backlog/{objectiveId}` so the transcript and downstream delivery context remain discoverable from one place.
+
+## Deferred engineering work
+
+The backlog feature above is for your projects. This section is Armada's own: work the maintainers chose not to do in
+a release, each with the reason, so a later release can pick it up without rediscovering why it was left. Release
+checks ([RELEASING.md](RELEASING.md)) send anything deferred here.
+
+### From 1.6.0 (runtime logins)
+
+| Item | Why it was deferred |
+|---|---|
+| Cursor subscription login isolation | `cursor-agent` was not installed on the verification machine, so the `HOME` relocation and the `cursor-agent status` probe were written against the documented contract and never run. Cursor logins work, but the probe says so in its detail and two Cursor subscriptions on one host are unverified until someone runs them ([CLI_VERIFICATION_1.6.0.md](runtime-logins/CLI_VERIFICATION_1.6.0.md#cursor)) |
+| Encrypted at-rest storage for `ModelEndpoint` keys | Runtime login API keys never reach the database (they live in an owner-only file on the login's host), but model endpoint keys are still stored in the Admiral database in plain form, write-only on every API. Encrypting them needs a key management story for all four database providers and for backups, which is larger than the login work |
+| Login concurrency hold inside the final claim | `MaxConcurrentMissions` on a login is checked during admission, but not again inside the transaction that claims the captain. Two dispatch passes racing for the last slot on one login can both win, so the cap can be exceeded by one mission under contention. The one-dispatcher rule makes this rare; closing it means counting the login's active missions inside the claim on every provider |
+| Refreshing logins that no captain is bound to | Usage capture runs per capture group, and groups are built from captains. A login with no bound captain is verified on schedule but its usage is not captured, so it shows no headroom until a captain is bound. Lowest usage never ranks such a login anyway, because only captains are candidates |
+| `agy` version from Harbor launches | The Admiral records the `agy` version of Antigravity launches on its own host. A Harbor runs the capability check locally and does not send the version back, so a Harbor launch record has no Antigravity version. Adding it is an additive field on the launch reply |
+| Usage percent per login in Grafana | The Runtime logins dashboard has status, verifications, cooldowns and selections, but no usage panel, because no metric carries per-login usage. A gauge labeled by login id per window would grow with every login; the panel waits on a bounded design, for example a histogram of headroom by runtime |
