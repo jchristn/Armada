@@ -9,6 +9,8 @@ import { previewBlockAdvice } from '@dashboard/lib/captainTargetPreview';
 import { LOGIN_BLOCKER_KEYS } from '@dashboard/lib/assignmentAdvice';
 import { LOGIN_SELECTION_KEYS } from '@dashboard/lib/usageSelection';
 import { BAND_TEXT } from '../components/app/CaptainTargetPicker';
+import { CATEGORY_TEXT } from '../push/categoryLabels';
+import { LOGIN_REASON_KEY_LIST } from '../screens/captains/logins/loginsCompat';
 
 /**
  * Every string the 1.6.0 runtime login and captain target screens of the app render has a translation in every
@@ -74,6 +76,10 @@ function keys(): string[] {
     if (advice.fixLabel) found.add(advice.fixLabel);
   }
   for (const key of [...LOGIN_BLOCKER_KEYS, ...LOGIN_SELECTION_KEYS, ...EDITED_SCREEN_KEYS, ...RENEWAL_KEYS]) found.add(key);
+  // The push category of runtime login notifications (Preferences > Notifications).
+  found.add(CATEGORY_TEXT.RuntimeLogin.label);
+  found.add(CATEGORY_TEXT.RuntimeLogin.description);
+  for (const key of LOGIN_REASON_KEY_LIST) found.add(key);
   // Platform product names are not translated ("macOS"); the catalog may still carry them.
   for (const name of ['macOS', 'Windows', 'Linux']) found.delete(name);
   return [...found].sort();
