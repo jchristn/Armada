@@ -210,7 +210,7 @@ namespace Test.Shared.Suites.E2E
 
             // 1.6.0: priority rows match a captain or a login, and SelectionStrategy is set, kept when omitted and cleared by
             // an explicit null on every surface.
-            RuntimeLogin login = await db.RuntimeLogins.CreateAsync(new RuntimeLogin { Name = "parity-login", Runtime = AgentRuntimeEnum.ClaudeCode, TenantId = captain.TenantId, ConfigDirectory = "~/.armada/logins/parity" }).ConfigureAwait(false);
+            RuntimeLogin login = await db.RuntimeLogins.CreateAsync(new RuntimeLogin { Name = "parity-login", Runtime = AgentRuntimeEnum.ClaudeCode, TenantId = captain.TenantId, ConfigDirectory = TestLoginPaths.For("parity") }).ConfigureAwait(false);
             AssertEqual("ok", await api.UpdateAsync("parity", new { CaptainPriorities = new object[] { new { LoginId = login.Id }, new { CaptainId = captain.Id } }, SelectionStrategy = "MostRemainingAllowance" }).ConfigureAwait(false));
             stored = (await db.Personas.ReadByNameAsync("parity").ConfigureAwait(false))!;
             AssertEqual(login.Id, stored.CaptainPriorities[0].LoginId, "login matcher stored");

@@ -198,7 +198,7 @@ namespace Test.Shared.Suites.Services
                     Harbor harbor = await db.Harbors.CreateAsync(new Harbor { TenantId = "ten_wire_c", Name = "Laptop" }).ConfigureAwait(false);
                     RuntimeLogin remote = Login("ten_wire_c", "codex-b@example.com", AgentRuntimeEnum.Codex, harbor.Id);
                     remote.Mode = RuntimeLoginModeEnum.ApiKey;
-                    remote.ConfigDirectory = "~/.armada/logins/codex-b";
+                    remote.ConfigDirectory = TestLoginPaths.For("codex-b");
                     remote.ApiKeyInput = "sk-wire-remote-1122";
                     await AssertThrowsAsync<InvalidOperationException>(() => service.CreateAsync(remote, token), "an offline Harbor cannot take the key").ConfigureAwait(false);
 
@@ -228,7 +228,7 @@ namespace Test.Shared.Suites.Services
 
                 Armada.Runtimes.ClaudeCodeRuntime runtime = new Armada.Runtimes.ClaudeCodeRuntime(RuntimeLoginTestKit.QuietLogging());
                 AssertNull(AgentLifecycleHandler.BuildLaunchPayload(null, runtime, RuntimeLoginIdentityDisplayEnum.Full), "a host default launch carries no login payload");
-                RuntimeLogin login = new RuntimeLogin { Name = "work", Runtime = AgentRuntimeEnum.ClaudeCode, AccountEmail = "work@example.net", HarborId = "hbr_launch", ConfigDirectory = "~/.armada/logins/launch-record-dir" };
+                RuntimeLogin login = new RuntimeLogin { Name = "work", Runtime = AgentRuntimeEnum.ClaudeCode, AccountEmail = "work@example.net", HarborId = "hbr_launch", ConfigDirectory = TestLoginPaths.For("launch-record-dir") };
                 CaptainLaunchedPayload? payload = AgentLifecycleHandler.BuildLaunchPayload(login, runtime, RuntimeLoginIdentityDisplayEnum.Masked);
                 AssertEqual(login.Id, payload?.LoginId);
                 AssertEqual("w***@example.net", payload!.AccountEmail, "masked per IdentityDisplay");
@@ -248,7 +248,7 @@ namespace Test.Shared.Suites.Services
 
         private static RuntimeLogin Login(string? tenantId, string name, AgentRuntimeEnum runtime, string? harborId)
         {
-            return new RuntimeLogin { TenantId = tenantId, Name = name, Runtime = runtime, HarborId = harborId, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = "~/.armada/logins/" + Guid.NewGuid().ToString("N") };
+            return new RuntimeLogin { TenantId = tenantId, Name = name, Runtime = runtime, HarborId = harborId, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = TestLoginPaths.For(Guid.NewGuid().ToString("N")) };
         }
 
         private static MissionService BuildMissions(DatabaseDriver db)

@@ -53,9 +53,9 @@ namespace Test.Shared.Suites.E2E
                 using HttpClient u = userA.CreateClient(fx.BaseUrl);
                 using HttpClient b = adminB.CreateClient(fx.BaseUrl);
 
-                RuntimeLogin personal = await CreateAsync(a, new { Name = "personal", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/personal" }).ConfigureAwait(false);
-                RuntimeLogin foundation = await CreateAsync(a, new { Name = "foundation", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/foundation", MaxConcurrentMissions = 2 }).ConfigureAwait(false);
-                RuntimeLogin codex = await CreateAsync(a, new { Name = "codex-a", Runtime = "Codex", ConfigDirectory = "~/.armada/logins/codex-a" }).ConfigureAwait(false);
+                RuntimeLogin personal = await CreateAsync(a, new { Name = "personal", Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("personal") }).ConfigureAwait(false);
+                RuntimeLogin foundation = await CreateAsync(a, new { Name = "foundation", Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("foundation"), MaxConcurrentMissions = 2 }).ConfigureAwait(false);
+                RuntimeLogin codex = await CreateAsync(a, new { Name = "codex-a", Runtime = "Codex", ConfigDirectory = TestLoginPaths.For("codex-a") }).ConfigureAwait(false);
                 AssertStartsWith("rlg_", personal.Id, "id prefix");
                 AssertEqual(RuntimeLoginStatusEnum.Unverified, personal.Status, "a new login is unverified");
                 AssertEqual(adminA.TenantId, personal.TenantId, "created in the caller's tenant");
@@ -82,14 +82,14 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.BadRequest, await u.PostAsync("/api/v1/runtime-logins/enumerate", new StringContent("{not json", Encoding.UTF8, "application/json")).ConfigureAwait(false), "malformed body");
 
                 RuntimeLogin got = await GetAsync<RuntimeLogin>(u, "/api/v1/runtime-logins/" + personal.Id).ConfigureAwait(false);
-                AssertEqual("~/.armada/logins/personal", got.ConfigDirectory, "directory");
+                AssertEqual(TestLoginPaths.For("personal"), got.ConfigDirectory, "directory");
                 AssertStatusCode(HttpStatusCode.NotFound, await u.GetAsync("/api/v1/runtime-logins/rlg_missing").ConfigureAwait(false), "missing");
 
                 AssertStatusCode(HttpStatusCode.Forbidden, await u.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "x" })).ConfigureAwait(false), "a regular user cannot create");
                 AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.GetAsync("/api/v1/runtime-logins").ConfigureAwait(false), "anonymous");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Runtime = "ClaudeCode" })).ConfigureAwait(false), "name required");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "endpoint", Runtime = "ApiEndpoint" })).ConfigureAwait(false), "not a harness");
-                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "bad", Mode = "HostDefault", ConfigDirectory = "~/.claude" })).ConfigureAwait(false), "host default takes no directory");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "bad", Mode = "HostDefault", ConfigDirectory = TestLoginPaths.For("host-default") })).ConfigureAwait(false), "host default takes no directory");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "cap", MaxConcurrentMissions = 99 })).ConfigureAwait(false), "cap out of range");
                 AssertStatusCode(HttpStatusCode.Conflict, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "personal", Runtime = "ClaudeCode" })).ConfigureAwait(false), "duplicate name on the host");
 
@@ -118,9 +118,9 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-bind", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                RuntimeLogin login = await CreateAsync(a, new { Name = "work", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/work" }).ConfigureAwait(false);
-                RuntimeLogin spare = await CreateAsync(a, new { Name = "spare", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/spare" }).ConfigureAwait(false);
-                RuntimeLogin codex = await CreateAsync(a, new { Name = "codex-b", Runtime = "Codex", ConfigDirectory = "~/.armada/logins/codex-b" }).ConfigureAwait(false);
+                RuntimeLogin login = await CreateAsync(a, new { Name = "work", Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("work") }).ConfigureAwait(false);
+                RuntimeLogin spare = await CreateAsync(a, new { Name = "spare", Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("spare") }).ConfigureAwait(false);
+                RuntimeLogin codex = await CreateAsync(a, new { Name = "codex-b", Runtime = "Codex", ConfigDirectory = TestLoginPaths.For("codex-b") }).ConfigureAwait(false);
 
                 HttpResponseMessage createdCaptain = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "rlg-bound-captain", Runtime = "ClaudeCode", LoginId = login.Id })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.Created, createdCaptain, "bound captain");
@@ -176,7 +176,7 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-ops-b", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
                 using HttpClient b = other.CreateClient(fx.BaseUrl);
-                RuntimeLogin login = await CreateAsync(a, new { Name = "ops", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/ops" }).ConfigureAwait(false);
+                RuntimeLogin login = await CreateAsync(a, new { Name = "ops", Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("ops") }).ConfigureAwait(false);
                 string path = "/api/v1/runtime-logins/" + login.Id;
 
                 RuntimeLoginOperationsSnapshot holder = new RuntimeLoginOperationsSnapshot(access);
@@ -187,7 +187,7 @@ namespace Test.Shared.Suites.E2E
                     await Expect503Async(a.PostAsync(path + "/verify", null), "verify").ConfigureAwait(false);
                     await Expect503Async(a.GetAsync(path + "/sign-in"), "sign-in").ConfigureAwait(false);
                     await Expect503Async(a.GetAsync("/api/v1/runtime-logins/discover"), "discover").ConfigureAwait(false);
-                    await Expect503Async(a.PostAsync("/api/v1/runtime-logins/adopt", JsonHelper.ToJsonContent(new { Name = "adopted", Runtime = "Codex", Mode = "ConfigDirectory", ConfigDirectory = "~/.armada/logins/codex-a" })), "adopt").ConfigureAwait(false);
+                    await Expect503Async(a.PostAsync("/api/v1/runtime-logins/adopt", JsonHelper.ToJsonContent(new { Name = "adopted", Runtime = "Codex", Mode = "ConfigDirectory", ConfigDirectory = TestLoginPaths.For("codex-a") })), "adopt").ConfigureAwait(false);
                     await Expect503Async(a.PostAsync(path + "/import", JsonHelper.ToJsonContent(new { Source = "CurrentLogin" })), "import").ConfigureAwait(false);
                     await Expect503Async(a.PutAsync(path + "/api-key", JsonHelper.ToJsonContent(new { apiKey = FakeKey })), "api-key").ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.NotFound, await b.PostAsync(path + "/verify", null).ConfigureAwait(false), "another tenant is 404 before 503");
@@ -218,7 +218,7 @@ namespace Test.Shared.Suites.E2E
                     AssertTrue(signIn.Commands.Count > 0, "commands");
                     RuntimeLoginDiscoveryResult discovered = await GetAsync<RuntimeLoginDiscoveryResult>(a, "/api/v1/runtime-logins/discover").ConfigureAwait(false);
                     AssertEqual("codex-a@example.com", discovered.Candidates.Single().AccountEmail, "candidate");
-                    HttpResponseMessage adopted = await a.PostAsync("/api/v1/runtime-logins/adopt", JsonHelper.ToJsonContent(new { Name = "adopted", Runtime = "Codex", Mode = "ConfigDirectory", ConfigDirectory = "~/.armada/logins/codex-a" })).ConfigureAwait(false);
+                    HttpResponseMessage adopted = await a.PostAsync("/api/v1/runtime-logins/adopt", JsonHelper.ToJsonContent(new { Name = "adopted", Runtime = "Codex", Mode = "ConfigDirectory", ConfigDirectory = TestLoginPaths.For("codex-a") })).ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.Created, adopted, "adopt");
                     RuntimeLogin adoptedLogin = await JsonHelper.DeserializeAsync<RuntimeLogin>(adopted).ConfigureAwait(false);
                     AssertEqual(admin.TenantId, adoptedLogin.TenantId, "adopted into the caller's tenant");
@@ -286,7 +286,7 @@ namespace Test.Shared.Suites.E2E
                 RuntimeLoginAccessService access = fx.Server.RuntimeLoginAccess ?? throw new InvalidOperationException("runtime login access missing");
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-drain", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                RuntimeLogin login = await CreateAsync(a, new { Name = "drained", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/drained" }).ConfigureAwait(false);
+                RuntimeLogin login = await CreateAsync(a, new { Name = "drained", Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("drained") }).ConfigureAwait(false);
 
                 HttpResponseMessage drained = await a.PostAsync("/api/v1/runtime-logins/" + login.Id + "/drain", null).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, drained, "drain");
@@ -327,7 +327,7 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-preview-b", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
                 using HttpClient b = other.CreateClient(fx.BaseUrl);
-                RuntimeLogin login = await CreateAsync(a, new { Name = "preview", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/preview" }).ConfigureAwait(false);
+                RuntimeLogin login = await CreateAsync(a, new { Name = "preview", Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("preview") }).ConfigureAwait(false);
 
                 HttpResponseMessage previewed = await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Runtime", Runtime = "ClaudeCode", Strategy = "MostRemainingAllowance" }, Persona = "Worker" })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, previewed, "runtime preview");
@@ -375,7 +375,7 @@ namespace Test.Shared.Suites.E2E
                     await a.InitializeAsync().ConfigureAwait(false);
                     await b.InitializeAsync().ConfigureAwait(false);
 
-                    RuntimeLogin created = await OkAsync<RuntimeLogin>(a, "create_runtime_login", new { name = "mcp-personal", runtime = "ClaudeCode", configDirectory = "~/.armada/logins/mcp-personal" }).ConfigureAwait(false);
+                    RuntimeLogin created = await OkAsync<RuntimeLogin>(a, "create_runtime_login", new { name = "mcp-personal", runtime = "ClaudeCode", configDirectory = TestLoginPaths.For("mcp-personal") }).ConfigureAwait(false);
                     AssertEqual(adminA.TenantId, created.TenantId, "tenant");
                     RuntimeLogin got = await OkAsync<RuntimeLogin>(a, "get_runtime_login", new { loginId = created.Id }).ConfigureAwait(false);
                     AssertEqual("mcp-personal", got.Name, "get");

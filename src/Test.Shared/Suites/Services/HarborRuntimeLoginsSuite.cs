@@ -37,12 +37,12 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("launch_fields_additive", "Login fields round-trip, and a 1.5.0 launch without them reads as no login", TestTags.Positive, ct =>
             {
-                HarborLaunchRequest request = new HarborLaunchRequest { JobId = "j1", Runtime = "Codex", LoginId = "rlg_a", LoginMode = "ConfigDirectory", LoginConfigDirectory = "~/.armada/logins/codex-a" };
+                HarborLaunchRequest request = new HarborLaunchRequest { JobId = "j1", Runtime = "Codex", LoginId = "rlg_a", LoginMode = "ConfigDirectory", LoginConfigDirectory = TestLoginPaths.HostForm("codex-a") };
                 string json = JsonSerializer.Serialize<HarborMessage>(request);
                 HarborLaunchRequest back = (HarborLaunchRequest)JsonSerializer.Deserialize<HarborMessage>(json)!;
                 AssertEqual("rlg_a", back.LoginId);
                 AssertEqual(RuntimeLoginModeEnum.ConfigDirectory, back.LoginModeType);
-                AssertEqual("~/.armada/logins/codex-a", back.LoginConfigDirectory, "the path travels as the host wrote it");
+                AssertEqual(TestLoginPaths.HostForm("codex-a"), back.LoginConfigDirectory, "the path travels as the host wrote it");
                 HarborLaunchRequest old = (HarborLaunchRequest)JsonSerializer.Deserialize<HarborMessage>("{\"type\":\"launch\",\"JobId\":\"j2\",\"Runtime\":\"Codex\"}")!;
                 AssertNull(old.LoginId);
                 AssertNull(old.LoginModeType);
@@ -75,10 +75,10 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("bind_harbor_request", "The Harbor binds the request's login to the runtime, clears it for a launch without one, and refuses an unknown mode", TestTags.Positive, ct =>
             {
                 ClaudeCodeRuntime runtime = new ClaudeCodeRuntime(RuntimeLoginTestKit.QuietLogging());
-                HarborLaunchRequest request = new HarborLaunchRequest { Runtime = "ClaudeCode", LoginId = "rlg_h", LoginMode = "ConfigDirectory", LoginConfigDirectory = "~/.armada/logins/c" };
+                HarborLaunchRequest request = new HarborLaunchRequest { Runtime = "ClaudeCode", LoginId = "rlg_h", LoginMode = "ConfigDirectory", LoginConfigDirectory = TestLoginPaths.HostForm("c") };
                 RuntimeLogin? login = RuntimeLoginBinding.BindHarborRequest(runtime, request, AgentRuntimeEnum.ClaudeCode);
                 AssertEqual("rlg_h", runtime.Login?.Id);
-                AssertEqual("~/.armada/logins/c", login?.ConfigDirectory);
+                AssertEqual(TestLoginPaths.HostForm("c"), login?.ConfigDirectory);
                 AssertNull(login?.HarborId, "on the Harbor the login is local");
                 RuntimeLoginBinding.BindHarborRequest(runtime, new HarborLaunchRequest { Runtime = "ClaudeCode" }, AgentRuntimeEnum.ClaudeCode);
                 AssertNull(runtime.Login, "cleared");
@@ -140,14 +140,14 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, RuntimeLoginTestKit.QuietLogging()), RuntimeLoginTestKit.QuietLogging(), null);
                 RemoteAgentRuntime runtime = new RemoteAgentRuntime(manager, "hbr_old", AgentRuntimeEnum.ClaudeCode);
-                RuntimeLoginBinding.Bind(runtime, null, new RuntimeLogin { Runtime = AgentRuntimeEnum.ClaudeCode, HarborId = "hbr_old", ConfigDirectory = "~/.armada/logins/a" });
+                RuntimeLoginBinding.Bind(runtime, null, new RuntimeLogin { Runtime = AgentRuntimeEnum.ClaudeCode, HarborId = "hbr_old", ConfigDirectory = TestLoginPaths.HostForm("a") });
                 RuntimeLoginUnavailableException? refused = null;
                 try { await runtime.StartAsync("/work", "hi", token: ct).ConfigureAwait(false); }
                 catch (RuntimeLoginUnavailableException ex) { refused = ex; }
                 AssertNotNull(refused, "refused before anything is sent");
                 AssertContains(HarborCapabilityFlags.RuntimeLogins, refused!.Message);
-                AssertThrows<RuntimeLoginUnavailableException>(() => RuntimeLoginBinding.Bind(runtime, null, new RuntimeLogin { Runtime = AgentRuntimeEnum.ClaudeCode, HarborId = "hbr_new", ConfigDirectory = "~/x" }), "a login on another Harbor");
-                AssertThrows<RuntimeLoginUnavailableException>(() => RuntimeLoginBinding.Bind(runtime, null, new RuntimeLogin { Runtime = AgentRuntimeEnum.ClaudeCode, ConfigDirectory = "~/x" }), "an Admiral-host login on a Harbor");
+                AssertThrows<RuntimeLoginUnavailableException>(() => RuntimeLoginBinding.Bind(runtime, null, new RuntimeLogin { Runtime = AgentRuntimeEnum.ClaudeCode, HarborId = "hbr_new", ConfigDirectory = TestLoginPaths.HostForm("x") }), "a login on another Harbor");
+                AssertThrows<RuntimeLoginUnavailableException>(() => RuntimeLoginBinding.Bind(runtime, null, new RuntimeLogin { Runtime = AgentRuntimeEnum.ClaudeCode, ConfigDirectory = TestLoginPaths.HostForm("x") }), "an Admiral-host login on a Harbor");
             }));
 
             cases.Add(Case("terminal_plan_per_os", "Sign in builds Terminal (macOS script), Windows Terminal then PowerShell, and the first Linux terminal, quoting every value", TestTags.Positive, ct =>

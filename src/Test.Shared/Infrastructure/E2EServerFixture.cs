@@ -315,6 +315,8 @@ namespace Test.Shared.Infrastructure
             settings.UsageCapture.Enabled = false;
             Settings = settings;
             settings.DataDirectory = TempDir;
+            // Runtime logins: a temp managed root, and no scheduled verification or renewal of test logins.
+            TestLoginPaths.Isolate(settings, TempDir);
             // Keep any settings save (PUT /api/v1/settings, restore) inside the temp directory, never ~/.armada.
             settings.SettingsFilePath = Path.Combine(TempDir, "settings.json");
             settings.DatabasePath = dbSettings.Filename;

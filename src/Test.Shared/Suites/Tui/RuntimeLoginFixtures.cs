@@ -15,7 +15,7 @@ namespace Test.Shared.Suites.Tui
         /// </summary>
         internal static string Login(string id, string name, string runtime, string? email, string status, string? harborId = null, bool active = true, string mode = "ConfigDirectory")
         {
-            return "{\"Id\":\"" + id + "\",\"Name\":\"" + name + "\",\"Runtime\":\"" + runtime + "\",\"Mode\":\"" + mode + "\",\"ConfigDirectory\":\"~/.armada/logins/" + name + "\"," +
+            return "{\"Id\":\"" + id + "\",\"Name\":\"" + name + "\",\"Runtime\":\"" + runtime + "\",\"Mode\":\"" + mode + "\",\"ConfigDirectory\":\"" + TestLoginPaths.HostForm(name) + "\"," +
                 (harborId != null ? "\"HarborId\":\"" + harborId + "\"," : "") +
                 (email != null ? "\"AccountEmail\":\"" + email + "\"," : "") +
                 "\"Status\":\"" + status + "\",\"Active\":" + (active ? "true" : "false") + ",\"LastVerifiedUtc\":\"2026-11-27T10:00:00Z\",\"CreatedUtc\":\"2026-11-01T10:00:00Z\",\"LastUpdateUtc\":\"2026-11-27T10:00:00Z\"}";
@@ -60,7 +60,7 @@ namespace Test.Shared.Suites.Tui
             stub.Json("GET", "/api/v1/runtime-logins/rlg_work", Login("rlg_work", "work", "ClaudeCode", "work@example.net", "SignedOut", "hbr_mac"));
             stub.Json("GET", "/api/v1/runtime-logins/rlg_personal/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":1,\"TotalRecords\":1,\"Objects\":[{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_personal\"}]}");
             stub.Json("GET", "/api/v1/runtime-logins/rlg_work/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
-            string signIn = "{\"LoginId\":\"rlg_work\",\"HostPlatform\":\"MacOs\",\"ConfigDirectory\":\"~/.armada/logins/work\",\"Commands\":[{\"Shell\":\"Posix\",\"Command\":\"CLAUDE_CONFIG_DIR=~/.armada/logins/work claude\"}],\"Notes\":[\"Sign in as work@example.net in the browser.\"],\"CanOpenTerminal\":false}";
+            string signIn = "{\"LoginId\":\"rlg_work\",\"HostPlatform\":\"MacOs\",\"ConfigDirectory\":\"" + TestLoginPaths.HostForm("work") + "\",\"Commands\":[{\"Shell\":\"Posix\",\"Command\":\"CLAUDE_CONFIG_DIR=~/.armada/logins/work claude\"}],\"Notes\":[\"Sign in as work@example.net in the browser.\"],\"CanOpenTerminal\":false}";
             stub.Json("GET", "/api/v1/runtime-logins/rlg_work/sign-in", signIn);
             stub.Json("GET", "/api/v1/runtime-logins/rlg_personal/sign-in", signIn.Replace("rlg_work", "rlg_personal").Replace("logins/work", "logins/personal"));
             stub.Json("POST", "/api/v1/runtime-logins/rlg_work/verify", Login("rlg_work", "work", "ClaudeCode", "work@example.net", "SignedIn", "hbr_mac"));

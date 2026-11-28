@@ -536,6 +536,7 @@ namespace Test.Shared.Suites.E2E
 
         private static ArmadaServer CreateServerFromSettings(ArmadaSettings settings)
         {
+            TestLoginPaths.Isolate(settings, settings.DataDirectory);
             settings.InitializeDirectories();
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;

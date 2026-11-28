@@ -93,9 +93,9 @@ namespace Test.Shared.Suites.Models
                 AssertNull(login.HarborId, "harbor");
                 AssertNull(login.ConfigDirectory, "config directory");
                 login.HarborId = " hbr_one ";
-                login.ConfigDirectory = " ~/.armada/logins/work ";
+                login.ConfigDirectory = " " + TestLoginPaths.HostForm("work") + " ";
                 AssertEqual("hbr_one", login.HarborId);
-                AssertEqual("~/.armada/logins/work", login.ConfigDirectory);
+                AssertEqual(TestLoginPaths.HostForm("work"), login.ConfigDirectory);
             }));
 
             cases.Add(Case("api_key_preview_keeps_last_four", "ApiKeyPreview keeps only the last four characters", TestTags.Positive, () =>

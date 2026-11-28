@@ -2,7 +2,10 @@ namespace Test.Shared.Suites.Client
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
+    using System.Net;
+    using System.Net.Http;
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Client.Models;
@@ -17,8 +20,9 @@ namespace Test.Shared.Suites.Client
     /// <summary>
     /// Armada.Client contract against a live server for runtime logins (ML-7.2): list with filters, enumerate, create,
     /// get, update, the captain Login summary and loginId filter, bound captains, usage, drain and delete with and
-    /// without unbinding; the host operations (verify, sign-in, discover, adopt, import, API key) answer 503 on a server
-    /// without host-side login operations; and the mission-less captain selection preview.
+    /// without unbinding; the host operations wired on the Admiral host (API key set, verify of an API-key login, sign-in)
+    /// against a temp managed root with no vendor CLI, and 503 for every host operation when none are registered; and the
+    /// mission-less captain selection preview.
     /// </summary>
     public sealed class ClientContractRuntimeLoginSuite : IArmadaTestSuite
     {
@@ -38,7 +42,7 @@ namespace Test.Shared.Suites.Client
             cases.Add(Case("crud", "Runtime logins: create, get, list with filters, enumerate, update, delete", async (c, fx) =>
             {
                 string name = "personal-" + ClientContract.Suffix();
-                RuntimeLogin created = (await c.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode, ConfigDirectory = "~/.armada/logins/" + name, Notes = "contract" }))!;
+                RuntimeLogin created = (await c.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode, ConfigDirectory = TestLoginPaths.For(name), Notes = "contract" }))!;
                 AssertStartsWith("rlg_", created.Id, "id prefix");
                 AssertEqual(RuntimeLoginStatusEnum.Unverified, created.Status, "starts unverified");
                 AssertFalse(created.HasApiKey, "no key");
@@ -110,19 +114,71 @@ namespace Test.Shared.Suites.Client
                 AssertNull((await c.Captains.GetAsync(captain.Id))!.LoginId, "captain back on the host default login");
             }));
 
-            cases.Add(Case("host_operations", "Host operations answer 503 without host-side login operations; the API key is never echoed", async (c, fx) =>
+            cases.Add(Case("host_operations", "Host operations run on the Admiral host against a temp managed root with no vendor CLI: API key set returns only the preview, verify reads the stored key, sign-in creates the temp directory; the key is never echoed or kept in request history", async (c, fx) =>
             {
-                RuntimeLogin login = (await c.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = "key-" + ClientContract.Suffix(), Runtime = AgentRuntimeEnum.Codex, Mode = RuntimeLoginModeEnum.ApiKey }))!;
-                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.VerifyAsync(login.Id), "verify", 503, 503);
-                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.GetSignInAsync(login.Id), "sign-in", 503, 503);
-                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.DiscoverAsync(), "discover", 503, 503);
-                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.DiscoverAsync("hbr_missing"), "discover unknown harbor", 404, 404);
-                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.AdoptAsync(new RuntimeLoginAdoptRequest { Name = "adopt-" + ClientContract.Suffix(), Runtime = AgentRuntimeEnum.ClaudeCode }), "adopt", 503, 503);
-                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.ImportAsync(login.Id), "import", 503, 503);
-                ArmadaApiException key = await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.SetApiKeyAsync(login.Id, "sk-contract-example-1234"), "api key", 503, 503);
-                AssertFalse((key.Message + " " + key.ResponseBody).Contains("sk-contract-example-1234"), "key never echoed");
-                AssertFalse((await c.RuntimeLogins.GetAsync(login.Id))!.HasApiKey, "no key stored");
+                string managedRoot = fx.Settings.RuntimeLogins.ManagedRoot;
+                AssertStartsWith(Path.GetFullPath(Path.GetTempPath()), Path.GetFullPath(managedRoot), "the test server's managed root is a temp directory");
+                string suffix = ClientContract.Suffix();
+                string keyDirectory = Path.Combine(managedRoot, "key-" + suffix);
+                const string secret = "sk-contract-example-1234";
+
+                RuntimeLogin login = (await c.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = "key-" + suffix, Runtime = AgentRuntimeEnum.Codex, Mode = RuntimeLoginModeEnum.ApiKey, ConfigDirectory = keyDirectory }))!;
+                AssertFalse(login.HasApiKey, "no key yet");
+                RuntimeLoginApiKeyResult set = (await c.RuntimeLogins.SetApiKeyAsync(login.Id, secret))!;
+                AssertTrue(set.HasApiKey, "key stored");
+                AssertEqual("1234", set.ApiKeyPreview, "only the four-character preview comes back");
+                AssertFalse(JsonHelper.Serialize(set).Contains(secret, StringComparison.Ordinal), "key never echoed");
+                AssertTrue(Directory.Exists(keyDirectory), "the key write created the login's temp directory");
+                RuntimeLogin stored = (await c.RuntimeLogins.GetAsync(login.Id))!;
+                AssertTrue(stored.HasApiKey, "HasApiKey after the write");
+                AssertFalse(JsonHelper.Serialize(stored).Contains(secret, StringComparison.Ordinal), "get never carries the key");
+
+                RuntimeLogin verified = (await c.RuntimeLogins.VerifyAsync(login.Id))!;
+                AssertEqual(RuntimeLoginStatusEnum.SignedIn, verified.Status, "verify reads the stored key without a CLI: " + verified.StatusDetail);
+
+                bool refused = false;
+                try { await c.RuntimeLogins.SetApiKeyAsync(login.Id, "").ConfigureAwait(false); }
+                catch (ArgumentException) { refused = true; }
+                AssertTrue(refused, "the client refuses an empty key before sending it");
+                await AssertHistoryHasNoSecretAsync(fx, login.Id, secret).ConfigureAwait(false);
+
+                string signInDirectory = Path.Combine(managedRoot, "signin-" + suffix);
+                RuntimeLogin subscription = (await c.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = "signin-" + suffix, Runtime = AgentRuntimeEnum.ClaudeCode, ConfigDirectory = signInDirectory }))!;
+                RuntimeLoginSignIn signIn = (await c.RuntimeLogins.GetSignInAsync(subscription.Id))!;
+                AssertEqual(subscription.Id, signIn.LoginId, "sign-in login");
+                AssertTrue(signIn.Commands.Count > 0, "sign-in commands");
+                AssertTrue(signIn.Commands.Any(command => command.Command.Contains(signInDirectory, StringComparison.Ordinal)), "the commands name the temp directory");
+                AssertTrue(Directory.Exists(signInDirectory), "sign-in created the temp directory");
+
                 await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.VerifyAsync("rlg_missing"), "verify unknown", 404, 404);
+                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.DiscoverAsync("hbr_missing"), "discover unknown harbor", 404, 404);
+                await c.RuntimeLogins.DeleteAsync(login.Id);
+                await c.RuntimeLogins.DeleteAsync(subscription.Id);
+            }));
+
+            cases.Add(Case("host_operations_unavailable", "With no host-side login operations registered every host operation answers 503 and the API key is never echoed", async (c, fx) =>
+            {
+                Armada.Server.RuntimeLoginAccessService access = fx.Server.RuntimeLoginAccess ?? throw new InvalidOperationException("runtime login access missing");
+                RuntimeLogin login = (await c.RuntimeLogins.CreateAsync(new RuntimeLoginRequest { Name = "key-" + ClientContract.Suffix(), Runtime = AgentRuntimeEnum.Codex, Mode = RuntimeLoginModeEnum.ApiKey, ConfigDirectory = Path.Combine(fx.Settings.RuntimeLogins.ManagedRoot, "unavailable-" + ClientContract.Suffix()) }))!;
+                RuntimeLoginOperationsSnapshot holder = new RuntimeLoginOperationsSnapshot(access);
+                try
+                {
+                    access.Operations = null;
+                    access.Logins.ApiKeyWriter = null;
+                    await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.VerifyAsync(login.Id), "verify", 503, 503);
+                    await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.GetSignInAsync(login.Id), "sign-in", 503, 503);
+                    await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.DiscoverAsync(), "discover", 503, 503);
+                    await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.AdoptAsync(new RuntimeLoginAdoptRequest { Name = "adopt-" + ClientContract.Suffix(), Runtime = AgentRuntimeEnum.ClaudeCode }), "adopt", 503, 503);
+                    await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.ImportAsync(login.Id), "import", 503, 503);
+                    ArmadaApiException key = await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.SetApiKeyAsync(login.Id, "sk-contract-example-5678"), "api key", 503, 503);
+                    AssertFalse((key.Message + " " + key.ResponseBody).Contains("sk-contract-example-5678"), "key never echoed");
+                    AssertFalse((await c.RuntimeLogins.GetAsync(login.Id))!.HasApiKey, "no key stored");
+                }
+                finally
+                {
+                    holder.Restore();
+                }
+
                 await c.RuntimeLogins.DeleteAsync(login.Id);
             }));
 
@@ -146,6 +202,25 @@ namespace Test.Shared.Suites.Client
         #endregion
 
         #region Private-Methods
+
+        private static async Task AssertHistoryHasNoSecretAsync(E2EServerFixture fx, string loginId, string secret)
+        {
+            string route = "/api/v1/runtime-logins/" + loginId + "/api-key";
+            RequestHistoryEntry? entry = null;
+            for (int attempt = 0; attempt < 30 && entry == null; attempt++)
+            {
+                HttpResponseMessage page = await fx.AuthClient.GetAsync("/api/v1/request-history?route=" + Uri.EscapeDataString(route) + "&pageSize=250").ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, page, "request history");
+                EnumerationResult<RequestHistoryEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<RequestHistoryEntry>>(page).ConfigureAwait(false);
+                entry = result.Objects.FirstOrDefault(e => e.Route.Contains(loginId, StringComparison.Ordinal));
+                if (entry == null) await Task.Delay(100).ConfigureAwait(false);
+            }
+
+            AssertNotNull(entry, "request history captured " + route);
+            HttpResponseMessage detail = await fx.AuthClient.GetAsync("/api/v1/request-history/" + entry!.Id).ConfigureAwait(false);
+            string text = await detail.Content.ReadAsStringAsync().ConfigureAwait(false);
+            AssertFalse(text.Contains(secret, StringComparison.Ordinal), "request history for " + route + " holds the API key");
+        }
 
         private TestCaseDescriptor Case(string id, string name, Func<ArmadaClient, E2EServerFixture, Task> body)
         {

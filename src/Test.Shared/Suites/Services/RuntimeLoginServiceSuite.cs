@@ -80,7 +80,7 @@ namespace Test.Shared.Suites.Services
 
                 RuntimeLogin hostDefault = NewLogin("ten_svc_v", "default", AgentRuntimeEnum.Codex, null);
                 hostDefault.Mode = RuntimeLoginModeEnum.HostDefault;
-                hostDefault.ConfigDirectory = "~/.codex";
+                hostDefault.ConfigDirectory = TestLoginPaths.For("codex-default");
                 await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(hostDefault), "HostDefault with a directory").ConfigureAwait(false);
 
                 await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(NewLogin("ten_svc_v", "missing harbor", AgentRuntimeEnum.ClaudeCode, "hbr_missing")), "unknown Harbor").ConfigureAwait(false);
@@ -203,7 +203,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("personal@example.com", renamed.AccountEmail, "observed fields are kept");
 
                 RuntimeLogin redirect = (await service.ReadAsync(tenant, login.Id).ConfigureAwait(false))!;
-                redirect.ConfigDirectory = "~/.armada/logins/personal-2";
+                redirect.ConfigDirectory = TestLoginPaths.For("personal-2");
                 RuntimeLogin redirected = await service.UpdateAsync(tenant, redirect).ConfigureAwait(false);
                 AssertEqual(RuntimeLoginStatusEnum.Unverified, redirected.Status, "a new directory needs verifying again");
 

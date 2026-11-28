@@ -77,7 +77,7 @@ namespace Test.Shared.Infrastructure
                 ConfigDirectory = login.ConfigDirectory,
                 Commands = new List<RuntimeLoginShellCommand>
                 {
-                    new RuntimeLoginShellCommand { Shell = HostShellEnum.Posix, Command = "CLAUDE_CONFIG_DIR=" + (login.ConfigDirectory ?? "~/.armada/logins/personal") + " claude /login" }
+                    new RuntimeLoginShellCommand { Shell = HostShellEnum.Posix, Command = "CLAUDE_CONFIG_DIR=" + (login.ConfigDirectory ?? TestLoginPaths.HostForm("personal")) + " claude /login" }
                 },
                 Notes = new List<string> { "Confirm the account in the browser." }
             };
@@ -93,7 +93,7 @@ namespace Test.Shared.Infrastructure
                     Runtime = AgentRuntimeEnum.Codex,
                     HarborId = harborId,
                     Mode = RuntimeLoginModeEnum.ConfigDirectory,
-                    ConfigDirectory = "~/.armada/logins/codex-a",
+                    ConfigDirectory = TestLoginPaths.HostForm("codex-a"),
                     Status = RuntimeLoginStatusEnum.SignedIn,
                     AccountEmail = "codex-a@example.com"
                 }

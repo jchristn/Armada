@@ -1949,7 +1949,7 @@ namespace Test.Shared.Suites.E2E
                 int restPort = fx.RestPort;
                 string name = "ws-login-" + Guid.NewGuid().ToString("N").Substring(0, 8);
                 HttpResponseMessage created = await fx.AuthClient.PostAsync("/api/v1/runtime-logins",
-                    JsonHelper.ToJsonContent(new { Name = name, Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/" + name })).ConfigureAwait(false);
+                    JsonHelper.ToJsonContent(new { Name = name, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For(name) })).ConfigureAwait(false);
                 AssertEqual(System.Net.HttpStatusCode.Created, created.StatusCode, "create login");
                 RuntimeLogin login = await JsonHelper.DeserializeAsync<RuntimeLogin>(created).ConfigureAwait(false);
 
