@@ -207,6 +207,47 @@ off, the CLI uses its normal user configuration, which is what `armada mcp insta
 scoped config directory under the system temp directory (`armada/isolation/<captainId>`) that contains only the Armada
 MCP server at `http://<host>:<mcpPort>/mcp` (`localhost` unless the Admiral is bound to another hostname), and points the CLI at it. Each runtime section names the mechanism.
 
+Since 1.6.0 isolation scopes the MCP configuration and nothing else. In 1.5.0 it pointed `CODEX_HOME`, and `HOME` for
+Gemini and Cursor, at the empty scoped directory, which hid the CLI's sign-in and made an isolated captain run signed
+out. Now `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME`, `HOME`, `USERPROFILE` and `MUX_CONFIG_DIR` always stay
+where the captain's runtime login (or the host default login) puts them, and each runtime gets its Armada server
+through a flag, an override or a project file instead. No isolation step uses a symbolic link.
+
+### Runtime logins
+
+A captain's optional `loginId` (`rlg_` id) binds it to a [runtime login](RUNTIME_LOGINS.md): one vendor account on one
+host. Without one the captain runs as whatever the host user is signed into, exactly as in 1.5.0. The login must be
+for the captain's runtime and live on the captain's launch host (the Admiral, or the Harbor in
+`usageCaptureHarborId`); create and update reject a mismatch (`400` with code `RuntimeLoginMismatch` over REST), and the captain carries a
+read-only `login` summary (name, runtime, host, account email, status). Several captains may share one login, and
+then share its quota, its cooldowns and its `maxConcurrentMissions`.
+
+For every bound captain (any mode other than `HostDefault`) the launch first removes every inherited credential and
+selector variable on the configurable `RuntimeLogins.Launch.InheritedCredentialVariables` list (`ANTHROPIC_*` keys
+and config, `CLAUDE_CODE_OAUTH_TOKEN`, the Bedrock, Vertex and Foundry switches, `OPENAI_API_KEY`, `CODEX_HOME`,
+`GEMINI_API_KEY`, the `GOOGLE_*` credentials, `GEMINI_CLI_HOME`, `MUX_CONFIG_DIR`, `CURSOR_API_KEY`,
+`PI_CODING_AGENT_DIR`, the `AGY_*` and `ANTIGRAVITY_*` credentials and more), so a key in the Admiral's or Harbor's own
+environment can never leak into a login. Then it applies the login's own variables last:
+
+| Runtime | What a login sets |
+|---------|-------------------|
+| Claude Code | `CLAUDE_CONFIG_DIR` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` set to the login directory, `ANTHROPIC_CONFIG_DIR` set to `<dir>/anthropic` |
+| Codex | `CODEX_HOME` set to the directory, plus `-c cli_auth_credentials_store="file"` so the sign-in never goes to an OS store |
+| Gemini | `GEMINI_CLI_HOME` set to the directory and `GEMINI_FORCE_FILE_STORAGE=true`; an inherited `GEMINI_FORCE_ENCRYPTED_FILE_STORAGE` is removed because it selects one keychain item every login would share |
+| Antigravity | `--gemini_dir <dir>` and the file token store (see [Antigravity](#antigravity)) |
+| Cursor | `HOME` (and `USERPROFILE` on Windows) set to the directory; unverified, because `cursor-agent` was not available when 1.6.0 was checked |
+| OpenCode | `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` under the directory (`data`, `config`, `state`, `cache`), plus `--standalone` so the CLI runs a private server instead of joining the host's shared one |
+| pi | `PI_CODING_AGENT_DIR` |
+| Mux | `MUX_CONFIG_DIR` |
+
+An API-key login also reads its key at launch from the owner-only `armada-api-key` file in the login directory on its
+host and sets only that runtime's key variable (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` for Codex, which also gets an
+API-key `auth.json`, `GEMINI_API_KEY` for Gemini and Antigravity, `CURSOR_API_KEY`). The key never goes on the command
+line or through a shell. A login directory that is missing on the host fails the launch with `RuntimeLoginUnavailable`
+rather than falling back to the host default login. A bound captain's arguments may not replace the login: Claude
+Code `--settings`, Mux `--config-dir`, Codex overrides of `cli_auth_credentials_store` or `forced_login_method`, and
+the Antigravity directory, provider and updater flags are refused (`RuntimeLoginConflictException`).
+
 ### Claude Code
 
 ```
@@ -247,8 +288,9 @@ alias from `codex exec`, which never prompts). A captain without auto-approve al
 on every OS. `--skip-git-repo-check` lets chat and planning turns start in their
 throwaway directory, which is not a git repository. On Windows, `full-auto` is sent as
 `--dangerously-bypass-approvals-and-sandbox` instead, and a `dangerous` mode sends that flag on every OS. The final reply is read from the
-`--output-last-message` file. Isolated launches write `config.toml` with an `[mcp_servers.armada]` entry and set
-`CODEX_HOME` to the scoped directory. When Armada validates a Codex captain it first runs `git init` in the scratch
+`--output-last-message` file. Isolated launches keep `CODEX_HOME` where the login puts it (it holds `auth.json`):
+they disable every server of that `config.toml` with `-c mcp_servers.<name>.enabled=false` overrides and add a fresh
+Armada entry with one more `-c`. When Armada validates a Codex captain it first runs `git init` in the scratch
 directory, since Codex expects to run inside a git repository.
 
 Guides: [INSTRUCTIONS_FOR_CODEX.md](INSTRUCTIONS_FOR_CODEX.md), [CODEX_AS_ORCHESTRATOR.md](CODEX_AS_ORCHESTRATOR.md).
@@ -261,8 +303,10 @@ gemini [--model <model>] --approval-mode (yolo | auto_edit)
 
 `auto_edit` is used when the captain runs without auto-approve.
 
-Gemini reads the prompt from piped stdin when no `-p` is given. Isolated launches write `.gemini/settings.json` with
-an `mcpServers.armada` entry and point `HOME` and `USERPROFILE` at the scoped directory.
+Gemini reads the prompt from piped stdin when no `-p` is given. Isolated launches leave `GEMINI_CLI_HOME` and `HOME`
+alone (they hold `.gemini/oauth_creds.json`), write a scoped system settings file with the Armada server, point
+`GEMINI_CLI_SYSTEM_SETTINGS_PATH` at it (system settings merge last, so the entry wins), and add
+`--allowed-mcp-server-names armada` to keep every other server out.
 
 Guides: [INSTRUCTIONS_FOR_GEMINI.md](INSTRUCTIONS_FOR_GEMINI.md), [GEMINI_AS_ORCHESTRATOR.md](GEMINI_AS_ORCHESTRATOR.md).
 
@@ -315,7 +359,9 @@ Guides: [INSTRUCTIONS_FOR_ANTIGRAVITY.md](INSTRUCTIONS_FOR_ANTIGRAVITY.md), [ANT
 cursor-agent -p [--model <model>] [--force] --output-format text
 ```
 
-`--force` is omitted when the captain runs without auto-approve. Isolated launches write `.cursor/mcp.json` and override `HOME` and `USERPROFILE` the same way as Gemini. Outside
+`--force` is omitted when the captain runs without auto-approve. Isolated launches leave `HOME` alone and write a
+project `.cursor/mcp.json` into the dock's working directory that redefines `armada` (and any host alias of it) as the
+scoped server. The file is excluded from git and removed after exit, or the dock's own copy is restored. Outside
 isolation, Cursor's MCP configuration is project-scoped (`.cursor/mcp.json` in the working directory), which is why the
 captain tool inventory often cannot see it.
 
@@ -336,9 +382,13 @@ type, temperature, max tokens, system prompt path, approval policy) are stored o
 `MUX_CONFIG_DIR`, then `~/.mux`). An empty, `auto`, or `autoapprove` approval policy becomes `--yolo`; anything else is passed as
 `--approval-policy`. With no policy set and auto-approve off, the policy is `deny`. Mux is the only runtime with a
 named approval policy per captain (`muxApprovalPolicy` on the captain MCP tools); the other runtimes have only the
-on/off `autoApprove` switch. Isolated launches write `mcp-servers.json` and set `MUX_CONFIG_DIR`; for a mission with a
+on/off `autoApprove` switch. Isolated launches keep `MUX_CONFIG_DIR` where the login puts it (it holds
+`endpoints.json`) and pass a scoped `mcp-servers.json` with `--mcp-config` and `--strict-mcp-config`; for a mission with a
 mission-scoped token that document authenticates with the token (API-key auth in `X-Token`).
 Mux is the one CLI runtime that takes the prompt as a positional argument (the last one) rather than on stdin.
+The per-captain `configDirectory` option is deprecated in 1.6.0: migration 145 turned each distinct Mux config
+directory into a runtime login and bound its captains, and the option is still read for one release (see
+[archive/DEPRECATION.md](../archive/DEPRECATION.md)).
 
 Guides: [INSTRUCTIONS_FOR_MUX.md](INSTRUCTIONS_FOR_MUX.md), [MUX_AS_ORCHESTRATOR.md](MUX_AS_ORCHESTRATOR.md).
 
