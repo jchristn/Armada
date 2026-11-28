@@ -60,6 +60,10 @@ Server to Harbor:
 | `deferredLaunch` | `HarborDeferredLaunchRequest` | arm a one-shot cutover: after the Admiral exits, launch a new slot, health-check it, and roll back on failure |
 | `heartbeatAck` | `HarborHeartbeatAck` | acknowledge a heartbeat that carries a `sequence`, so the Harbor can time the link's round trip |
 | `runtimeLoginSetSecret` | `HarborRuntimeLoginSetSecretRequest` | store (or, with a null `apiKey`, remove) an API-key runtime login's key in the login directory on the Harbor host, owner-only (1.6.0, only to a Harbor that advertises `runtime-logins`) |
+| `runtimeLoginProbe` | `HarborRuntimeLoginProbeRequest` | verify one runtime login on the Harbor host with the harness's own status command and the login's environment (1.6.0, `runtime-logins`) |
+| `runtimeLoginDiscover` | `HarborRuntimeLoginDiscoverRequest` | list and probe the login locations on the Harbor host: each installed harness's host default and the directories under the managed root (1.6.0, `runtime-logins`) |
+| `runtimeLoginSignIn` | `HarborRuntimeLoginSignInRequest` | create a login's directory owner-only on the Harbor host when needed and return its sign-in commands per shell; nothing is executed (1.6.0, `runtime-logins`) |
+| `runtimeLoginImport` | `HarborRuntimeLoginImportRequest` | copy a credential (the host's current login or a file on the Harbor host) into a login's directory, never moving or editing the source (1.6.0, `runtime-logins`) |
 
 Harbor to server:
 
@@ -74,6 +78,10 @@ Harbor to server:
 | `dockResult` | `HarborDockResult` | the result of a dock request |
 | `fileResult` | `HarborFileResult` | the result of a file request |
 | `runtimeLoginSetSecretResult` | `HarborRuntimeLoginSetSecretResult` | the result of a set-secret request: `success`, the key's four-character `apiKeyPreview`, `resolvedDirectory`, an access `warning`, or an `error`; never the key |
+| `runtimeLoginProbeResult` | `HarborRuntimeLoginProbeResult` | the observed `status`, `statusDetail`, `accountEmail`, `accountOrganization`, `accountPlan` and `loginExpiresUtc`; never a token |
+| `runtimeLoginDiscoverResult` | `HarborRuntimeLoginDiscoverResult` | the probed `candidates` (runtime, mode, directory, status, email, plan) |
+| `runtimeLoginSignInResult` | `HarborRuntimeLoginSignInResult` | the login's `configDirectory`, whether it was `createdDirectory`, the `commands` per shell (preferred shell first) and `notes` |
+| `runtimeLoginImportResult` | `HarborRuntimeLoginImportResult` | the `importedFiles` (relative names only), `wroteKeychainItem` and a `warning`; never the credential |
 | `deferredLaunchAck` | `HarborDeferredLaunchAck` | confirm a deferred-launch instruction is armed |
 | `heartbeat` | `HarborHeartbeat` | liveness, the set of jobs still running, and the Harbor's view of link health (round trip and reconnects) |
 | `error` | `HarborError` | a command could not be carried out, or a job failed abnormally |
@@ -225,6 +233,44 @@ it: the launch fails on the Admiral with `RuntimeLoginUnavailable` ("update the 
 login. A 1.5.0 Harbor ignores the fields it does not know, so the Admiral does not send them to one; a 1.5.0 Admiral never
 sends them, so a 1.6.0 Harbor runs its default login for every launch from it.
 
+#### Login operations on the Harbor host
+
+Verification, discovery, sign-in guidance and import of a Harbor's logins run on that Harbor, through four additive
+request and reply pairs (1.6.0, protocol 1.0), sent only to a Harbor that advertises `runtime-logins`. Every request
+carries `requestId`, `loginId` (null for discovery) and `runtime`; every reply carries `requestId`, `success`,
+`errorKind` (`None`, `InvalidRequest`, `Busy`, `NotFound`, `Unsupported`, `Failed`), an operator-facing `error`, and the
+answering host's `hostPlatform`. The Admiral decides by `errorKind`, never by the error text. A Harbor without a login
+handler answers each request with `Unsupported`.
+
+| request | fields | reply fields |
+|---------|--------|--------------|
+| `runtimeLoginProbe` | `mode`, `configDirectory`, `lastLaunchAuthFailed`, `timeoutSeconds` | `status`, `statusDetail`, `accountEmail`, `accountOrganization`, `accountPlan`, `loginExpiresUtc`, `resolvedDirectory` |
+| `runtimeLoginDiscover` | `managedRoot`, `timeoutSeconds` | `candidates` |
+| `runtimeLoginSignIn` | `name`, `mode`, `configDirectory`, `managedRoot` | `configDirectory`, `createdDirectory`, `commands` (`shell`, `command`), `notes` |
+| `runtimeLoginImport` | `mode`, `configDirectory`, `source` (`CurrentLogin` or `CredentialFile`), `path` | `importedFiles`, `wroteKeychainItem`, `warning` |
+
+- **Probe.** The Harbor resolves the directory on its own host, takes the login's shared lease, applies the login's
+  environment exactly as a launch would, and runs the harness's status command with a deadline (Claude Code
+  `claude auth status`; Codex `codex -c cli_auth_credentials_store="file" login status`; Antigravity
+  `agy --gemini_dir <dir> models`; Cursor `cursor-agent status`, not yet verified). Gemini has no status command, so the
+  Harbor checks for `.gemini/oauth_creds.json` and reads the active email from `.gemini/google_accounts.json`; Mux checks
+  for `endpoints.json`; OpenCode and Pi report `Unverified`. An API-key login reports `SignedIn` when its key file exists
+  and the last launch did not fail to authenticate, without spending a request. A host default login of Codex or
+  Antigravity on a Linux host with no desktop session reports `SignedOut` with "no keyring available". No token is read
+  into the reply.
+- **Discover.** The host default of each installed harness, and each directory under the managed root whose contents
+  identify a harness, each probed. The Admiral drops the candidates it already tracks.
+- **Sign-in.** A login with no directory gets `<managedRoot>/<loginId>`, created owner-only. Commands are written for
+  the Harbor's shells, preferred first (PowerShell then cmd on Windows, POSIX sh then PowerShell elsewhere), with the
+  login's variables quoted for each shell. The Admiral and the Harbor never run them.
+- **Import.** Only the authentication artifact is copied (Claude Code `.credentials.json`, or on macOS the default
+  Keychain item into the file and the login's scoped item; Codex `auth.json`; Gemini `.gemini/oauth_creds.json` and the
+  account list `.gemini/google_accounts.json`; Antigravity `antigravity-cli/antigravity-oauth-token`; Mux
+  `endpoints.json`), after a minimum shape check, under the login's exclusive lease (`Busy` while a launch or usage
+  check holds it). A source or target that passes through a symbolic link or reparse point is refused. A sign-in kept
+  only in an OS store the Harbor cannot read safely (Codex or Antigravity in a keyring) is `Unsupported` with "sign in
+  instead".
+
 ### API captain capability flags
 
 A Harbor that runs jobs also advertises one flag per captain runtime behavior that runs on the Harbor, each a capability
@@ -247,7 +293,7 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 | `api-edit-line-prefix-guard-v1` | rejects edits and writes whose text carries `read_file` line-number prefixes | 1.5.0 |
 | `api-context-discovery-v1` | discovers a model's served context window on the Harbor | 1.5.0 |
 | `api-model-warmup-v1` | loads an Ollama model with `keep_alive` before the first turn | 1.5.0 |
-| `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
+| `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`, `runtimeLoginProbe`, `runtimeLoginDiscover`, `runtimeLoginSignIn` and `runtimeLoginImport`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
 
 Reserved flags are declared but not advertised until their behavior ships. The Admiral expects every flag its own
 Harbor build advertises. For a Harbor that lacks one, `handshakeAck.missingCapabilities` lists the missing names (null

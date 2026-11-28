@@ -40,6 +40,9 @@ namespace Armada.Runtimes.Usage
                 case AgentRuntimeEnum.Gemini:
                     environment["GEMINI_CLI_HOME"] = directory;
                     break;
+                case AgentRuntimeEnum.Antigravity:
+                default:
+                    break;
             }
 
             return environment;

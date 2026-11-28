@@ -113,6 +113,13 @@ namespace Armada.Core.Services
 
         #endregion
 
+        /// <summary>
+        /// Handles the runtime login requests (<c>runtimeLoginProbe</c>, <c>runtimeLoginDiscover</c>,
+        /// <c>runtimeLoginSignIn</c>, <c>runtimeLoginImport</c>) on this host. Null (the default) answers each with an
+        /// Unsupported reply, so the Admiral reports that this Harbor cannot run login operations instead of waiting.
+        /// </summary>
+        public IHarborRuntimeLoginHandler? RuntimeLoginHandler { get; set; } = null;
+
         /// <summary>Optional bounded local storage collector. Runs off the socket and heartbeat paths.</summary>
         public Func<CancellationToken, Task<StorageHostReport>>? StorageCollector { get; set; }
 
@@ -518,6 +525,13 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborRuntimeLoginRequest login)
+            {
+                // Status commands can take seconds: run off the receive loop.
+                _ = Task.Run(() => HandleRuntimeLoginAsync(login, token));
+                return;
+            }
+
             _Logging.Debug(_Header + "ignoring message " + message.GetType().Name);
         }
 
@@ -719,6 +733,40 @@ namespace Armada.Core.Services
             // Reads and stats are frequent and uninteresting; writes and refusals are worth a line.
             if (file.Operation == HarborFileOperationEnum.Write || file.Operation == HarborFileOperationEnum.AddGitExclude || !result.Success)
                 LogEntry(_LogClassifier.FileResult(file, result));
+        }
+
+        private async Task HandleRuntimeLoginAsync(HarborRuntimeLoginRequest request, CancellationToken token)
+        {
+            HarborRuntimeLoginReply reply;
+            IHarborRuntimeLoginHandler? handler = RuntimeLoginHandler;
+            if (handler == null)
+            {
+                reply = request.CreateReply();
+                reply.Fail(RuntimeLoginHostErrorEnum.Unsupported, "this Harbor build cannot run runtime login operations; update it");
+            }
+            else
+            {
+                try
+                {
+                    reply = await handler.HandleAsync(request, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                catch (Exception e)
+                {
+                    _Logging.Warn(_Header + "runtime login request " + request.RequestId + " failed: " + e.GetType().Name);
+                    reply = request.CreateReply();
+                    reply.Fail(RuntimeLoginHostErrorEnum.Failed, "the Harbor could not carry out the runtime login operation (" + e.GetType().Name + ")");
+                }
+            }
+
+            reply.RequestId = request.RequestId;
+            reply.CorrelationId = request.CorrelationId;
+            Enqueue(reply);
+            LogEntry(_LogClassifier.Link(HarborLogDirection.Out, request.GetType().Name.Replace("Harbor", "").Replace("Request", "") + " for " + (request.LoginId ?? "this host") + (reply.Success ? " done" : " failed: " + reply.Error) + " [req " + request.RequestId + "]",
+                reply.Success ? HarborLogOutcomeEnum.Ok : HarborLogOutcomeEnum.Failed));
         }
 
         private void HandleDeferredLaunch(HarborDeferredLaunchRequest deferred)

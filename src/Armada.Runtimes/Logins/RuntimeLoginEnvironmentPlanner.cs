@@ -106,6 +106,9 @@ namespace Armada.Runtimes.Logins
                 case AgentRuntimeEnum.Pi:
                 case AgentRuntimeEnum.Mux:
                     return true;
+                case AgentRuntimeEnum.Antigravity:
+                    // Antigravity logins follow AntigravityLoginEnvironment, applied by the Antigravity runtime itself.
+                    return false;
                 default:
                     return false;
             }
@@ -263,6 +266,7 @@ namespace Armada.Runtimes.Logins
                 case AgentRuntimeEnum.Mux:
                     plan.EnvironmentOverrides["MUX_CONFIG_DIR"] = directory;
                     break;
+                case AgentRuntimeEnum.Antigravity:
                 default:
                     break;
             }
