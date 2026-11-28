@@ -243,6 +243,12 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   Harbor behind a 1.5.0 Admiral runs every launch on its default sign-in.
 - **Surfaces.** Logins are managed on every surface (dashboard, mobile, TUI, Helm, Harbor, VS Code) as well as REST,
   MCP and WebSocket.
+- **Login directory and key rules (security review).** A missing login directory is created only under the host user's
+  home or `RuntimeLogins.ManagedRoot`; a directory elsewhere must already exist. On the Admiral host a login directory
+  may not be, contain or sit inside another tenant's login directory, and discovery no longer offers another tenant's
+  tracked directories. An API-key login that changes mode, moves its directory or host, or is deleted has its key file
+  (and Codex's API-key `auth.json`) removed from the host. Shown cmd sign-in commands escape characters a quote in a
+  login name would otherwise expose, and a symlinked Claude `.credentials.json` is not read (ML-13.7).
 
 ### Deprecated
 
