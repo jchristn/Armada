@@ -76,6 +76,17 @@ namespace Armada.Core.Services
         public Action<CaptainSelectionChange>? OnCaptainSelectionChanged { get; set; }
 
         /// <summary>
+        /// Runtime login facts routing consults (signed out, cooldown, concurrent missions per login, API-key spend).
+        /// Defaults to <see cref="NoRuntimeLoginRoutingFacts"/>, which imposes no constraint (1.5.0 behavior). Setting
+        /// null restores the default.
+        /// </summary>
+        public IRuntimeLoginRoutingFacts RuntimeLoginRoutingFacts
+        {
+            get => _Context.RuntimeLoginFacts;
+            set => _Context.RuntimeLoginFacts = value ?? NoRuntimeLoginRoutingFacts.Instance;
+        }
+
+        /// <summary>
         /// Chooses where a mission's dock is created before it is provisioned: on a Harbor that can serve the vessel, on
         /// the Admiral's host, or nowhere yet (the mission stays Pending). When null every dock is created on the
         /// Admiral's host.
@@ -316,6 +327,10 @@ namespace Armada.Core.Services
         /// <returns>Authorized candidate explanations without account keys or writes.</returns>
         public Task<CaptainSelectionPreview> PreviewCaptainSelectionAsync(Mission mission, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
             => _Context.MissionUsageSelector.PreviewCaptainSelectionAsync(mission, pageNumber, pageSize, token);
+
+        /// <inheritdoc />
+        public Task<CaptainSelectionPreview> PreviewCaptainTargetAsync(CaptainTargetPreviewRequest request, CancellationToken token = default)
+            => _Context.MissionUsageSelector.PreviewCaptainTargetAsync(request, token);
 
         /// <inheritdoc />
         public Task<AutoLandDecision?> EvaluateAutoLandAsync(string missionId, CancellationToken token = default)

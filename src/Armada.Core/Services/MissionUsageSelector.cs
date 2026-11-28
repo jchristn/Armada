@@ -163,23 +163,77 @@ namespace Armada.Core.Services
             }
             CaptainAdmissionSelection selection = await _Context.MissionAdmissionPipeline.SelectCaptainAdmissionAsync(mission, token).ConfigureAwait(false);
             UsageSelectionSnapshot snapshot = await BuildUsageSelectionAsync(selection, settings, token).ConfigureAwait(false);
-            if (settings.Mode == UsageSelectionModeEnum.Enforce) snapshot.ActualCaptainId = snapshot.Evaluation.SelectedCaptainId;
+            if (settings.Mode == UsageSelectionModeEnum.Enforce
+                || (snapshot.Routing.ExplicitStrategy && snapshot.ActualCaptainId != null && snapshot.Evaluation.SelectedCaptainId != null))
+                snapshot.ActualCaptainId = snapshot.Evaluation.SelectedCaptainId;
             bool placementWaiting = snapshot.ActualCaptainId != null && _Service.CanAssignMissionAsync != null
                 && !await _Service.CanAssignMissionAsync(selection.Mission, snapshot.Captains[snapshot.ActualCaptainId]).ConfigureAwait(false);
             if (placementWaiting) snapshot.ActualCaptainId = null;
             preview.EvaluatedUtc = snapshot.EvaluatedUtc; preview.ActualCaptainId = snapshot.ActualCaptainId;
             preview.HypotheticalCaptainId = snapshot.Evaluation.SelectedCaptainId; preview.ReasonCode = placementWaiting ? UsageSelectionReasonCodes.PlacementWaiting : snapshot.Evaluation.ReasonCode;
-            List<CaptainSelectionCandidateView> rows = snapshot.Evaluation.Candidates.Select((result, index) => new CaptainSelectionCandidateView
+            FillPreview(preview, snapshot, pageNumber, pageSize);
+            return preview;
+        }
+
+        /// <summary>
+        /// Preview a dispatch without a mission (ML-5.9): who would be picked now for a target and persona, and the
+        /// runner-up. Uses the same routing, eligibility and usage ranking as admission; never writes or launches.
+        /// </summary>
+        /// <param name="request">Target, persona and scope.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preview; MissionId is empty.</returns>
+        /// <exception cref="ArgumentNullException">The request is null.</exception>
+        /// <exception cref="ArgumentException">The target is invalid.</exception>
+        internal async Task<CaptainSelectionPreview> PreviewCaptainTargetAsync(CaptainTargetPreviewRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            Mission mission = new Mission("Captain selection preview");
+            mission.TenantId = request.TenantId;
+            mission.UserId = request.UserId;
+            mission.Persona = request.Persona;
+            mission.VesselId = request.VesselId;
+            mission.Tier = request.Tier;
+            mission.CaptainTarget = request.Target?.Copy();
+            CaptainTargetResolver.Normalize(mission);
+            UsageSelectionSettings settings = _Settings.EffectiveUsageSelection.Copy();
+            CaptainSelectionPreview preview = new CaptainSelectionPreview { MissionId = String.Empty, Mode = settings.Mode,
+                Strategy = settings.Strategy, AlgorithmVersion = UsageSelectionPolicy.AlgorithmVersion, EvaluatedUtc = DateTime.UtcNow };
+            CaptainAdmissionSelection selection = await _Context.MissionAdmissionPipeline.SelectCaptainAdmissionAsync(mission, token).ConfigureAwait(false);
+            if (settings.Mode == UsageSelectionModeEnum.Disabled || String.IsNullOrEmpty(mission.TenantId))
             {
-                CaptainId = result.Candidate.CaptainId, CaptainAvailable = true, CaptainName = UsageSelectionEvidenceSanitizer.Label(snapshot.Captains[result.Candidate.CaptainId].Name)!,
-                Model = UsageSelectionEvidenceSanitizer.Label(result.Candidate.Model), Band = result.Band, ReasonCode = result.ReasonCode, CanSelect = result.CanSelect,
-                AvailablePercent = result.AvailablePercent, CapturedUtc = result.Candidate.CapturedUtc,
-                NextReconsiderUtc = result.NextReconsiderUtc, Rank = index + 1,
-                ActualSelection = result.Candidate.CaptainId == snapshot.ActualCaptainId,
-                HypotheticalSelection = result.Candidate.CaptainId == snapshot.Evaluation.SelectedCaptainId
-            }).ToList();
-            preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize },
-                rows.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList(), rows.Count);
+                // Routing only: no usage evidence is read without a tenant scope or with usage selection disabled.
+                CaptainRoutingResolution routing = selection.Eligibility.Routing;
+                List<Captain> ordered = selection.RoutingBuckets.SelectMany(b => b.Captains).ToList();
+                preview.ActualCaptainId = selection.Selected?.Id;
+                preview.HypotheticalCaptainId = selection.Selected?.Id;
+                preview.RunnerUpCaptainId = ordered.Select(c => c.Id).FirstOrDefault(id => id != selection.Selected?.Id);
+                preview.Target = routing.Target?.Copy();
+                preview.TargetSource = routing.Target != null || routing.TargetSource == CaptainTargetSourceEnum.Persona ? routing.TargetSource : null;
+                preview.EffectiveStrategy = routing.Strategy;
+                preview.StrategySource = routing.StrategySource;
+                preview.SelectedLoginId = selection.Selected?.LoginId;
+                preview.SelectedRoutingBucket = selection.RoutingBuckets.FirstOrDefault(b => b.Captains.Any(c => c.Id == selection.Selected?.Id))?.ReasonCode;
+                preview.ReasonCode = selection.Selected != null ? UsageSelectionReasonCodes.SelectedByRouting : UsageSelectionReasonCodes.NoEligibleCaptain;
+                List<CaptainSelectionCandidateView> routed = ordered.Select((c, index) => new CaptainSelectionCandidateView
+                {
+                    CaptainId = c.Id, CaptainAvailable = true, CaptainName = UsageSelectionEvidenceSanitizer.Label(c.Name)!, Model = UsageSelectionEvidenceSanitizer.Label(c.Model),
+                    Band = UsageSelectionBandEnum.Unknown, ReasonCode = UsageSelectionReasonCodes.SelectedByRouting, CanSelect = true, Rank = index + 1, LoginId = c.LoginId,
+                    ActualSelection = c.Id == selection.Selected?.Id, HypotheticalSelection = c.Id == selection.Selected?.Id,
+                    LossReasonCode = c.Id == selection.Selected?.Id ? null : UsageSelectionReasonCodes.LowerRoutingPreference
+                }).ToList();
+                preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = 1, PageSize = request.PageSize },
+                    routed.Take(request.PageSize).ToList(), routed.Count);
+                return preview;
+            }
+            UsageSelectionSnapshot snapshot = await BuildUsageSelectionAsync(selection, settings, token).ConfigureAwait(false);
+            if (settings.Mode == UsageSelectionModeEnum.Enforce
+                || (snapshot.Routing.ExplicitStrategy && snapshot.ActualCaptainId != null && snapshot.Evaluation.SelectedCaptainId != null))
+                snapshot.ActualCaptainId = snapshot.Evaluation.SelectedCaptainId;
+            preview.EvaluatedUtc = snapshot.EvaluatedUtc;
+            preview.ActualCaptainId = snapshot.ActualCaptainId;
+            preview.HypotheticalCaptainId = snapshot.Evaluation.SelectedCaptainId;
+            preview.ReasonCode = snapshot.Evaluation.ReasonCode;
+            FillPreview(preview, snapshot, 1, request.PageSize);
             return preview;
         }
 
@@ -291,7 +345,8 @@ namespace Armada.Core.Services
         {
             UsageSelectionSnapshot snapshot = new UsageSelectionSnapshot { Settings = settings, Recovery = selection.Mission.UsageRecovery, EvaluatedUtc = DateTime.UtcNow,
                 ActualCaptainId = selection.Selected?.Id, CaptureEnabled = _Settings.UsageCapture.EffectiveEnabled, Captains = selection.Visible.ToDictionary(c => c.Id, StringComparer.Ordinal),
-                CarriedExecutionAttemptId = _UsageSelection.GetCarry(selection.Mission.Id) };
+                CarriedExecutionAttemptId = _UsageSelection.GetCarry(selection.Mission.Id), Routing = selection.Eligibility.Routing,
+                BucketReasons = selection.RoutingBuckets.Select(b => b.ReasonCode).ToList() };
             if (selection.Visible.Count > settings.MaximumCandidates)
             {
                 snapshot.Evaluation = new UsageSelectionEvaluation { CandidateLimitExceeded = true, ReasonCode = UsageSelectionReasonCodes.CandidateLimitExceeded };
@@ -337,11 +392,29 @@ namespace Armada.Core.Services
                 {
                     UsageSelectionEvidenceBuilder.Apply(candidate, captain, account, totals, selection.Mission.TenantId!, _Settings.UsageCapture.EffectiveEnabled);
                 }
+                // ML-5.7: captains are grouped by login (the runtime login, else the usage account of a host default login).
+                candidate.LoginId = captain.LoginId;
+                candidate.LoginKey = CaptainTargetResolver.LoginKey(captain, account?.AccountKey);
+                if (!String.IsNullOrEmpty(captain.LoginId) && selection.Eligibility.LoginFacts.TryGetValue(captain.LoginId, out RuntimeLoginRoutingFact? login))
+                {
+                    candidate.IsApiKeyLogin = login.IsApiKey;
+                    candidate.ApiKeyTokensInWindow = login.ApiKeyTokensInWindow;
+                }
                 inputs.Add(candidate);
+            }
+            // ML-0.9: an explicit strategy (mission, voyage, stage or persona) ranks by usage in any mode except Disabled;
+            // the reserve and cooldown gates apply only in Enforce. The policy revision keeps the server settings.
+            UsageSelectionSettings evaluationSettings = settings;
+            UsageSelectionRankingOptions? ranking = null;
+            if (snapshot.Routing.ExplicitStrategy)
+            {
+                evaluationSettings = settings.Copy();
+                evaluationSettings.Strategy = snapshot.Routing.Strategy;
+                ranking = new UsageSelectionRankingOptions { ExplicitStrategy = true, GatesApply = settings.Mode == UsageSelectionModeEnum.Enforce };
             }
             using (CaptainSelectionStage evaluation = CaptainSelectionTelemetry.Stage("evaluation", selection.Mission.Id))
             {
-                snapshot.Evaluation = UsageSelectionPolicy.Evaluate(inputs, settings, snapshot.EvaluatedUtc, snapshot.Recovery?.ReserveException == true);
+                snapshot.Evaluation = UsageSelectionPolicy.Evaluate(inputs, evaluationSettings, snapshot.EvaluatedUtc, snapshot.Recovery?.ReserveException == true, ranking);
                 evaluation.Complete(snapshot.Evaluation.SelectedCaptainId == null ? CaptainSelectionOutcomes.Waiting : CaptainSelectionOutcomes.Selected);
             }
             return snapshot;
@@ -350,6 +423,34 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private static void FillPreview(CaptainSelectionPreview preview, UsageSelectionSnapshot snapshot, int pageNumber, int pageSize)
+        {
+            CaptainSelectionDecision explained = new CaptainSelectionDecision { SelectedCaptainId = snapshot.ActualCaptainId ?? snapshot.Evaluation.SelectedCaptainId };
+            UsageSelectionRecordBuilder.ExplainRouting(explained, snapshot);
+            preview.Target = explained.Target;
+            preview.TargetSource = explained.TargetSource;
+            preview.EffectiveStrategy = explained.EffectiveStrategy;
+            preview.StrategySource = explained.StrategySource;
+            preview.SelectedLoginId = explained.SelectedLoginId;
+            preview.SelectedBand = explained.SelectedBand;
+            preview.SelectedAvailablePercent = explained.SelectedAvailablePercent;
+            preview.SelectedRoutingBucket = explained.SelectedRoutingBucket;
+            string? picked = explained.SelectedCaptainId;
+            preview.RunnerUpCaptainId = snapshot.Evaluation.Candidates.Where(c => c.CanSelect && c.Candidate.CaptainId != picked).Select(c => c.Candidate.CaptainId).FirstOrDefault();
+            List<CaptainSelectionCandidateView> rows = snapshot.Evaluation.Candidates.Select((result, index) => new CaptainSelectionCandidateView
+            {
+                CaptainId = result.Candidate.CaptainId, CaptainAvailable = true, CaptainName = UsageSelectionEvidenceSanitizer.Label(snapshot.Captains[result.Candidate.CaptainId].Name)!,
+                Model = UsageSelectionEvidenceSanitizer.Label(result.Candidate.Model), Band = result.Band, ReasonCode = result.ReasonCode, CanSelect = result.CanSelect,
+                AvailablePercent = result.AvailablePercent, CapturedUtc = result.Candidate.CapturedUtc,
+                NextReconsiderUtc = result.NextReconsiderUtc, Rank = index + 1,
+                ActualSelection = result.Candidate.CaptainId == snapshot.ActualCaptainId,
+                HypotheticalSelection = result.Candidate.CaptainId == snapshot.Evaluation.SelectedCaptainId,
+                LoginId = result.Candidate.LoginId, LossReasonCode = result.LossReasonCode
+            }).ToList();
+            preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize },
+                rows.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList(), rows.Count);
+        }
 
         // Material waiting states are already deduplicated by fingerprint, so this records one event per state change.
         private async Task RecordSelectionWaitingEventAsync(Mission mission, CaptainSelectionDecision decision, CancellationToken token)

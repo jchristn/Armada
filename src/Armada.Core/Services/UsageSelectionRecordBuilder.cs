@@ -44,6 +44,7 @@ namespace Armada.Core.Services
             decision.AlgorithmVersion = UsageSelectionPolicy.AlgorithmVersion; decision.PolicyRevisionId = records.Policy.Id;
             decision.EvaluatedUtc = snapshot.EvaluatedUtc; decision.PrimaryReasonCode = AdmittedReason(snapshot, mission, admitted);
             decision.CandidateCount = snapshot.Evaluation.Candidates.Count;
+            ExplainRouting(decision, snapshot);
             decision.NextReconsiderUtc = snapshot.Evaluation.SelectedCaptainId == null ? snapshot.Evaluation.Candidates.FirstOrDefault()?.NextReconsiderUtc : null;
             if (snapshot.Recovery != null)
                 records.Events.Add(new CaptainSelectionExecutionEvent { TenantId = mission.TenantId!, UserId = mission.UserId, DecisionId = decision.Id,
@@ -78,7 +79,8 @@ namespace Armada.Core.Services
                     Band = result.Band, NextReconsiderUtc = result.NextReconsiderUtc, PrimaryReasonCode = result.ReasonCode, Eligible = input.IneligibilityReason == null,
                     OccupiedSlots = input.OccupiedSlots, Capacity = input.Capacity, LastAssignedUtc = input.LastAssignedUtc,
                     MembershipId = source?.MembershipId, HostId = source?.HostId, Runtime = source?.Runtime.ToString(), AccountKey = source?.AccountKey,
-                    AvailablePercent = UsageSelectionNumbers.Headroom(result.AvailablePercent), EvidenceCapturedUtc = input.CapturedUtc
+                    AvailablePercent = UsageSelectionNumbers.Headroom(result.AvailablePercent), EvidenceCapturedUtc = input.CapturedUtc,
+                    LoginId = captain.LoginId, LossReasonCode = result.LossReasonCode
                 };
                 records.Candidates.Add(candidate);
                 records.Reasons.Add(new CaptainSelectionReason { TenantId = mission.TenantId!, UserId = captain.UserId,
@@ -131,6 +133,28 @@ namespace Armada.Core.Services
         // An admission stores the captains that explain it: the one that ran, the one the policy proposed in Observe, and the
         // one the mission asked for. A wait (actual, or proposed in Observe) also stores the candidates nearest to eligibility,
         // because their rejection reasons are the explanation. Large fleets would otherwise write thousands of rows per decision.
+        // ML-5.8: the decision names the target, the strategy and where each came from, and the chosen login with its band,
+        // remaining percent and the routing bucket (matcher) it came from.
+        internal static void ExplainRouting(CaptainSelectionDecision decision, UsageSelectionSnapshot snapshot)
+        {
+            CaptainRoutingResolution routing = snapshot.Routing;
+            decision.Target = routing.Target?.Copy();
+            decision.TargetSource = routing.Target != null || routing.TargetSource == CaptainTargetSourceEnum.Persona ? routing.TargetSource : null;
+            decision.EffectiveStrategy = routing.ExplicitStrategy ? routing.Strategy : snapshot.Settings.Strategy;
+            decision.StrategySource = routing.StrategySource;
+            string? chosenId = decision.SelectedCaptainId ?? snapshot.ActualCaptainId ?? snapshot.Evaluation.SelectedCaptainId;
+            if (chosenId == null) return;
+            if (snapshot.Captains.TryGetValue(chosenId, out Captain? chosen)) decision.SelectedLoginId = chosen.LoginId;
+            UsageSelectionCandidateResult? result = snapshot.Evaluation.Candidates.FirstOrDefault(c => c.Candidate.CaptainId == chosenId);
+            if (result != null)
+            {
+                decision.SelectedBand = result.Band;
+                decision.SelectedAvailablePercent = UsageSelectionNumbers.Headroom(result.AvailablePercent);
+                int bucket = result.Candidate.RoutingBucket;
+                if (bucket >= 0 && bucket < snapshot.BucketReasons.Count) decision.SelectedRoutingBucket = snapshot.BucketReasons[bucket];
+            }
+        }
+
         private static HashSet<string> StoredCaptainIds(UsageSelectionSnapshot snapshot, Mission mission, bool admitted)
         {
             HashSet<string> stored = new HashSet<string>(StringComparer.Ordinal);

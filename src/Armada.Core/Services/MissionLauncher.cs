@@ -421,6 +421,13 @@ namespace Armada.Core.Services
                     captain = usageSelection.Evaluation.SelectedCaptainId == null ? null : usageSelection.Captains[usageSelection.Evaluation.SelectedCaptainId];
                     usageSelection.ActualCaptainId = captain?.Id;
                 }
+                else if (usageSelection.Routing.ExplicitStrategy && captain != null && usageSelection.Evaluation.SelectedCaptainId != null)
+                {
+                    // ML-0.9: under Observe an explicit strategy still ranks by the freshest usage (without the reserve
+                    // and cooldown gates); when it ranks nothing selectable, the routed captain runs as before.
+                    captain = usageSelection.Captains[usageSelection.Evaluation.SelectedCaptainId];
+                    usageSelection.ActualCaptainId = captain.Id;
+                }
                 if (usageSelection.Evaluation.CandidateLimitExceeded)
                 {
                     _Context.MissionUsageSelector.UsageWait(mission, "CandidateLimitExceeded", "The complete captain comparison exceeds the configured candidate bound. An administrator can increase MaximumCandidates.");

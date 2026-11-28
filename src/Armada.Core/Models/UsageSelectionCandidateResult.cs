@@ -27,5 +27,11 @@ namespace Armada.Core.Models
 
         /// <summary>Whether the hypothetical enforced policy permits admission.</summary>
         public bool CanSelect { get; set; } = false;
+
+        /// <summary>
+        /// Why this candidate was not selected (for example LessRemainingAllowance, UnknownUsageRankedLast, or the blocking
+        /// reason), or null for the selected candidate.
+        /// </summary>
+        public string? LossReasonCode { get; set; } = null;
     }
 }

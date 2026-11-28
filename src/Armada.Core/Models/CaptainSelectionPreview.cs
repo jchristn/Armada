@@ -24,6 +24,24 @@ namespace Armada.Core.Models
         public string? HypotheticalCaptainId { get; set; }
         /// <summary>Stable summary reason.</summary>
         public string ReasonCode { get; set; } = String.Empty;
+        /// <summary>The captain that would be picked next if the chosen one were busy, or null when there is none (1.6.0).</summary>
+        public string? RunnerUpCaptainId { get; set; }
+        /// <summary>The captain target that routes the mission, or null when none applies.</summary>
+        public CaptainTarget? Target { get; set; }
+        /// <summary>Where the target came from: Mission, Voyage, Stage or Persona; null without a target.</summary>
+        public CaptainTargetSourceEnum? TargetSource { get; set; }
+        /// <summary>Strategy the evaluation ranks by (the target's, voyage's, stage's, persona's or the server's).</summary>
+        public CaptainSelectionStrategyEnum? EffectiveStrategy { get; set; }
+        /// <summary>Where the effective strategy came from: Mission, Voyage, Stage, Persona or Server.</summary>
+        public CaptainTargetSourceEnum? StrategySource { get; set; }
+        /// <summary>Runtime login of the captain that would be picked; null for a host default login or no pick.</summary>
+        public string? SelectedLoginId { get; set; }
+        /// <summary>Usage band of the login that would be picked.</summary>
+        public UsageSelectionBandEnum? SelectedBand { get; set; }
+        /// <summary>Remaining allowance of that login's binding window, 0 to 100, or null when unknown.</summary>
+        public double? SelectedAvailablePercent { get; set; }
+        /// <summary>Routing bucket (matcher) the pick came from, for example RequestedTarget or PersonaPriority1.</summary>
+        public string? SelectedRoutingBucket { get; set; }
         /// <summary>One page of caller-visible candidate explanations.</summary>
         public EnumerationResult<CaptainSelectionCandidateView> Candidates { get; set; } = new EnumerationResult<CaptainSelectionCandidateView>();
     }

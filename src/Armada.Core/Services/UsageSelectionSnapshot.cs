@@ -17,5 +17,7 @@ namespace Armada.Core.Services
         internal string? CarriedExecutionAttemptId { get; set; }
         internal bool CaptureEnabled { get; set; }
         internal DateTime EvaluatedUtc { get; set; }
+        internal CaptainRoutingResolution Routing { get; set; } = new CaptainRoutingResolution();
+        internal List<string> BucketReasons { get; set; } = new List<string>();
     }
 }

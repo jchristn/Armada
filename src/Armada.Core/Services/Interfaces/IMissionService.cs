@@ -77,6 +77,17 @@ namespace Armada.Core.Services.Interfaces
         Task<CaptainSelectionPreview> PreviewCaptainSelectionAsync(Mission mission, int pageNumber = 1, int pageSize = 25, CancellationToken token = default);
 
         /// <summary>
+        /// Read-only dispatch preview without a mission (ML-5.9): who would be picked now for a captain target and
+        /// persona, and the runner-up, with the target, strategy, login, band and remaining percent explained.
+        /// </summary>
+        /// <param name="request">Target, persona and tenant scope.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preview.</returns>
+        /// <exception cref="ArgumentNullException">The request is null.</exception>
+        /// <exception cref="ArgumentException">The target is invalid.</exception>
+        Task<CaptainSelectionPreview> PreviewCaptainTargetAsync(CaptainTargetPreviewRequest request, CancellationToken token = default);
+
+        /// <summary>
         /// Explain why a Pending mission is still waiting for a captain, using the same gates as
         /// <see cref="TryAssignAsync(Mission, Vessel, CancellationToken)"/> without changing anything. Returns null when the mission is not Pending.
         /// </summary>

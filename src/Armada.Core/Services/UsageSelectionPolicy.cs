@@ -26,10 +26,28 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentException">Input IDs are missing/duplicated or settings are inconsistent.</exception>
         public static UsageSelectionEvaluation Evaluate(IReadOnlyList<UsageSelectionCandidate> candidates,
             UsageSelectionSettings settings, DateTime nowUtc, bool allowSoftReserveException = false)
+            => Evaluate(candidates, settings, nowUtc, allowSoftReserveException, null);
+
+        /// <summary>
+        /// Evaluate an entire bounded eligible-candidate set with explicit-strategy ranking options (ML-0.9, ML-5.7).
+        /// Null options rank exactly as the overload without them.
+        /// </summary>
+        /// <param name="candidates">Already scoped candidates with existing routing/safety fences.</param>
+        /// <param name="settings">Validated effective policy; its Strategy is the strategy ranked by.</param>
+        /// <param name="nowUtc">Evaluation time; never read from the system clock here.</param>
+        /// <param name="allowSoftReserveException">An already-authorized exception to the protected reserve only.</param>
+        /// <param name="options">Explicit-strategy ranking options, or null.</param>
+        /// <returns>A hypothetical outcome; with GatesApply false, the reserve and cooldown gates are not applied.</returns>
+        /// <exception cref="ArgumentNullException">Candidates or settings are null.</exception>
+        /// <exception cref="ArgumentException">Input IDs are missing/duplicated or settings are inconsistent.</exception>
+        public static UsageSelectionEvaluation Evaluate(IReadOnlyList<UsageSelectionCandidate> candidates,
+            UsageSelectionSettings settings, DateTime nowUtc, bool allowSoftReserveException, UsageSelectionRankingOptions? options)
         {
             ArgumentNullException.ThrowIfNull(candidates);
             ArgumentNullException.ThrowIfNull(settings);
             settings.Validate();
+            UsageSelectionRankingOptions ranking = options ?? new UsageSelectionRankingOptions();
+            bool explicitRanking = ranking.ExplicitStrategy && settings.Strategy != CaptainSelectionStrategyEnum.FirstAvailable;
 
             UsageSelectionEvaluation evaluation = new UsageSelectionEvaluation();
             if (candidates.Count > settings.MaximumCandidates)
@@ -44,12 +62,24 @@ namespace Armada.Core.Services
             {
                 if (candidate == null || String.IsNullOrWhiteSpace(candidate.CaptainId) || !ids.Add(candidate.CaptainId))
                     throw new ArgumentException("Selection candidates must have distinct nonempty captain IDs.", nameof(candidates));
-                evaluation.Candidates.Add(EvaluateCandidate(candidate, settings, nowUtc, allowSoftReserveException));
+                UsageSelectionCandidateResult result = EvaluateCandidate(candidate, settings, nowUtc, allowSoftReserveException, ranking.GatesApply);
+                // An API-key login has no plan windows, so unknown plan usage is expected; an explicit strategy ranks it
+                // after subscription logins with known headroom instead of holding it as unknown.
+                if (explicitRanking && candidate.IsApiKeyLogin && result.Band == UsageSelectionBandEnum.Unknown)
+                {
+                    result.CanSelect = true;
+                    result.ReasonCode = UsageSelectionReasonCodes.ApiKeyLogin;
+                    result.NextReconsiderUtc = null;
+                }
+                evaluation.Candidates.Add(result);
             }
 
-            List<UsageSelectionCandidateResult> ordered = Order(evaluation.Candidates, settings.Strategy);
+            List<UsageSelectionCandidateResult> ordered = explicitRanking
+                ? UsageSelectionLoginRanking.Order(evaluation.Candidates, settings.Strategy)
+                : Order(evaluation.Candidates, settings.Strategy);
             evaluation.Candidates = ordered;
             evaluation.SelectedCaptainId = ordered.FirstOrDefault(r => r.CanSelect)?.Candidate.CaptainId;
+            UsageSelectionLoginRanking.ExplainLosses(ordered, settings.Strategy, explicitRanking);
             if (evaluation.SelectedCaptainId != null) evaluation.ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom;
             else if (ordered.Count == 0) evaluation.ReasonCode = UsageSelectionReasonCodes.NoEligibleCaptain;
             else evaluation.ReasonCode = ordered[0].ReasonCode;
@@ -106,11 +136,11 @@ namespace Armada.Core.Services
             => (double)Math.Max(0, candidate.OccupiedSlots) / Math.Max(1, candidate.Capacity);
 
         private static UsageSelectionCandidateResult EvaluateCandidate(UsageSelectionCandidate candidate,
-            UsageSelectionSettings settings, DateTime nowUtc, bool exception)
+            UsageSelectionSettings settings, DateTime nowUtc, bool exception, bool gatesApply)
         {
             UsageSelectionCandidateResult result = new UsageSelectionCandidateResult { Candidate = candidate };
 
-            string? gate = HardGate(candidate, nowUtc);
+            string? gate = HardGate(candidate, nowUtc, gatesApply);
             if (gate != null)
             {
                 DateTime? next = gate == UsageSelectionReasonCodes.AccountCooldown ? candidate.CooldownUntilUtc : null;
@@ -134,7 +164,7 @@ namespace Armada.Core.Services
             if (windows.Unknown || !windows.Available.HasValue) return Unknown(result, windows.UnknownReason, settings, nowUtc);
 
             double required = (exception ? 0 : settings.ReservePercent) + settings.PerAttemptReservationPercent;
-            if (windows.Available.Value < required) return Block(result, UsageSelectionReasonCodes.BelowReserve, reset);
+            if (gatesApply && windows.Available.Value < required) return Block(result, UsageSelectionReasonCodes.BelowReserve, reset);
 
             result.Band = windows.Available.Value >= settings.ComfortableHeadroomPercent
                 ? UsageSelectionBandEnum.Comfortable
@@ -148,13 +178,13 @@ namespace Armada.Core.Services
         }
 
         // Gates that block regardless of evidence quality. Order matters: the first match is the reported reason.
-        private static string? HardGate(UsageSelectionCandidate candidate, DateTime nowUtc)
+        private static string? HardGate(UsageSelectionCandidate candidate, DateTime nowUtc, bool gatesApply)
         {
             if (!String.IsNullOrEmpty(candidate.IneligibilityReason)) return candidate.IneligibilityReason;
             if (candidate.Capacity < 1 || candidate.OccupiedSlots < 0 || candidate.OccupiedSlots >= candidate.Capacity)
                 return UsageSelectionReasonCodes.CaptainConcurrencyLimit;
             if (candidate.HasAuthoritativeQuotaHold) return UsageSelectionReasonCodes.AccountQuotaExhausted;
-            if (candidate.CooldownUntilUtc > nowUtc) return UsageSelectionReasonCodes.AccountCooldown;
+            if (gatesApply && candidate.CooldownUntilUtc > nowUtc) return UsageSelectionReasonCodes.AccountCooldown;
             return null;
         }
 

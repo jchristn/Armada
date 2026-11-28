@@ -61,6 +61,21 @@ namespace Armada.Core.Models
         /// <summary>Whether aged consumption estimates make the account uncertain.</summary>
         public bool HasUncertainDebt { get; set; } = false;
 
+        /// <summary>
+        /// Login identity captains are grouped by for per-login ranking (the runtime login, else the usage account, else
+        /// the captain), or null to treat the captain as its own login.
+        /// </summary>
+        public string? LoginKey { get; set; } = null;
+
+        /// <summary>Runtime login identifier (rlg_ prefix) of the captain, or null for a host default login.</summary>
+        public string? LoginId { get; set; } = null;
+
+        /// <summary>Whether the captain's login authenticates with an API key (no plan windows).</summary>
+        public bool IsApiKeyLogin { get; set; } = false;
+
+        /// <summary>Tokens the captain's API key spent over the API-key window, or null when unknown.</summary>
+        public long? ApiKeyTokensInWindow { get; set; } = null;
+
         /// <summary>Applicable-window inputs; null list entries are invalid evidence.</summary>
         public List<UsageSelectionWindowEvidence> Windows { get; set; } = new List<UsageSelectionWindowEvidence>();
     }
