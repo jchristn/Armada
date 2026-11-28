@@ -155,6 +155,11 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   `docs/SDK_MIGRATION_1.6.md` (ML-7.1 to ML-7.3).
 - **Postman.** A "Runtime Logins" folder with example accounts, plus "Dispatch to lowest usage Claude Code" and "Any
   Codex" examples (ML-7.4).
+- **Demo and performance seeds.** The demo Admiral seeds three Claude Code logins, two Codex logins (one on an API
+  key), two Antigravity accounts and a signed-out Gemini login on an offline Demo workstation Harbor, with bound
+  captains, usage per login, a persona with login priorities, a pipeline whose Judge stage targets the lowest-usage
+  Codex login, and selection history for every strategy (`docs/DEMO_ADMIRAL.md`). `Armada.PerfSeed --logins` binds the
+  captains to logins at scale, and the baseline script measures the login routes (`docs/PERFORMANCE.md`) (ML-11.1, ML-11.2).
 
 ### Upgrade notes and behavior changes
 
