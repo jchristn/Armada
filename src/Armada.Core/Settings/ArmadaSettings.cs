@@ -985,6 +985,16 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Runtime login settings: managed login root, verification and usage refresh intervals, idle sign-in renewal lead
+        /// time and identity display. Never null; setting null restores the defaults.
+        /// </summary>
+        public RuntimeLoginSettings RuntimeLogins
+        {
+            get => _RuntimeLogins;
+            set => _RuntimeLogins = value ?? new RuntimeLoginSettings();
+        }
+
+        /// <summary>
         /// Message template settings for commit messages and PR descriptions.
         /// </summary>
         public MessageTemplateSettings MessageTemplates { get; set; } = new MessageTemplateSettings();
@@ -1303,6 +1313,7 @@ namespace Armada.Core.Settings
         private RemoteControlSettings _RemoteControl = new RemoteControlSettings();
         private McpSettings _Mcp = new McpSettings();
         private LoginRateLimitSettings _LoginRateLimit = new LoginRateLimitSettings();
+        private RuntimeLoginSettings _RuntimeLogins = new RuntimeLoginSettings();
         private TelemetrySettings _Telemetry = new TelemetrySettings();
         private HarborServerSettings _Harbor = new HarborServerSettings();
         private VesselImportSettings _Import = new VesselImportSettings();
