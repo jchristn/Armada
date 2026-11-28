@@ -165,6 +165,7 @@ namespace Armada.Client
         /// <returns>Whether a terminal opened, and the command to run by hand when it did not.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null or empty.</exception>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 when the host cannot open terminals, 503 when unavailable), timeout, or transport failure.</exception>
+        [DashboardExport("openRuntimeLoginTerminal")]
         public Task<RuntimeLoginTerminalResult?> OpenTerminalAsync(string id, CancellationToken token = default)
         {
             return _Transport.PostAsync<RuntimeLoginTerminalResult>(Item(id) + "/open-terminal", null, null, token);

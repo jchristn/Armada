@@ -1415,6 +1415,14 @@
     },
     {
       "kind": "api",
+      "key": "clearCaptainLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.Captains.ClearLoginAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearProxySessionInstance",
       "status": "implemented",
       "tui": "ArmadaClient.Auth.ClearProxySessionInstanceAsync",
@@ -2935,6 +2943,14 @@
     },
     {
       "kind": "api",
+      "key": "getInstalledRuntimes",
+      "status": "implemented",
+      "tui": "ArmadaClient.Runtimes.GetInstalledAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "getJob",
       "status": "implemented",
       "tui": "ArmadaClient.Jobs.GetAsync",
@@ -4204,6 +4220,14 @@
       "tui": "ArmadaClient.BlackBox.MigrateStorageAsync",
       "workstream": "W0.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "openRuntimeLoginTerminal",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.OpenTerminalAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",

@@ -128,6 +128,7 @@ namespace Armada.Client
         /// <returns>The updated captain.</returns>
         /// <exception cref="System.ArgumentNullException">Thrown when id is null or empty.</exception>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("clearCaptainLogin")]
         public Task<Captain?> ClearLoginAsync(string id, CancellationToken token = default)
         {
             if (string.IsNullOrEmpty(id)) throw new System.ArgumentNullException(nameof(id));
