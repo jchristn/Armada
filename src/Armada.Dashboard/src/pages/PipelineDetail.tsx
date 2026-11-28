@@ -2,9 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { dispatchWarningsFrom } from '../lib/dispatchPreview';
 import DispatchPreview from '../components/blackbox/DispatchWarnings';
-import { createPipeline, getPipeline, updatePipeline, deletePipeline, listPersonas, listVessels, createVoyage, apiErrorMessage } from '../api/client';
+import { createPipeline, getPipeline, updatePipeline, deletePipeline, listPersonas, listVessels, createVoyage, apiErrorMessage, listCaptains, listRuntimeLogins } from '../api/client';
 import { listAll } from '../api/paging';
-import type { JudgeStrengthPolicy, Pipeline, PipelineStage, Vessel } from '../types/models';
+import type { Captain, CaptainTarget, JudgeStrengthPolicy, Pipeline, PipelineStage, RuntimeLogin, Vessel } from '../types/models';
+import CaptainTargetPicker from '../components/targets/CaptainTargetPicker';
+import StageTargetDialog from '../components/targets/StageTargetDialog';
+import { buildCaptainTarget, describeCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
+import { loginIdentity } from '../lib/runtimeLogins';
+import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, stagesWithTarget, type StageForm } from '../lib/pipelineStageTargets';
 import JudgeStrengthField, { JUDGE_STRENGTH_TIP, judgeStrengthLabel } from '../components/pipelines/JudgeStrengthField';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, type ScopeViewer } from '../lib/scoping';
@@ -20,14 +25,6 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { buildPipelineDuplicatePayload } from '../lib/duplicates';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
-
-interface StageForm {
-  personaName: string;
-  isOptional: boolean;
-  description: string;
-  requiresReview: boolean;
-  reviewDenyAction: 'RetryStage' | 'FailPipeline';
-}
 
 function PipelineFlow({ stages, label }: { stages: PipelineStage[]; label: (key: string) => string }) {
   const ordered = stages.slice().sort((a, b) => a.order - b.order);
@@ -83,6 +80,14 @@ export default function PipelineDetail() {
   const [runTitle, setRunTitle] = useState('');
   const [runDescription, setRunDescription] = useState('');
   const [running, setRunning] = useState(false);
+  const [runTarget, setRunTarget] = useState<CaptainTargetDraft>(emptyTargetDraft());
+  const [runTargetTried, setRunTargetTried] = useState(false);
+
+  // Captain targets (1.6.0): names for the Target column, and the stage target editor.
+  const [captains, setCaptains] = useState<Captain[]>([]);
+  const [logins, setLogins] = useState<RuntimeLogin[]>([]);
+  const [stageTargetEdit, setStageTargetEdit] = useState<{ source: 'form'; index: number } | { source: 'table'; stageId: string } | null>(null);
+  const [savingTarget, setSavingTarget] = useState(false);
   const canManage = pipeline ? canEditScoped(viewer, pipeline) : (isAdmin || isTenantAdmin);
 
   // Edit modal
@@ -119,17 +124,41 @@ export default function PipelineDetail() {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    listAll(listCaptains).then((r) => setCaptains(r.objects)).catch(() => setCaptains([]));
+    listAll(listRuntimeLogins).then((r) => setLogins(r.objects)).catch(() => setLogins([]));
+  }, []);
+
+  const targetNames = {
+    captainName: (id: string) => captains.find((c) => c.id === id)?.name,
+    loginName: (id: string) => { const l = logins.find((x) => x.id === id); return l ? loginIdentity(l) : undefined; },
+  };
+  const describeTarget = (target: CaptainTarget | null | undefined) => describeCaptainTarget(target, t, targetNames);
+
+  function setFormStageTarget(index: number, target: CaptainTarget | null) {
+    setForm(f => ({ ...f, stages: f.stages.map((s, i) => i === index ? { ...s, captainTarget: target } : s) }));
+  }
+
+  async function saveTableStageTarget(stageId: string, target: CaptainTarget | null) {
+    if (!pipeline) return;
+    setSavingTarget(true);
+    try {
+      await updatePipeline(pipeline.name, { stages: stagesWithTarget(pipeline.stages, stageId, target) } as unknown as Partial<Pipeline>);
+      setStageTargetEdit(null);
+      pushToast('success', t('Stage target saved.'));
+      load();
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, t('Save failed.')));
+    } finally {
+      setSavingTarget(false);
+    }
+  }
+
   function openEdit() {
     if (!pipeline) return;
     setForm({
       description: pipeline.description ?? '',
-      stages: pipeline.stages.map(s => ({
-        personaName: s.personaName,
-        isOptional: s.isOptional,
-        description: s.description ?? '',
-        requiresReview: s.requiresReview,
-        reviewDenyAction: s.reviewDenyAction,
-      })),
+      stages: pipeline.stages.map(stageFormFromStage),
       judgeStrength: pipeline.judgeStrength ?? 'Off',
     });
     setShowForm(true);
@@ -140,7 +169,7 @@ export default function PipelineDetail() {
   }
 
   function addStage() {
-    setForm(f => ({ ...f, stages: [...f.stages, { personaName: '', isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage' }] }));
+    setForm(f => ({ ...f, stages: [...f.stages, emptyStageForm()] }));
   }
 
   function moveStage(index: number, direction: number) {
@@ -159,7 +188,7 @@ export default function PipelineDetail() {
     setForm(f => ({ ...f, stages: f.stages.filter((_, i) => i !== index) }));
   }
 
-  function updateStage(index: number, field: keyof StageForm, value: string | boolean) {
+  function updateStage(index: number, field: Exclude<keyof StageForm, 'captainTarget'>, value: string | boolean) {
     setForm(f => ({
       ...f,
       stages: f.stages.map((s, i) => i === index ? { ...s, [field]: value } : s),
@@ -170,10 +199,8 @@ export default function PipelineDetail() {
     e.preventDefault();
     if (!pipeline) return;
     try {
-      const stagesPayload = form.stages
-        .filter(s => s.personaName.trim() !== '')
-        .map((s, i) => ({ personaName: s.personaName.trim(), isOptional: s.isOptional, description: s.description || null, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1 }));
-      const payload = { description: form.description || null, stages: stagesPayload, judgeStrength: form.judgeStrength } as Partial<Pipeline>;
+      const stagesPayload = buildPipelineStagesPayload(form.stages);
+      const payload = { description: form.description || null, stages: stagesPayload, judgeStrength: form.judgeStrength } as unknown as Partial<Pipeline>;
       await updatePipeline(pipeline.name, payload);
       setShowForm(false);
       pushToast('success', t('Pipeline "{{name}}" saved.', { name: pipeline.name }));
@@ -216,12 +243,16 @@ export default function PipelineDetail() {
     setRunTitle(t('Run: {{name}}', { name: pipeline.name }));
     setRunDescription('');
     setRunVesselId(vessels[0]?.id ?? '');
+    setRunTarget(emptyTargetDraft());
+    setRunTargetTried(false);
     setShowRun(true);
   }
 
   async function handleRun(e: React.FormEvent) {
     e.preventDefault();
     if (!pipeline || !runVesselId) return;
+    if (targetDraftError(runTarget)) { setRunTargetTried(true); return; }
+    const captainTarget = buildCaptainTarget(runTarget);
     setRunning(true);
     try {
       const voyage = await createVoyage({
@@ -229,6 +260,7 @@ export default function PipelineDetail() {
         vesselId: runVesselId,
         pipeline: pipeline.name,
         missions: [{ vesselId: runVesselId, title: runTitle || pipeline.name, description: runDescription || undefined }],
+        ...(captainTarget ? { captainTarget } : {}),
       });
       setShowRun(false);
       pushToast('success', t('Voyage launched.'));
@@ -316,6 +348,11 @@ export default function PipelineDetail() {
                     <option value="RetryStage">{t('Retry stage')}</option>
                     <option value="FailPipeline">{t('Fail pipeline')}</option>
                   </select>
+                  <button type="button" className="btn btn-sm stage-target-button" onClick={() => setStageTargetEdit({ source: 'form', index: i })}
+                    title={t('Choose who runs this stage: a captain, a login, or a runtime. Automatic keeps the persona\'s routing.')}
+                    aria-label={t('Stage {{index}} target: {{target}}', { index: i + 1, target: describeTarget(stage.captainTarget) })}>
+                    {t('Target')}: {describeTarget(stage.captainTarget)}
+                  </button>
                   <span style={{ width: '0.75rem', flexShrink: 0 }} />
                   <button type="button" className="btn btn-sm" onClick={() => moveStage(i, -1)} disabled={i === 0} title={t('Move this stage one place earlier in the run order.')} style={{ padding: '0.15rem 0.4rem', fontSize: '0.75rem' }}>{'\u25B2'}</button>
                   <button type="button" className="btn btn-sm" onClick={() => duplicateStage(i)} title={t('Copy this stage immediately after it. Save the pipeline to apply the change.')}>{t('Duplicate')}</button>
@@ -348,6 +385,11 @@ export default function PipelineDetail() {
             </label>
             <label title={t(RUN_TITLE_TIP)}>{t('Title')}<input type="text" title={t(RUN_TITLE_TIP)} value={runTitle} onChange={e => setRunTitle(e.target.value)} required /></label>
             <label title={t(RUN_DESCRIPTION_TIP)}>{t('Objective / Description')}<textarea rows={4} title={t(RUN_DESCRIPTION_TIP)} value={runDescription} onChange={e => setRunDescription(e.target.value)} /></label>
+            <div style={{ marginBottom: '0.75rem' }}>
+              <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }} title={t('Who runs the first stage. Later stages use their stage target or the usual routing.')}>{t('Who runs it')}</div>
+              <CaptainTargetPicker idPrefix="pipeline-run" compact value={runTarget} onChange={setRunTarget} captains={captains} logins={logins}
+                persona={pipeline.stages.slice().sort((a, b) => a.order - b.order)[0]?.personaName} vesselId={runVesselId || undefined} disabled={running} showValidation={runTargetTried} />
+            </div>
             <DispatchPreview compact vesselId={runVesselId} title={runTitle} description={runDescription} enabled={!running} />
             <div className="modal-actions">
               <button type="submit" className="btn btn-primary" disabled={running || !runVesselId} title={t('Create the voyage now. Its first stage mission is queued for a captain right away; this starts real agent work.')}>{running ? t('Launching...') : t('Launch Voyage')}</button>
@@ -356,6 +398,38 @@ export default function PipelineDetail() {
           </form>
         </div>
       )}
+
+      {stageTargetEdit && (() => {
+        if (stageTargetEdit.source === 'form') {
+          const stage = form.stages[stageTargetEdit.index];
+          if (!stage) return null;
+          return (
+            <StageTargetDialog
+              stageLabel={t('Stage {{index}}: {{persona}}', { index: stageTargetEdit.index + 1, persona: stage.personaName || t('(unset)') })}
+              persona={stage.personaName}
+              initial={stage.captainTarget}
+              captains={captains}
+              logins={logins}
+              onSave={(target) => { setFormStageTarget(stageTargetEdit.index, target); setStageTargetEdit(null); }}
+              onCancel={() => setStageTargetEdit(null)}
+            />
+          );
+        }
+        const stage = pipeline.stages.find((s) => s.id === stageTargetEdit.stageId);
+        if (!stage) return null;
+        return (
+          <StageTargetDialog
+            stageLabel={t('Stage {{index}}: {{persona}}', { index: stage.order, persona: stage.personaName })}
+            persona={stage.personaName}
+            initial={stage.captainTarget}
+            captains={captains}
+            logins={logins}
+            saving={savingTarget}
+            onSave={(target) => void saveTableStageTarget(stage.id, target)}
+            onCancel={() => setStageTargetEdit(null)}
+          />
+        );
+      })()}
 
       <JsonViewer open={jsonData.open} title={jsonData.title} data={jsonData.data} onClose={() => setJsonData({ open: false, title: '', data: null })} />
       {deletion.dialog}
@@ -402,10 +476,15 @@ export default function PipelineDetail() {
             recordCount={null}
             columns={[
               { key: 'actions', label: t('Actions'), fixed: true, interactive: true, render: stage => canManage ? <ActionMenu id={`pipeline-stage-${stage.id}`} items={[
+                { label: 'Edit target', title: 'Choose who runs this stage: a captain, a login, or a runtime, and whether it waits for a match.', onClick: () => setStageTargetEdit({ source: 'table', stageId: stage.id }) },
                 { label: 'Duplicate', title: 'Copy this stage into the pipeline editor. Review and save to apply it.', onClick: () => { openEdit(); duplicateStage(pipeline.stages.findIndex(item => item.id === stage.id)); } },
               ]} /> : null },
               { key: 'order', label: t('Order'), required: true, headerTitle: t('Run order. Stage 1 runs first; each later stage waits for the one before it.'), cellClassName: 'cell-nowrap', render: (stage) => stage.order },
               { key: 'persona', label: t('Persona Name'), required: true, headerTitle: t('The persona (role) this stage\'s mission is given, which decides its instructions and which captains can take it.'), cellClassName: 'cell-ident', render: (stage) => <strong>{stage.personaName}</strong> },
+              {
+                key: 'target', label: t('Target'), headerTitle: t('Who runs this stage. Automatic uses the persona\'s priorities and the usual routing. A mission target or a voyage assignment for the persona wins over it.'), cellClassName: 'cell-nowrap',
+                render: (stage) => stage.captainTarget ? <span className="stage-target-cell">{describeTarget(stage.captainTarget)}</span> : <span className="text-dim">{t('Automatic')}</span>,
+              },
               {
                 key: 'optional', label: t('Optional'), headerTitle: t('Reserved: saved but has no effect today. Every stage runs whether or not it is marked optional.'), cellClassName: 'cell-nowrap',
                 render: (stage) => stage.isOptional ? <span className="tag info" title={t('Marked optional. This is reserved and has no effect today: the stage still runs.')}>{t('Yes')}</span> : <span className="tag" title={t('Not marked optional.')}>{t('No')}</span>,

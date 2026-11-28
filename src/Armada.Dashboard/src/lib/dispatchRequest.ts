@@ -5,6 +5,7 @@
  */
 import type {
   CaptainAssignmentOverride,
+  CaptainTarget,
   CaptainTier,
   Persona,
   Pipeline,
@@ -103,6 +104,8 @@ export interface DispatchDraft {
   multiTaskTitle: string;
   /** Mission mode; Implementation (the server default) is omitted from the request. */
   mode?: 'Implementation' | 'Audit' | 'Research';
+  /** Who runs the work (1.6.0, from the captain target picker); null or absent keeps 1.5.0 routing. */
+  captainTarget?: CaptainTarget | null;
 }
 
 /** The createVoyage request for a dispatch draft (one task: the trimmed prompt). */
@@ -125,6 +128,7 @@ export function buildDispatchVoyageRequest(draft: DispatchDraft): VoyageCreateRe
     ...(draft.pipeline ? { pipeline: draft.pipeline } : {}),
     ...(draft.selectedPlaybooks.length > 0 ? { selectedPlaybooks: draft.selectedPlaybooks } : {}),
     ...(captainAssignments.length > 0 ? { captainAssignments } : {}),
+    ...(draft.captainTarget ? { captainTarget: draft.captainTarget } : {}),
   };
 }
 

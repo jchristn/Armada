@@ -3,7 +3,6 @@ import RunApprovalFields, { DEFAULT_RUN_APPROVALS } from '../components/shared/R
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { listVessels, listPipelines, listCaptains, listPersonas, createVoyage } from '../api/client';
-import { ALL_STEPS_PERSONA } from '../lib/dispatchRequest';
 import DispatchPreview from '../components/blackbox/DispatchWarnings';
 import { dispatchWarningsFrom } from '../lib/dispatchPreview';
 import { listAll } from '../api/paging';
@@ -14,7 +13,9 @@ import { useNotifications } from '../context/NotificationContext';
 import PlaybookSelector from '../components/shared/PlaybookSelector';
 import { sortByName } from '../lib/sortByName';
 import { findLandingMode, getVoyageLandingModes } from '../lib/vesselForm';
-import { buildVoyageCreateRequest, newVoyageMissionRow, removeVoyageMissionRow, validateVoyageForm, type VoyageMissionRow } from '../lib/voyageForm';
+import { buildVoyageCreateRequest, newVoyageMissionRow, removeVoyageMissionRow, validateVoyageForm, voyageWideAssignments, type VoyageMissionRow } from '../lib/voyageForm';
+import CaptainTargetPicker from '../components/targets/CaptainTargetPicker';
+import { emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
 
 const PERSONA_HELP = 'Persona for this mission. When every mission names one and no pipeline is chosen, each runs as one step with its persona; a one-step pipeline takes it; a multi-step pipeline picks its own personas and ignores it.';
 const MODE_HELP = 'Implementation changes code. Audit and Research are read-only: the captain writes a report, and an empty diff counts as success. Every step of the mission uses this mode.';
@@ -28,7 +29,8 @@ export default function VoyageCreate() {
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [selectedPipeline, setSelectedPipeline] = useState('');
   const [captains, setCaptains] = useState<Captain[]>([]);
-  const [captainId, setCaptainId] = useState('');
+  const [voyageTarget, setVoyageTarget] = useState<CaptainTargetDraft>(emptyTargetDraft());
+  const [targetTried, setTargetTried] = useState(false);
   const [personas, setPersonas] = useState<Persona[]>([]);
 
   // Form state
@@ -63,6 +65,10 @@ export default function VoyageCreate() {
   // A child's row shows which mission it builds on, by number and title.
   const rowLabel = (row: VoyageMissionRow, index: number) => t('Mission {{index}}', { index: index + 1 }) + (row.title.trim() ? ': ' + row.title.trim() : '');
 
+  function updateMissionTarget(index: number, draft: CaptainTargetDraft | undefined) {
+    setMissions(m => m.map((row, i) => i === index ? { ...row, targetDraft: draft } : row));
+  }
+
   function updateMission(index: number, field: keyof VoyageMissionRow, value: string | number) {
     setMissions(m => m.map((row, i) => i === index ? { ...row, [field]: value } : row));
   }
@@ -72,13 +78,13 @@ export default function VoyageCreate() {
     setError('');
 
     const form = { title, description, vesselId, pipeline: selectedPipeline, landingMode, selectedPlaybooks, missions };
-    const problem = validateVoyageForm(form);
-    if (problem) { setError(t(problem)); return; }
+    const problem = validateVoyageForm(form) ?? targetDraftError(voyageTarget);
+    if (problem) { setTargetTried(true); setError(t(problem)); return; }
 
     setSubmitting(true);
     try {
-      // A captain chosen here runs every step of every mission (the Dispatch page's "all steps" assignment).
-      const captainAssignments = captainId ? [{ persona: ALL_STEPS_PERSONA, captainId }] : undefined;
+      // The voyage-wide choice runs every step of every mission (the Dispatch page's "all steps" assignment).
+      const captainAssignments = voyageWideAssignments(voyageTarget);
       const voyage = await createVoyage({ ...buildVoyageCreateRequest(form), approvalOptions, ...(captainAssignments ? { captainAssignments } : {}) });
 
       pushToast('success', t('Voyage "{{title}}" created.', { title: title.trim() }));
@@ -145,16 +151,13 @@ export default function VoyageCreate() {
             </select>
           </label>
 
-          <label style={{ display: 'block', marginBottom: 14 }}>
-            <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('Captain that runs every step of every mission in this voyage; it overrides the personas\' captain priorities. Automatic leaves the choice to normal routing by persona and tier.')}>{t('Captain')}</span>
+          <div style={{ marginBottom: 14 }}>
+            <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('Who runs every step of every mission in this voyage. It overrides the personas\' captain priorities. Automatic leaves the choice to normal routing by persona and tier.')}>{t('Who runs it')}</span>
               <Link to="/captains" className="form-label-link" title={t('Open Captains to add captains or change their runtime, model and limits.')}>{t('Manage captains')}</Link>
             </span>
-            <select value={captainId} onChange={e => setCaptainId(e.target.value)} title={t('Captain that runs every step of every mission in this voyage; it overrides the personas\' captain priorities. Automatic leaves the choice to normal routing by persona and tier.')} style={{ marginTop: 4 }}>
-              <option value="">{t('Automatic (normal routing)')}</option>
-              {captains.map(c => <option key={c.id} value={c.id}>{c.name} ({c.runtime}{c.model ? ` · ${c.model}` : ''})</option>)}
-            </select>
-          </label>
+            <CaptainTargetPicker idPrefix="voyage" value={voyageTarget} onChange={setVoyageTarget} captains={captains} vesselId={vesselId || undefined} disabled={submitting} showValidation={targetTried} />
+          </div>
 
           <label style={{ display: 'block', marginBottom: 14 }}>
             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('How finished missions in this voyage land. Default uses the vessel\'s landing mode, or the server default when the vessel has none.')}>{t('Landing Mode')}</span>
@@ -246,6 +249,20 @@ export default function VoyageCreate() {
                   <input value={m.ownedPaths || ''} onChange={e => updateMission(i, 'ownedPaths', e.target.value)} placeholder={t('src/Billing/, docs/billing.md')}
                     title={t('Files or directories this mission may change, comma-separated (a trailing / means a directory). Missions that run at the same time should not share files.')} />
                 </label>
+              </div>
+              <div className="voyage-mission-target">
+                {m.targetDraft ? (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-dim)' }}>{t('Who runs this mission')}</span>
+                      <button type="button" className="btn-sm" onClick={() => updateMissionTarget(i, undefined)} title={t('Remove this mission\'s own choice so it follows the voyage choice above.')}>{t('Use the voyage choice')}</button>
+                    </div>
+                    <CaptainTargetPicker idPrefix={`voyage-mission-${i}`} compact value={m.targetDraft} onChange={(draft) => updateMissionTarget(i, draft)}
+                      captains={captains} persona={m.persona || undefined} vesselId={vesselId || undefined} disabled={submitting} showValidation={targetTried} />
+                  </>
+                ) : (
+                  <button type="button" className="btn-sm" onClick={() => updateMissionTarget(i, emptyTargetDraft('captain'))} title={t('Choose who runs the first step of this mission instead of the voyage choice above.')}>{t('Choose who runs this mission')}</button>
+                )}
               </div>
               <DispatchPreview compact vesselId={vesselId} title={m.title} description={m.description} enabled={!submitting} />
             </div>

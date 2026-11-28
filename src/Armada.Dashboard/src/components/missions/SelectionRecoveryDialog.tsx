@@ -51,7 +51,8 @@ export default function SelectionRecoveryDialog({ missionId, current, onClose, o
       <fieldset disabled={busy} className="selection-recovery-options">
         <legend className="sr-only">{t('usageSelection.recovery.title')}</legend>
         <label className="selection-recovery-option"><input type="checkbox" checked={fallback} onChange={e => setFallback(e.target.checked)} />
-          <span><strong>{t('usageSelection.recovery.fallback')}</strong><span className="text-dim">{t('usageSelection.recovery.fallbackHelp')}</span></span></label>
+          <span><strong>{t('usageSelection.recovery.fallback')}</strong><span className="text-dim">{t('usageSelection.recovery.fallbackHelp')}</span>
+          <span className="text-dim selection-recovery-strict">{t('A fallback never overrides a strict captain target: work that must run on a chosen captain, login or runtime keeps waiting for it.')}</span></span></label>
         <label className="selection-recovery-option"><input type="checkbox" checked={reserve} onChange={e => setReserve(e.target.checked)} />
           <span><strong>{t('usageSelection.recovery.reserve')}</strong><span className="text-dim">{t('usageSelection.recovery.reserveHelp')}</span></span></label>
         <div className="form-group"><label htmlFor={`${formId}-reason`}>{t('usageSelection.recovery.reason')}</label>

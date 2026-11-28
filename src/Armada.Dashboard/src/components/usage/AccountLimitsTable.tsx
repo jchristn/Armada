@@ -11,6 +11,10 @@ import { useAutoRefresh } from '../../lib/useAutoRefresh';
 import { usePersistedPageSize } from '../../lib/usePersistedPageSize';
 import CopyButton from '../shared/CopyButton';
 import UsageWindowBar from './UsageWindowBar';
+import { loginsOfCaptains, useCaptainLogins } from './useCaptainLogins';
+import './UsageLogins.css';
+import { loginIdentity } from '../../lib/runtimeLogins';
+import type { RuntimeLogin } from '../../types/models';
 
 interface AccountLimitsTableProps {
   refreshRevision?: number;
@@ -34,6 +38,8 @@ export default function AccountLimitsTable({ provider, accountKey, hostId, refre
   const [result, setResult] = useState<EnumerationResult<UsageSnapshotView> | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [error, setError] = useState('');
+  const [groupByLogin, setGroupByLogin] = useState(false);
+  const captainLogins = useCaptainLogins(revision);
 
   const filterKey = `${provider ?? ''}|${accountKey ?? ''}|${hostId ?? ''}`;
   const [shownKey, setShownKey] = useState(filterKey);
@@ -63,7 +69,11 @@ export default function AccountLimitsTable({ provider, accountKey, hostId, refre
   }, [load, revision, attempt, refreshRevision]);
   const { seconds, setSeconds } = useAutoRefresh('usage-account-limits', () => { void load(); });
 
-  const rows = result?.objects ?? [];
+  const fetched = result?.objects ?? [];
+  const rowLogins = (view: UsageSnapshotView): RuntimeLogin[] => loginsOfCaptains(view.captainIds, captainLogins.byCaptain);
+  const groupKey = (view: UsageSnapshotView): string => { const l = rowLogins(view)[0]; return l ? loginIdentity(l).toLowerCase() : '\uffff'; };
+  const rows = groupByLogin ? [...fetched].sort((a, b) => groupKey(a).localeCompare(groupKey(b))) : fetched;
+  const hasLogins = captainLogins.byCaptain.size > 0;
 
   const columns: DataTableColumn<UsageSnapshotView>[] = [
     {
@@ -80,6 +90,19 @@ export default function AccountLimitsTable({ provider, accountKey, hostId, refre
         </ul>
       ),
     },
+    ...(!hasLogins ? [] : [{
+      key: 'login', label: t('Login'), interactive: true,
+      headerTitle: t('The runtime login the member captains run as. Captains without one use the host default login.'),
+      render: (view) => {
+        const logins = rowLogins(view);
+        if (logins.length === 0) return <span className="text-dim">{t('Host default login')}</span>;
+        return (
+          <ul className="usage-member-list">
+            {logins.map((login) => <li key={login.id}><Link to={`/captains/logins/${encodeURIComponent(login.id)}`} title={login.name}>{loginIdentity(login)}</Link></li>)}
+          </ul>
+        );
+      },
+    } as DataTableColumn<UsageSnapshotView>]),
     {
       key: 'host', sortKey: 'hostId', label: t('Host ID'), interactive: true,
       render: (view) => {
@@ -136,6 +159,13 @@ export default function AccountLimitsTable({ provider, accountKey, hostId, refre
       ariaLabel={t('Limits grouped by account and host')}
       columns={columns}
       rows={rows}
+      rowClassName={groupByLogin ? (view) => { const index = rows.indexOf(view); return index > 0 && groupKey(rows[index - 1]) !== groupKey(view) ? 'usage-login-group-start' : undefined; } : undefined}
+      toolbarExtra={hasLogins ? (
+        <label className="checkbox-row usage-group-by-login" title={t('Order this page by the login its captains run as, so each login\'s accounts sit together.')}>
+          <input type="checkbox" checked={groupByLogin} onChange={(e) => setGroupByLogin(e.target.checked)} />
+          <span>{t('Group by login')}</span>
+        </label>
+      ) : undefined}
       rowKey={(view) => view.accountId ?? view.id ?? `${view.hostId}|${view.runtime}|${view.provider}|${view.accountKey}`}
       loading={status === 'loading' && !result}
       placeholder={status === 'loading' && !result ? <UsageState kind="loading" /> : undefined}

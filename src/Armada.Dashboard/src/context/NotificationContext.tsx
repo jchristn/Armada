@@ -9,6 +9,8 @@ import {
   buildEntityNotification,
   entityChangeDedupe,
   entityChangeFromMessage,
+  loginNotificationDedupe,
+  loginNotificationFromMessage,
   newNotificationId,
   prependNotification,
   type Notification,
@@ -99,6 +101,23 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = subscribe((msg: WebSocketMessage) => {
+      const loginNotification = loginNotificationFromMessage(msg, t, newNotificationId(), notificationTimestamp(msg.timestamp));
+      if (loginNotification) {
+        const { key, seen } = loginNotificationDedupe(loginNotification, msg);
+        if (lastSeenRef.current.get(key) === seen) return;
+        lastSeenRef.current.set(key, seen);
+        setNotifications(prev => prependNotification(prev, loginNotification));
+        const loginToastId = ++toastCounterRef.current;
+        setToasts(prev => [...prev, { id: loginToastId, severity: loginNotification.severity, message: loginNotification.message }]);
+        setTimeout(() => setToasts(prev => prev.filter(t => t.id !== loginToastId)), TOAST_TIMEOUT_MS);
+        return;
+      }
+      if (msg.type === 'login.changed') {
+        // A login that verifies again clears its dedupe entry so a later sign-out raises a new notification.
+        const data = msg.data as { loginId?: string } | undefined;
+        if (data?.loginId) lastSeenRef.current.delete(`RuntimeLogin:${data.loginId}:login.changed`);
+        return;
+      }
       const entry = entityChangeFromMessage(msg, t);
       if (!entry) return;
       const { key, seen } = entityChangeDedupe(entry);

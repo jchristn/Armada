@@ -23,6 +23,7 @@ vi.mock('../api/client', () => ({
   listVessels: vi.fn(),
   listCaptains: vi.fn(),
   getVoyageBlackBoxCascade: vi.fn(),
+  getRuntimeLogin: vi.fn(async (id: string) => ({ id, name: 'Work', runtime: 'ClaudeCode', accountEmail: 'work@example.net', status: 'SignedIn', active: true })),
 }));
 
 const localeValue = {
@@ -149,6 +150,32 @@ describe('VoyageDetail configuration', () => {
     serve(voyage('InProgress'), []);
     renderDetail();
     expect(await screen.findByText('(vessel or global default)')).toBeInTheDocument();
+  });
+
+  it('shows 1.6.0 assignment rows with login, runtime, model, strategy and strict, and the voyage target', async () => {
+    serve({
+      ...voyage('InProgress'),
+      captainOverridesJson: '[{"persona":"Ignored","captainId":"cpt_old"}]',
+      captainAssignments: [
+        { persona: 'Worker', loginId: 'rlg_work', strictCaptain: true },
+        { persona: 'Judge', runtime: 'Codex', model: 'gpt-5', strategy: 'MostRemainingAllowance', strictCaptain: false, fallbackTier: 'Premium' },
+      ],
+      captainTarget: { kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true },
+    }, []);
+    renderDetail();
+    expect(await screen.findByRole('link', { name: 'work@example.net' })).toHaveAttribute('href', '/captains/logins/rlg_work');
+    expect(screen.getByText('Strict: waits for this match')).toBeInTheDocument();
+    expect(screen.getByText('Lowest usage of Codex (gpt-5)')).toBeInTheDocument();
+    expect(screen.getByText('fallback: Premium')).toBeInTheDocument();
+    expect(screen.getByTestId('voyage-default-target')).toHaveTextContent('Lowest usage of Claude Code (strict)');
+    expect(screen.queryByText('Ignored')).toBeNull();
+  });
+
+  it('falls back to the legacy JSON when a voyage has no assignment rows', async () => {
+    serve({ ...voyage('InProgress'), captainOverridesJson: '[{"Persona":"Judge","FallbackTier":"Premium"}]', captainAssignments: [] }, []);
+    renderDetail();
+    expect(await screen.findByText('Judge')).toBeInTheDocument();
+    expect(screen.getByText('fallback: Premium')).toBeInTheDocument();
   });
 });
 

@@ -35,6 +35,13 @@ import { useLatestUsageForCaptains } from '../lib/useUsage';
 import CaptainUsageCell from '../components/usage/CaptainUsageCell';
 import UsageState from '../components/usage/UsageState';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
+import CaptainLoginField from '../components/logins/CaptainLoginField';
+import LoginIdentity from '../components/logins/LoginIdentity';
+import LoginStatusBadge from '../components/logins/LoginStatusBadge';
+import '../components/logins/CaptainLogins.css';
+import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
+import { isHarnessRuntime, loginBlocksCaptains, loginIdentity, runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../lib/runtimeLogins';
 
 type SortDir = 'asc' | 'desc';
 type SortField = 'name' | 'runtime' | 'state' | 'createdUtc';
@@ -86,6 +93,10 @@ export default function Captains() {
 
   // Column filters
   const [colFilters, setColFilters] = useState({ name: '', runtime: '', state: '' });
+  // Login filter (server-side `loginId`), from ?loginId= so a login page can link to its captains.
+  const [loginFilter, setLoginFilter] = useState(() => searchParams.get('loginId') ?? '');
+  const loginOptions = useRuntimeLoginOptions();
+  const [loginError, setLoginError] = useState('');
 
   // Pagination
   const [pageNumber, setPageNumber] = useState(1);
@@ -95,7 +106,10 @@ export default function Captains() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const result = await listAll(listCaptains, { filters: userScope ? { userId: userScope } : undefined });
+      const filters: Record<string, string> = {};
+      if (userScope) filters.userId = userScope;
+      if (loginFilter) filters.loginId = loginFilter;
+      const result = await listAll(listCaptains, { filters: Object.keys(filters).length ? filters : undefined });
       setCaptains(result.objects);
       setError('');
     } catch {
@@ -104,9 +118,11 @@ export default function Captains() {
       setLoading(false);
       setLoaded(true);
     }
-  }, [userScope, t]);
+  }, [userScope, loginFilter, t]);
 
   useEffect(() => { load(); }, [load]);
+  // A login signing out, or a captain bound or unbound, changes the Login column.
+  useLiveRefresh(['login.', 'captain.'], () => { void load(); });
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('captains', load);
 
   // Filtered rows
@@ -178,14 +194,16 @@ export default function Captains() {
   }, [isAdmin, searchParams, setSearchParams]);
 
   function openCreate() {
-    setForm(emptyCaptainForm());
+    setLoginError('');
+    setForm({ ...emptyCaptainForm(), loginId: '' });
     setEditing(null);
     setShowForm(true);
   }
 
   function openEdit(c: Captain) {
     // Carry the persona fields even though this modal does not show them, so saving keeps them unchanged.
-    setForm(captainFormFromCaptain(c, { withEndpoint: true, withPersonas: true }));
+    setLoginError('');
+    setForm(captainFormFromCaptain(c, { withEndpoint: true, withPersonas: true, withLogin: true }));
     setEditing(c);
     setShowForm(true);
   }
@@ -215,7 +233,13 @@ export default function Captains() {
         : t('Captain "{{name}}" created.', { name: form.name }));
       load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : t('Save failed.'));
+      const detail = runtimeLoginErrorDetail(e);
+      if (detail && (detail.code === 'RuntimeLoginMismatch' || detail.code === 'RuntimeLoginConflict')) {
+        // Shown at the Login field, where the operator fixes it.
+        setLoginError(detail.reason || t(runtimeLoginErrorText(detail.code) ?? 'Save failed.'));
+      } else {
+        setError(e instanceof Error ? e.message : t('Save failed.'));
+      }
     } finally {
       setSaving(false);
     }
@@ -421,6 +445,17 @@ export default function Captains() {
       render: (c) => c.runtime,
     },
     {
+      key: 'login', label: t('Login'), headerTitle: t('The vendor account the captain runs as. Host default login is whatever the host user is signed into. Pick a login below to show only its captains.'), interactive: true,
+      clearFilter: () => { setLoginFilter(''); setPageNumber(1); },
+      filter: (
+        <select className="col-filter" aria-label={t('Login')} title={t('Show only captains bound to this login (filtered by the server).')} value={loginFilter} onChange={e => { setLoginFilter(e.target.value); setPageNumber(1); }}>
+          <option value="">{t('All')}</option>
+          {loginOptions.logins.map(l => <option key={l.id} value={l.id}>{loginIdentity(l)} ({runtimeLabel(l.runtime)})</option>)}
+        </select>
+      ),
+      render: (c) => <CaptainLoginCell captain={c} />,
+    },
+    {
       key: 'state', label: t('State'), sortKey: 'state', headerTitle: t('Idle is free for work, Working is on a mission, Planning, Refining and Analyzing are reserved, Stalled has gone silent, Quarantined is skipped by dispatch for a while. Click to sort.'), cellClassName: 'cell-nowrap',
       clearFilter: () => setColFilter('state', ''),
       filter: <input type="text" className="col-filter" aria-label={t('State')} title={t('Show only captains whose state contains this text, for example idle or working.')} value={colFilters.state} onChange={e => setColFilter('state', e.target.value)} placeholder={t('Filter...')} />,
@@ -520,7 +555,7 @@ export default function Captains() {
             <label title={t(CAPTAIN_NAME_TOOLTIP)}>{t('Name')}<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} title={t(CAPTAIN_NAME_TOOLTIP)} required /></label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 1rem' }}>
               <label title={t(CAPTAIN_RUNTIME_TOOLTIP)}>{t('Runtime')}
-                <select value={form.runtime} onChange={e => setForm({ ...form, runtime: e.target.value })} title={t(CAPTAIN_RUNTIME_TOOLTIP)} required>
+                <select value={form.runtime} onChange={e => { setLoginError(''); setForm({ ...form, runtime: e.target.value, ...(form.loginId !== undefined && e.target.value !== form.runtime ? { loginId: '' } : {}) }); }} title={t(CAPTAIN_RUNTIME_TOOLTIP)} required>
                   <option value="">{t('Select runtime...')}</option>
                   <option value="ClaudeCode">Claude Code</option>
                   <option value="Codex">Codex</option>
@@ -538,6 +573,18 @@ export default function Captains() {
                 <input value={form.model} onChange={e => setForm({ ...form, model: e.target.value })} title={t(captainModelTooltip(form.runtime))} aria-label={t('Model')} placeholder={t(captainModelPlaceholder(form.runtime))} />
               </label>
             </div>
+            {isHarnessRuntime(form.runtime) && (
+              <CaptainLoginField
+                runtime={form.runtime}
+                value={form.loginId ?? ''}
+                onChange={(loginId) => { setLoginError(''); setForm(current => ({ ...current, loginId })); }}
+                logins={loginOptions.logins}
+                harbors={loginOptions.harbors}
+                loading={loginOptions.loading}
+                failed={loginOptions.failed}
+                error={loginError}
+              />
+            )}
             {form.runtime === 'ApiEndpoint' && (
               <label title={t(CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP)}>
                 {t('Inference Endpoint')}
@@ -686,5 +733,24 @@ export default function Captains() {
         placeholder={captains.length > 0 ? undefined : loading && !loaded ? <LoadingIndicator compact label={t('Loading...')} /> : <p className="text-dim">{t('No captains configured.')}</p>}
       />
     </div>
+  );
+}
+
+/** The Login column: the account (most prominent), its status, and a fix link when the login keeps the captain waiting. */
+export function CaptainLoginCell({ captain }: { captain: Captain }) {
+  const { t } = useLocale();
+  if (!captain.login) {
+    if (captain.loginId) {
+      return <span className="captain-login-cell"><span className="login-status login-status-warning" title={t('The captain names a login Armada cannot read. Edit the captain to choose a login again.')}>{t('Login missing')}</span></span>;
+    }
+    return <span className="text-dim" title={t('Runs as whatever the host user is signed into, as before 1.6.0.')}>{t('Host default login')}</span>;
+  }
+  const blocked = loginBlocksCaptains(captain.login);
+  return (
+    <span className="captain-login-cell">
+      <LoginIdentity login={captain.login} link detail={captain.login.hostName && captain.login.hostName !== 'Admiral' ? captain.login.hostName : null} />
+      <LoginStatusBadge status={captain.login.status} active={captain.login.active} />
+      {blocked && <Link className="captain-login-fix" to={`/captains/logins/${encodeURIComponent(captain.login.id)}`}>{t('Fix the login')}</Link>}
+    </span>
   );
 }

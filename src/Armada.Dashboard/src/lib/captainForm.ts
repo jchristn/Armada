@@ -1,5 +1,6 @@
 import type { Captain, CliPermissionPolicy } from '../types/models';
 import { applyAutoApprove, autoApproveFromCaptain, supportsAutoApproveSwitch } from './captainApproval';
+import { isHarnessRuntime } from './runtimeLogins';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, muxFieldErrorMessage, muxFormFieldError, muxFormFromCaptain, type MuxCaptainFormFields, type MuxFieldError } from './mux';
 
 /**
@@ -22,6 +23,11 @@ export type CaptainFormState = {
   autoApprove: boolean;
   /** CLI tool permission policy; null inherits. Saved through its own endpoint on edit. */
   cliPermissionPolicy: CliPermissionPolicy | null;
+  /**
+   * Runtime login (rlg_) the captain runs as; empty is the host default login. Optional like modelEndpointId: a form
+   * without the key leaves the login out of the payload and the stored binding unchanged.
+   */
+  loginId?: string;
 } & MuxCaptainFormFields;
 
 /** Runtimes offered when creating a captain (value, display label). */
@@ -84,7 +90,7 @@ export function emptyCaptainForm(): CaptainFormState {
 }
 
 /** The form for editing a captain. `withPersonas` adds the persona fields (the detail page's form). */
-export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boolean; withPersonas?: boolean; defaultRuntime?: string } = {}): CaptainFormState {
+export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boolean; withPersonas?: boolean; withLogin?: boolean; defaultRuntime?: string } = {}): CaptainFormState {
   const form: CaptainFormState = {
     name: c.name,
     active: c.active ?? true,
@@ -99,6 +105,7 @@ export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boo
     ...muxFormFromCaptain(c),
   };
   if (options.withEndpoint) form.modelEndpointId = c.modelEndpointId ?? '';
+  if (options.withLogin) form.loginId = c.loginId ?? '';
   if (options.withPersonas) {
     form.allowedPersonas = c.allowedPersonas ?? '';
     form.preferredPersona = c.preferredPersona ?? '';
@@ -152,6 +159,10 @@ export function buildCaptainPayload(form: CaptainFormState): Record<string, unkn
   delete payload.muxSystemPromptPath;
   delete payload.muxApprovalPolicy;
   delete payload.cliPermissionPolicy;
+  if ('loginId' in form) {
+    // Update: an empty string returns the captain to the host default login; a non-harness runtime has none.
+    payload.loginId = isHarnessRuntime(form.runtime) ? (form.loginId ?? '') : '';
+  }
   return payload;
 }
 
@@ -163,6 +174,8 @@ export function buildCaptainCreatePayload(form: CaptainFormState): Record<string
   if (payload.allowedPersonas === null) delete payload.allowedPersonas;
   if (payload.preferredPersona === null) delete payload.preferredPersona;
   if (form.cliPermissionPolicy) payload.cliPermissionPolicy = form.cliPermissionPolicy;
+  // A new captain with no login uses the host default: send loginId only when one is chosen.
+  if (!payload.loginId) delete payload.loginId;
   return payload;
 }
 

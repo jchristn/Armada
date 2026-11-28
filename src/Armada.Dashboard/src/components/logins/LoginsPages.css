@@ -1,0 +1,112 @@
+/* Logins tab, login page and Add login wizard (1.6.0). Theme tokens only; no fixed colors. */
+
+.logins-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.75rem; }
+.logins-filters label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; color: var(--text-dim); min-width: 9rem; flex: 1 1 9rem; max-width: 16rem; }
+.logins-filters select, .logins-filters input { width: 100%; }
+.logins-sort-note { font-size: 0.78rem; margin: 0 0 0.5rem; }
+.logins-cell-host { white-space: nowrap; }
+.logins-cell-host .text-dim { display: block; font-size: 0.78rem; }
+
+.login-form { display: grid; gap: 0.85rem; }
+.login-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.login-field > label { font-weight: 600; font-size: 0.85rem; }
+.login-field small { font-size: 0.78rem; }
+.login-secret { display: flex; gap: 0.4rem; align-items: center; }
+.login-secret input { flex: 1 1 auto; min-width: 0; font-family: var(--font-mono, monospace); }
+.login-warning { color: var(--tag-review-fg); background: var(--tag-review-bg); padding: 0.4rem 0.6rem; border-radius: 6px; margin: 0.5rem 0 0; }
+
+/* Wizard */
+.wizard-steps { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; padding: 0; margin: 0 0 1rem; font-size: 0.82rem; color: var(--text-dim); }
+.wizard-steps li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.wizard-steps li.current { color: var(--text); font-weight: 650; }
+.wizard-steps li.complete { color: var(--text); }
+.wizard-step-num {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; height: 1.4rem; border-radius: 999px;
+  border: 1px solid var(--border); font-size: 0.75rem; flex-shrink: 0;
+}
+.wizard-steps li.current .wizard-step-num { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+.wizard-steps li.complete .wizard-step-num { background: var(--tag-complete-bg); color: var(--tag-complete-fg); border-color: transparent; }
+.wizard-choices { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; min-width: 0; }
+.wizard-choices legend { font-weight: 650; margin-bottom: 0.4rem; padding: 0; }
+.wizard-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.wizard-grid legend { grid-column: 1 / -1; }
+.wizard-choice {
+  display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;
+  cursor: pointer; background: var(--bg-card); min-width: 0;
+}
+.wizard-choice > span { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; overflow-wrap: anywhere; }
+.wizard-choice > span .text-dim { font-size: 0.8rem; }
+.wizard-choice.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.wizard-choice.disabled { cursor: not-allowed; opacity: 0.6; }
+.wizard-choice input { margin-top: 0.2rem; flex-shrink: 0; }
+.wizard-advanced summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem; }
+.wizard-advanced .login-field { margin-bottom: 0.6rem; }
+.wizard-done { display: grid; gap: 0.5rem; justify-items: start; }
+
+/* Sign-in commands */
+.signin-commands { display: grid; gap: 0.6rem; margin-bottom: 1rem; min-width: 0; }
+.signin-intro { margin: 0; }
+.signin-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--border); }
+.signin-tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.35rem 0.7rem; cursor: pointer; color: var(--text-dim);
+  font: inherit; font-size: 0.85rem;
+}
+.signin-tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.signin-command {
+  display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg-hover); min-width: 0;
+}
+.signin-command code { flex: 1 1 auto; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; font-size: 0.82rem; }
+.signin-dir { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-size: 0.82rem; }
+.signin-dir code { overflow-wrap: anywhere; }
+.signin-hints { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; display: grid; gap: 0.25rem; }
+.signin-terminal { font-size: 0.8rem; margin: 0; }
+
+/* Verify */
+.verify-poller { display: grid; gap: 0.5rem; }
+.verify-poller p { margin: 0; }
+.verify-progress { height: 0.4rem; border-radius: 999px; background: var(--bg-hover); border: 1px solid var(--border); overflow: hidden; }
+.verify-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.4s linear; }
+.verify-spinner {
+  display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 999px; border: 2px solid var(--border); border-top-color: var(--accent);
+  animation: verify-spin 0.9s linear infinite; vertical-align: -0.1rem;
+}
+@keyframes verify-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .verify-spinner { animation: none; border-top-color: var(--border); }
+  .verify-progress span { transition: none; }
+}
+.verify-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.verify-result { display: grid; gap: 0.35rem; }
+
+/* Discovery */
+.discovery { margin-top: 0.5rem; }
+.discovery-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.discovery-head h4 { margin: 0; }
+.discovery-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.6rem; margin-top: 0.5rem; }
+.discovery-card { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; min-width: 0; margin: 0; }
+.discovery-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.4rem; flex-wrap: wrap; }
+.discovery-card-meta { font-size: 0.8rem; }
+.discovery-card-dir { font-size: 0.78rem; overflow-wrap: anywhere; }
+.discovery-card-adopt { display: flex; gap: 0.4rem; }
+.discovery-card-adopt input { flex: 1 1 auto; min-width: 0; }
+
+/* Delete */
+.delete-login { display: grid; gap: 0.6rem; }
+.delete-login p { margin: 0; }
+.delete-login-captains { margin: 0; padding-left: 1.2rem; max-height: 12rem; overflow-y: auto; }
+.delete-login-choice { border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; display: grid; gap: 0.4rem; }
+
+/* Detail page */
+.login-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.login-detail-head .login-identity-account { font-size: 1.2rem; }
+.login-detail-banner { display: grid; gap: 0.5rem; }
+.login-detail-section { margin-top: 1.25rem; }
+.login-detail-section h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.login-detail-windows { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; }
+
+@media (max-width: 640px) {
+  .logins-filters label { max-width: none; flex-basis: 100%; }
+  .discovery-cards { grid-template-columns: 1fr; }
+}
+th.cell-nowrap { white-space: nowrap; }

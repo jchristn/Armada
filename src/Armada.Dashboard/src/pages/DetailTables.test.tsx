@@ -42,6 +42,7 @@ vi.mock('../api/client', () => ({
   getUsageLatest: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, totalPages: 0, pageNumber: 1, pageSize: 25, success: true, totalMs: 0 })),
   getUsageSeries: vi.fn(() => Promise.reject(new Error('not used'))),
   captureCaptainUsage: vi.fn(),
+  listRuntimeLogins: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, totalPages: 0, pageNumber: 1, pageSize: 1000, success: true, totalMs: 0 })),
 }));
 
 const localeValue = {

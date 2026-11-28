@@ -22,6 +22,8 @@ const localeValue = {
 };
 const pushToast = vi.fn();
 const auth = { isAdmin: false, isTenantAdmin: true, user: { id: 'usr_1' } };
+// Live updates need the WebSocket provider, which these page tests do not mount.
+vi.mock('../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast }) }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));

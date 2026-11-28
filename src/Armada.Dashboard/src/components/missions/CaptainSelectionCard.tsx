@@ -11,6 +11,9 @@ import CopyButton from '../shared/CopyButton';
 import JsonViewer from '../shared/JsonViewer';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import SelectionRecoveryDialog from './SelectionRecoveryDialog';
+import SelectionExplanation, { hasExplanation } from './SelectionExplanation';
+import { useLoginLookup } from './useLoginLookup';
+import { loginIdentity } from '../../lib/runtimeLogins';
 
 interface CaptainSelectionCardProps { missionId: string; status: string; revision?: string }
 type View = 'comparison' | 'history' | 'preview';
@@ -88,15 +91,20 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
     setHistoryPage(1); setCandidatePage(1); setExpanded(false);
   }, [missionId]);
 
+  const comparisonRows = (view === 'preview' ? preview?.candidates : detail?.candidates)?.objects ?? [];
+  const logins = useLoginLookup([latest?.selectedLoginId, preview?.selectedLoginId, ...comparisonRows.map((row) => row.loginId)]);
+  const loginText = (id?: string | null) => { if (!id) return t('Host default login'); const l = logins.get(id); return l ? loginIdentity(l) : id; };
   const openView = (next: View) => { setView(next); setExpanded(true); setCandidatePage(1); };
   const candidateColumns: DataTableColumn<CaptainSelectionCandidateView>[] = [
     { key: 'captain', label: t('Captain'), required: true, className: 'selection-captain-column', render: row => <div className="selection-captain-cell">
       {row.captainAvailable ? <Link to={`/captains/${encodeURIComponent(row.captainId)}`} title={row.captainName}>{row.captainName || row.captainId}</Link>
         : <strong title={row.captainName}>{row.captainName || row.captainId}</strong>}
       <span className="text-dim" title={row.model ?? undefined}>{row.model || t('Unknown')}</span>
+      {row.loginId !== undefined && <span className="text-dim selection-candidate-login" title={row.loginId ?? undefined}>{t('Runs as {{account}}', { account: loginText(row.loginId) })}</span>}
     </div> },
     { key: 'outcome', label: t('Status'), className: 'selection-status-column', render: row => <span className={`readiness-pill ${row.actualSelection && view !== 'preview' ? 'ready' : row.actualSelection || row.hypotheticalSelection ? 'proposed' : row.band === 'Blocked' || row.band === 'Unknown' ? 'warning' : ''}`}>{t(selectionOutcomeKey(row, view === 'preview'))}</span> },
     { key: 'details', label: t('Details'), render: row => <div className="selection-detail-cell"><span>{t(selectionReasonKey(row.reasonCode))}</span>
+      {row.lossReasonCode && row.lossReasonCode !== row.reasonCode && <span className="selection-loss-reason">{t('Lost because: {{reason}}', { reason: t(selectionReasonKey(row.lossReasonCode)) })}</span>}
       <span className="text-dim" title={row.availablePercent == null || !Number.isFinite(row.availablePercent) ? undefined : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 6 }).format(row.availablePercent / 100)}>{t('usageSelection.headroomValue', { value: percent(row.availablePercent) })}</span>
       {row.capturedUtc && <span className="text-dim">{t('usageSelection.observedAt', { time: formatDateTime(row.capturedUtc) })}</span>}
       {row.nextReconsiderUtc && <span className="text-dim">{t('usageSelection.reconsiderAt', { time: formatDateTime(row.nextReconsiderUtc) })}</span>}
@@ -143,6 +151,7 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
           : <span>{latest.selectedCaptainName || latest.selectedCaptainId}</span>} <CopyButton text={latest.selectedCaptainId} /></> : t('usageSelection.notSelected')}
       </dd></div><div><dt>{t('usageSelection.intendedModel')}</dt><dd title={latest.intendedModel ?? undefined}><span>{latest.intendedModel || t('Unknown')}</span></dd></div>
         <div><dt>{t('usageSelection.reportedModel')}</dt><dd title={latest.reportedModel ?? undefined}><span>{latest.reportedModel || t('Unknown')}</span></dd></div></dl>
+      {hasExplanation(latest) && <SelectionExplanation fields={latest} logins={logins} />}
       <p className="selection-summary">{t(latest.mode === 'Observe' && latest.outcome === 'Admitted' ? 'usageSelection.observeChoice' : selectionReasonKey(latest.reasonCode))} <span className="text-dim">{formatDateTime(latest.evaluatedUtc)}</span></p>
     </>}
     {expanded && <div className="selection-inspection">
@@ -164,6 +173,8 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
         {view === 'comparison' && detail?.recovery && <details className="selection-recovery-record"><summary>{t('usageSelection.recovery.record', { revision: detail.recovery.revision })}</summary><p className="text-dim">{detail.recovery.reason}</p></details>}
         {view === 'comparison' && recorded?.nextReconsiderUtc && <p className="text-dim">{t('usageSelection.reconsiderAt', { time: formatDateTime(recorded.nextReconsiderUtc) })}</p>}
         {view === 'preview' && preview && <p className="selection-summary">{t(selectionReasonKey(preview.reasonCode))} <span className="text-dim">{formatDateTime(preview.evaluatedUtc)}</span></p>}
+        {view === 'preview' && preview && hasExplanation(preview) && <SelectionExplanation fields={{ ...preview, selectedCaptainId: preview.actualCaptainId ?? preview.hypotheticalCaptainId }} logins={logins} />}
+        {view === 'preview' && preview?.runnerUpCaptainId && <p className="text-dim selection-runner-up">{t('Runner-up: {{captain}}', { captain: comparisonRows.find((row) => row.captainId === preview.runnerUpCaptainId)?.captainName || preview.runnerUpCaptainId })}</p>}
         <DataTable tableKey={view === 'preview' ? 'captain-selection-preview' : 'captain-selection-comparison'} columns={candidateColumns} rows={comparison?.objects ?? []} rowKey={row => row.captainId}
           className="selection-comparison-table" busy={busy} loading={busy && !comparison} ariaLabel={t('usageSelection.comparison')} emptyMessage={t(summary?.historyAvailable || view === 'preview' ? 'usageSelection.noCandidates' : 'usageSelection.noHistory')}
           pagination={{ pageNumber: candidatePage, pageSize: candidateSize, totalPages: comparison?.totalPages ?? 0, totalRecords: comparison?.totalRecords ?? 0,

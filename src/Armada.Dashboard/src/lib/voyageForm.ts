@@ -1,4 +1,6 @@
-import type { SelectedPlaybook, VoyageCreateRequest } from '../types/models';
+import type { CaptainAssignmentOverride, SelectedPlaybook, VoyageCreateRequest } from '../types/models';
+import { ALL_STEPS_PERSONA } from './dispatchRequest';
+import { buildCaptainTarget, targetDraftError, targetToAssignment, type CaptainTargetDraft } from './captainTarget';
 
 /**
  * Pure logic of the Create Voyage form, shared by the dashboard page (pages/VoyageCreate.tsx) and the mobile app.
@@ -21,6 +23,8 @@ export interface VoyageMissionRow {
   persona?: string;
   /** Mission mode; '' is Implementation. */
   mode?: '' | 'Implementation' | 'Audit' | 'Research';
+  /** Who runs this mission's first step (1.6.0); absent or Automatic sends no target. */
+  targetDraft?: CaptainTargetDraft;
 }
 
 /** Everything the form collects. `landingMode` '' inherits (vessel, then the global setting). */
@@ -66,6 +70,11 @@ export function validateVoyageForm(form: VoyageFormState): string | null {
   if (!form.title.trim()) return 'Voyage title is required.';
   if (!form.vesselId) return 'Please select a vessel.';
   if (!form.missions.some((m) => m.title.trim())) return 'At least one mission with a title is required.';
+  for (const m of form.missions) {
+    if (!m.title.trim() || !m.targetDraft) continue;
+    const problem = targetDraftError(m.targetDraft);
+    if (problem) return problem;
+  }
   return null;
 }
 
@@ -97,6 +106,7 @@ export function buildVoyageCreateRequest(form: VoyageFormState): VoyageCreateReq
       ...(owned.length > 0 ? { ownedPaths: owned } : {}),
       ...(m.persona?.trim() ? { persona: m.persona.trim() } : {}),
       ...(m.mode && m.mode !== 'Implementation' ? { mode: m.mode } : {}),
+      ...(m.targetDraft && buildCaptainTarget(m.targetDraft) ? { captainTarget: buildCaptainTarget(m.targetDraft) } : {}),
     };
   });
   return {
@@ -108,4 +118,14 @@ export function buildVoyageCreateRequest(form: VoyageFormState): VoyageCreateReq
     ...(form.selectedPlaybooks.length > 0 ? { selectedPlaybooks: form.selectedPlaybooks } : {}),
     ...(form.landingMode ? { landingMode: form.landingMode } : {}),
   };
+}
+
+/**
+ * The voyage-wide "who runs it" choice as captain assignments: one wildcard row that applies to every step of every
+ * mission (the 1.5.0 Captain field, now with login and runtime targets). Automatic or an incomplete draft sends none.
+ */
+export function voyageWideAssignments(draft: CaptainTargetDraft | null | undefined): CaptainAssignmentOverride[] | undefined {
+  if (!draft) return undefined;
+  const assignment = targetToAssignment(ALL_STEPS_PERSONA, draft);
+  return assignment ? [assignment] : undefined;
 }

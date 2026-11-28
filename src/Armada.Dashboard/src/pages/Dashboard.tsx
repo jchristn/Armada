@@ -39,6 +39,7 @@ import {
   activeFleetActionRunsLink,
   canRestartFromHome,
   dashboardAlerts,
+  runtimeLoginAlerts,
   HOME_VOYAGE_PAGE_SIZE,
   filterRecentMissions,
   RECENT_MISSION_STATUSES,
@@ -47,6 +48,7 @@ import {
   type DashboardStatusData,
   type VoyageProgress,
 } from '../lib/dashboardStatus';
+import { useRuntimeLoginAttention } from '../lib/useRuntimeLoginAttention';
 
 export default function Dashboard() {
   const { subscribe } = useWebSocket();
@@ -213,7 +215,8 @@ export default function Dashboard() {
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('dashboard', refreshHome);
 
   // Compute alerts from status data
-  const alerts = useMemo(() => dashboardAlerts(status), [status]);
+  const loginAttention = useRuntimeLoginAttention(historyRefresh);
+  const alerts = useMemo(() => [...dashboardAlerts(status), ...runtimeLoginAlerts(loginAttention, t)], [status, loginAttention, t]);
 
   const totalMissions = useMemo(() => totalMissionCount(status), [status]);
 
