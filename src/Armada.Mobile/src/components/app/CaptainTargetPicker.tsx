@@ -12,7 +12,7 @@ import { HARNESS_RUNTIMES, LOGIN_STATUS_TEXT, captainLoginText, loginHostLabel, 
 import { useCaptainTargetPreview } from '@dashboard/lib/useCaptainTargetPreview';
 import type { Captain, Harbor, RuntimeLogin } from '@dashboard/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
-import { targetBlockAdvice, type CaptainSelectionPreviewWithCounts } from '../../screens/captains/logins/loginsCompat';
+import { targetBlockAdvice, type CaptainSelectionPreviewWithCounts } from '../../screens/captains/logins/loginsMobile';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';

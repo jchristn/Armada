@@ -8622,7 +8622,8 @@
         "Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.": "Se ejecuta como {{account}} porque Vaciar un inicio de sesión primero agota ese inicio de sesión (queda {{percent}}) antes del siguiente.",
         "Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.": "Se ejecuta como {{account}} porque ese inicio de sesión tenía la mayor cuota restante ({{percent}}) entre los capitanes que coincidían.",
         "Runs on the first free captain that matched what was asked for.": "Se ejecuta en el primer capitán libre que coincidía con lo pedido.",
-        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "Cómo elige esta persona entre los capitanes que coinciden: Primero disponible toma el primero libre, Menor uso toma el capitán cuyo inicio de sesión tiene más cuota restante, Vaciar un inicio de sesión primero agota uno antes del siguiente. Ajuste del servidor usa Configuración > Selección por uso."
+        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "Cómo elige esta persona entre los capitanes que coinciden: Primero disponible toma el primero libre, Menor uso toma el capitán cuyo inicio de sesión tiene más cuota restante, Vaciar un inicio de sesión primero agota uno antes del siguiente. Ajuste del servidor usa Configuración > Selección por uso.",
+        "{count, plural, one {# captain} other {# captains}}": "{count, plural, one {# capitán} other {# capitanes}}"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16193,7 +16194,8 @@
         "Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.": "以 {{account}} 运行，因为“先用完一个登录”会先用完该登录（剩余 {{percent}}），再用下一个。",
         "Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.": "以 {{account}} 运行，因为在匹配的 captain 中，该登录剩余额度最多（{{percent}}）。",
         "Runs on the first free captain that matched what was asked for.": "在第一个符合要求的空闲 captain 上运行。",
-        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "此角色在匹配的 captain 中如何选择：首个可用选择第一个空闲的，用量最低选择登录剩余额度最多的 captain，先用完一个登录会先用完一个登录再用下一个。服务器设置使用“设置 > 用量选择”。"
+        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "此角色在匹配的 captain 中如何选择：首个可用选择第一个空闲的，用量最低选择登录剩余额度最多的 captain，先用完一个登录会先用完一个登录再用下一个。服务器设置使用“设置 > 用量选择”。",
+        "{count, plural, one {# captain} other {# captains}}": "{count, plural, one {# 个 captain} other {# 个 captain}}"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -23727,7 +23729,8 @@
         "Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.": "以 {{account}} 執行，因為「先用完一個登入」會先用完該登入（剩餘 {{percent}}），再用下一個。",
         "Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.": "以 {{account}} 執行，因為在符合的 captain 中，該登入剩餘額度最多（{{percent}}）。",
         "Runs on the first free captain that matched what was asked for.": "在第一個符合要求的空閒 captain 上執行。",
-        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "此角色在符合的 captain 中如何選擇：首個可用選擇第一個空閒的，用量最低選擇登入剩餘額度最多的 captain，先用完一個登入會先用完一個登入再用下一個。伺服器設定使用「設定 > 用量選擇」。"
+        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "此角色在符合的 captain 中如何選擇：首個可用選擇第一個空閒的，用量最低選擇登入剩餘額度最多的 captain，先用完一個登入會先用完一個登入再用下一個。伺服器設定使用「設定 > 用量選擇」。",
+        "{count, plural, one {# captain} other {# captains}}": "{count, plural, one {# 個 captain} other {# 個 captain}}"
       },
       "sections": {}
     },
@@ -31223,7 +31226,8 @@
         "Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.": "用 {{account}} 行，因為「先用完一個登入」會先用晒呢個登入（仲剩 {{percent}}），先至用下一個。",
         "Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.": "用 {{account}} 行，因為喺符合嘅 captain 入面，呢個登入剩低嘅額度最多（{{percent}}）。",
         "Runs on the first free captain that matched what was asked for.": "喺第一個符合要求又得閒嘅 captain 度行。",
-        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "呢個角色點樣喺符合嘅 captain 之中揀：首個可用揀第一個得閒嘅，用量最低揀登入剩低額度最多嘅 captain，先用完一個登入會先用晒一個登入先至用下一個。伺服器設定用「設定 > 用量選擇」。"
+        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "呢個角色點樣喺符合嘅 captain 之中揀：首個可用揀第一個得閒嘅，用量最低揀登入剩低額度最多嘅 captain，先用完一個登入會先用晒一個登入先至用下一個。伺服器設定用「設定 > 用量選擇」。",
+        "{count, plural, one {# captain} other {# captains}}": "{count, plural, one {# 個 captain} other {# 個 captain}}"
       },
       "sections": {}
     },
@@ -38735,7 +38739,8 @@
         "Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.": "{{account}} として実行します。「1 つのログインを先に使い切る」により、次のログインの前にこのログイン (残り {{percent}}) を使い切るためです。",
         "Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.": "{{account}} として実行します。条件に合うキャプテンの中で、このログインの残り利用枠が最も多かった ({{percent}}) ためです。",
         "Runs on the first free captain that matched what was asked for.": "要求に合う最初の空いているキャプテンで実行します。",
-        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "このペルソナが条件に合うキャプテンから選ぶ方法: 最初に空いたものは最初の空きキャプテンを、使用量が最も少ないはログインの残り利用枠が最も多いキャプテンを選び、1 つのログインを先に使い切るは次のログインの前に 1 つを使い切ります。サーバー設定は「設定 > 使用量による選択」を使います。"
+        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "このペルソナが条件に合うキャプテンから選ぶ方法: 最初に空いたものは最初の空きキャプテンを、使用量が最も少ないはログインの残り利用枠が最も多いキャプテンを選び、1 つのログインを先に使い切るは次のログインの前に 1 つを使い切ります。サーバー設定は「設定 > 使用量による選択」を使います。",
+        "{count, plural, one {# captain} other {# captains}}": "{count, plural, one {# 件のキャプテン} other {# 件のキャプテン}}"
       },
       "sections": {}
     },
@@ -46238,7 +46243,8 @@
         "Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.": "Läuft als {{account}}, weil „Eine Anmeldung zuerst leeren“ diese Anmeldung ({{percent}} übrig) vor der nächsten aufbraucht.",
         "Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.": "Läuft als {{account}}, weil diese Anmeldung unter den passenden Captains das meiste Kontingent übrig hatte ({{percent}}).",
         "Runs on the first free captain that matched what was asked for.": "Läuft auf dem ersten freien Captain, der zur Anforderung passte.",
-        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "Wie diese Persona unter passenden Captains wählt: Erster verfügbarer nimmt den ersten freien, Geringste Nutzung nimmt den Captain, dessen Anmeldung das meiste Kontingent übrig hat, Eine Anmeldung zuerst leeren braucht eine Anmeldung vor der nächsten auf. Servereinstellung verwendet Einstellungen > Nutzungsauswahl."
+        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "Wie diese Persona unter passenden Captains wählt: Erster verfügbarer nimmt den ersten freien, Geringste Nutzung nimmt den Captain, dessen Anmeldung das meiste Kontingent übrig hat, Eine Anmeldung zuerst leeren braucht eine Anmeldung vor der nächsten auf. Servereinstellung verwendet Einstellungen > Nutzungsauswahl.",
+        "{count, plural, one {# captain} other {# captains}}": "{count, plural, one {# Captain} other {# Captains}}"
       },
       "sections": {}
     },
@@ -53741,7 +53747,8 @@
         "Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.": "S'exécute en tant que {{account}}, car « Vider d'abord une connexion » épuise cette connexion ({{percent}} restant) avant la suivante.",
         "Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.": "S'exécute en tant que {{account}}, car cette connexion avait le plus de quota restant ({{percent}}) parmi les captains correspondants.",
         "Runs on the first free captain that matched what was asked for.": "S'exécute sur le premier captain libre correspondant à la demande.",
-        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "Comment cette persona choisit parmi les captains correspondants : Premier disponible prend le premier libre, Usage le plus faible prend le captain dont la connexion a le plus de quota restant, Vider d'abord une connexion épuise une connexion avant la suivante. Réglage du serveur utilise Paramètres > Sélection selon l'usage."
+        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "Comment cette persona choisit parmi les captains correspondants : Premier disponible prend le premier libre, Usage le plus faible prend le captain dont la connexion a le plus de quota restant, Vider d'abord une connexion épuise une connexion avant la suivante. Réglage du serveur utilise Paramètres > Sélection selon l'usage.",
+        "{count, plural, one {# captain} other {# captains}}": "{count, plural, one {# captain} other {# captains}}"
       },
       "sections": {}
     },
@@ -61244,7 +61251,8 @@
         "Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.": "Eseguito come {{account}} perché \"Svuota prima un accesso\" esaurisce questo accesso ({{percent}} rimanente) prima del successivo.",
         "Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.": "Eseguito come {{account}} perché quell'accesso aveva la quota residua maggiore ({{percent}}) tra i captain corrispondenti.",
         "Runs on the first free captain that matched what was asked for.": "Eseguito sul primo captain libero che corrispondeva alla richiesta.",
-        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "Come questa persona sceglie tra i captain corrispondenti: Primo disponibile prende il primo libero, Utilizzo minimo prende il captain il cui accesso ha più quota residua, Svuota prima un accesso esaurisce un accesso prima del successivo. Impostazione del server usa Impostazioni > Selezione per utilizzo."
+        "How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.": "Come questa persona sceglie tra i captain corrispondenti: Primo disponibile prende il primo libero, Utilizzo minimo prende il captain il cui accesso ha più quota residua, Svuota prima un accesso esaurisce un accesso prima del successivo. Impostazione del server usa Impostazioni > Selezione per utilizzo.",
+        "{count, plural, one {# captain} other {# captains}}": "{count, plural, one {# captain} other {# captain}}"
       },
       "sections": {}
     }

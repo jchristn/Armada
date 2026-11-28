@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import * as Clipboard from 'expo-clipboard';
 import * as client from '@dashboard/api/client';
 import { ApiError } from '@dashboard/api/client';
+import { translateTemplate } from '@dashboard/i18n/catalog';
 import { emptyTargetDraft } from '@dashboard/lib/captainTarget';
 import { voyageCaptainAssignments } from '@dashboard/lib/voyageDetail';
 import type { Captain, CaptainSelectionPreview, RuntimeLogin, RuntimeLoginSignIn, UsageSnapshotView, WebSocketMessage } from '@dashboard/types/models';
@@ -37,8 +38,7 @@ jest.mock('../auth/AuthContext', () => {
 
 const api = client as jest.Mocked<typeof client>;
 const clipboard = Clipboard as jest.Mocked<typeof Clipboard>;
-const t = (key: string, params?: Record<string, string | number | null | undefined>) =>
-  key.replace(/\{\{(\w+)\}\}/g, (_m, name: string) => String(params?.[name] ?? ''));
+const t = (key: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', key, null, params);
 const NOW = '2026-11-28T12:00:00Z';
 
 function login(over: Partial<RuntimeLogin> = {}): RuntimeLogin {
@@ -114,7 +114,8 @@ describe('login model', () => {
     expect(loginUsageText(null, { failed: true }, t, rel).note).toBe('Usage could not be loaded');
     expect(captainCountText(null, t)).toBeNull();
     expect(captainCountText(0, t)).toBe('No captains');
-    expect(captainCountText(3, t)).toBe('3 captain(s)');
+    expect(captainCountText(3, t)).toBe('3 captains');
+    expect(captainCountText(1, t)).toBe('1 captain');
     expect(loginRoute('rlg_a b')).toBe('/captains/logins/rlg_a%20b');
     expect(loginNeedsSignIn(WORK)).toBe(true);
     expect(loginNeedsSignIn(CODEX)).toBe(false);
@@ -141,7 +142,7 @@ describe('Logins tab', () => {
     await renderScreen(<LoginsTab />);
     const row = await screen.findByTestId('login-row-rlg_personal');
     expect(within(row).getByText('personal@example.com')).toBeTruthy();
-    await waitFor(() => expect(within(row).getByText('Claude Code · Admiral host · 1 captain(s)')).toBeTruthy());
+    await waitFor(() => expect(within(row).getByText('Claude Code · Admiral host · 1 captain')).toBeTruthy());
     expect(within(row).getByText('Signed in')).toBeTruthy();
     expect(within(row).getByText('62% left')).toBeTruthy();
     expect(within(row).getByText('40% left')).toBeTruthy();
@@ -156,9 +157,9 @@ describe('Logins tab', () => {
     // Usage comes with the rows and captain counts from one captains read: no request per row.
     expect(api.getRuntimeLoginUsage).not.toHaveBeenCalled();
     expect(api.listRuntimeLoginCaptains).not.toHaveBeenCalled();
-    // The bar says what its number counts.
+    // The bar fills with what is left (UX pass 2) and says what its number counts.
     expect(within(screen.getByTestId('login-usage-rlg_personal-five-hour')).getByRole('progressbar').props.accessibilityValue)
-      .toMatchObject({ now: 38, text: '38% used, 62% left' });
+      .toMatchObject({ now: 62, text: '38% used, 62% left' });
   });
 
   it('filters on the server and opens a login', async () => {

@@ -19,9 +19,10 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { MIN_TOUCH, spacing } from '../../../theme/typography';
 import { LoginStatusBadge } from './LoginStatusBadge';
 import { LoginUsageBars, loginUsageSpoken, loginUsageText } from './LoginUsageBars';
+import { LoginsSummary } from './LoginsSummary';
 import { RuntimeLoginDetailScreen } from './RuntimeLoginDetailScreen';
 import { captainCountText, loginRoute, loginStatusText } from './loginsModel';
-import { listRuntimeLoginsWithUsage, usageSummaryHeadline, type RuntimeLoginWithUsage } from './loginsCompat';
+import { listRuntimeLoginsWithUsage, usageSummaryHeadline, type RuntimeLoginWithUsage } from './loginsMobile';
 
 /** Server-side sorts of the tab: name A to Z, newest first, most recently verified first. */
 export type LoginTabSort = 'name' | 'createdUtc' | 'lastVerifiedUtc';
@@ -173,6 +174,7 @@ export function LoginsTab() {
         <IconButton icon="options-outline" label={t('Filters')} onPress={() => setFiltersOpen(true)} badge={activeLoginFilters(filters) || undefined} testID="logins-filters" />
       </View>
       <AppText variant="caption" muted style={styles.intro}>{t('The vendor accounts captains run as: who each one is, whether it is signed in, and how much of its limits is left.')}</AppText>
+      <LoginsSummary reloadKey={tick} onOpen={(id) => selection.select(id)} />
     </View>
   );
 

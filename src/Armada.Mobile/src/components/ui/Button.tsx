@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useReducedMotion } from '../../lib/accessibility';
 import { useTheme } from '../../theme/ThemeContext';
 import { BUTTON_MAX_FONT_SCALE, MIN_TOUCH, radius, spacing } from '../../theme/typography';
 import { AppText } from './AppText';
@@ -24,6 +25,8 @@ export interface ButtonProps {
 
 export function Button({ label, onPress, variant = 'primary', disabled, busy, icon, accessibilityHint, testID, style, ref }: ButtonProps) {
   const { colors } = useTheme();
+  // Reduce Motion: a still hourglass replaces the spinning indicator; the busy state is still announced.
+  const reduceMotion = useReducedMotion();
   const inactive = disabled || busy;
   const background = variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : 'transparent';
   const foreground = variant === 'primary' ? 'primaryText' : variant === 'danger' ? 'dangerText' : 'primary';
@@ -48,7 +51,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
       ]}
     >
       <View style={styles.row}>
-        {busy ? <ActivityIndicator color={colors[foreground]} /> : icon ? <Icon name={icon} size={18} color={foreground} /> : null}
+        {busy ? (reduceMotion ? <Icon name="hourglass-outline" size={18} color={foreground} /> : <ActivityIndicator color={colors[foreground]} />) : icon ? <Icon name={icon} size={18} color={foreground} /> : null}
         <AppText variant="label" color={foreground} maxFontSizeMultiplier={BUTTON_MAX_FONT_SCALE} style={styles.label}>{label}</AppText>
       </View>
     </Pressable>
