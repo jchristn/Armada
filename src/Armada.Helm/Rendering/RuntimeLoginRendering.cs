@@ -52,6 +52,7 @@ namespace Armada.Helm.Rendering
                 case AgentRuntimeEnum.ApiEndpoint: return "API Endpoint";
                 case AgentRuntimeEnum.OpenCode: return "OpenCode";
                 case AgentRuntimeEnum.Pi: return "pi";
+                case AgentRuntimeEnum.Antigravity: return "Antigravity";
                 default: return runtime.ToString();
             }
         }

@@ -64,7 +64,7 @@ namespace Armada.Client
         /// <returns>The preview; MissionId is empty.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response (400 for an invalid target, 404 for a captain or login outside the caller's scope), timeout, or transport failure.</exception>
-        [DashboardExport("previewCaptainTarget")]
+        [DashboardExport("previewCaptainTargetSelection")]
         public Task<CaptainSelectionPreview?> PreviewAsync(CaptainTargetPreviewRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(request);

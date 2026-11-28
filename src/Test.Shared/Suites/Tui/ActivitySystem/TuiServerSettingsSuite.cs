@@ -526,7 +526,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
             => "\"UsageSelection\":{\"Strategy\":\"MostRemainingAllowance\",\"Mode\":\"Observe\",\"UnknownUsageBehavior\":\"AllowDeprioritized\",\"ReservePercent\":10,"
                 + "\"ComfortableHeadroomPercent\":30,\"PerAttemptReservationPercent\":2,\"MaximumFreshnessSeconds\":900,\"UnknownRetrySeconds\":60,\"ProviderCooldownSeconds\":60,"
                 + "\"SettlementLagSeconds\":60,\"MaximumUnsettledSeconds\":3600,\"DecisionRetentionDays\":90,\"MaximumCandidates\":1000,\"ApiKeyWindowHours\":12},\"UsageSelectionRevision\":7,"
-                + "\"RuntimeLogins\":{\"ManagedRoot\":\"~/.armada/logins\",\"VerificationEnabled\":false,\"RenewalEnabled\":true,\"VerifyIntervalMinutes\":90,\"ProbeTimeoutSeconds\":20,"
+                + "\"RuntimeLogins\":{\"ManagedRoot\":\"/srv/armada/logins\",\"VerificationEnabled\":false,\"RenewalEnabled\":true,\"VerifyIntervalMinutes\":90,\"ProbeTimeoutSeconds\":20,"
                 + "\"ExpiryWarningDays\":7,\"IdentityDisplay\":\"Masked\",\"AdmiralOpensSignInTerminal\":true,\"RenewalLeadMinutes\":30,\"UsageRefreshMinutes\":15,"
                 + "\"Launch\":{\"InheritedCredentialVariables\":[\"AWS_PROFILE\"],\"ApiKeyFileName\":\"armada-api-key\",\"MaxApiKeyFileBytes\":65536,\"ApiKeyVariables\":{\"ClaudeCode\":\"ANTHROPIC_API_KEY\",\"Codex\":\"OPENAI_API_KEY\"},\"GeminiForceFileStorage\":true},"
                 + "\"AntigravityMinimumVersion\":\"1.5.7\",\"AntigravityKnownGoodVersions\":[\"1.5.7\",\"1.5.18\"],\"AntigravityProbeTimeoutSeconds\":5},"

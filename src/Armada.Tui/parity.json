@@ -4025,7 +4025,7 @@
       "kind": "api",
       "key": "listRuntimeLoginCaptains",
       "status": "implemented",
-      "tui": "ArmadaClient.ListRuntimeLoginCaptainsAsync",
+      "tui": "ArmadaClient.RuntimeLogins.GetCaptainsAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
     },
@@ -4233,7 +4233,7 @@
       "kind": "api",
       "key": "previewCaptainTargetSelection",
       "status": "implemented",
-      "tui": "ArmadaClient.PreviewCaptainTargetSelectionAsync",
+      "tui": "ArmadaClient.CaptainSelection.PreviewAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
     },
