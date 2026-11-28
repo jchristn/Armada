@@ -48,6 +48,26 @@ namespace Armada.Core.Services
             @"^(?<status>[45]\d\d)\b(?:\s+(?<body>\{.*\}))?",
             RegexOptions.CultureInvariant | RegexOptions.Singleline | RegexOptions.Compiled);
 
+        // agy 1.5.18 rejects an unknown --model before any model call with this first line (the model list follows).
+        private static readonly Regex _AntigravityInvalidModel = new Regex(
+            @"^invalid model selection \(--model ""[^""]*"" --effort ""[^""]*""\): model .+ is not recognized as a known model or custom model in settings$",
+            RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+        // Whole lines agy 1.5.18 prints for a failed sign-in or an exhausted account, each compared to the entire line.
+        private static readonly string[] _AntigravityAuthLines = new string[]
+        {
+            "authentication failed or timed out",
+            "Error: authentication required. Run 'agy' to log in, then retry.",
+            "Authentication required. Please visit the URL to log in:",
+            "Please sign in to view available models. Launch the CLI without arguments to sign in."
+        };
+
+        private static readonly string[] _AntigravityQuotaLines = new string[]
+        {
+            "You have exhausted your quota on this model.",
+            "Usage limit reached"
+        };
+
         private static readonly Regex _CliNetworkError = new Regex(
             @"\b(?:ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT|UND_ERR_SOCKET)\b|\bfetch failed\b",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -331,9 +351,94 @@ namespace Armada.Core.Services
             return error;
         }
 
+        /// <summary>
+        /// Try to read a provider error from one line of <c>agy --print --output-format stream-json</c> output. Only the
+        /// terminal <c>result</c> event with <c>status</c> ERROR counts. The first line of its <c>error</c> text is compared
+        /// as a whole line to the messages <c>agy</c> 1.5.18 prints for a failed sign-in (authentication_error), an
+        /// exhausted quota (usage_limit_reached) and an unknown model (model_not_found); any other text is read for an
+        /// HTTP status, a Google RPC status or a network error code (<see cref="TryParseCliStderrLine"/>). A failed result
+        /// that matches nothing is still reported, without an error type, so its reason reaches the user.
+        /// </summary>
+        /// <param name="line">One stdout line.</param>
+        /// <returns>The provider error, or null when the line is not a failed Antigravity result.</returns>
+        public static RuntimeProviderError? TryParseAntigravityJsonLine(string? line)
+        {
+            if (!AntigravityStreamEvent.TryParse(line, out AntigravityStreamEvent? evt) || evt == null) return null;
+            AntigravityResult? result = evt.TerminalResult;
+            if (result == null || !result.IsError) return null;
+
+            string errorText = String.IsNullOrWhiteSpace(result.Error) ? String.Empty : result.Error!.Trim();
+            if (errorText.Length > 4000) errorText = errorText.Substring(0, 4000);
+            string firstLine = FirstLine(errorText);
+
+            RuntimeProviderError error = new RuntimeProviderError();
+            error.Message = firstLine.Length > 0 ? Shorten(firstLine) : null;
+            error.Reason = "Antigravity reported a provider error" + (error.Message != null ? ": " + error.Message : String.Empty);
+            if (firstLine.Length == 0) return error;
+
+            string? errorType = ClassifyAntigravityLine(firstLine);
+            if (errorType != null)
+            {
+                error.ErrorType = errorType;
+                return error;
+            }
+
+            RuntimeProviderError? cli = TryParseCliStderrLine(firstLine, "Antigravity");
+            if (cli != null)
+            {
+                cli.Reason = error.Reason;
+                return cli;
+            }
+
+            return error;
+        }
+
+        /// <summary>
+        /// Try to read a provider error from one stderr line of <c>agy</c>. The line (without a leading <c>error: </c>
+        /// that <c>agy</c> adds) is compared as a whole to the sign-in, quota and unknown-model messages of
+        /// <see cref="TryParseAntigravityJsonLine"/>; otherwise it is read like any CLI stderr line.
+        /// </summary>
+        /// <param name="line">One stderr line.</param>
+        /// <returns>The provider error, or null when the line carries no recognizable provider signal.</returns>
+        public static RuntimeProviderError? TryParseAntigravityStderrLine(string? line)
+        {
+            if (String.IsNullOrWhiteSpace(line)) return null;
+            string text = line.Trim();
+            if (text.StartsWith("error: ", StringComparison.Ordinal)) text = text.Substring("error: ".Length).Trim();
+            if (text.StartsWith("Error: Please sign in", StringComparison.Ordinal)) text = text.Substring("Error: ".Length).Trim();
+
+            string? errorType = ClassifyAntigravityLine(text);
+            if (errorType != null)
+            {
+                RuntimeProviderError error = new RuntimeProviderError();
+                error.ErrorType = errorType;
+                error.Message = Shorten(text);
+                error.Reason = "Antigravity reported a provider error: " + error.Message;
+                return error;
+            }
+
+            return TryParseCliStderrLine(line, "Antigravity");
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private static string? ClassifyAntigravityLine(string line)
+        {
+            foreach (string auth in _AntigravityAuthLines)
+                if (String.Equals(line, auth, StringComparison.Ordinal)) return "authentication_error";
+            foreach (string quota in _AntigravityQuotaLines)
+                if (String.Equals(line, quota, StringComparison.Ordinal)) return "usage_limit_reached";
+            if (_AntigravityInvalidModel.IsMatch(line)) return "model_not_found";
+            return null;
+        }
+
+        private static string FirstLine(string text)
+        {
+            int newline = text.IndexOfAny(new char[] { '\r', '\n' });
+            return (newline < 0 ? text : text.Substring(0, newline)).Trim();
+        }
 
         private static string Shorten(string text)
         {

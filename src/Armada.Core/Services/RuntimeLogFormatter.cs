@@ -76,6 +76,8 @@ namespace Armada.Core.Services
                     return TryFormatOpenCodeEvent(json, result);
                 case Armada.Core.Enums.AgentRuntimeEnum.Pi:
                     return TryFormatPiEvent(json, result);
+                case Armada.Core.Enums.AgentRuntimeEnum.Antigravity:
+                    return TryFormatAntigravityEvent(json, result);
                 default:
                     return false;
             }
@@ -178,6 +180,49 @@ namespace Armada.Core.Services
                     result.Dropped = true;
                     return true;
             }
+        }
+
+        private static bool TryFormatAntigravityEvent(string json, FormattedLogLine result)
+        {
+            if (!AntigravityStreamEvent.TryParse(json, out AntigravityStreamEvent? evt) || evt == null) return false;
+
+            AntigravityResult? terminal = evt.TerminalResult;
+            if (terminal != null)
+            {
+                if (terminal.IsError)
+                {
+                    result.Text = "(error) Antigravity: " + (terminal.Error ?? String.Empty);
+                    return true;
+                }
+
+                result.Dropped = true;
+                return true;
+            }
+
+            AntigravityStepUpdate? step = evt.StepUpdate;
+            if (step != null)
+            {
+                string? text = evt.ReplyTextDelta;
+                if (!String.IsNullOrWhiteSpace(text))
+                {
+                    result.Text = text!;
+                    return true;
+                }
+
+                // A completed step other than the prompt and the reply is a tool step; show it once, when it finishes.
+                bool toolStep = !String.IsNullOrEmpty(step.StepType)
+                    && step.StepType != AntigravityStepUpdate.StepTypeUserInput
+                    && step.StepType != AntigravityStepUpdate.StepTypeAgentResponse;
+                if (toolStep && step.State == AntigravityStepUpdate.StateDone)
+                {
+                    SetToolCall(result, step.StepType, "-> tool " + step.StepType);
+                    return true;
+                }
+            }
+
+            // init and other step updates carry no display text.
+            result.Dropped = true;
+            return true;
         }
 
         private static bool TryFormatPiEvent(string json, FormattedLogLine result)
