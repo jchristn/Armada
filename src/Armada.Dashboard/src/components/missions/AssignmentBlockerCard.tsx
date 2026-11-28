@@ -17,6 +17,8 @@ export default function AssignmentBlockerCard({ blocker }: AssignmentBlockerCard
   const { t, formatDateTime } = useLocale();
   const title = assignmentBlockerTitle(blocker.reason);
   const loginActions = loginBlockerActions(blocker);
+  // The summary already shows the shared reason text; a login step with the same text shows only its action.
+  const summaryKey = blocker.selectionReasonCode ? selectionReasonKey(blocker.selectionReasonCode) : null;
 
   return (
     <div className="card assignment-blocker-card" role="status" style={{ marginBottom: '1rem' }} data-reason={blocker.reason}>
@@ -36,7 +38,7 @@ export default function AssignmentBlockerCard({ blocker }: AssignmentBlockerCard
           <ul>
             {loginActions.map((action) => (
               <li key={action.code} data-code={action.code}>
-                <span>{t(action.text)}</span>
+                {action.text !== summaryKey && <span>{t(action.text)}</span>}
                 {action.untilUtc && <span className="text-dim"> {t('Cooldown ends {{time}}', { time: formatDateTime(action.untilUtc) })}</span>}
                 <Link className="btn btn-sm" to={action.path}>{t(action.label)}</Link>
               </li>

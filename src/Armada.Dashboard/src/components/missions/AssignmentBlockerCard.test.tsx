@@ -24,7 +24,8 @@ it('explains a login concurrency hold and links to the Logins tab', () => {
 });
 it('shows the sign-in step for a signed-out login and the cooldown end for a cooling login', () => {
   const { unmount } = render(<MemoryRouter><AssignmentBlockerCard blocker={{ ...base, reason: 'NoEligibleCaptain', selectionReasonCode: 'LoginSignedOut' }} /></MemoryRouter>);
-  expect(screen.getByRole('region', { name: 'Runtime login' })).toHaveTextContent('usageSelection.reason.loginSignedOut');
+  // The reason text shows once (in the summary); the login section adds only the action.
+  expect(screen.getAllByText('usageSelection.reason.loginSignedOut')).toHaveLength(1);
   expect(screen.getAllByRole('link', { name: 'Open Logins' })).toHaveLength(1);
   unmount();
   render(<MemoryRouter><AssignmentBlockerCard blocker={{ ...base, reason: 'NoEligibleCaptain', selectionReasonCode: 'LoginCooldown', selectionNextReconsiderUtc: '2026-11-28T15:00:00Z' }} /></MemoryRouter>);
