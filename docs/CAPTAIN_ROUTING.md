@@ -248,8 +248,9 @@ different stories about why a mission is waiting.
 7. **The captain gate.** Routing as this page describes (priorities, tier, the context fit filter, the Judge strength
    rule, ranking), then captain, runtime and endpoint capacity and dock placement: `NoCaptains`, `NoEligibleCaptain`
    (with a `selectionReasonCode` such as `context_too_small` or `judge_strength`), `NoIdleCaptain`,
-   `CaptainConcurrencyLimit`, `RuntimeMissionLimit`, `EndpointMissionLimit`, `EndpointUnavailable`,
-   `PlacementWaiting`.
+   `CaptainConcurrencyLimit`, `LoginConcurrencyLimit` (1.6.0: every captain that may take the mission is bound to a
+   runtime login already running its `MaxConcurrentMissions`), `RuntimeMissionLimit`, `EndpointMissionLimit`,
+   `EndpointUnavailable`, `PlacementWaiting`.
 
 A mission of a voyage that is still `Building` is never admitted. A mission that nothing blocks shows
 `AwaitingDispatch` until the next pass, or a launch policy such as a required Harbor connection, lets it start. Each blocker carries a summary that names what clears it, and for captain reasons a per-captain
@@ -364,7 +365,24 @@ both the escalated-from captain and its login (`EscalatedFromCaptainId`, `Escala
 A captain bound to a login is ineligible while that login is signed out, expired, unreachable or inactive
 (`LoginSignedOut`), cooling down after a provider limit (`LoginCooldown`), or already running its maximum number of
 concurrent missions (`LoginConcurrencyLimit`). The facts come from `IRuntimeLoginRoutingFacts`; with no logins
-nothing changes.
+nothing changes. When every captain a mission may use is held by its login's concurrency limit, the mission's typed
+blocker is `LoginConcurrencyLimit`, and the login's other captains are held with it.
+
+There is no routing reason for a Harbor that cannot run logins. A captain bound to a login on a Harbor without the
+`runtime-logins` capability (a 1.5.0 Harbor) stays eligible, and its launch fails on the Admiral with
+`RuntimeLoginUnavailable` and an "update the Harbor" message, never silently as the Harbor's default login (see
+[HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md#runtime-logins)). Update Harbors before binding their captains.
+
+### Strict or fallback
+
+Over REST and MCP `Strict` defaults to false, so a target is a preference: if none of its captains can take the
+mission on this pass, the mission routes the way it would have without the target. That is the right default for a
+`Captain` target, which keeps the 1.5.0 meaning of a requested captain. For `Login` and `Runtime` targets the person
+asking usually means it ("run this on the work account", "this review must be Codex"), so set `Strict` to true there.
+The dispatch forms are meant to turn Strict on by default for login and runtime targets; the 1.6.0 dashboard,
+TUI and mobile target pickers are still being built, so until they ship, pass `strict` yourself. A strict mission
+that cannot be served waits Pending with `NoEligibleCaptain`, and its candidates say why (`LoginMismatch`,
+`TargetMismatch`, `LoginSignedOut`, `LoginCooldown`, `LoginConcurrencyLimit`).
 
 ### Lowest usage per login
 
@@ -385,6 +403,39 @@ explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 
 A login's identity is its `LoginId`; a captain on its host default login is grouped by its existing usage account.
 With no explicit strategy, the server-wide strategy ranks exactly as in 1.5.0.
+
+`MostUsedAllowance` is the drain strategy: it spends one login before touching the next. Candidates in the
+`Constrained` band rank ahead of `Comfortable` ones, and inside a band the login with the least remaining allowance
+wins, measured by the same binding window. Logins with unknown usage come after both bands, and blocked ones last. Use it when one subscription resets
+sooner than the others and its remaining headroom would otherwise go unused; use `MostRemainingAllowance` when the
+goal is to keep every account away from its limit.
+
+### Worked examples
+
+Three Claude Code logins sit on one Mac: `personal@example.com` at 80% of its five-hour window,
+`foundation@example.org` at 38%, and `work@example.net` at 12% of its five-hour window but 91% of its weekly one.
+Each has one captain.
+
+A dispatch with `{ "kind": "Runtime", "runtime": "ClaudeCode", "strategy": "MostRemainingAllowance", "strict": true }`
+lands on the `foundation@example.org` captain. The work login's binding window is the weekly one at 91%, so it counts
+as nearly exhausted despite its quiet five hours. The decision records target source `Mission`, strategy source
+`Mission`, the selected login with its band and remaining percent, and `LessRemainingAllowance` on the other two
+candidates. If the foundation captain is busy, the next pass picks the personal login; with all three busy the mission
+waits, because the target is strict and only Claude Code captains match.
+
+The same dispatch with `"strategy": "MostUsedAllowance"` drains instead: it picks the login closest to its limit that
+is still selectable, which is `work@example.net` until its weekly window crosses the reserve.
+
+A Judge stage with the stage target `{ "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" }`
+runs on the Codex login with the most headroom, unless the voyage was created with an assignment for the Judge
+persona, which wins over the stage. A target on the mission itself, such as `{ "kind": "Login", "loginId": "rlg_..." }`
+sent with the dispatch, beats both. A stage mission keeps its copied target with source `Stage`, so the stage never
+masquerades as a mission target.
+
+A persona whose `CaptainPriorities` are `[{ "loginId": "rlg_personal" }, { "loginId": "rlg_foundation" },
+{ "runtime": "ClaudeCode" }]` tries the personal login's captains first, then the foundation login's, then any Claude
+Code captain. The decision's routing bucket (`PersonaPriority1`, `PersonaPriority2`, `PersonaPriority3`) shows which
+matcher won.
 
 ### Explained decisions
 
