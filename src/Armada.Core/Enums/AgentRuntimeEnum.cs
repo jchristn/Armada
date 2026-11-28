@@ -62,6 +62,13 @@ namespace Armada.Core.Enums
         /// pi coding agent CLI (pi.dev; print mode with JSONL event output, provider-neutral).
         /// </summary>
         [EnumMember(Value = "Pi")]
-        Pi
+        Pi,
+
+        /// <summary>
+        /// Google Antigravity CLI (<c>agy</c>; print mode with stream-json event output). Appended after Pi so stored
+        /// numeric values do not shift.
+        /// </summary>
+        [EnumMember(Value = "Antigravity")]
+        Antigravity
     }
 }

@@ -95,6 +95,26 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The value for Antigravity's <c>--effort</c> flag (<c>agy</c> accepts low, medium, high, xhigh and max).
+        /// Minimal and Low map to <c>low</c>, Medium to <c>medium</c>, High to <c>high</c>. Off and null omit the flag
+        /// so <c>agy</c> keeps the model's default.
+        /// </summary>
+        /// <param name="effort">Captain reasoning effort, or null.</param>
+        /// <returns>The Antigravity effort, or null to omit the flag.</returns>
+        public static string? ToAntigravityEffort(ReasoningEffortEnum? effort)
+        {
+            if (effort == null) return null;
+            switch (effort.Value)
+            {
+                case ReasoningEffortEnum.Minimal: return "low";
+                case ReasoningEffortEnum.Low: return "low";
+                case ReasoningEffortEnum.Medium: return "medium";
+                case ReasoningEffortEnum.High: return "high";
+                default: return null;
+            }
+        }
+
+        /// <summary>
         /// The value for pi's <c>--thinking</c> flag. pi's levels are a superset of Armada's, so the mapping is
         /// one to one: Off, Minimal, Low, Medium and High map to <c>off</c>, <c>minimal</c>, <c>low</c>,
         /// <c>medium</c> and <c>high</c>. pi clamps the level to what the model supports. Null omits the flag

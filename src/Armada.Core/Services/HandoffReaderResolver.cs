@@ -34,6 +34,9 @@ namespace Armada.Core.Services
 
             switch (captain.Runtime)
             {
+                case AgentRuntimeEnum.Antigravity:
+                    // A CLI captain: reads files in its dock and reaches Armada's MCP tools like the other CLI runtimes.
+                    break;
                 case AgentRuntimeEnum.Custom:
                     reader.HasMcpTools = false;
                     reader.CanReadFiles = true;

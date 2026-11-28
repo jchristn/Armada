@@ -70,6 +70,7 @@ namespace Armada.Core.Services
             aliases["claude-code"] = AgentRuntimeEnum.ClaudeCode;
             aliases["open-code"] = AgentRuntimeEnum.OpenCode;
             aliases["pi-coding-agent"] = AgentRuntimeEnum.Pi;
+            aliases["agy"] = AgentRuntimeEnum.Antigravity;
             aliases["api"] = AgentRuntimeEnum.ApiEndpoint;
             aliases["api-endpoint"] = AgentRuntimeEnum.ApiEndpoint;
             return aliases;

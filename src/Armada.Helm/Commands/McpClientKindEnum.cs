@@ -42,6 +42,11 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// pi (pi.dev).
         /// </summary>
-        Pi
+        Pi,
+
+        /// <summary>
+        /// Antigravity CLI (agy).
+        /// </summary>
+        Antigravity
     }
 }

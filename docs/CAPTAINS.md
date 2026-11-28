@@ -9,9 +9,9 @@ REST, MCP and WebSocket return the server-owned `ActiveMissionCount`, `ActiveMis
 A captain takes a new mission only when it is active, has a free slot, holds no exclusive session, and is `Idle` or `Working`. Planning, Refining and Analyzing are exclusive: they start only on a captain with no active missions, and the captain takes no missions while in them. A `Stopping` or `Quarantined` captain takes no new missions; missions already running on it continue. A stalled mission is handled on its own, and the captain becomes `Stalled` (and takes nothing new) only when all of its active missions are stalled. Routing prefers the eligible captain with the fewest active missions (see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#busy-classes-and-exhausted-hierarchies)). For how slots combine with vessel, endpoint, runtime and global limits, see [SCHEDULING.md](SCHEDULING.md#capacity). See also [testing](CONCURRENCY_TESTING.md).
 
 A captain is whatever actually does the work on a mission: a coding-agent CLI that Armada launches as a child
-process, or an in-process loop that talks to an inference endpoint directly. Armada ships eight runtimes. They are not
+process, or an in-process loop that talks to an inference endpoint directly. Armada ships nine runtimes. They are not
 equal. Claude Code gets the most attention in the code (token streaming, tool cards), Mux,
-OpenCode, and pi come close because they speak structured JSON, and Codex, Gemini, and Cursor are driven as plain-text CLIs.
+OpenCode, pi, and Antigravity come close because they speak structured JSON, and Codex, Gemini, and Cursor are driven as plain-text CLIs.
 
 Everything below is read from the runtime code (`src/Armada.Runtimes`, `src/Armada.Core/Services`, and the chat and
 planning coordinators in `src/Armada.Server`), not from vendor documentation. When a vendor CLI changes a flag, the
@@ -28,6 +28,7 @@ code is the thing to check first.
 | Mux | `Mux` | `mux` | Install mux and ensure the `mux` command is on PATH |
 | OpenCode | `OpenCode` | `opencode` | (see runtime documentation); not probed by `armada doctor` |
 | pi | `Pi` | `pi` | Install pi (https://pi.dev) and ensure the `pi` command is on PATH |
+| Antigravity | `Antigravity` | `agy` | Install the Antigravity CLI (https://antigravity.google/docs/install?tab=cli) and ensure the `agy` command is on PATH |
 | API endpoint | `ApiEndpoint` | none (runs in the Admiral process) | Configure an inference endpoint in the dashboard |
 
 `armada doctor` lists each runtime it finds; when it finds none it prints only the Claude Code hint.
@@ -45,7 +46,9 @@ doctor` and default-runtime selection both use it, and they probe `claude`, `cod
 in that order. OpenCode is not in that list, so `armada doctor` never reports it; `armada mcp install` finds OpenCode
 separately by looking for `~/.config/opencode` or an `opencode` executable on PATH. pi is probed last, after `mux`, and
 because `pi` is a short name that other tools also use (and `pi --version` prints only a bare version number), pi
-detection also requires the first line of `pi --help` to start with `pi - AI coding assistant`.
+detection also requires the first line of `pi --help` to start with `pi - AI coding assistant`. `agy` (Antigravity) is
+probed after pi. Antigravity is the one runtime with a version-aware check, and only for Google-account logins (see
+[Antigravity](#antigravity)).
 
 In practice that means "supported version" is "a version that accepts the flags listed below". If a CLI renames or
 drops one of them, the captain fails at launch and the error lands in the mission log. Pin the CLI versions on your
@@ -53,20 +56,20 @@ captain hosts and upgrade them on purpose.
 
 ## Feature matrix
 
-| Feature | Claude Code | Codex | Gemini | Cursor | Mux | OpenCode | pi | ApiEndpoint |
-|---------|:-----------:|:-----:|:------:|:------:|:---:|:--------:|:--:|:-----------:|
-| Missions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Planning sessions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No |
-| Ask Armada threads | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Ask approval gating | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| CLI tool approval in Armada (`ApproveInArmada`) | Yes | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | Mux 1.5.0 or later | Runs as `Refuse` | Runs as `Refuse` | `run_process` only |
-| Streaming replies (chat and planning) | Token deltas | Line by line | Line by line | Line by line | Token deltas | JSON events | JSON events | Per model response |
-| Thinking display | Prompted block | Prompted block | Prompted block | Prompted block | Native | Native | Native | Prompted block |
-| Tool-call cards in chat | Yes | No | No | No | Yes | Yes | Yes | Yes |
-| Model selection | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | Endpoint model, captain override |
-| Reasoning effort | `MAX_THINKING_TOKENS` | `model_reasoning_effort` | No | No | `--effort` | `--variant` | `--thinking` | PolyPrompt reasoning effort |
-| Resume | Yes | No | No | No | No | No | No | No |
-| Isolated launch (`IsolateCaptainLaunch`) | Yes | Yes | Yes | Yes | Yes | No | No | Not applicable |
+| Feature | Claude Code | Codex | Gemini | Cursor | Mux | OpenCode | pi | Antigravity | ApiEndpoint |
+|---------|:-----------:|:-----:|:------:|:------:|:---:|:--------:|:--:|:-----------:|:-----------:|
+| Missions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Planning sessions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No |
+| Ask Armada threads | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Ask approval gating | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | Yes |
+| CLI tool approval in Armada (`ApproveInArmada`) | Yes | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | Mux 1.5.0 or later | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | `run_process` only |
+| Streaming replies (chat and planning) | Token deltas | Line by line | Line by line | Line by line | Token deltas | JSON events | JSON events | JSON events | Per model response |
+| Thinking display | Prompted block | Prompted block | Prompted block | Prompted block | Native | Native | Native | Prompted block | Prompted block |
+| Tool-call cards in chat | Yes | No | No | No | Yes | Yes | Yes | No | Yes |
+| Model selection | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | `--model` | Endpoint model, captain override |
+| Reasoning effort | `MAX_THINKING_TOKENS` | `model_reasoning_effort` | No | No | `--effort` | `--variant` | `--thinking` | `--effort` | PolyPrompt reasoning effort |
+| Resume | Yes | No | No | No | No | No | No | No | No |
+| Isolated launch (`IsolateCaptainLaunch`) | Yes | Yes | Yes | Yes | Yes | No | No | No | Not applicable |
 
 A few of those cells need more than one word.
 
@@ -145,13 +148,13 @@ reply text cannot fake a tool card). A JSON line counts as a protocol event only
 **Reasoning effort** is a per-captain setting (`Off`, `Minimal`, `Low`, `Medium`, `High`) translated by
 `ReasoningEffortTranslator`:
 
-| Setting | Claude Code `MAX_THINKING_TOKENS` | Codex `model_reasoning_effort` | Mux `--effort` | OpenCode `--variant` | pi `--thinking` |
-|---------|-----------------------------------|--------------------------------|----------------|----------------------|-----------------|
-| Off | 0 | (not passed) | off | (not passed) | off |
-| Minimal | 2048 | minimal | minimal | minimal | minimal |
-| Low | 4096 | low | low | minimal | low |
-| Medium | 8192 | medium | medium | high | medium |
-| High | 16384 | high | high | high | high |
+| Setting | Claude Code `MAX_THINKING_TOKENS` | Codex `model_reasoning_effort` | Mux `--effort` | OpenCode `--variant` | pi `--thinking` | Antigravity `--effort` |
+|---------|-----------------------------------|--------------------------------|----------------|----------------------|-----------------|------------------------|
+| Off | 0 | (not passed) | off | (not passed) | off | (not passed) |
+| Minimal | 2048 | minimal | minimal | minimal | minimal | low |
+| Low | 4096 | low | low | minimal | low | low |
+| Medium | 8192 | medium | medium | high | medium | medium |
+| High | 16384 | high | high | high | high | high |
 
 Gemini, Cursor, and ApiEndpoint ignore the setting.
 
@@ -194,7 +197,7 @@ with the Harbor's reason (`HarborLaunchFailed`).
 
 ## How Armada launches each runtime
 
-Every CLI runtime except Mux gets its prompt on standard input, not as an argument. On Windows these CLIs are usually npm `.cmd`
+Every CLI runtime except Mux and Antigravity gets its prompt on standard input, not as an argument. On Windows these CLIs are usually npm `.cmd`
 wrappers, and `cmd.exe` truncates a multi-line argument at the first newline; stdin avoids that on every platform. All
 CLI launches also set `MSBUILDDISABLENODEREUSE=1` and `DOTNET_CLI_TELEMETRY_OPTOUT=1`, because captains build .NET code
 often and orphaned MSBuild nodes outlive the mission otherwise.
@@ -262,6 +265,49 @@ Gemini reads the prompt from piped stdin when no `-p` is given. Isolated launche
 an `mcpServers.armada` entry and point `HOME` and `USERPROFILE` at the scoped directory.
 
 Guides: [INSTRUCTIONS_FOR_GEMINI.md](INSTRUCTIONS_FOR_GEMINI.md), [GEMINI_AS_ORCHESTRATOR.md](GEMINI_AS_ORCHESTRATOR.md).
+
+### Antigravity
+
+```
+agy --output-format stream-json [--dangerously-skip-permissions] [--model <id>] [--effort <level>] --print <prompt>
+```
+
+`agy` (verified on 1.5.18) has no stdin prompt mode for text, so the prompt is the value of `--print` (attached as
+`--print=<prompt>` when it starts with a dash). `agy` is a native executable on every OS, so the argument never passes
+through `cmd.exe`, but a Windows command line is limited to 32,767 characters. `--dangerously-skip-permissions` is
+dropped when the captain runs without auto-approve; print mode then soft-denies every tool call that needs approval.
+Every run sets `AGY_CLI_DISABLE_AUTO_UPDATE=true`.
+
+The stream is one JSON object per line keyed by `event`: `init`, `step_update` (an `agent_response` step carries
+`text_delta` reply text) and a terminal `result` with `status` `SUCCESS` or `ERROR`, the `response`, the `error`
+text and token `usage`. The final message is the result's `response`. A result with status `ERROR` makes exit 0 a
+failure, and its first error line is compared as a whole line to the sign-in, quota and unknown-model messages `agy`
+prints (`authentication_error`, `usage_limit_reached`, `model_not_found`); other text is read for an HTTP status, a
+Google RPC status or a network error.
+
+`agy` reads MCP servers only from `<profile>/config/mcp_config.json` (`~/.gemini` unless `--gemini_dir` moves it), so
+isolated launches and Ask approval gating are not expressed for it: redirecting the profile would also move its login.
+Captains use the entry `armada mcp install` writes with `agy mcp add`.
+
+**Logins.** A Google-account login runs with `--gemini_dir <login directory>`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true`
+(on 1.5.18 the SSH indicator alone no longer keeps the token out of the shared OS keyring on macOS), a nonempty
+`SSH_CONNECTION` (a real one is kept, otherwise a loopback placeholder; what 1.5.7 needs), `AGY_CLI_DISABLE_AUTO_UPDATE=true`,
+inherited Google and Antigravity credentials removed, and `--settings {"modelProvider":""}`. Tools started inside an
+Antigravity session inherit the SSH indicator, which can change how they detect a remote session. An API-key login
+passes `GEMINI_API_KEY` in the child environment and `--settings {"modelProvider":"gemini"}`.
+
+Before a Google-account session Armada reads `agy --version` (recorded in the logs) and checks capability, not an
+exact version: it runs `agy --gemini_dir <empty temp dir> models` with the login environment and expects the CLI to
+create `<dir>/antigravity-cli` and report that it is signed out. The result is cached per executable path and
+version. A launch is refused only when a capability is missing (the directory is ignored, or an empty profile still
+finds an account, which means the shared keyring), or when the version is below the configurable minimum (1.5.7). A
+version outside the configurable known-good list (1.5.7 and 1.5.18) launches with a one-time warning,
+`agy X.Y.Z has not been verified with Armada.` API-key logins skip the check. See
+[runtime-logins/CLI_VERIFICATION_1.6.0.md](runtime-logins/CLI_VERIFICATION_1.6.0.md).
+
+Usage: `agy` exposes no plan window or quota command, so Antigravity reports token totals only.
+
+Guides: [INSTRUCTIONS_FOR_ANTIGRAVITY.md](INSTRUCTIONS_FOR_ANTIGRAVITY.md), [ANTIGRAVITY_AS_ORCHESTRATOR.md](ANTIGRAVITY_AS_ORCHESTRATOR.md).
 
 ### Cursor
 
@@ -397,7 +443,7 @@ Armada decodes it as it arrives:
 |---|---|---|---|
 | Claude Code | `--output-format stream-json` (with the existing `--verbose`, without partial messages) | the terminal `result` event's text | each `assistant` message's text, thinking, and `tool_use` blocks |
 | Codex | `exec --json` (the final message is still written to `--output-last-message`) | on stdout, the turn's last `agent_message`, printed when the turn completes or fails (or when the process ends first), and an `error` event's message; on stderr, each `agent_message` as it completes, as text mode's transcript showed it | `command_execution` and `mcp_tool_call` items as they start; `reasoning`, `file_change`, and `agent_message` items as they complete |
-| Gemini, Cursor, Mux, OpenCode | unchanged | unchanged (plain text, or Mux's own events) | none |
+| Gemini, Cursor, Mux, OpenCode, Antigravity | unchanged | unchanged (plain text, Mux's own events, or the OpenCode and Antigravity JSON lines, rendered by the log formatter) | none |
 | pi | `--mode json` (always) | the last assistant message's text | each assistant message's text, thinking, and tool calls |
 | ApiEndpoint | unchanged | unchanged | each tool call as it starts |
 
@@ -504,6 +550,7 @@ conversation, so they ask instead.
 | Gemini | `--approval-mode auto_edit` | Runs as `Refuse` | `--approval-mode yolo` |
 | Cursor | Without `--force` | Runs as `Refuse` | `--force` |
 | OpenCode | Without `--auto` | Runs as `Refuse` | `--auto` |
+| Antigravity | Without `--dangerously-skip-permissions` (print mode soft-denies tools that need approval) | Runs as `Refuse` | `--dangerously-skip-permissions` |
 | pi | `--exclude-tools bash,powershell` (file reads, edits, and MCP tools stay available) | `--extension <bin>/Pi/armada-permission-gate.ts`: the extension's `tool_call` hook sends `bash`, `powershell`, and any other tool that is not a file tool or an Armada MCP tool to `cli_permission_prompt` (bash is reported as `Bash`, so Bash rules apply); a denial becomes the tool's error result, and an unreachable Admiral or a timeout blocks the call | pi's default (all tools, no prompts) |
 | Mux | `--approval-policy deny` | Mux 1.5.0 or later: `--approval-policy ask --permission-prompt-tool armada.cli_permission_prompt --permission-prompt-timeout <prompt timeout + 120> --auto-approve-tools armada.*,write_file,edit_file,multi_edit,process_stop --sandbox workspace-write`; older Mux runs as `Refuse` | `--yolo` |
 | ApiEndpoint | No CLI flags; the built-in `run_process` tool refuses every call | Each `run_process` call becomes a CLI permission request, answered in-process (no MCP token needed) | `run_process` runs without asking |

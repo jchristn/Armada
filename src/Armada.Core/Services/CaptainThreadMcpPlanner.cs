@@ -91,6 +91,9 @@ namespace Armada.Core.Services
                 case AgentRuntimeEnum.Pi:
                 case AgentRuntimeEnum.ApiEndpoint:
                     return true;
+                case AgentRuntimeEnum.Antigravity:
+                    // agy has no per-invocation MCP override that leaves the login's profile in place (see Plan).
+                    return false;
                 default:
                     return false;
             }
@@ -279,6 +282,10 @@ namespace Armada.Core.Services
                         plan.EnvironmentOverrides[UrlEnvironmentVariable] = url;
                         break;
                     }
+                case AgentRuntimeEnum.Antigravity:
+                    // agy 1.5.18 reads MCP servers only from <gemini_dir>/config/mcp_config.json and has no workspace file,
+                    // flag or content variable for them; redirecting --gemini_dir would hide the login, so no plan.
+                    return plan;
                 default:
                     return plan;
             }

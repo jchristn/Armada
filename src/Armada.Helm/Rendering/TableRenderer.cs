@@ -181,6 +181,7 @@ namespace Armada.Helm.Rendering
             {
                 AgentRuntimeEnum.ClaudeCode => "🤖",
                 AgentRuntimeEnum.Codex => "📦",
+                AgentRuntimeEnum.Antigravity => "🔧",
                 _ => "🔧"
             };
         }

@@ -36,6 +36,8 @@ namespace Armada.Core.Services
                 case AgentRuntimeEnum.Codex: return new CodexMissionStreamDecoder();
                 case AgentRuntimeEnum.Mux: return new MuxMissionStreamDecoder();
                 case AgentRuntimeEnum.Pi: return new PiMissionStreamDecoder();
+                // Antigravity stream-json lines stay raw, as OpenCode's do; RuntimeLogFormatter renders them.
+                case AgentRuntimeEnum.Antigravity: return null;
                 default: return null;
             }
         }

@@ -161,6 +161,9 @@ namespace Armada.Server.RuntimeTools
                     return ClaudeBuiltInToolInventoryReader.Read();
                 case AgentRuntimeEnum.Gemini:
                     return GeminiBuiltInToolInventoryReader.Read();
+                case AgentRuntimeEnum.Antigravity:
+                    // agy lists its tools only in the init event of a run; no offline inventory is read.
+                    return null;
                 default:
                     return null;
             }

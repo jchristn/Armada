@@ -12,8 +12,8 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Detect the first available agent runtime on the system PATH.
-        /// Checks in order: claude, codex, gemini, cursor-agent, mux, pi. pi is last so adding it never changes the
-        /// default on a machine that already has another runtime.
+        /// Checks in order: claude, codex, gemini, cursor-agent, mux, pi, agy. pi and agy are last so adding them never
+        /// changes the default on a machine that already has another runtime.
         /// </summary>
         /// <returns>The detected runtime type, or null if none found.</returns>
         public static AgentRuntimeEnum? DetectDefaultRuntime()
@@ -24,6 +24,7 @@ namespace Armada.Core.Services
             if (IsCommandAvailable("cursor-agent")) return AgentRuntimeEnum.Cursor;
             if (IsCommandAvailable("mux")) return AgentRuntimeEnum.Mux;
             if (IsPiCommand("pi")) return AgentRuntimeEnum.Pi;
+            if (IsCommandAvailable("agy")) return AgentRuntimeEnum.Antigravity;
             return null;
         }
 
@@ -40,6 +41,7 @@ namespace Armada.Core.Services
             if (IsCommandAvailable("cursor-agent")) runtimes.Add(AgentRuntimeEnum.Cursor);
             if (IsCommandAvailable("mux")) runtimes.Add(AgentRuntimeEnum.Mux);
             if (IsPiCommand("pi")) runtimes.Add(AgentRuntimeEnum.Pi);
+            if (IsCommandAvailable("agy")) runtimes.Add(AgentRuntimeEnum.Antigravity);
             return runtimes;
         }
 
@@ -137,6 +139,7 @@ namespace Armada.Core.Services
                 AgentRuntimeEnum.Cursor => "See https://docs.cursor.com/cli",
                 AgentRuntimeEnum.Mux => "Install mux and ensure the `mux` command is on PATH",
                 AgentRuntimeEnum.Pi => "Install pi (https://pi.dev) and ensure the `pi` command is on PATH",
+                AgentRuntimeEnum.Antigravity => "Install the Antigravity CLI (https://antigravity.google/docs/install?tab=cli) and ensure the `agy` command is on PATH",
                 _ => "(see runtime documentation)"
             };
         }

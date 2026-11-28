@@ -86,6 +86,7 @@ namespace Armada.Core.Services
                 case AgentRuntimeEnum.ClaudeCode: return "claude";
                 case AgentRuntimeEnum.Codex: return "gpt";
                 case AgentRuntimeEnum.Gemini: return "gemini";
+                case AgentRuntimeEnum.Antigravity: return "gemini";
                 default: return "runtime:" + runtime.ToString().ToLowerInvariant();
             }
         }

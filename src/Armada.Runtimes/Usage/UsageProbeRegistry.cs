@@ -78,6 +78,8 @@ namespace Armada.Runtimes.Usage
                     return new GeminiUsageProbe(_Accounts);
                 case AgentRuntimeEnum.OpenCode:
                     return new OpenCodeUsageProbe();
+                case AgentRuntimeEnum.Antigravity:
+                    return new UnsupportedUsageProbe("UnsupportedAntigravity", AgentRuntimeCapabilities.UsageCapture(runtime).Reason ?? "Antigravity has no verified account usage source");
                 case AgentRuntimeEnum.ApiEndpoint:
                     return new UnsupportedUsageProbe("PassiveOnly", "ApiEndpoint limits are harvested passively from rate-limit headers on existing inference calls; no active request is ever scheduled");
                 case AgentRuntimeEnum.Custom:

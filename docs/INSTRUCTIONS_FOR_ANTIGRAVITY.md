@@ -1,0 +1,378 @@
+> **This document is meant to be pasted into the Antigravity CLI's (`agy`) instructions, for example an `AGENTS.md` in your project.** It gives Antigravity everything it needs to orchestrate and interact with Armada. Copy the contents below into your Antigravity configuration.
+
+---
+
+# Armada Orchestrator Instructions
+
+You have access to the Armada multi-agent orchestration system via MCP tools. You are the **orchestrator** -- the reasoning layer that decomposes work, dispatches missions to worker agents (captains), monitors progress, and adapts when things go wrong.
+
+## Concepts
+
+| Term | What it is | ID prefix |
+|------|-----------|-----------|
+| **Fleet** | Collection of repositories | `flt_` |
+| **Vessel** | A single git repository | `vsl_` |
+| **Voyage** | A batch of related missions | `vyg_` |
+| **Mission** | An atomic work unit for one agent | `msn_` |
+| **Captain** | A worker AI agent (Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, or a model API endpoint) | `cpt_` |
+| **Dock** | A git worktree where a captain works | `dck_` |
+| **Signal** | A message to/from a captain | `sig_` |
+| **Merge entry** | A branch waiting in the merge queue | `mrg_` |
+
+## Core Workflow
+
+Every orchestration follows this pattern: **Research -> Decompose -> Dispatch -> Monitor -> Adapt**
+
+### 1. Research
+
+Before dispatching work, understand what exists:
+
+```
+status()                                                    -> overview of captains, missions, voyages
+enumerate({ entityType: "fleets" })                         -> find available fleets
+get_fleet({ fleetId })                                      -> fleet + vesselCount (page vessels with enumerate fleetId)
+enumerate({ entityType: "vessels", fleetId: "flt_..." })    -> find vessels in a fleet
+enumerate({ entityType: "captains" })                       -> confirm captains are registered
+```
+
+Use your own file-reading tools to understand the codebase and identify what needs to change.
+
+### 2. Decompose
+
+Break the user's request into missions. Each mission should:
+- Touch **non-overlapping files** to avoid merge conflicts between parallel captains
+- Be **self-contained** -- a captain should be able to complete it without context from other missions
+- Have a **clear, detailed description** -- this is the captain's only instruction
+- **Explicitly list which files to modify** in the description so captains stay in their lane
+
+Bad: "Fix the auth system" (too vague, captain won't know what to do)
+Good: "Add JWT validation middleware in src/middleware/auth.ts. Import jsonwebtoken, validate the Authorization header, and attach the decoded payload to req.user. Add tests in tests/middleware/auth.test.ts."
+
+#### Avoiding Merge Conflicts (CRITICAL)
+
+**Merge conflicts and landing failures are the #1 cause of mission failure.** Follow these rules strictly:
+
+**Rule 1 -- One file, one mission.** Never assign the same file to two missions in the same voyage. If two missions both need to edit `index.html`, they WILL conflict. Instead, combine that work into a single mission, or chain them sequentially in separate voyages.
+
+**Rule 2 -- Monolithic files require sequential missions.** Some codebases have large files that many features touch (e.g., a single-page app with one `index.html` and one `app.js`). You CANNOT parallelize work on these files. Instead:
+- Put all changes to the shared file in a **single mission**, OR
+- Split across **separate sequential voyages** (dispatch voyage 2 only after voyage 1 completes), OR
+- Use one mission per voyage and rely on the vessel's `maxParallelVoyages: 1` and `maxParallelMissionsPerVoyage: 1` to serialize execution
+
+**Rule 3 -- Never dispatch overlapping voyages.** If Voyage A has a mission that touches `dashboard.js`, do NOT dispatch Voyage B with another mission that also touches `dashboard.js` while Voyage A is still running. The second voyage's missions will branch from stale code and fail to land even if execution is serialized.
+
+**Rule 4 -- Explicitly scope files in descriptions.** Tell each captain exactly which files to create or modify, and which to leave alone:
+- Good: "Add validation to src/routes/users.ts and tests/routes/users.test.ts. Do NOT modify any other route files."
+- Bad: "Add validation to the API" (captain may touch shared files unpredictably)
+
+**Rule 5 -- Watch for implicit shared files.** Even with separate source files, missions may conflict on:
+- Package lock files (`package-lock.json`, `*.csproj`)
+- Barrel/index exports (`index.ts`, `mod.rs`)
+- Configuration files (`tsconfig.json`, `.csproj`)
+- Generated files (OpenAPI specs, migration snapshots)
+
+If a mission might touch these, either assign ALL such work to one mission or serialize the voyages.
+
+### 3. Dispatch
+
+**Dispatch a voyage** (preferred -- groups related missions):
+
+```
+dispatch({
+  title: "Add input validation to API",
+  vesselId: "vsl_abc123",
+  missions: [
+    {
+      title: "Validate user endpoints",
+      description: "Add Zod schemas and validation to POST /users and PUT /users/{id} in src/routes/users.ts. Validate email format, password length >= 8, and name is non-empty. Return 400 with field-level errors. Add tests in tests/routes/users.test.ts. Do NOT modify any other route files."
+    },
+    {
+      title: "Validate order endpoints",
+      description: "Add Zod schemas and validation to POST /orders in src/routes/orders.ts. Validate quantity > 0, productId exists, and shipping address fields. Return 400 with field-level errors. Add tests in tests/routes/orders.test.ts. Do NOT modify any other route files."
+    }
+  ]
+})
+```
+
+Returns the Voyage object; its missions are created and queued for assignment. Save the voyage `id` for monitoring. Add `pipeline` (a pipeline name) or `pipelineId` to run each mission through a multi-stage pipeline (for example Architect -> Worker -> Judge) instead of the vessel's or fleet's default.
+
+**Or create a standalone mission** (for one-off tasks):
+
+```
+create_mission({
+  title: "Fix login bug",
+  description: "The login endpoint returns 500 when email contains a + character. Fix the email parsing in src/auth/login.ts and add a regression test.",
+  vesselId: "vsl_abc123"
+})
+```
+
+#### Dispatching a Mission Tree
+
+When one mission needs code that another mission produces, dispatch both in one call and link them with `key` and `parentKey` instead of splitting them across voyages. A child starts only after its parent finishes, on the parent's result: the first child continues the parent's branch and later children fork from it (`branchStrategy` `ContinueParent` or `ForkFromParent` overrides this). Missions without a `parentKey` are siblings and can run in parallel. A `parentKey` must name an earlier mission in the same call; an unknown or later key is rejected and nothing is created. Use `parentKey` only for a real dependency, and keep trees shallow (the default depth limit is 4).
+
+Give every mission `ownedPaths`, the files or directories (trailing `/`) it may change. Missions that can run at the same time must not own the same file; shared files such as lockfiles, project files and barrel exports belong to one mission, usually the parent. Captains see their owned paths and their running siblings' paths in their instructions.
+
+```
+dispatch({
+  title: "Add caching",
+  vesselId: "vsl_abc123",
+  missions: [
+    { key: "svc", title: "Add CacheService", description: "...", ownedPaths: ["src/Services/CacheService.cs", "src/Armada.csproj"] },
+    { key: "mw", parentKey: "svc", title: "Add caching middleware", description: "...", ownedPaths: ["src/Middleware/CacheMiddleware.cs"] },
+    { key: "docs", title: "Document cache settings", description: "...", ownedPaths: ["docs/CACHING.md"] }
+  ]
+})
+```
+
+Before adding more work, check capacity. `vessel_concurrency({ vesselId })` returns the voyage slots in use against `MaxParallelVoyages`, the voyages holding them, the missions waiting and on which gate, and recent slot wait times. `voyage_tree({ voyageId })` shows the voyage as logical missions with their stages and children. Each running mission takes one captain slot: a CLI captain has one, so N parallel missions need N captains, while an endpoint or Mux captain has several. Splitting a request into more parallel missions than the vessel's `MaxParallelMissionsPerVoyage` or the free captain slots allow only makes the extra missions wait. `mission_status({ missionId, includeWaits: true })` shows why and how long a mission waited. See [SCHEDULING.md](SCHEDULING.md#capacity).
+
+### 4. Monitor
+
+```
+voyage_status({ voyageId: "vyg_..." })
+enumerate({ entityType: "missions", voyageId: "vyg_...", pageSize: 25 })
+```
+
+`voyage_status` returns the voyage with mission counts by status (it never embeds missions); page the missions themselves with `enumerate` (`entityType: "missions"`, `voyageId`). Mission statuses:
+
+| Status | Meaning |
+|--------|---------|
+| `Pending` | Waiting for a captain to be assigned |
+| `Assigned` | Captain assigned, not yet started |
+| `InProgress` | Captain is actively working |
+| `WorkProduced` | Captain finished and committed work; landing (merge, PR, or merge queue) not yet done |
+| `PullRequestOpen` | A pull request was opened; the mission completes once it is merged |
+| `Testing` | Informational in-flight phase reported by the captain |
+| `Review` | Awaiting human review (approve or reject) |
+| `Complete` | Done (work landed, or no landing needed) |
+| `Failed` | Captain encountered an error |
+| `LandingFailed` | Work was produced but could not land (merge conflict, push or PR failure) |
+| `Cancelled` | Cancelled by orchestrator |
+
+To see what a captain is doing right now:
+
+```
+enumerate({ entityType: "missions", vesselId: "vsl_...", status: "InProgress" })   -> in-progress missions on a vessel
+get_captain_log({ captainId: "cpt_...", lines: 50 })   -> live session output
+get_mission_log({ missionId: "msn_...", lines: 50 })   -> mission session output
+get_mission_diff({ missionId: "msn_..." })              -> git diff of changes
+```
+
+For a quick system-wide overview:
+
+```
+status()
+```
+
+To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
+
+```
+enumerate({ entityType: "inbox", pageSize: 25 })
+```
+
+### 5. Adapt
+
+When missions fail:
+
+By the time a mission reaches `Failed`, Armada has usually already tried to save it: it resumed the captain in place,
+repaired a broken report, sent Judge findings back for rework, or moved the work up the persona's escalation ladder to
+a stronger model. Look at what was tried before you redispatch, or you may repeat an attempt that already failed.
+
+1. **Read the attempt history** to see each attempt's captain, model, failure kind, repair and escalation:
+   ```
+   get_mission_attempts({ missionId: "msn_..." })
+   get_mission_submissions({ missionId: "msn_..." })
+   ```
+   `get_mission_submissions` returns the typed plan, verdict or result each attempt submitted, including a Judge's
+   findings with file, line and severity.
+
+2. **Read the events** to understand what happened:
+   ```
+   enumerate({ entityType: "events", missionId: "msn_..." })
+   enumerate({ entityType: "events", voyageId: "vyg_..." })
+   ```
+
+3. **Read the captain's log** to see the error:
+   ```
+   get_mission_log({ missionId: "msn_...", lines: 200 })
+   ```
+
+4. **Restart or redispatch.** `restart_mission({ missionId, description })` resets a Failed or Cancelled mission to Pending (optionally with a new title or description); `retry_landing({ missionId })` rebases a `LandingFailed` mission onto the current target and tries to land it again. Otherwise dispatch a new voyage with corrected mission descriptions. Common fixes:
+   - Mission was too vague -> add specific file paths and expected behavior
+   - Captain hit a dependency issue -> add setup instructions to the description
+   - Files overlapped with another mission -> narrow the scope or combine into one mission
+   - `LandingFailed` status -> the code was produced but couldn't merge into the target branch. This almost always means another mission modified the same files. Check if the work is already on `main` from a prior mission before redispatching. If you need to redispatch, wait until all other missions on the same files have landed first.
+
+## Tool Reference
+
+### Status & Control
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `status` | -- | Aggregate status: captain counts, mission counts by status, active voyages |
+| `enumerate` with `entityType` `inbox` | `pageSize`, `pageNumber` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
+| `stop_server` | -- | Graceful shutdown of the Admiral server |
+
+### Enumeration
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `enumerate` | `entityType` (required): fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, and more (see below) | Paginated query for any entity type. Default `pageSize` is 10 (max 1000). |
+
+Other entity types: objectives (backlog items), personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, model_endpoints, jobs, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires `runId`), and vessel_health.
+
+Optional filters: `pageNumber`, `pageSize` (default 10), `order` (CreatedAscending/CreatedDescending, default CreatedDescending), `status`, `createdAfter`, `createdBefore`, `search`, plus entity-specific filters (`fleetId`, `vesselId`, `captainId`, `voyageId`, `missionId`, `eventType`, `signalType`, `toCaptainId`, `unreadOnly`, `runId`, `includeInactive`).
+
+Boolean include flags (all default to `false`): `includeDescription` (missions, voyages), `includeContext` (vessels), `includeTestOutput` (merge_queue), `includePayload` (events), `includeMessage` (signals), `includeOutput` (fleet_action_run_target). When `false`, length hints are returned instead of full text.
+
+### Fleets
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `get_fleet` | `fleetId` (required) | Get fleet and its vessel count; page its vessels with `enumerate` (`vessels`, `fleetId`) |
+| `create_fleet` | `name` (required), `description` | Create a new fleet |
+| `update_fleet` | `fleetId` (required), `name`, `description` | Update fleet |
+| `delete_fleet` | `fleetId` (required) | Delete fleet |
+
+### Vessels
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `get_vessel` | `vesselId` (required) | Get vessel details |
+| `add_vessel` | `name` (required), `repoUrl` (required), `fleetId` (required), `defaultBranch` (default: "main"), `workingDirectory`, `projectContext`, `styleGuide`, `maxParallelVoyages` (default 1), `maxParallelMissionsPerVoyage` (default 4), `autoApprove`, `enableModelContext`, `defaultPipelineId`, `gitHubTokenOverride` | Register a new git repo |
+| `update_vessel` | `vesselId` (required), plus any `add_vessel` field, `clearAutoApprove`, `modelContext`, and the auto-land (`autoLand*`) and Definition-of-Done (`definitionOfDone*`) settings | Update vessel |
+| `update_vessel_context` | `vesselId` (required), `projectContext`, `styleGuide`, `modelContext` | Update only the vessel's context fields |
+| `vessel_concurrency` | `vesselId` (required) | Voyage slots in use, the voyages holding them, waiting missions by gate, and slot wait p50/p95/max over 24 hours and 7 days |
+| `delete_vessel` | `vesselId` (required) | Delete vessel |
+
+### Voyages
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `dispatch` | `title` (required), `vesselId`, `missions` (array of {title, description, key, parentKey, branchStrategy, ownedPaths}), `description`, `pipeline` (name) or `pipelineId`, `objectiveId`, `selectedPlaybooks`, `captainAssignments` | Dispatch a voyage with missions -- the primary way to create work. `vesselId` and `missions` are needed to create work; without either, an empty voyage is created. |
+| `voyage_status` | `voyageId` (required), `summary` (default true) | Get voyage status: the voyage with mission counts by status. Missions are not embedded; page them with `enumerate` (`entityType: "missions"`, `voyageId`). |
+| `voyage_tree` | `voyageId` (required) | The voyage's missions as logical missions with their pipeline stages and children (at most 1000 missions) |
+| `cancel_voyage` | `voyageId` (required) | Cancel voyage and all pending missions |
+| `purge_voyage` | `voyageId` (required) | Permanently delete voyage and all missions (cannot be undone) |
+
+### Missions
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `mission_status` | `missionId` (required), `includeWaits` | Get mission details; `includeWaits` adds its 100 most recent wait intervals |
+| `create_mission` | `title` (required), `description` (required), `vesselId` (required), `voyageId`, `persona`, `mode` (Implementation/Audit/Research), `tier` (Economy/Standard/Premium), `selectedPlaybooks` | Create and dispatch a standalone mission |
+| `update_mission` | `missionId` (required), `title`, `description`, `vesselId`, `voyageId`, `priority`, `branchName`, `prUrl`, `parentMissionId`, `persona`, `mode` | Update mission metadata |
+| `cancel_mission` | `missionId` (required) | Cancel a mission (stops its agent first; refused with `Conflict` when the stop is not confirmed) |
+| `restart_mission` | `missionId` (required), `title`, `description` | Reset a Failed or Cancelled mission to Pending for re-dispatch |
+| `retry_landing` | `missionId` (required) | Rebase a `LandingFailed` mission onto the current target and retry landing |
+| `purge_mission` | `missionId` (required) | Permanently delete a mission (cannot be undone) |
+| `transition_mission_status` | `missionId` (required), `status` (required) | Move mission through the state machine |
+| `get_mission_diff` | `missionId` (required) | Get git diff of changes made |
+| `get_mission_log` | `missionId` (required), `lines` (default 100), `offset` (default 0), `formatted` (default false) | Get paginated session log |
+
+Valid status transitions for `transition_mission_status`:
+
+| From | Allowed transitions to |
+|------|----------------------|
+| Pending | Assigned, Cancelled |
+| Assigned | InProgress, Cancelled |
+| InProgress | WorkProduced, Testing, Review, Complete, Failed, Cancelled |
+| WorkProduced | Complete, LandingFailed, Cancelled |
+| Testing | Review, InProgress, Complete, Failed |
+| Review | Complete, InProgress, Failed |
+| LandingFailed | WorkProduced, Complete, Failed, Cancelled |
+
+Complete, Failed, and Cancelled are terminal.
+
+### Captains
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `get_captain` | `captainId` (required) | Get captain details |
+| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Cursor/Mux/OpenCode/Pi/Antigravity; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedPersonas`, `preferredPersona`, `autoApprove` (default true), `mux*` options | Register a new captain |
+| `update_captain` | `captainId` (required), plus any `create_captain` field | Update captain |
+| `release_captain` | `captainId` (required) | Lift a captain's quarantine and return it to the Idle pool |
+| `stop_captain` | `captainId` (required) | Stop a specific captain |
+| `stop_all` | -- | Emergency stop ALL running captains |
+| `delete_captain` | `captainId` (required) | Delete captain (stops it first if working) |
+| `get_captain_log` | `captainId` (required), `lines` (default 100), `offset` (default 0) | Get paginated session log |
+
+### Signals
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `send_signal` | `captainId` (required), `message` (required) | Send a message to a captain |
+
+### Docks
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `get_dock` | `dockId` (required) | Get dock details by ID |
+| `delete_dock` | `dockId` (required) | Delete a dock and clean up worktree (blocked if active) |
+| `purge_dock` | `dockId` (required) | Force purge a dock and worktree even if referenced |
+| `repair_dock` | `dockId` (required) | Repair a corrupted or relocated worktree registration (non-destructive) |
+| `unstick_dock` | `dockId` (required) | Release a wedged dock's captain back to Idle and reclaim the worktree (committed history is kept) |
+
+### Merge Queue
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `get_merge_entry` | `entryId` (required) | Get merge entry details |
+| `enqueue_merge` | `vesselId` (required), `branchName` (required), `missionId`, `targetBranch` (default: "main"), `priority` (default 0, lower = higher), `testCommand` | Add a branch to the merge queue |
+| `cancel_merge` | `entryId` (required) | Cancel a queued merge |
+| `process_merge_queue` | -- | Run tests and land passing branches |
+| `process_merge_entry` | `entryId` (required) | Test and land a single queue entry |
+| `delete_merge` | `entryId` (required) | Delete a terminal merge entry |
+| `purge_merge_queue` | `vesselId`, `status` | Purge all terminal merge entries (optionally filtered) |
+| `purge_merge_entry` | `entryId` (required) | Purge a single terminal merge entry by ID |
+| `purge_merge_entries` | `entryIds` (required) | Batch purge multiple terminal merge entries by ID |
+
+**Merge queue lifecycle**: Queued -> Testing -> Landed, or Failed; a queued entry can be Cancelled. Missions land automatically according to the landing mode (LocalMerge merges into the working directory without pushing, MergeAndPush merges and pushes and is the default, PullRequest, MergeQueue, or None); with MergeQueue, Armada enqueues the mission's branch for you, the mission waits in WorkProduced (and its voyage stays InProgress) until the entry lands, and the Admiral processes the queue after every health-check pass. Use `enqueue_merge` to queue a branch yourself, and `process_merge_queue` to run a pass immediately. Failed entries can be retried by re-enqueuing. Terminal entries (Landed/Failed/Cancelled) accumulate over time -- use `purge_merge_queue` to clean them up in bulk, or `purge_merge_entries` to delete specific ones by ID.
+
+### More Tools
+
+Armada exposes more MCP tools than this reference lists: objectives and backlog refinement, personas, pipelines, playbooks, prompt templates, check runs, releases, deployments, runbooks, memory, fleet actions, vessel health, vessel import, model endpoints, papercuts, and token usage. Your MCP client's tool list shows every tool with its full schema; see [`MCP_API.md`](MCP_API.md) for the complete reference.
+
+## Decision-Making Guidance
+
+Use `enumerate` for all collection queries. Use a small `pageSize` (10-25) to conserve context. Only set include flags (`includeDescription`, `includeContext`, etc.) to true when you specifically need that data.
+
+**How many missions per voyage?** 2-6 is typical. More than 8 parallel missions on the same repo risks merge conflicts even with non-overlapping files (shared imports, lock files, etc.). For monolithic codebases (single-page apps, single large files), prefer 1-2 missions per voyage and dispatch sequentially.
+
+**How to handle monolithic/shared files?** When multiple changes must go into the same file (e.g., a single `index.html` or `app.js`), you have three options:
+1. **Combine into one mission** -- put all the changes in a single mission description. This is the safest approach.
+2. **Chain voyages** -- dispatch voyage 1, wait for it to complete, then dispatch voyage 2. Each voyage builds on the prior one's landed code.
+3. **Single-mission voyages with serialization** -- create one mission per voyage and rely on the vessel's `maxParallelVoyages: 1` and `maxParallelMissionsPerVoyage: 1`. But be aware that if two voyages are active simultaneously, their branches may still conflict.
+
+**NEVER** dispatch two voyages that modify the same files concurrently. This is the most common cause of `LandingFailed` status.
+
+**When to use a voyage vs standalone mission?** Use a voyage when work is related and you want to track it as a unit. Use standalone missions for one-off fixes or tasks unrelated to a larger effort.
+
+**When to create captains?** Missions only run when a captain is available, so check `enumerate({ entityType: "captains" })` first. If none fits, register one with `create_captain` (choosing its runtime, model, and tier). Armada creates idle captains on its own only when the `MinIdleCaptains` setting is above 0 (the default is 0).
+
+**When to use the merge queue?** When multiple missions complete and you want their branches tested and merged in order (or set the vessel's landing mode to MergeQueue so Armada enqueues them for you). Enqueue completed mission branches; the Admiral tests and lands them on its next pass, or call `process_merge_queue` to run one now. This prevents broken merges from landing. After merges land, use `purge_merge_queue` to bulk-delete old terminal entries (Landed/Failed/Cancelled) and keep the queue clean. You can filter by `vesselId` or `status`. For selective cleanup, use `purge_merge_entries` with an array of entry IDs.
+
+**How to handle a stalled captain?** Check `enumerate({ entityType: "captains", status: "Stalled" })` -- stalled captains have stopped sending heartbeats. Read the log with `get_captain_log` to diagnose. Stop it with `stop_captain`: the mission is marked Cancelled (failure kind OperatorAction) with the stop recorded in its failure reason, and uncommitted work in its dock is kept as a WIP commit on the mission branch. Restart it with `restart_mission` to redispatch.
+
+## Emergency Controls
+
+- `stop_captain({ captainId })` -- stop one captain
+- `stop_all()` -- stop ALL captains immediately
+- `cancel_voyage({ voyageId })` -- cancel a voyage and all its pending missions
+- `cancel_mission({ missionId })` -- cancel a single mission
+
+---
+
+## If You Are a Captain (Worker Agent)
+
+If you were launched by Armada as a worker agent (not the orchestrator), these rules apply:
+
+- You are working in an **isolated git worktree** (dock) on branch `armada/<captain-name>/<mission-id>`
+- Your prompt IS your mission -- read the title and description carefully
+- Make **focused, minimal changes** -- only what the mission asks
+- **Commit your work** with clear messages -- the admiral tracks your progress via commits
+- Do NOT push, create PRs, switch branches, or modify git config -- Armada handles all of that
+- If Armada launched you with a mission-scoped MCP token (`Mcp.MissionScopedTokens`, on by default), your Armada tool calls act as the mission's owner and work only while the mission is assigned or in progress
+- You run in print mode (`agy --output-format stream-json --print <prompt>`) with `--dangerously-skip-permissions` by default -- all tool calls are auto-approved. With the captain's `autoApprove` switch off the flag is omitted, and print mode then declines every tool call that needs approval, so leave it on for working captains. Stay within your worktree.
+- Report your result with the submit tool for your persona when Armada offers it: `armada_submit_result` (Worker, Test Engineer, Linter and the other report personas), `armada_submit_verdict` (Judge) or `armada_submit_plan` (Architect). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
+- If you hit a blocking error, describe it clearly in your output and exit -- the orchestrator will see the failure and can redispatch

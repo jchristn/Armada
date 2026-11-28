@@ -1252,6 +1252,21 @@ namespace Armada.Server
                     return;
                 }
 
+                if (captain.Runtime == AgentRuntimeEnum.Antigravity && AntigravityRuntime.IsProtocolEventLine(line))
+                {
+                    // agy streams reply text as text_delta fragments of agent_response steps: join them, and drop the
+                    // init, tool step and result records (the result repeats the reply).
+                    string? antigravityText = AntigravityRuntime.TryExtractAssistantText(line);
+                    if (!String.IsNullOrEmpty(antigravityText))
+                    {
+                        lock (outputLock)
+                        {
+                            output.Append(antigravityText);
+                        }
+                    }
+                    return;
+                }
+
                 if (captain.Runtime == AgentRuntimeEnum.OpenCode && OpenCodeRuntime.IsProtocolEventLine(line))
                 {
                     if (OpenCodeStreamEvent.TryParse(line, out OpenCodeStreamEvent? openCodeEvent) && openCodeEvent != null)

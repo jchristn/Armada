@@ -503,6 +503,8 @@ namespace Armada.Runtimes
                     return piError;
                 case AgentRuntimeEnum.OpenCode:
                     return fromStdout ? null : RuntimeProviderErrorParser.TryParseCliStderrLine(data, _RuntimeType.ToString());
+                case AgentRuntimeEnum.Antigravity:
+                    return fromStdout ? RuntimeProviderErrorParser.TryParseAntigravityJsonLine(data) : RuntimeProviderErrorParser.TryParseAntigravityStderrLine(data);
                 default:
                     return null;
             }

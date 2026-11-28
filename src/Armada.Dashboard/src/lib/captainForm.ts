@@ -33,6 +33,7 @@ export const CAPTAIN_RUNTIMES: { value: string; label: string }[] = [
   { value: 'Mux', label: 'Mux' },
   { value: 'OpenCode', label: 'OpenCode' },
   { value: 'Pi', label: 'pi' },
+  { value: 'Antigravity', label: 'Antigravity' },
   { value: 'ApiEndpoint', label: 'API Endpoint' },
 ];
 
