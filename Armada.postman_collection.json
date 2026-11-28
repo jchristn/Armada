@@ -5988,10 +5988,15 @@
                                 {
                                     "key": "sortBy",
                                     "value": "Name"
+                                },
+                                {
+                                    "key": "includeUsage",
+                                    "value": "true",
+                                    "disabled": true
                                 }
                             ]
                         },
-                        "description": "One page of logins in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (Unverified, SignedIn, SignedOut, Expired, Unreachable, Error), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. pageSize is 1 to 1000 (default 10)."
+                        "description": "One page of logins in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (Unverified, SignedIn, SignedOut, Expired, Unreachable, Error), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. pageSize is 1 to 1000 (default 10). includeUsage=true adds each row's compact usage summary (Usage: five-hour and weekly percent used, reset times, remaining percent, band, observed time, stale)."
                     }
                 },
                 {

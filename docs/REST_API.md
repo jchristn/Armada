@@ -4595,18 +4595,20 @@ One page of logins in the caller's scope.
 | `accountEmail` | string | Account email equals, without regard to case |
 | `active` | bool | Only active (`true`) or inactive (`false`) logins |
 | `sortBy` | string | `CreatedUtc` (default), `Name` or `LastVerifiedUtc`; `order` sets the direction |
+| `includeUsage` | bool | `true` adds `Usage` (a [RuntimeLoginUsageSummary](#runtimeloginusagesummary)) to each row, so one call shows every login's plan usage; default `false` (rows carry no `Usage` field) |
 
 **Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[RuntimeLogin](#runtimelogin)\>
 
 ```bash
-curl "http://127.0.0.1:7890/api/v1/runtime-logins?runtime=ClaudeCode&status=SignedIn" -H "Authorization: Bearer YOUR_TOKEN"
+curl "http://127.0.0.1:7890/api/v1/runtime-logins?runtime=ClaudeCode&status=SignedIn&includeUsage=true" -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 #### POST /api/v1/runtime-logins/enumerate
 
 The same page with a JSON body. `RuntimeLoginEnumerateRequest` is the shared [EnumerationQuery](#enumerationquery)
 (`PageNumber`, `PageSize`, `Order`, `CreatedAfter`, `CreatedBefore`, `Status` as the login status) plus `Runtime`,
-`HarborId`, `AdmiralHostOnly`, `Name`, `AccountEmail`, `Active` and `SortBy`. Querystring values override the body.
+`HarborId`, `AdmiralHostOnly`, `Name`, `AccountEmail`, `Active`, `SortBy` and `IncludeUsage` (as on the list route).
+Querystring values override the body.
 
 ```json
 { "PageNumber": 1, "PageSize": 25, "Runtime": "Codex", "Active": true, "SortBy": "Name", "Order": "CreatedAscending" }
@@ -4856,6 +4858,24 @@ key or delete. Reactivate with `PUT` and `"Active": true`, which wakes dispatch 
 | `Notes` | string? | Operator notes |
 | `Active` | bool | Whether new missions may start on the login |
 | `CreatedUtc`, `LastUpdateUtc` | datetime | Timestamps |
+| `Usage` | [RuntimeLoginUsageSummary](#runtimeloginusagesummary)? | Only on list and enumerate rows requested with `includeUsage`; absent otherwise |
+
+#### RuntimeLoginUsageSummary
+
+Compact usage of a login, from the newest usage snapshot of the accounts its captains report (whole-account windows
+only, not per-model ones). Percentages and times only; no account keys. A login with no captains or nothing captured
+yet has `Band` `Unknown`, `Stale` true and `SnapshotCount` 0.
+
+| Field | Type | Description |
+|---|---|---|
+| `FiveHourUsedPercent`, `FiveHourResetsUtc` | double?, datetime? | Five-hour window percent used (0 to 100) and its reset |
+| `WeeklyUsedPercent`, `WeeklyResetsUtc` | double?, datetime? | Weekly window percent used (0 to 100) and its reset |
+| `RemainingPercent` | double? | 100 minus the higher of the two, or null when neither is known |
+| `Band` | string | `Comfortable` (remaining at or above `UsageSelection.ComfortableHeadroomPercent`), `Constrained`, `Blocked` (nothing left) or `Unknown` |
+| `ObservedUtc` | datetime? | Newest successful observation |
+| `Stale` | bool | The observation is older than twice its capture interval, the last capture failed, or there is none |
+| `Status` | string? | Status of the newest capture (`UsageSnapshotStatusEnum`) |
+| `SnapshotCount` | int | Account snapshots the login's captains report |
 
 ---
 

@@ -854,7 +854,8 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "harborId": { "type": "string", "description": "Return only runtime logins on this Harbor (runtime_logins only)" },
     "name": { "type": "string", "description": "Return only runtime logins whose name contains this text (runtime_logins only)" },
     "active": { "type": "boolean", "description": "Return only active (true) or inactive (false) runtime logins (runtime_logins only)" },
-    "includeNotes": { "type": "boolean", "description": "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" }
+    "includeNotes": { "type": "boolean", "description": "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" },
+    "includeUsage": { "type": "boolean", "description": "Include each runtime_logins row's compact usage summary (usage: five-hour and weekly percent used, reset times, remaining percent, band, observedUtc, stale); default false" }
   },
   "required": ["entityType"]
 }
@@ -869,7 +870,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `fleets` | `createdAfter`, `createdBefore` |
 | `vessels` | `fleetId`, `createdAfter`, `createdBefore` |
 | `captains` | `status` (Idle/Working/Planning/Refining/Stalled/Stopping/Quarantined/Analyzing), `loginId` (captains bound to that runtime login), `createdAfter`, `createdBefore`. Rows carry `LoginId` |
-| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key |
+| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key. `includeUsage` true adds `Usage`, the compact usage summary (`FiveHourUsedPercent`, `FiveHourResetsUtc`, `WeeklyUsedPercent`, `WeeklyResetsUtc`, `RemainingPercent`, `Band`, `ObservedUtc`, `Stale`, `Status`, `SnapshotCount`; see REST_API.md RuntimeLoginUsageSummary), null otherwise |
 | `missions` | `status`, `vesselId`, `captainId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `voyages` | `status` (Building/Open/InProgress/Complete/Failed/Cancelled), `createdAfter`, `createdBefore` |
 | `docks` | `vesselId`, `createdAfter`, `createdBefore` |

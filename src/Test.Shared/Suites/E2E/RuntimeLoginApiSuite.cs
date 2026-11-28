@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.E2E
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Net;
     using System.Net.Http;
@@ -420,6 +421,43 @@ namespace Test.Shared.Suites.E2E
                 {
                     holder.Restore();
                 }
+            }));
+
+            cases.Add(CaseAsync("list_include_usage", "includeUsage adds each login's compact usage summary on REST list, enumerate and MCP enumerate; without it rows carry no Usage", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-usage-a", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                string directory = Path.Combine(Path.GetTempPath(), "armada-test-logins", "usage-" + Guid.NewGuid().ToString("N"));
+                RuntimeLogin login = await CreateAsync(a, new { Name = "usage-personal", Runtime = "ClaudeCode", ConfigDirectory = directory }).ConfigureAwait(false);
+                HttpResponseMessage captain = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "usage-captain", Runtime = "ClaudeCode", LoginId = login.Id })).ConfigureAwait(false);
+                AssertTrue(captain.IsSuccessStatusCode, "bind a captain: " + await captain.Content.ReadAsStringAsync().ConfigureAwait(false));
+
+                HttpResponseMessage plain = await a.GetAsync("/api/v1/runtime-logins?name=usage-personal").ConfigureAwait(false);
+                string plainText = await plain.Content.ReadAsStringAsync().ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, plain, plainText);
+                AssertFalse(plainText.Contains("\"Usage\"", StringComparison.OrdinalIgnoreCase), "no Usage unless asked: " + plainText);
+
+                EnumerationResult<RuntimeLogin> withUsage = await GetAsync<EnumerationResult<RuntimeLogin>>(a, "/api/v1/runtime-logins?name=usage-personal&includeUsage=true").ConfigureAwait(false);
+                RuntimeLogin row = withUsage.Objects.Single();
+                AssertNotNull(row.Usage, "Usage attached");
+                AssertEqual(UsageSelectionBandEnum.Unknown, row.Usage!.Band, "no capture yet is Unknown");
+                AssertEqual(0, row.Usage.SnapshotCount, "nothing captured");
+                AssertTrue(row.Usage.Stale, "no observation is stale");
+                AssertNull(row.Usage.FiveHourUsedPercent, "no five-hour window yet");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/runtime-logins?includeUsage=maybe").ConfigureAwait(false), "includeUsage must be a boolean");
+
+                HttpResponseMessage enumerated = await a.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { Name = "usage-personal", IncludeUsage = true })).ConfigureAwait(false);
+                EnumerationResult<RuntimeLogin> body = await JsonHelper.DeserializeAsync<EnumerationResult<RuntimeLogin>>(enumerated).ConfigureAwait(false);
+                AssertNotNull(body.Objects.Single().Usage, "enumerate body flag");
+
+                using McpToolClient mcp = Mcp(fx, admin);
+                await mcp.InitializeAsync().ConfigureAwait(false);
+                McpToolCallResult without = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", name = "usage-personal" })).ConfigureAwait(false);
+                AssertFalse(without.Text.Contains("SnapshotCount", StringComparison.OrdinalIgnoreCase), "MCP rows have no usage by default");
+                McpToolCallResult with = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", name = "usage-personal", includeUsage = true })).ConfigureAwait(false);
+                AssertContains("SnapshotCount", with.Text, "MCP includeUsage");
+                AssertContains("Unknown", with.Text, "MCP band");
             }));
 
             return new TestSuiteDescriptor(SuiteId, "Runtime login REST and MCP surfaces", cases);

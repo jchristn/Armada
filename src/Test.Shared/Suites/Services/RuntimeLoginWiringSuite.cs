@@ -220,6 +220,44 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(after == null || after.Reason != MissionAssignmentBlockerReasonEnum.LoginInactive, "reactivating lifts the hold (" + after?.Reason + ")");
             }));
 
+            cases.Add(Case("usage_summary_reads_windows_band_and_freshness", "The compact login usage summary takes the newest snapshot's five-hour and weekly windows, the remaining percent's band and its freshness", TestTags.Positive, token =>
+            {
+                RuntimeLoginUsageSummaryBuilder builder = new RuntimeLoginUsageSummaryBuilder { ComfortableHeadroomPercent = 30 };
+                RuntimeLoginUsageSummary empty = builder.Build(new List<UsageSnapshotView>());
+                AssertEqual(UsageSelectionBandEnum.Unknown, empty.Band, "nothing captured");
+                AssertTrue(empty.Stale, "no observation is stale");
+
+                DateTime now = DateTime.UtcNow;
+                DateTime fiveReset = now.AddHours(2);
+                DateTime weekReset = now.AddDays(3);
+                UsageSnapshotView older = new UsageSnapshotView { Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = now.AddHours(-3), ObservedUtc = now.AddHours(-3),
+                    Windows = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 5 } } };
+                UsageSnapshotView newest = new UsageSnapshotView { Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = now, ObservedUtc = now, Stale = false,
+                    Windows = new List<UsageWindow>
+                    {
+                        new UsageWindow { Name = "five_hour", UsedPercent = 40, ResetsUtc = fiveReset },
+                        new UsageWindow { Name = "seven_day", UsedPercent = 75, ResetsUtc = weekReset },
+                        new UsageWindow { Name = "seven_day_opus", Model = "opus", UsedPercent = 99 }
+                    } };
+                RuntimeLoginUsageSummary summary = builder.Build(new List<UsageSnapshotView> { older, newest });
+                AssertEqual(2, summary.SnapshotCount);
+                AssertEqual(40.0, summary.FiveHourUsedPercent ?? -1, "newest five-hour window");
+                AssertEqual(fiveReset, summary.FiveHourResetsUtc, "five-hour reset");
+                AssertEqual(75.0, summary.WeeklyUsedPercent ?? -1, "weekly, ignoring the per-model window");
+                AssertEqual(weekReset, summary.WeeklyResetsUtc, "weekly reset");
+                AssertEqual(25.0, summary.RemainingPercent ?? -1, "remaining from the tighter window");
+                AssertEqual(UsageSelectionBandEnum.Constrained, summary.Band, "below the comfortable headroom");
+                AssertFalse(summary.Stale, "fresh");
+
+                UsageSnapshotView codex = new UsageSnapshotView { Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = now, ObservedUtc = now,
+                    Windows = new List<UsageWindow> { new UsageWindow { Name = "primary", WindowMinutes = 300, UsedPercent = 10 }, new UsageWindow { Name = "secondary", WindowMinutes = 10080, UsedPercent = 20 } } };
+                AssertEqual(UsageSelectionBandEnum.Comfortable, builder.Build(new List<UsageSnapshotView> { codex }).Band, "Codex windows by name and length");
+                UsageSnapshotView spent = new UsageSnapshotView { Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = now, ObservedUtc = now,
+                    Windows = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 100 } } };
+                AssertEqual(UsageSelectionBandEnum.Blocked, builder.Build(new List<UsageSnapshotView> { spent }).Band, "nothing left");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("renewal_recorder_notifies_after_two_failures", "Renewal reports are saved on the login, raise login.changed, and notify once after two failures in a row", TestTags.Positive, async token =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

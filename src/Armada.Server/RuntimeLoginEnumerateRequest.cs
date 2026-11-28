@@ -48,6 +48,12 @@ namespace Armada.Server
         public RuntimeLoginSortEnum SortBy { get; set; } = RuntimeLoginSortEnum.CreatedUtc;
 
         /// <summary>
+        /// Whether each row carries <see cref="RuntimeLogin.Usage"/>, its compact usage summary. Default false (rows have
+        /// no Usage field).
+        /// </summary>
+        public bool IncludeUsage { get; set; } = false;
+
+        /// <summary>
         /// Apply querystring overrides for the paging fields and the login filters.
         /// </summary>
         /// <param name="queryGetter">Returns a querystring value by key, or null.</param>
@@ -73,6 +79,8 @@ namespace Armada.Server
             val = queryGetter("sortBy");
             if (!String.IsNullOrEmpty(val))
                 SortBy = Enum.TryParse(val, true, out RuntimeLoginSortEnum sort) && Enum.IsDefined(sort) ? sort : throw new ArgumentException("sortBy must be CreatedUtc, Name or LastVerifiedUtc.");
+            val = queryGetter("includeUsage");
+            if (!String.IsNullOrEmpty(val)) IncludeUsage = Boolean.TryParse(val, out bool usage) ? usage : throw new ArgumentException("includeUsage must be true or false.");
         }
 
         /// <summary>
