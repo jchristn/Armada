@@ -15,8 +15,8 @@ export interface ResourceAction {
   label: string;
   /** Shown only when this returns true. */
   when?(record: ResourceRecord): boolean;
-  /** A confirmation question; the action runs only after the user agrees. */
-  confirm?(record: ResourceRecord): string;
+  /** A confirmation question (an English catalog key or translated text); the action runs only after the user agrees. */
+  confirm?(record: ResourceRecord): string | Promise<string>;
   run(record: ResourceRecord): Promise<unknown>;
   /** When set, the action's result opens as a page with this title (a status, a history, metrics). */
   showResult?: string;
@@ -53,6 +53,8 @@ export interface ResourceSpec {
   createFields?: CreateField[];
   /** Fills in choices the create form loads when it opens (a login picker); falls back to createFields on error. */
   prepareCreateFields?(fields: CreateField[]): Promise<CreateField[]>;
+  /** Fills in choices the edit form loads when it opens (a captain's login picker); falls back to the plain fields on error. */
+  prepareEditFields?(fields: Array<FormField & { fieldKind: FieldKind }>, record: ResourceRecord): Promise<Array<FormField & { fieldKind: FieldKind }>>;
   /** Fields never offered in the edit form beyond the common read-only ones. */
   readOnly?: string[];
   /** When set, the only fields the edit form offers. */

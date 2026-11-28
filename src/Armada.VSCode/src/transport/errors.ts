@@ -4,6 +4,8 @@
  */
 
 import { ApiError, apiErrorCode, NetworkError, RequestCancelledError, TimeoutError } from '@dashboard/api/client';
+import { runtimeLoginErrorText } from '@dashboard/lib/runtimeLogins';
+import { t } from '../i18n';
 
 /** Thrown by a command that needs a connection when there is none. */
 export class NotConnectedError extends Error {
@@ -38,6 +40,9 @@ export function describeError(err: unknown): string {
     const code = apiErrorCode(err);
     const message = serverMessage(err);
     const detail = message ? ` (${message})` : '';
+    // A runtime login error says what to do next (move the captains, drain the login, reconnect its Harbor).
+    const loginAdvice = code ? runtimeLoginErrorText(code) : null;
+    if (loginAdvice && (code !== 'DuplicateEntity' || /login/i.test(message ?? ''))) return t(loginAdvice);
     switch (err.status) {
       case 401:
         return 'Armada rejected the credential (401). Run "Armada: Connect" and enter a valid API key or token.';

@@ -306,20 +306,21 @@ export class ResourceController implements vscode.Disposable {
           void vscode.window.showInformationMessage(`Armada: no actions on this ${target.spec.label.toLowerCase()} for your role.`);
           return;
         }
-        const picked = await vscode.window.showQuickPick(available.map(({ action, index: i }) => ({ label: action.label, index: i })), { title: `${target.spec.label}: ${recordTitle(record)}` });
+        const picked = await vscode.window.showQuickPick(available.map(({ action, index: i }) => ({ label: t(action.label), index: i })), { title: `${target.spec.label}: ${recordTitle(record)}` });
         if (!picked) return;
         index = picked.index;
       }
       const action = target.spec.actions?.[index];
       if (!action) return;
       if (action.adminOnly && !this._IsAdmin()) {
-        void vscode.window.showWarningMessage(`Armada: only a tenant admin can ${action.label.replace(/\.\.\.$/, '').toLowerCase()}.`);
+        void vscode.window.showWarningMessage(`Armada: only a tenant admin can ${t(action.label).replace(/\.\.\.$/, '').toLowerCase()}.`);
         return;
       }
-      if (action.confirm && (await vscode.window.showWarningMessage(action.confirm(record), { modal: true }, action.label)) !== action.label) return;
+      const confirmLabel = t(action.label);
+      if (action.confirm && (await vscode.window.showWarningMessage(t(await action.confirm(record)), { modal: true }, confirmLabel)) !== confirmLabel) return;
       const result = await action.run(record);
       if (action.showResult && result !== undefined) {
-        await this.showResult(`${action.showResult}: ${recordTitle(record)}`, result);
+        await this.showResult(`${t(action.showResult)}: ${recordTitle(record)}`, result);
         return;
       }
       await this.afterChange(target.spec, target.id);
@@ -466,7 +467,14 @@ export class ResourceController implements vscode.Disposable {
   private async edit(spec: ResourceSpec, id: string): Promise<void> {
     if (!spec.update) return;
     const record = await this.read(spec, id);
-    const fields = editFields(spec, record);
+    let fields = editFields(spec, record);
+    if (spec.prepareEditFields) {
+      try {
+        fields = await spec.prepareEditFields(fields, record);
+      } catch {
+        fields = editFields(spec, record);
+      }
+    }
     const saved = await showForm<boolean>({ title: `Edit ${spec.label}: ${recordTitle(record)}`, submitLabel: 'Save', fields }, async (values) => {
       try {
         await spec.update?.(id, applyEdits(record, fields, values));

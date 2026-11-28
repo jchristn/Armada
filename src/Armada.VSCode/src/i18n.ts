@@ -4,7 +4,10 @@
  * languages. Labels pass through t(); anything the catalog lacks stays English. No `vscode` import.
  */
 
-import { CATALOG_PATH, fetchCatalog, I18nCatalog, normalizeLocale, translateText } from '@dashboard/i18n/catalog';
+import { CATALOG_PATH, fetchCatalog, formatIcuPlurals, I18nCatalog, interpolate, normalizeLocale, translateText } from '@dashboard/i18n/catalog';
+
+/** Values a template's {{placeholders}} and ICU plurals take. */
+export type TemplateParams = Record<string, string | number | null | undefined>;
 
 let _Catalog: I18nCatalog | null = null;
 let _Locale = 'en';
@@ -14,10 +17,24 @@ export function activeLocale(): string {
   return _Catalog ? _Locale : 'en';
 }
 
-/** Translates a display string (identity in English or before the catalog loads). */
+/**
+ * Translates a display string (identity in English or before the catalog loads). A shared semantic key such as
+ * "usageSelection.reason.loginSignedOut" always resolves, to its English source when no catalog is loaded.
+ */
 export function t(text: string): string {
-  if (!_Catalog || _Locale === 'en' || !text) return text;
+  if (!text) return text;
+  if (!_Catalog || _Locale === 'en') return /^(usageSelection|storage)\./.test(text) ? translateText('en', text, null) : text;
   return translateText(_Locale, text, _Catalog);
+}
+
+/**
+ * Translates a message template (the English catalog key) and fills it in: "{{name}} is draining" with
+ * { name: 'personal' }, and ICU plurals such as "{count, plural, one {# mission} other {# missions}}". Parameter
+ * values are inserted as given and never translated.
+ */
+export function tf(template: string, params: TemplateParams): string {
+  const locale = activeLocale();
+  return interpolate(formatIcuPlurals(locale, t(template), params), params);
 }
 
 /** Uses a catalog (tests, or after loading). */

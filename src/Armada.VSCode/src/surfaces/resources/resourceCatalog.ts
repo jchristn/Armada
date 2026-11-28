@@ -12,7 +12,9 @@ import type { Credential, Harbor } from '@dashboard/types/models';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
 import * as host from '../../transport/hostClient';
-import { HARNESS_RUNTIMES, loginOptionLabel, runtimeLoginDescription, statusText } from '../ops/captainTargets';
+import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
+import { t, tf } from '../../i18n';
+import { HARNESS_RUNTIMES, loginKey, loginOptionLabel, runtimeLoginDescription, statusText } from '../ops/captainTargets';
 import { drainResultText, terminalResultText } from '../ops/loginCommands';
 
 /** Interactive helpers the catalog's actions need. */
@@ -40,15 +42,79 @@ async function comment(title: string): Promise<string | undefined> {
   return vscode.window.showInputBox({ title, prompt: 'Comment (optional)', ignoreFocusOut: true });
 }
 
-const CAPTAIN_LOGIN_HINT = 'Optional: the runtime login (Captains, Logins) the captain runs as. Its runtime must match the captain\'s. Empty uses the host default login.';
+const L = {
+  captainLoginHint: loginKey('The runtime login the captain runs as. It must be on the captain\'s host and use the captain\'s runtime. Host default login uses whatever the host user is signed into.'),
+  captainEditLoginHint: loginKey('Only runtime logins of this captain\'s runtime on its host are listed. Applies from its next launch.'),
+  runtimeLogin: loginKey('Runtime login'),
+  hostDefault: loginKey('Host default login'),
+  missingLogin: loginKey('{{id}} (cannot be read: choose a login again)'),
+  harbor: loginKey('Host'),
+  harborHint: loginKey('The computer the login lives on: the Admiral host, or a Harbor. Credentials never leave it.'),
+  admiralHost: loginKey('Admiral host'),
+  notConnected: loginKey('not connected'),
+  modeLabel: loginKey('How it signs in'),
+  modeOwn: loginKey('A directory of its own (sign in to a new account)'),
+  modeHostDefault: loginKey('The host default login'),
+  modeApiKey: loginKey('API key'),
+  configDirectory: loginKey('Config directory'),
+  configDirectoryHint: loginKey('Optional: empty picks a managed directory on the host.'),
+  maxMissions: loginKey('Most missions at once'),
+  maxMissionsHint: loginKey('Optional, 1 to 64, across every captain on the login.'),
+  verify: loginKey('Verify'),
+  verified: loginKey('Armada: checked {{name}}: {{status}}.'),
+  verifiedAs: loginKey('Armada: checked {{name}}: {{status}} as {{account}}.'),
+  openTerminal: loginKey('Open Sign-in Terminal on Host'),
+  noTerminalHarbor: loginKey('Armada: the login\'s Harbor cannot open a terminal from here: it is not connected or is older than 1.6.0. Use Copy Sign-in Command and run it in a terminal on that host, then choose Verify.'),
+  noTerminalAdmiral: loginKey('Armada: the Admiral host cannot open a terminal from here. Turn on "Open sign-in terminals on the Admiral desktop" in Settings when the Admiral runs in a desktop session, or use Copy Sign-in Command and run it in a terminal on the host, then choose Verify.'),
+  showSignIn: loginKey('Show Sign-in Commands'),
+  signInCommands: loginKey('Sign-in commands'),
+  copySignIn: loginKey('Copy Sign-in Command'),
+  noSignIn: loginKey('Armada: this login has no sign-in command. Open it in the browser for the steps.'),
+  copied: loginKey('Armada: sign-in command for {{platform}} ({{shell}}) copied. Run it in a terminal on the login\'s host, then choose Verify.'),
+  importCurrent: loginKey('Import Current Login'),
+  importConfirm: loginKey('Copy the host\'s current {{runtime}} login into "{{name}}"? The original is never moved or changed.'),
+  setApiKey: loginKey('Set API Key...'),
+  apiKeyTitle: loginKey('API key for {{name}}'),
+  apiKeyPrompt: loginKey('Written on the login\'s host with owner-only access; Armada keeps only the last four characters.'),
+  apiKeyStored: loginKey('Armada: API key ending {{preview}} stored.'),
+  showUsage: loginKey('Show Usage'),
+  usage: loginKey('Runtime login usage'),
+  showCaptains: loginKey('Show Captains'),
+  captainsOnLogin: loginKey('Captains on this login'),
+  drain: loginKey('Drain'),
+  drainConfirm: loginKey('Stop new missions on "{{name}}"? Running missions finish. Reactivate it to use it again.'),
+  reactivate: loginKey('Reactivate'),
+  deleteUnbind: loginKey('Delete and Unbind Captains'),
+  deleteNoCaptains: loginKey('Delete "{{name}}"? No captain uses it.'),
+  deleteCaptains: loginKey('Delete "{{name}}"? {count, plural, one {This captain goes} other {These # captains go}} back to the host default login: {{captains}}.'),
+  andMore: loginKey('{{names}} and {{more}} more'),
+};
 
-/** The captain form's Login select: the host default login, then each login with its runtime and status. */
-export function captainLoginField(logins: Array<Pick<host.RuntimeLogin, 'id' | 'name' | 'accountEmail' | 'runtime' | 'status' | 'harborId'>>): CreateField {
-  return {
-    key: 'loginId', label: 'Login', type: 'select', value: '',
-    options: [{ value: '', label: 'Host default login' }, ...logins.map((l) => ({ value: l.id, label: loginOptionLabel(l) }))],
-    hint: CAPTAIN_LOGIN_HINT,
-  };
+/** The captain form's runtime login select: the host default login, then each login with its runtime and status. */
+export function captainLoginField(logins: Array<Pick<host.RuntimeLogin, 'id' | 'name' | 'accountEmail' | 'runtime' | 'status' | 'harborId'>>, current = '', hint = L.captainLoginHint): CreateField {
+  const options = [{ value: '', label: t(L.hostDefault) }, ...logins.map((l) => ({ value: l.id, label: loginOptionLabel(l) }))];
+  if (current && !options.some((o) => o.value === current)) options.push({ value: current, label: tf(L.missingLogin, { id: current }) });
+  return { key: 'loginId', label: L.runtimeLogin, type: 'select', value: current, options, hint };
+}
+
+/**
+ * The logins a captain may bind (UX1-T51): its runtime, on the host it launches on (HarborId equal to its
+ * LaunchHarborId, or the Admiral host without one), active ones first, then by account.
+ */
+export function loginsForCaptain<T extends Pick<host.RuntimeLogin, 'runtime' | 'harborId' | 'active' | 'accountEmail' | 'name'>>(logins: T[], runtime: string, launchHarborId: string | null | undefined): T[] {
+  const who = (l: T): string => l.accountEmail || l.name;
+  return logins
+    .filter((l) => l.runtime === runtime && (l.harborId ?? '') === (launchHarborId ?? ''))
+    .sort((a, b) => Number(b.active !== false) - Number(a.active !== false) || who(a).localeCompare(who(b)));
+}
+
+/** The confirmation of Delete and Unbind Captains, naming the captains that go back to the host default login. */
+export function deleteLoginConfirm(name: string, captains: string[], total: number): string {
+  if (!total) return tf(L.deleteNoCaptains, { name });
+  const shown = captains.slice(0, 10);
+  const more = total - shown.length;
+  const list = more > 0 ? tf(L.andMore, { names: shown.join(', '), more }) : shown.join(', ');
+  return tf(L.deleteCaptains, { name, count: total, captains: list });
 }
 
 /** The catalog. */
@@ -97,7 +163,8 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       list: async () => rowsOf(await api.listCaptains(page)),
       get: async (i) => asRecord(await api.getCaptain(i)),
       create: (d) => api.createCaptain(d as never),
-      update: (i, d) => api.updateCaptain(i, d as never),
+      // An empty login select means the host default login: an explicit null unbinds the captain.
+      update: (i, d) => api.updateCaptain(i, (d.loginId === '' ? { ...d, loginId: null } : d) as never),
       remove: (i) => api.deleteCaptain(i),
       readOnly: ['state', 'processId', 'recoveryAttempts', 'lastHeartbeatUtc', 'activeMissionIds', 'activeMissionCount', 'currentSessionId', 'usageCaptureActive', 'supportsPlanningSessions', 'planningSessionSupportReason', 'login', 'launchHarborId', 'launchesOnAdmiral'],
       // A new captain launches on the Admiral host, so its login picker offers the Admiral host's logins.
@@ -105,11 +172,18 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
         const logins = await host.listAllRuntimeLogins({ admiralHostOnly: true });
         return fields.map((f) => (f.key === 'loginId' ? captainLoginField(logins) : f));
       },
+      // Editing offers only the logins of the captain's runtime on the host it launches on.
+      prepareEditFields: async (fields, record) => {
+        if (!fields.some((f) => f.key === 'loginId')) return fields;
+        const runtime = str(record, 'runtime');
+        const logins = loginsForCaptain(await host.listAllRuntimeLogins({ runtime }), runtime, str(record, 'launchHarborId') || null);
+        return fields.map((f) => (f.key === 'loginId' ? { ...f, ...captainLoginField(logins, str(record, 'loginId'), L.captainEditLoginHint) } : f));
+      },
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
-        { key: 'runtime', label: 'Runtime', type: 'select', value: 'ClaudeCode', options: [...HARNESS_RUNTIMES, 'ApiEndpoint'].map((v) => ({ value: v, label: v })) },
+        { key: 'runtime', label: 'Runtime', type: 'select', value: 'ClaudeCode', options: [...HARNESS_RUNTIMES, 'ApiEndpoint'].map((v) => ({ value: v, label: runtimeLabel(v) })) },
         { key: 'model', label: 'Model', type: 'text', hint: 'Optional; the runtime default when empty.' },
-        { key: 'loginId', label: 'Login', type: 'text', placeholder: 'rlg_...', hint: CAPTAIN_LOGIN_HINT },
+        { key: 'loginId', label: L.runtimeLogin, type: 'select', value: '', options: [{ value: '', label: t(L.hostDefault) }], hint: L.captainLoginHint },
         { key: 'systemInstructions', label: 'System instructions', type: 'textarea' },
       ],
       actions: [{
@@ -125,8 +199,12 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     },
     {
       // Runtime logins (1.6.0): the vendor accounts captains run as. Credentials stay on the login's host.
-      key: 'runtimeLogin', label: 'Login', plural: 'Logins', icon: 'key', view: 'configuration',
-      list: async () => (await host.listAllRuntimeLogins({ includeUsage: true })) as unknown as ResourceRecord[],
+      key: 'runtimeLogin', label: 'Runtime Login', plural: 'Logins', icon: 'key', view: 'configuration',
+      // Rows carry the host's name (the Harbor's, or "Admiral host") so the tree never shows a bare Harbor id.
+      list: async () => {
+        const [logins, harbors] = await Promise.all([host.listAllRuntimeLogins({ includeUsage: true }), api.listHarbors().catch(() => [] as Harbor[])]);
+        return logins.map((l) => ({ ...l, hostName: l.harborId ? harbors.find((h) => h.id === l.harborId)?.name ?? l.harborId : t(L.admiralHost) })) as unknown as ResourceRecord[];
+      },
       get: async (i) => asRecord(await host.getRuntimeLogin(i)),
       create: (d) => host.createRuntimeLogin(d as host.RuntimeLoginRequest),
       update: (i, d) => host.updateRuntimeLogin(i, d as host.RuntimeLoginRequest),
@@ -135,33 +213,39 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       // Verify, sign-in, open-terminal, import, API key, drain and every write are TenantAdmin on the server.
       writeAdminOnly: true,
       describe: (r) => runtimeLoginDescription(r),
+      // The host is a select of the Admiral host and every enabled Harbor, never a typed Harbor id.
+      prepareCreateFields: async (fields) => {
+        const harbors = await api.listHarbors().catch(() => [] as Harbor[]);
+        const options = [{ value: '', label: t(L.admiralHost) }, ...harbors.filter((h) => h.enabled !== false).map((h) => ({ value: h.id, label: h.connectionStatus === 'Connected' ? h.name || h.id : `${h.name || h.id} (${t(L.notConnected)})` }))];
+        return fields.map((f) => (f.key === 'harborId' ? { ...f, options } : f));
+      },
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'Personal' },
-        { key: 'runtime', label: 'Runtime', type: 'select', value: 'ClaudeCode', options: HARNESS_RUNTIMES.map((v) => ({ value: v, label: v })) },
-        { key: 'harborId', label: 'Harbor', type: 'text', hint: 'Optional: the Harbor (hbr_) that hosts the login. Empty for the Admiral host.' },
-        { key: 'mode', label: 'Mode', type: 'select', value: 'ConfigDirectory', options: [{ value: 'ConfigDirectory', label: 'A directory of its own (sign in to a new account)' }, { value: 'HostDefault', label: 'The host default login' }, { value: 'ApiKey', label: 'API key' }] },
-        { key: 'configDirectory', label: 'Config directory', type: 'text', placeholder: '~/.armada/logins/personal', hint: 'Optional: empty picks a managed directory on the host.' },
-        { key: 'maxConcurrentMissions', label: 'Most missions at once', type: 'number', kind: 'number', hint: 'Optional, 1 to 64, across every captain on the login.' },
+        { key: 'runtime', label: 'Runtime', type: 'select', value: 'ClaudeCode', options: HARNESS_RUNTIMES.map((v) => ({ value: v, label: runtimeLabel(v) })) },
+        { key: 'harborId', label: L.harbor, type: 'select', value: '', options: [{ value: '', label: t(L.admiralHost) }], hint: L.harborHint },
+        { key: 'mode', label: L.modeLabel, type: 'select', value: 'ConfigDirectory', options: [{ value: 'ConfigDirectory', label: t(L.modeOwn) }, { value: 'HostDefault', label: t(L.modeHostDefault) }, { value: 'ApiKey', label: t(L.modeApiKey) }] },
+        { key: 'configDirectory', label: L.configDirectory, type: 'text', placeholder: '~/.armada/logins/personal', hint: L.configDirectoryHint },
+        { key: 'maxConcurrentMissions', label: L.maxMissions, type: 'number', kind: 'number', hint: L.maxMissionsHint },
         { key: 'notes', label: 'Notes', type: 'textarea' },
       ],
       actions: [
         {
-          label: 'Verify',
+          label: L.verify,
           adminOnly: true,
           run: async (r) => {
             const login = await host.verifyRuntimeLogin(id(r));
-            void vscode.window.showInformationMessage(`Armada: ${login.name} is ${statusText(login.status)}${login.accountEmail ? ` as ${login.accountEmail}` : ''}.`);
+            void vscode.window.showInformationMessage(login.accountEmail ? tf(L.verifiedAs, { name: login.name, status: statusText(login.status), account: login.accountEmail }) : tf(L.verified, { name: login.name, status: statusText(login.status) }));
             return login;
           },
         },
         {
-          label: 'Open Sign-in Terminal on Host',
+          label: L.openTerminal,
           adminOnly: true,
           when: (r) => str(r, 'mode') !== 'ApiKey',
           run: async (r) => {
             const signIn = await host.getRuntimeLoginSignIn(id(r));
             if (!signIn.canOpenTerminal) {
-              void vscode.window.showWarningMessage(`Armada: the login's host cannot open a terminal from here (${str(r, 'harborId') ? 'its Harbor is not connected or is older than 1.6.0' : 'the Admiral host opens sign-in terminals only when RuntimeLogins.AdmiralOpensSignInTerminal is on and it runs in a desktop session'}). Use Copy Sign-in Command and run it in a terminal on the host.`);
+              void vscode.window.showWarningMessage(t(str(r, 'harborId') ? L.noTerminalHarbor : L.noTerminalAdmiral));
               return undefined;
             }
             const result = await host.openRuntimeLoginTerminal(id(r));
@@ -171,49 +255,49 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
             return undefined;
           },
         },
-        { label: 'Show Sign-in Commands', adminOnly: true, when: (r) => str(r, 'mode') !== 'ApiKey', showResult: 'Sign-in commands', run: (r) => host.getRuntimeLoginSignIn(id(r)) },
+        { label: L.showSignIn, adminOnly: true, when: (r) => str(r, 'mode') !== 'ApiKey', showResult: L.signInCommands, run: (r) => host.getRuntimeLoginSignIn(id(r)) },
         {
-          label: 'Copy Sign-in Command',
+          label: L.copySignIn,
           adminOnly: true,
           when: (r) => str(r, 'mode') !== 'ApiKey',
           run: async (r) => {
             const signIn = await host.getRuntimeLoginSignIn(id(r));
             const command = signIn.commands[0]?.command;
             if (!command) {
-              void vscode.window.showWarningMessage(`Armada: ${signIn.notes[0] ?? 'this login has no sign-in command.'}`);
+              void vscode.window.showWarningMessage(signIn.notes[0] ? `Armada: ${signIn.notes[0]}` : t(L.noSignIn));
               return undefined;
             }
             await vscode.env.clipboard.writeText(command);
-            void vscode.window.showInformationMessage(`Armada: sign-in command for ${signIn.hostPlatform} (${signIn.commands[0].shell}) copied. Run it in a terminal on the login's host, then choose Verify.`);
+            void vscode.window.showInformationMessage(tf(L.copied, { platform: signIn.hostPlatform, shell: signIn.commands[0].shell }));
             return undefined;
           },
         },
         {
-          label: 'Import Current Login',
+          label: L.importCurrent,
           adminOnly: true,
           when: (r) => str(r, 'mode') === 'ConfigDirectory',
-          confirm: (r) => `Copy the host's current ${str(r, 'runtime')} login into "${str(r, 'name')}"? The original is never moved or changed.`,
+          confirm: (r) => tf(L.importConfirm, { runtime: runtimeLabel(str(r, 'runtime')), name: str(r, 'name') }),
           run: (r) => host.importRuntimeLogin(id(r), { source: 'CurrentLogin' }),
         },
         {
-          label: 'Set API Key...',
+          label: L.setApiKey,
           adminOnly: true,
           when: (r) => str(r, 'mode') === 'ApiKey',
           run: async (r) => {
-            const apiKey = await vscode.window.showInputBox({ title: `API key for ${str(r, 'name')}`, prompt: 'Written on the login\'s host with owner-only access; Armada keeps only the last four characters.', password: true, ignoreFocusOut: true });
+            const apiKey = await vscode.window.showInputBox({ title: tf(L.apiKeyTitle, { name: str(r, 'name') }), prompt: t(L.apiKeyPrompt), password: true, ignoreFocusOut: true });
             if (!apiKey) return undefined;
             const result = await host.setRuntimeLoginApiKey(id(r), apiKey);
-            void vscode.window.showInformationMessage(`Armada: API key ending ${result.apiKeyPreview ?? '****'} stored.`);
+            void vscode.window.showInformationMessage(tf(L.apiKeyStored, { preview: result.apiKeyPreview ?? '****' }));
             return undefined;
           },
         },
-        { label: 'Show Usage', showResult: 'Login usage', run: (r) => host.getRuntimeLoginUsage(id(r)) },
-        { label: 'Show Captains', showResult: 'Captains on this login', run: (r) => host.listRuntimeLoginCaptains(id(r), 1, 100) },
+        { label: L.showUsage, showResult: L.usage, run: (r) => host.getRuntimeLoginUsage(id(r)) },
+        { label: L.showCaptains, showResult: L.captainsOnLogin, run: (r) => host.listRuntimeLoginCaptains(id(r), 1, 100) },
         {
-          label: 'Drain',
+          label: L.drain,
           adminOnly: true,
           when: (r) => r.active !== false,
-          confirm: (r) => `Stop new missions on "${str(r, 'name')}"? Running missions finish. Reactivate it to use it again.`,
+          confirm: (r) => tf(L.drainConfirm, { name: str(r, 'name') }),
           run: async (r) => {
             const result = await host.drainRuntimeLogin(id(r));
             void vscode.window.showInformationMessage(`Armada: ${drainResultText(str(r, 'name'), result)}`);
@@ -221,15 +305,20 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
           },
         },
         {
-          label: 'Reactivate',
+          label: L.reactivate,
           adminOnly: true,
           when: (r) => r.active === false,
           run: (r) => host.updateRuntimeLogin(id(r), { active: true }),
         },
         {
-          label: 'Delete and Unbind Captains',
+          label: L.deleteUnbind,
           adminOnly: true,
-          confirm: (r) => `Delete "${str(r, 'name')}" and return its captains to the host default login?`,
+          // Names the captains that go back to the host default login (UX1-T53).
+          confirm: async (r) => {
+            const captains = await host.listRuntimeLoginCaptains(id(r), 1, 100).catch(() => undefined);
+            const names = (captains?.objects ?? []).map((c) => (typeof c.name === 'string' ? c.name : String(c.id ?? '')));
+            return deleteLoginConfirm(str(r, 'name'), names, captains?.totalRecords ?? names.length);
+          },
           run: (r) => host.deleteRuntimeLogin(id(r), { unbind: true }),
         },
       ],
