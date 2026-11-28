@@ -30,6 +30,7 @@
   "usageSelection.maximumUnsettledSeconds": "Unsettled estimate age (seconds)",
   "usageSelection.decisionRetentionDays": "History retention (days)",
   "usageSelection.maximumCandidates": "Maximum comparison candidates",
+  "usageSelection.apiKeyWindowHours": "API-key spend window (hours)",
   "usageSelection.advanced": "Evidence and accounting limits",
   "usageSelection.enforceDescription": "Enforce chooses a qualified captain using this strategy and reserves estimated account allowance before launch.",
   "usageSelection.disabledDescription": "Disabled keeps the existing captain order and quota holds without recording new selection decisions.",

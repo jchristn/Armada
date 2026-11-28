@@ -38,6 +38,7 @@ import LoadingIndicator from '../components/shared/LoadingIndicator';
 import CaptainLoginField from '../components/logins/CaptainLoginField';
 import LoginIdentity from '../components/logins/LoginIdentity';
 import LoginStatusBadge from '../components/logins/LoginStatusBadge';
+import { captainLoginHostFilter } from '../lib/loginsTab';
 import '../components/logins/CaptainLogins.css';
 import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
@@ -578,6 +579,7 @@ export default function Captains() {
                 runtime={form.runtime}
                 value={form.loginId ?? ''}
                 onChange={(loginId) => { setLoginError(''); setForm(current => ({ ...current, loginId })); }}
+                harborId={editing && form.runtime === editing.runtime ? captainLoginHostFilter(editing) : undefined}
                 logins={loginOptions.logins}
                 harbors={loginOptions.harbors}
                 loading={loginOptions.loading}

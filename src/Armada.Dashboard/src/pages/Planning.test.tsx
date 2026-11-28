@@ -15,6 +15,8 @@ vi.mock('../api/client', () => ({
   listFleets: vi.fn(),
   listHarbors: vi.fn().mockResolvedValue([]),
   listPipelines: vi.fn(),
+  listRuntimeLogins: vi.fn().mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 0, totalRecords: 0, objects: [], totalMs: 0 }),
+  previewCaptainTargetSelection: vi.fn().mockRejectedValue(new Error('no preview')),
   listPlanningSessions: vi.fn(),
   listPlanningSessionMessages: vi.fn().mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 0, totalRecords: 0, objects: [], totalMs: 0 }),
   listVessels: vi.fn(),

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RuntimeLogins from './RuntimeLogins';
-import { ApiError, getRuntimeLoginUsage, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from '../api/client';
+import { ApiError, getRuntimeLoginUsage, listCaptains, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from '../api/client';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
 import type { RuntimeLogin, WebSocketMessage } from '../types/models';
 
@@ -10,6 +10,7 @@ vi.mock('../api/client', async (importOriginal) => ({
   listRuntimeLogins: vi.fn(),
   getRuntimeLoginUsage: vi.fn(),
   listRuntimeLoginCaptains: vi.fn(),
+  listCaptains: vi.fn(),
   listHarbors: vi.fn(),
   verifyRuntimeLogin: vi.fn(),
   getDoctor: vi.fn(async () => []),
@@ -46,6 +47,11 @@ function page(objects: RuntimeLogin[]) {
   return { success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: objects.length, totalMs: 1, objects };
 }
 
+const usageSummary = {
+  fiveHourUsedPercent: 38, fiveHourResetsUtc: '2026-11-28T15:00:00Z', weeklyUsedPercent: 10, weeklyResetsUtc: '2026-12-02T00:00:00Z',
+  remainingPercent: 62, band: 'Comfortable' as const, observedUtc: '2026-11-28T10:00:00Z', stale: false, status: 'Ok' as const, snapshotCount: 1,
+};
+
 const usageSnap = {
   id: 'u', tenantId: null, hostId: null, harborId: null, runtime: 'ClaudeCode', provider: null, accountKey: null, captainIds: [], capturedUtc: '2026-11-28T10:00:00Z',
   status: 'Ok' as const, errorCode: null, stale: false, observedUtc: null, requestedIntervalSeconds: 300, effectiveIntervalSeconds: 300, capabilityReason: null,
@@ -73,11 +79,12 @@ beforeEach(() => {
   vi.mocked(listHarbors).mockResolvedValue([{ id: 'hbr_1', name: 'studio-mac' } as never]);
   vi.mocked(getRuntimeLoginUsage).mockResolvedValue({ loginId: 'rlg_1', captainIds: [], snapshots: [usageSnap], evaluatedUtc: '' });
   vi.mocked(listRuntimeLoginCaptains).mockResolvedValue({ ...page([]), totalRecords: 2 } as never);
+  vi.mocked(listCaptains).mockResolvedValue({ ...page([]), objects: [{ id: 'cpt_1', loginId: 'rlg_1' }, { id: 'cpt_2', loginId: 'rlg_1' }, { id: 'cpt_3', loginId: 'rlg_2' }, { id: 'cpt_4', loginId: 'rlg_2' }, { id: 'cpt_5', loginId: null }] } as never);
 });
 
 describe('Logins tab', () => {
   it('shows each login with its account first, status, host, usage and captain count', async () => {
-    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login(), login({ id: 'rlg_2', name: 'Work', accountEmail: 'work@example.net', harborId: 'hbr_1', status: 'SignedOut' })]));
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login({ usage: usageSummary }), login({ id: 'rlg_2', name: 'Work', accountEmail: 'work@example.net', harborId: 'hbr_1', status: 'SignedOut', usage: usageSummary })]));
     renderTab();
     expect(await screen.findByText('personal@example.com')).toHaveClass('login-identity-account');
     expect(screen.getByText('work@example.net')).toBeInTheDocument();
@@ -85,7 +92,27 @@ describe('Logins tab', () => {
     expect(screen.getAllByText('studio-mac').length).toBeGreaterThan(0);
     expect(await screen.findAllByText('62% left')).toHaveLength(2);
     await waitFor(() => expect(screen.getAllByText('2')).toHaveLength(2));
-    expect(listRuntimeLogins).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 25, sortBy: 'Name', order: 'CreatedAscending' });
+    expect(listRuntimeLogins).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 25, includeUsage: true, sortBy: 'Name', order: 'CreatedAscending' });
+    // Usage comes with the list and captain counts from one captain list: no request per row.
+    expect(getRuntimeLoginUsage).not.toHaveBeenCalled();
+    expect(listRuntimeLoginCaptains).not.toHaveBeenCalled();
+    expect(listCaptains).toHaveBeenCalledTimes(1);
+  });
+
+  it('sorts by usage across every login, not only the shown page', async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => login({
+      id: `rlg_${i}`, name: `L${String(i).padStart(2, '0')}`, accountEmail: `l${i}@example.com`,
+      usage: { ...usageSummary, fiveHourUsedPercent: i === 27 ? 1 : 50 + i, weeklyUsedPercent: 0 },
+    }));
+    vi.mocked(listRuntimeLogins).mockImplementation(async (q) => (q?.pageSize === 1000 ? { ...page(rows), pageSize: 1000 } : { ...page(rows.slice(0, 25)), totalPages: 2, totalRecords: 30 }));
+    renderTab();
+    await screen.findByText('l0@example.com');
+    fireEvent.click(screen.getByRole('button', { name: /Usage left/ }));
+    // l27 has the least used and is on page 2 of the server order; a usage sort puts it first on page 1.
+    expect(await screen.findByText('l27@example.com')).toBeInTheDocument();
+    expect(listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ pageNumber: 1, pageSize: 1000, includeUsage: true }));
+    expect(screen.getAllByText('30 records').length).toBeGreaterThan(0);
+    expect(screen.queryByText('l24@example.com')).toBeNull();
   });
 
   it('shows the empty state with Add and Discover for admins', async () => {
@@ -181,11 +208,12 @@ describe('Logins tab', () => {
     await waitFor(() => expect(vi.mocked(listRuntimeLogins).mock.calls.length).toBeGreaterThan(before));
   });
 
-  it('shows a usage failure without breaking the row', async () => {
-    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
-    vi.mocked(getRuntimeLoginUsage).mockRejectedValue(new Error('down'));
+  it('shows no usage yet and a failed captain count without breaking the row', async () => {
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([login({ usage: { snapshotCount: 0, stale: true, band: 'Unknown' } })]));
+    vi.mocked(listCaptains).mockRejectedValue(new Error('down'));
     renderTab();
-    expect(await screen.findByText('Usage could not be loaded')).toBeInTheDocument();
+    expect(await screen.findByText('No usage yet')).toBeInTheDocument();
     expect(screen.getByText('personal@example.com')).toBeInTheDocument();
+    expect(await screen.findByTitle('Captain counts could not be loaded.')).toBeInTheDocument();
   });
 });

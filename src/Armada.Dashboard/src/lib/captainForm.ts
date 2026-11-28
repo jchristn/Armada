@@ -160,8 +160,8 @@ export function buildCaptainPayload(form: CaptainFormState): Record<string, unkn
   delete payload.muxApprovalPolicy;
   delete payload.cliPermissionPolicy;
   if ('loginId' in form) {
-    // Update: an empty string returns the captain to the host default login; a non-harness runtime has none.
-    payload.loginId = isHarnessRuntime(form.runtime) ? (form.loginId ?? '') : '';
+    // Update: an explicit null unbinds the captain (back to the host default login); a non-harness runtime has none.
+    payload.loginId = isHarnessRuntime(form.runtime) && form.loginId ? form.loginId : null;
   }
   return payload;
 }

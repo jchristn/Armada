@@ -1,4 +1,6 @@
 import type { PlanningSessionMessage } from '../../types/models';
+import type { CaptainTargetDraft } from '../../lib/captainTarget';
+import CaptainTargetPicker from '../targets/CaptainTargetPicker';
 
 interface PlanningDispatchCardProps {
   t: (value: string, vars?: Record<string, string | number>) => string;
@@ -15,6 +17,13 @@ interface PlanningDispatchCardProps {
   onSummarize: () => void;
   onOpenInDispatch: () => void;
   onDispatch: () => void;
+  /** Who runs the dispatched work (1.6.0); omitted hides the picker (an older caller). */
+  targetDraft?: CaptainTargetDraft;
+  onTargetChange?: (draft: CaptainTargetDraft) => void;
+  /** Show the target validation message (after a dispatch attempt). */
+  targetTried?: boolean;
+  /** The session's vessel, for the target preview. */
+  vesselId?: string;
 }
 
 export default function PlanningDispatchCard(props: PlanningDispatchCardProps) {
@@ -33,6 +42,10 @@ export default function PlanningDispatchCard(props: PlanningDispatchCardProps) {
     onSummarize,
     onOpenInDispatch,
     onDispatch,
+    targetDraft,
+    onTargetChange,
+    targetTried = false,
+    vesselId,
   } = props;
 
   return (
@@ -73,6 +86,20 @@ export default function PlanningDispatchCard(props: PlanningDispatchCardProps) {
           />
         </div>
 
+        {targetDraft && onTargetChange && (
+          <div className="form-group dispatch-target-section">
+            <label id="planning-dispatch-target-label" title={t('Choose who runs this work: a captain, any captain on a login, any captain of a runtime, or the one whose login has the most allowance left. Automatic keeps the usual routing.')}>{t('Who runs it')}</label>
+            <CaptainTargetPicker
+              idPrefix="planning-dispatch"
+              value={targetDraft}
+              onChange={onTargetChange}
+              vesselId={vesselId}
+              disabled={dispatching}
+              showValidation={targetTried}
+            />
+          </div>
+        )}
+
         <div className="form-actions" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <button type="button" className="btn" disabled={!canSummarize} onClick={onSummarize} title={canSummarize ? t('Have Armada rewrite the selected reply into a clean title and mission description. Nothing is dispatched yet.') : t('Select a captain reply in the transcript first.')}>
             {summarizing ? t('Summarizing...') : t('Summarize Draft')}
@@ -84,9 +111,11 @@ export default function PlanningDispatchCard(props: PlanningDispatchCardProps) {
             {dispatching ? t('Dispatching...') : t('Dispatch')}
           </button>
         </div>
-        <p className="text-dim planning-dispatch-target-note" style={{ fontSize: '0.8rem', margin: '0.5rem 0 0' }}>
-          {t('Dispatch from here uses the usual routing. To choose who runs it (a captain, a login, or the lowest usage login of a runtime), use Open In Dispatch.')}
-        </p>
+        {!targetDraft && (
+          <p className="text-dim planning-dispatch-target-note" style={{ fontSize: '0.8rem', margin: '0.5rem 0 0' }}>
+            {t('Dispatch from here uses the usual routing. To choose who runs it (a captain, a login, or the lowest usage login of a runtime), use Open In Dispatch.')}
+          </p>
+        )}
       </div>
     </div>
   );

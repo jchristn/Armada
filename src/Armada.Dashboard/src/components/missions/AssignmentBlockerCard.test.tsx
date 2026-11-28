@@ -24,11 +24,16 @@ it('explains a login concurrency hold and links to the Logins tab', () => {
 });
 it('shows the sign-in step for a signed-out login and the cooldown end for a cooling login', () => {
   const { unmount } = render(<MemoryRouter><AssignmentBlockerCard blocker={{ ...base, reason: 'NoEligibleCaptain', selectionReasonCode: 'LoginSignedOut' }} /></MemoryRouter>);
-  expect(screen.getByRole('region', { name: 'Runtime login' })).toHaveTextContent(/Sign it in again on its host/);
+  expect(screen.getByRole('region', { name: 'Runtime login' })).toHaveTextContent('usageSelection.reason.loginSignedOut');
   expect(screen.getAllByRole('link', { name: 'Open Logins' })).toHaveLength(1);
   unmount();
   render(<MemoryRouter><AssignmentBlockerCard blocker={{ ...base, reason: 'NoEligibleCaptain', selectionReasonCode: 'LoginCooldown', selectionNextReconsiderUtc: '2026-11-28T15:00:00Z' }} /></MemoryRouter>);
   expect(screen.getByText(/Cooldown ends/)).toBeInTheDocument();
+});
+it('asks to reactivate a drained login (LoginInactive)', () => {
+  render(<MemoryRouter><AssignmentBlockerCard blocker={{ ...base, reason: 'LoginInactive' as MissionAssignmentBlocker['reason'] }} /></MemoryRouter>);
+  expect(screen.getByRole('region', { name: 'Runtime login' })).toHaveTextContent('usageSelection.reason.loginInactive');
+  expect(screen.getByRole('link', { name: 'Open Logins' })).toHaveAttribute('href', '/captains?tab=logins');
 });
 it('asks to update a Harbor that lacks runtime logins when a server sends that reason', () => {
   render(<MemoryRouter><AssignmentBlockerCard blocker={{ ...base, reason: 'HarborLacksRuntimeLogins' as MissionAssignmentBlocker['reason'] }} /></MemoryRouter>);

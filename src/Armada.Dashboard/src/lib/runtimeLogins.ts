@@ -12,6 +12,7 @@ import type {
   HostPlatform,
   HostShell,
   RuntimeLogin,
+  RuntimeLoginUsageSummary,
   RuntimeLoginCandidate,
   RuntimeLoginErrorDetail,
   RuntimeLoginMode,
@@ -275,6 +276,33 @@ export function loginUsageHeadline(snapshots: UsageSnapshotView[] | null | undef
     stale: usable.stale,
     status: usable.status,
     apiKey: mode === 'ApiKey',
+  };
+}
+
+function summaryWindow(name: string, minutes: number, usedPercent: number | null | undefined, resetsUtc: string | null | undefined): UsageWindow | null {
+  if ((usedPercent === null || usedPercent === undefined) && !resetsUtc) return null;
+  return {
+    name, usedPercent: usedPercent ?? null, used: null, limit: null, unit: null, windowMinutes: minutes,
+    resetsUtc: resetsUtc ?? null, model: null, scope: null, coverageNote: null,
+  };
+}
+
+/**
+ * The headline of a login from the compact summary a list returns with includeUsage (no per-row usage request).
+ * A summary with no snapshot reads as "no usage yet", like an empty usage response.
+ */
+export function usageSummaryHeadline(summary: RuntimeLoginUsageSummary | null | undefined, mode?: RuntimeLoginMode): LoginUsageHeadline {
+  const apiKey = mode === 'ApiKey';
+  if (!summary || !summary.status || (summary.snapshotCount ?? 0) === 0) {
+    return { fiveHour: null, weekly: null, capturedUtc: null, stale: false, status: null, apiKey };
+  }
+  return {
+    fiveHour: summaryWindow('five_hour', 300, summary.fiveHourUsedPercent, summary.fiveHourResetsUtc),
+    weekly: summaryWindow('seven_day', 10080, summary.weeklyUsedPercent, summary.weeklyResetsUtc),
+    capturedUtc: summary.observedUtc ?? null,
+    stale: !!summary.stale,
+    status: summary.status,
+    apiKey,
   };
 }
 

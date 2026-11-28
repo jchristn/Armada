@@ -12,6 +12,7 @@ import CaptainLoginField from './CaptainLoginField';
 import LoginIdentity from './LoginIdentity';
 import LoginStatusBadge from './LoginStatusBadge';
 import LoginUsageBars from './LoginUsageBars';
+import { captainLoginHostFilter } from '../../lib/loginsTab';
 import './RuntimeLogins.css';
 import './CaptainLogins.css';
 
@@ -91,6 +92,7 @@ export default function CaptainLoginSection({ captain, canManage, onCaptainSaved
             runtime={captain.runtime}
             value={draft}
             onChange={(value) => { setFieldError(''); setDraft(value); }}
+            harborId={captainLoginHostFilter(captain)}
             logins={options.logins}
             harbors={options.harbors}
             loading={options.loading}

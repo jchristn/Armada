@@ -46,6 +46,8 @@ import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
 import { isHarnessRuntime, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../lib/runtimeLogins';
 import { evaluationsListPath } from '../lib/evaluationLinks';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import { captainLoginHostFilter } from '../lib/loginsTab';
+
 
 const ALLOWED_PERSONAS_TOOLTIP = 'Personas this captain may take on, as a JSON array of persona names, for example ["Worker", "Judge"]. Blank lets it fill any persona.';
 const PREFERRED_PERSONA_TOOLTIP = 'A persona name, for example Worker. When several captains could take a mission, dispatch prefers this captain for work of this persona. Blank means no preference.';
@@ -389,6 +391,7 @@ export default function CaptainDetail() {
             </label>
             {isHarnessRuntime(form.runtime) && (
               <CaptainLoginField
+                harborId={captain && form.runtime === captain.runtime ? captainLoginHostFilter(captain) : undefined}
                 id="captain-edit-login"
                 runtime={form.runtime}
                 value={form.loginId ?? ''}

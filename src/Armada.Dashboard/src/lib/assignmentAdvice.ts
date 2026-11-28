@@ -15,7 +15,11 @@ export interface LoginBlockerAction {
 
 const LOGIN_BLOCKER_ACTIONS: Record<string, Omit<LoginBlockerAction, 'code' | 'untilUtc'>> = {
   LoginSignedOut: {
-    text: 'The captains that may take this mission are on a login that is signed out, expired, unreachable or drained. Sign it in again on its host and verify it, or reactivate it.',
+    text: 'usageSelection.reason.loginSignedOut',
+    label: 'Open Logins', path: LOGINS_TAB_PATH,
+  },
+  LoginInactive: {
+    text: 'usageSelection.reason.loginInactive',
     label: 'Open Logins', path: LOGINS_TAB_PATH,
   },
   LoginConcurrencyLimit: {
@@ -31,7 +35,7 @@ const LOGIN_BLOCKER_ACTIONS: Record<string, Omit<LoginBlockerAction, 'code' | 'u
     label: 'Open Logins', path: LOGINS_TAB_PATH,
   },
   HarborLacksRuntimeLogins: {
-    text: 'The Harbor that would run this captain is too old to run captains with their own login. Update Armada on that Harbor.',
+    text: 'usageSelection.reason.harborLacksLogins',
     label: 'Open Harbors', path: '/configuration?tab=harbors',
   },
   RuntimeLoginUnavailable: {
@@ -45,8 +49,8 @@ export const LOGIN_BLOCKER_KEYS: string[] = Object.values(LOGIN_BLOCKER_ACTIONS)
 
 /**
  * The runtime login reasons holding a Pending mission, each with the step that clears it, from the blocker's reason
- * and its selection reason code. HarborLacksRuntimeLogins is shown when a server sends it, though 1.6.0 servers
- * do not emit it as a blocker reason yet.
+ * and its selection reason code (LoginSignedOut, LoginInactive for a drained login, LoginConcurrencyLimit,
+ * LoginCooldown, LoginMismatch, HarborLacksRuntimeLogins, RuntimeLoginUnavailable).
  */
 export function loginBlockerActions(blocker: Pick<MissionAssignmentBlocker, 'reason' | 'selectionReasonCode' | 'untilUtc' | 'selectionNextReconsiderUtc'>): LoginBlockerAction[] {
   const codes = [...new Set([blocker.reason as string, blocker.selectionReasonCode ?? ''].filter((c) => c && LOGIN_BLOCKER_ACTIONS[c]))];

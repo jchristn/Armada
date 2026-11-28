@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { PLANNING_PATH, planningHref } from '../lib/navTargets';
+import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
 import PageHeader from '../components/shared/PageHeader';
 import {
   createPlanningSession,
@@ -134,6 +135,8 @@ export default function Planning() {
   const [selectedMessageId, setSelectedMessageId] = useState('');
   const [dispatchTitle, setDispatchTitle] = useState('');
   const [dispatchDescription, setDispatchDescription] = useState('');
+  const [targetDraft, setTargetDraft] = useState<CaptainTargetDraft>(emptyTargetDraft());
+  const [targetTried, setTargetTried] = useState(false);
 
   const [creating, setCreating] = useState(false);
   const [sending, setSending] = useState(false);
@@ -675,14 +678,17 @@ export default function Planning() {
 
   async function handleDispatch() {
     if (!currentSession || !dispatchDescription.trim()) return;
+    if (targetDraftError(targetDraft)) { setTargetTried(true); return; }
 
     try {
       setDispatching(true);
       setError('');
+      const captainTarget = buildCaptainTarget(targetDraft);
       const voyage = await dispatchPlanningSession(currentSession.id, {
         messageId: selectedMessageId || undefined,
         title: dispatchTitle.trim() || undefined,
         description: dispatchDescription.trim(),
+        ...(captainTarget ? { captainTarget } : {}),
       });
 
       pushToast('success', t('Dispatch created from planning session.'));
@@ -998,6 +1004,10 @@ export default function Planning() {
               onSummarize={handleSummarize}
               onOpenInDispatch={handleOpenInDispatch}
               onDispatch={handleDispatch}
+              targetDraft={targetDraft}
+              onTargetChange={setTargetDraft}
+              targetTried={targetTried}
+              vesselId={currentSession?.vesselId || undefined}
             />
           </>
         )}

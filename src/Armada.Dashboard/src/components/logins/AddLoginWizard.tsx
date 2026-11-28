@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  adoptRuntimeLogin, apiErrorMessage, createRuntimeLogin, discoverRuntimeLogins, getDoctor, getRuntimeLoginSignIn, importRuntimeLogin, listHarbors,
+  adoptRuntimeLogin, apiErrorMessage, createRuntimeLogin, discoverRuntimeLogins, getDoctor, getInstalledRuntimes, getRuntimeLoginSignIn, importRuntimeLogin, listHarbors,
 } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import type { DoctorCheck, Harbor, RuntimeLogin, RuntimeLoginCandidate, RuntimeLoginSignIn } from '../../types/models';
@@ -69,10 +69,14 @@ export default function AddLoginWizard({ open, onClose, onCreated, initialStep =
       setInstall(installedRuntimes({ harbor: harbor ?? { capabilities: [] } }));
       return;
     }
-    Promise.all([
-      getDoctor().catch((): DoctorCheck[] => []),
-      discoverRuntimeLogins(null).then((r) => r.candidates ?? []).catch((): RuntimeLoginCandidate[] => []),
-    ]).then(([doctor, candidates]) => { if (live) setInstall(installedRuntimes({ harbor: null, doctor, candidates })); });
+    // The Admiral host reports its harnesses like a Harbor does (1.6.0); an older server falls back to the doctor
+    // checks and discovery, which leave some harnesses unchecked.
+    getInstalledRuntimes()
+      .then((inventory) => { if (live) setInstall(installedRuntimes({ harbor: { capabilities: inventory.runtimes ?? [] } })); })
+      .catch(() => Promise.all([
+        getDoctor().catch((): DoctorCheck[] => []),
+        discoverRuntimeLogins(null).then((r) => r.candidates ?? []).catch((): RuntimeLoginCandidate[] => []),
+      ]).then(([doctor, candidates]) => { if (live) setInstall(installedRuntimes({ harbor: null, doctor, candidates })); }));
     return () => { live = false; };
   }, [open, step, form.harborId, harbors]);
 

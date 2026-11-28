@@ -108,8 +108,8 @@ describe('captain selection explanation (1.6.0)', () => {
     const table = await screen.findByRole('table', { name: /Comparison|comparison/ });
     expect(await within(table).findByText('Runs as personal@example.com')).toBeInTheDocument();
     expect(within(table).getByText('Runs as Host default login')).toBeInTheDocument();
-    expect(within(table).getByText('Lost because: Another login has more allowance left.')).toBeInTheDocument();
-    expect(within(table).getByText(/login is signed out, expired, unreachable or drained/)).toBeInTheDocument();
+    expect(within(table).getByText('Lost because: Another login has more remaining allowance.')).toBeInTheDocument();
+    expect(within(table).getByText(/login is signed out, expired, unreachable or missing/)).toBeInTheDocument();
   });
 
   it('shows the target preview explanation and the runner-up for a pending mission', async () => {

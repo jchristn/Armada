@@ -63,9 +63,11 @@ export function useLoginActions({ hostLabel, onChanged, onDeleted, onError }: Op
     try {
       if (login.active) {
         const result = await drainRuntimeLogin(login.id);
-        pushToast('warning', result.idle
+        const running = result.runningMissionCount ?? result.runningMissionIds.length;
+        if (result.changed === false) pushToast('info', t('{{name}} was already drained. Missions still running: {{count}}.', { name: loginIdentity(login), count: running }));
+        else pushToast('warning', result.idle
           ? t('{{name}} drained. No missions are running on it.', { name: loginIdentity(login) })
-          : t('{{name}} drained. {{count}} mission(s) still running will finish first.', { name: loginIdentity(login), count: result.runningMissionIds.length }));
+          : t('{{name}} drained. {{count}} mission(s) still running will finish first.', { name: loginIdentity(login), count: running }));
         onChanged({ ...login, active: false });
       } else {
         const saved = await updateRuntimeLogin(login.id, { active: true });

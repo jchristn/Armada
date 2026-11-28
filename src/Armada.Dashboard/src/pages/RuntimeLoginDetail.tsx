@@ -182,7 +182,7 @@ export default function RuntimeLoginDetail() {
           <strong>{login.status === 'Unverified' && !attention ? t('Never verified: Armada has not confirmed this login yet.') : t(LOGIN_ATTENTION_TEXT[attention!])}</strong>
           {login.statusDetail && <span>{login.statusDetail}</span>}
           {attention === 'expiring' && login.loginExpiresUtc && <span>{t('Expires {{time}}.', { time: formatDateTime(login.loginExpiresUtc) })}</span>}
-          {signIn && <SignInCommands signIn={signIn} runtime={login.runtime} />}
+          {signIn && <SignInCommands signIn={signIn} runtime={login.runtime} canManage={canWrite} />}
           {!canWrite && <span className="text-dim">{t('Ask a tenant administrator to sign it in again.')}</span>}
           {canWrite && <div><button type="button" className="btn btn-sm btn-primary" onClick={() => actions.signIn(login)}>{t('Sign in and verify')}</button></div>}
         </div>

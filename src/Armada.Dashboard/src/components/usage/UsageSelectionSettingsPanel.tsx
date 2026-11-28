@@ -62,9 +62,9 @@ export default function UsageSelectionSettingsPanel({ canEdit }: { canEdit: bool
             </select></div>
         </div>
         <details><summary>{t('usageSelection.advanced')}</summary><div className="usage-capture-grid">
-          {USAGE_SELECTION_NUMERIC_FIELDS.map(key => <div className="form-group" key={key}>
+          {USAGE_SELECTION_NUMERIC_FIELDS.filter(key => form[key] !== undefined).map(key => <div className="form-group" key={key}>
             <label htmlFor={`usage-selection-${key}`}>{t(`usageSelection.${key}`)}</label>
-            <input id={`usage-selection-${key}`} type="number" min={USAGE_SELECTION_BOUNDS[key].min} max={USAGE_SELECTION_BOUNDS[key].max} step={USAGE_SELECTION_BOUNDS[key].step} value={Number.isNaN(form[key]) ? '' : form[key]}
+            <input id={`usage-selection-${key}`} type="number" min={USAGE_SELECTION_BOUNDS[key].min} max={USAGE_SELECTION_BOUNDS[key].max} step={USAGE_SELECTION_BOUNDS[key].step} value={Number.isNaN(form[key]) ? '' : form[key] ?? ''}
               onChange={e => setForm({ ...form, [key]: e.target.value === '' ? NaN : Number(e.target.value) })} />
           </div>)}
         </div></details>

@@ -11,11 +11,14 @@ describe('captain runtime login in the captain form (1.6.0)', () => {
     expect(buildCaptainPayload(captainFormFromCaptain(bound))).not.toHaveProperty('loginId');
   });
 
-  it('sends the login on update, and an empty string to return to the host default', () => {
+  it('sends the login on update, and an explicit null to return to the host default', () => {
     const form = captainFormFromCaptain(bound, { withLogin: true });
     expect(buildCaptainPayload(form).loginId).toBe('rlg_1');
-    expect(buildCaptainPayload({ ...form, loginId: '' }).loginId).toBe('');
-    expect(buildCaptainPayload({ ...form, runtime: 'ApiEndpoint', loginId: 'rlg_1' }).loginId).toBe('');
+    const cleared = buildCaptainPayload({ ...form, loginId: '' });
+    expect(cleared).toHaveProperty('loginId');
+    expect(cleared.loginId).toBeNull();
+    expect(JSON.stringify(cleared)).toContain('"loginId":null');
+    expect(buildCaptainPayload({ ...form, runtime: 'ApiEndpoint', loginId: 'rlg_1' }).loginId).toBeNull();
   });
 
   it('sends the login on create only when one is chosen', () => {

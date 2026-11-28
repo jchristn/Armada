@@ -29,7 +29,9 @@ export interface PreviewBlockAdvice {
 /** Plain operator sentences for the reasons a target matches no free captain right now. */
 export function previewBlockAdvice(reasonCode: string | null | undefined): PreviewBlockAdvice {
   switch (reasonCode) {
-    case 'LoginSignedOut': return { text: 'The matching captains run on a login that is signed out, expired or drained.', fixLabel: 'Open Logins', fixTo: '/captains?tab=logins' };
+    case 'LoginSignedOut': return { text: 'usageSelection.reason.loginSignedOut', fixLabel: 'Open Logins', fixTo: '/captains?tab=logins' };
+    case 'LoginInactive': return { text: 'usageSelection.reason.loginInactive', fixLabel: 'Open Logins', fixTo: '/captains?tab=logins' };
+    case 'HarborLacksRuntimeLogins': return { text: 'usageSelection.reason.harborLacksLogins', fixLabel: 'Open Harbors', fixTo: '/configuration?tab=harbors' };
     case 'LoginConcurrencyLimit': return { text: 'The login already runs its maximum number of missions. The work waits for one to finish.', fixLabel: 'Open Logins', fixTo: '/captains?tab=logins' };
     case 'LoginCooldown':
     case 'AccountCooldown': return { text: 'The login is cooling down after a provider limit. The work waits until the cooldown ends.', fixLabel: 'Open Logins', fixTo: '/captains?tab=logins' };
@@ -55,6 +57,9 @@ export interface PreviewSummary {
   availablePercent: number | null;
   runnerUpName: string | null;
   reasonCode: string;
+  /** Captains the target matched and how many could take work now; null from a server before the counts. */
+  candidateCount: number | null;
+  eligibleCount: number | null;
 }
 
 /** Summarize a preview response with names from the lists the picker already loaded. */
@@ -77,5 +82,7 @@ export function summarizePreview(preview: CaptainSelectionPreview, captains: Pic
     availablePercent: preview.selectedAvailablePercent ?? row?.availablePercent ?? null,
     runnerUpName: runnerUp,
     reasonCode: preview.reasonCode,
+    candidateCount: typeof preview.candidateCount === 'number' ? preview.candidateCount : null,
+    eligibleCount: typeof preview.eligibleCount === 'number' ? preview.eligibleCount : null,
   };
 }
