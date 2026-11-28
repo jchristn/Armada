@@ -66,6 +66,9 @@ namespace Armada.Helm.Commands
             // 7. Failed missions
             issues += await CheckFailedMissionsAsync().ConfigureAwait(false);
 
+            // 8. Runtime logins
+            issues += await CheckRuntimeLoginsAsync().ConfigureAwait(false);
+
             // Summary
             AnsiConsole.WriteLine();
             if (issues == 0)
@@ -225,6 +228,67 @@ namespace Armada.Helm.Commands
             catch { }
 
             return 0;
+        }
+
+        private async Task<int> CheckRuntimeLoginsAsync()
+        {
+            EnumerationResult<RuntimeLogin>? loginResult;
+            try
+            {
+                // GET /api/v1/runtime-logins (1.6.0). An older Admiral has no such route.
+                loginResult = await GetAsync<EnumerationResult<RuntimeLogin>>("/api/v1/runtime-logins?pageSize=1000").ConfigureAwait(false);
+            }
+            catch
+            {
+                AnsiConsole.MarkupLine("[dim]SKIP  Runtime logins (this Admiral does not report them)[/]");
+                return 0;
+            }
+
+            List<RuntimeLogin> logins = loginResult?.Objects ?? new List<RuntimeLogin>();
+            if (logins.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[green]PASS[/]  No runtime logins (captains use each host's default login)");
+                return 0;
+            }
+
+            List<Captain> captains = new List<Captain>();
+            try
+            {
+                EnumerationResult<Captain>? captainResult = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains?pageSize=1000").ConfigureAwait(false);
+                if (captainResult?.Objects != null) captains = captainResult.Objects;
+            }
+            catch { }
+
+            int warningDays = new RuntimeLoginSettings().ExpiryWarningDays;
+            if (GetTarget().IsLocal)
+            {
+                try { warningDays = ArmadaSettings.LoadAsync().GetAwaiter().GetResult().RuntimeLogins.ExpiryWarningDays; }
+                catch { }
+            }
+
+            RuntimeLoginDoctorReport report = RuntimeLoginDoctorReport.Build(logins, captains, warningDays, DateTime.UtcNow);
+            foreach (RuntimeLoginDoctorLine line in report.Lines)
+            {
+                string indent = new string(' ', line.Depth * 2);
+                string text = Markup.Escape(line.Text);
+                switch (line.Level)
+                {
+                    case RuntimeLoginDoctorLevelEnum.Fail:
+                        HelmConsole.Error.MarkupLine("[red]FAIL[/]  " + indent + text);
+                        break;
+                    case RuntimeLoginDoctorLevelEnum.Warn:
+                        AnsiConsole.MarkupLine("[gold1]WARN[/]  " + indent + text);
+                        break;
+                    case RuntimeLoginDoctorLevelEnum.Pass:
+                        AnsiConsole.MarkupLine("[green]PASS[/]  " + indent + text);
+                        break;
+                    default:
+                        AnsiConsole.MarkupLine(line.Depth == 0 ? "[dodgerblue1]INFO[/]  " + text : "      " + indent + "[dim]" + text + "[/]");
+                        break;
+                }
+            }
+
+            return report.Failures;
         }
 
         private async Task<int> CheckFailedMissionsAsync()
