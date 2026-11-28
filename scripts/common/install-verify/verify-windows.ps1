@@ -138,6 +138,10 @@ try {
             & $Python (Join-Path $ScriptDir 'smoke.py') --base-url "http://127.0.0.1:$RestPort" --password $Password `
                 --stub-url "http://127.0.0.1:$StubPort/v1" --repo-url $Origin
             Check 'REST smoke test (login, dashboard, fleet, vessel, mission)' ($LASTEXITCODE -eq 0)
+            # ML-13.9: a fresh install creates no runtime login directories until a login is added. The profile's
+            # ~/.armada/logins is only checked on CI runners, whose profile is fresh.
+            Check 'fresh install created no login directory under the data directory' (-not (Test-Path (Join-Path $env:ARMADA_DATA_DIR 'logins')))
+            if ($env:CI) { Check 'fresh install created no ~/.armada/logins' (-not (Test-Path (Join-Path $env:USERPROFILE '.armada\logins'))) }
 
             Log 'armada server stop'
             & $Tool server stop 2>&1 | Out-String | Write-Host

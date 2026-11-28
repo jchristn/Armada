@@ -934,25 +934,83 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   alone; a team lead building a mixed pipeline (lowest-usage Claude Worker, any-Codex Judge, Qwen on an endpoint for
   research); an operator whose login signs out mid-voyage. Findings ranked and surfaced to Joel; Joel decides what is
   fixed; fixes verified in a focused session. Evidence:
-- [ ] **ML-13.7** Security review of the diff: no OAuth token or keychain read reaches the Admiral, the Harbor link,
+- [x] **ML-13.7** Security review of the diff: no OAuth token or keychain read reaches the Admiral, the Harbor link,
   logs, telemetry or the black box; API keys appear only in the one write request and in the host-side key file
   (grep request history, logs, events, black box and `ps` output after an A13 run); inherited credential variables
   are stripped for bound captains; symlinks and reparse points under login directories are rejected; config directory paths are validated (no traversal outside the host user's home or
   `ManagedRoot` unless the operator chose an existing directory explicitly); tenant isolation on every new route and
   event; probe commands cannot be steered by user input into arbitrary execution. Run `/security-review`. Evidence:
-- [ ] **ML-13.9** CI cross-platform coverage: every new suite (`Services.RuntimeLogin*`, `Services.UsagePerLogin`,
-  `Services.HarborRuntimeLogins`, `E2E.RuntimeLogin`, `E2E.RuntimeLoginDiscovery`) runs in the `full.yml` OS matrix,
+  code review of `git diff v1.5.0..feature/v1.6.0` (tag `723fe44f8`; the main merge-base is `3e576a2d1`) plus tests,
+  2026-11-28. Fixed, each with tests: (S2) shown cmd sign-in commands could be ended by a login name with a double
+  quote (`a"&calc&"b@example.com` ran `calc`): `RuntimeLoginShellQuoting.Cmd` now caret-escapes metacharacters cmd
+  reads as unquoted, and `--email` is offered only for a plain address; sh and pwsh round trips with quotes, `$`,
+  backticks, `;`, `&` and `|` in the directory run nothing (Services.RuntimeLoginSignIn). (S2) tenants on the shared
+  Admiral host could adopt or name another tenant's login directory: create, update and adopt refuse a directory that
+  is, contains or sits inside another tenant's Admiral-host login directory, and discovery hides another tenant's
+  tracked directories (host default still offered) (Services.RuntimeLoginService, Services.RuntimeLoginDiscovery).
+  (S3) login directories were created anywhere: a missing directory is now created (API key write, import, sign-in
+  terminal) or offered in sign-in commands only under the home directory or `ManagedRoot`; an existing directory
+  stays allowed; traversal is resolved first (`IRuntimeLoginPlatform.EnsureLoginDirectoryAllowed`,
+  `CreateLoginDirectory`; Services.RuntimeLoginPlatform). (S3) a symlinked Claude `.credentials.json` (and Gemini
+  `google_accounts.json`) was followed on read, so renewal and the Keychain bridge could take another account's
+  refresh token: links are no longer read (Services.ClaudeKeychainBridge). (S3) an API key outlived its use: leaving
+  API-key mode, moving the key's directory or host, or deleting the login now removes the key file and Codex's API-key
+  `auth.json` on the host and clears `HasApiKey` (Services.RuntimeLoginService, Services.RuntimeLoginApiKey). (S4)
+  `GET runtime-logins/{id}/usage` listed other users' captain ids to a regular user; now filtered like the captains
+  route (E2E.RuntimeLogin). Verified fine: request history replaces the api-key body and redacts `apiKey`/`token`
+  keys; `ApiKeyInput` never serializes; Harbor set-secret `ToString` and replies omit the key; the Keychain write uses
+  `security -i` over stdin (nothing in argv); keys reach harnesses only through environment overrides named in
+  `SensitiveVariables`; events, telemetry and black box carry no secret or path; inherited credential variables are
+  stripped in `BaseAgentRuntime`, Harbor launches and probes; every new route and MCP tool is in the authorization
+  registries, writes need tenant admin, `/summary` and `get_runtime_logins_summary` are tenant scoped; `login.changed`
+  goes only to the login's tenant; Harbor replies are accepted only from the Harbor the request went to
+  (`_PendingOwners`); probe executables are set only by tests and directories reach probes as variables, never shell
+  text. Not changed: OpenCode, Pi and Mux pick provider keys by provider (`OPENROUTER_API_KEY` and others), which the
+  default `InheritedCredentialVariables` list does not name; it is configurable and documented as verified variables
+  only (S4, accepted). Importing `CurrentLogin` into an Admiral-host login copies the Admiral user's default login,
+  which tenant admins could already run as before 1.6.0 (accepted). The A13 live grep of `ps` output needs ML-13.5.
+  `/security-review` was not run as a separate command; this review covers its scope. Commits `2318d9a21`,
+  `278b07317`, `1b637c15e`, `1a0683efa`, `5c54a9f06`, `68084773f`, `11b9477d3` and `5af00ad89`.
+- [x] **ML-13.9** CI cross-platform coverage: every new suite (`Services.RuntimeLogin*`, `Services.UsagePerLogin`,
+  `Services.HarborRuntimeLogins`, `E2E.RuntimeLogin`, `Services.RuntimeLoginDiscovery`) runs in the `full.yml` OS matrix,
   with fake harness executables (shell scripts on macOS and Linux, `.cmd` files on Windows) that echo the
   environment they received, so the login environment, path handling, quoting and shim resolution are asserted on
   each OS without a real vendor account. `install-verify.yml` checks that a fresh install on each OS creates no
-  login directories until asked. Evidence:
+  login directories until asked. Evidence: `full.yml` runs Test.Automated with no suite filter on windows-latest,
+  macos-latest and ubuntu-latest for net8.0 and net10.0, and suites are found by reflection, so every
+  `Services.RuntimeLogin*` suite (ApiKey, DirectoryGuard, Discovery, Environment, Import, Overview, Platform, Probe,
+  Service, SignIn, Telemetry, Terminal, Verification, Wiring), Services.UsagePerLogin, Services.UsageLoginAttribution,
+  Services.HarborRuntimeLogins and E2E.RuntimeLogin (plus Events and SettingsApi) run on each OS. The plan's
+  `E2E.RuntimeLoginDiscovery` never existed; that coverage is Services.RuntimeLoginDiscovery (text corrected).
+  `FakeLoginCli` and `EnvironmentEchoHarness` write `#!/bin/sh` scripts on macOS and Linux and `.cmd` files on Windows;
+  Services.RuntimeLoginSignIn runs the commands in `/bin/sh`, `pwsh` when present and `cmd.exe` on Windows. Added:
+  `ci.yml` runs the login suites on every push; `install-verify` asserts a fresh install creates neither
+  `<data>/logins` nor `~/.armada/logins` (`iv_assert_no_login_dirs` in `verify-dotnet-tool.sh`,
+  `verify-onboarding.sh` and `verify-macos-pkg.sh`; data directory, and the profile on CI, in `verify-windows.ps1`).
+  YAML of every workflow parses (Ruby YAML), the shell scripts pass `bash -n`, the PowerShell script parses, and
+  the helper was exercised on an empty and a populated data directory. CI itself not run here (ML-13.2).
 - [ ] **ML-13.10** [HUMAN] Live cross-platform run for gate A11: Joel (or a tester with test subscriptions) signs in
   two Claude Code and two Codex logins on a Windows 11 machine and a Linux machine (one desktop, one headless over
   SSH), in addition to the macOS run in ML-13.5; the agent runs A1, A2, A4 and A5 on each, then the mixed run with a
   Linux Admiral and Windows and macOS Harbors. Results in the git-ignored local file, redacted summary in
   `benchmarks/VERIFICATION_1.6.0.md`. Evidence:
-- [ ] **ML-13.8** Final diff review for requirements compliance, em-dashes (`grep -rnP '\x{2014}'`), private data
-  (`grep` for real account emails and usernames), documentation drift, and unintended edits. Evidence:
+- [x] **ML-13.8** Final diff review for requirements compliance, em-dashes (`grep -rnP '\x{2014}'`), private data
+  (`grep` for real account emails and usernames), documentation drift, and unintended edits. Evidence: scripted
+  checks over the added lines of `v1.5.0..feature/v1.6.0` (about 46,000 added C# lines, 362 new .cs files),
+  2026-11-28: no `var`, tuples, partial classes, usings above the namespace, several types per file or file names
+  that differ from the type; no statement-level await without `ConfigureAwait(false)` in Core or Runtimes; the only
+  `JsonElement` uses are round-trip extension data (`ClaudeCredentialDocument`, `ClaudeOAuthCredential`) and
+  existing-convention test reads in `WebSocketSuite` (accepted). Public properties of a few internal Codex and
+  Antigravity probe DTOs lack their own summary (class summary present; S4, left). No em-dash in any added line; the
+  seven older "Merge and Push" translations in the shared i18n catalog that had one now use `--`. Every added email is
+  @example.com/.org/.net; no maintainer username or home path; "Kameo" appears only in this plan. Docs: routes, MCP
+  tools, settings and CLI commands in `docs/RUNTIME_LOGINS.md` and `docs/CAPTAIN_ROUTING.md` match the code; the
+  claim that every shell's sign-in command creates the directory owner-only was wrong for PowerShell and cmd and is
+  corrected, and the new directory and key rules are documented. Unintended edits: none in the login work; the
+  branch also carries the deliberate non-login commits `2397b47b9` (README release sections), `dcb0436e7` (D-025 to
+  D-027 removal) and `6568fb544` (DEPRECATION.md to archive/), each in the CHANGELOG. Test fixes found on the way: the
+  E2E.RuntimeLogin summary case seeded usage without a login (failed since UX2-T19) and the wiring case read the API
+  key file name from defaults while another suite changes it (commits `f57c33f4a` and `278b07317`).
 
 ## Phase 14: UI/UX pass 1, requirements conformance
 
@@ -1060,4 +1118,8 @@ too; a validation entry is not complete until the command passes.
 
 | Date | Items | Command | Result | Log |
 |---|---|---|---|---|
-| | | | | |
+| 2026-11-28 | ML-13.7 | `dotnet run --project src/Test.Automated --framework net10.0 -- --suites Services.RuntimeLogin,Services.HarborRuntimeLogins,E2E.RuntimeLogin` (after the directory containment change) | 159 of 165; 5 API key and wiring cases created directories under the temp folder outside the home (tests now use a scratch home or an existing directory), 1 E2E summary case failing since UX2-T19 (fixed) | local |
+| 2026-11-28 | ML-13.7 | `dotnet run --project src/Test.Automated --framework net10.0 -- --suites Services.RuntimeLoginService,Services.RuntimeLoginDiscovery` | 21 of 22; the discovery case expected another tenant's directory to be offered; updated to the new isolation rule, then 22 of 22 | local |
+| 2026-11-28 | ML-13.7, ML-13.8, ML-13.9 | `dotnet build src/Armada.sln` | 0 warnings, 0 errors | local |
+| 2026-11-28 | ML-13.7, ML-13.8, ML-13.9 | `dotnet run --project src/Test.Automated --framework net10.0 -- --suites Services.SourceGuards,Services.RuntimeLogin,Services.UsagePerLogin,Services.UsageLoginAttribution,Services.HarborRuntimeLogins,Services.ClaudeKeychainBridge,Services.ClaudeLoginRenewer,E2E.RuntimeLogin,Docs,Services.ApiSurface` | 224 of 224 passed | local |
+| 2026-11-28 | ML-13.9 | Ruby `YAML.load_file` over `.github/workflows/*.yml`; `bash -n` on the install-verify scripts; PowerShell parser on `verify-windows.ps1`; `iv_assert_no_login_dirs` on an empty and a populated data directory | all parse; PASS then FAIL as expected | local |

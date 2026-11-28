@@ -406,6 +406,7 @@ namespace Test.Shared.Suites.Services
                     RuntimeLoginService service = new RuntimeLoginService(db, logging) { ApiKeyWriter = channel.WriteApiKeyAsync, HostCredentialRemover = channel.RemoveHostCredentialsAsync };
 
                     string keyDirectory = Path.Combine(root, "codex-key");
+                    Directory.CreateDirectory(keyDirectory);
                     RuntimeLogin keyed = Login("ten_wire_c", "codex-a@example.com", AgentRuntimeEnum.Codex, null);
                     keyed.Mode = RuntimeLoginModeEnum.ApiKey;
                     keyed.ConfigDirectory = keyDirectory;
@@ -413,7 +414,7 @@ namespace Test.Shared.Suites.Services
                     RuntimeLogin created = await service.CreateAsync(keyed, token).ConfigureAwait(false);
                     AssertTrue(created.HasApiKey, "the key was accepted");
                     AssertEqual("7788", created.ApiKeyPreview);
-                    AssertEqual("sk-wire-test-7788", File.ReadAllText(Path.Combine(keyDirectory, new RuntimeLoginLaunchSettings().ApiKeyFileName)).Trim(), "the key is in the login directory on this host");
+                    AssertEqual("sk-wire-test-7788", File.ReadAllText(RuntimeLoginHost.Planner.ApiKeyFilePath(keyDirectory)).Trim(), "the key is in the login directory on this host");
 
                     Harbor harbor = await db.Harbors.CreateAsync(new Harbor { TenantId = "ten_wire_c", Name = "Laptop" }).ConfigureAwait(false);
                     RuntimeLogin remote = Login("ten_wire_c", "codex-b@example.com", AgentRuntimeEnum.Codex, harbor.Id);

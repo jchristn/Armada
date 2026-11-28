@@ -120,6 +120,7 @@ SERVER_PID="$(sed -n 's/.*(PID: \([0-9][0-9]*\)).*/\1/p' "$IV_WORK/server-start.
 RESULT=0
 iv_smoke --base-url "http://127.0.0.1:${REST_PORT}" --password "$PASSWORD" \
   --stub-url "http://127.0.0.1:${STUB_PORT}/v1" --repo-url "$IV_WORK/origin.git" || RESULT=1
+iv_assert_no_login_dirs || RESULT=1
 
 iv_log "armada server status"
 "$TOOL" server status 2>&1 | tail -5 || true

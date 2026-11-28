@@ -5,6 +5,7 @@ namespace Armada.Runtimes.Logins
     using System.IO;
     using System.Linq;
     using System.Text;
+    using System.Text.RegularExpressions;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -29,6 +30,12 @@ namespace Armada.Runtimes.Logins
         /// Executable per harness, overriding the default command name. Empty by default.
         /// </summary>
         public Dictionary<AgentRuntimeEnum, string> Executables { get; } = new Dictionary<AgentRuntimeEnum, string>();
+
+        #endregion
+
+        #region Private-Members
+
+        private static readonly Regex _PlainEmail = new Regex("^[A-Za-z0-9._+'-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$", RegexOptions.CultureInvariant);
 
         #endregion
 
@@ -125,7 +132,7 @@ namespace Armada.Runtimes.Logins
                     command.Executable = ExecutableFor(runtime, "claude");
                     command.Arguments.Add("auth");
                     command.Arguments.Add("login");
-                    if (RuntimeLoginIdentity.IsEmailShaped(name))
+                    if (IsEmailHint(name))
                     {
                         command.Arguments.Add("--email");
                         command.Arguments.Add(name!.Trim());
@@ -313,7 +320,7 @@ namespace Armada.Runtimes.Logins
             switch (runtime)
             {
                 case AgentRuntimeEnum.ClaudeCode:
-                    if (RuntimeLoginIdentity.IsEmailShaped(name))
+                    if (IsEmailHint(name))
                         notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.ClaudeEmailHint, "email", name!.Trim()));
                     break;
                 case AgentRuntimeEnum.Codex:
@@ -347,6 +354,13 @@ namespace Armada.Runtimes.Logins
         #endregion
 
         #region Private-Methods
+
+        private static bool IsEmailHint(string? name)
+        {
+            // The name becomes a command argument, so only a plain address is offered as the browser hint: quotes, spaces and
+            // shell characters are legal in a name but could split the argument in a shell or in PowerShell 5.1.
+            return RuntimeLoginIdentity.IsEmailShaped(name) && _PlainEmail.IsMatch(name!.Trim());
+        }
 
         private static void AddNote(RuntimeLoginSignIn signIn, RuntimeLoginSignInNote note)
         {

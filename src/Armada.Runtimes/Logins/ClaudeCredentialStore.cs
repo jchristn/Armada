@@ -111,7 +111,8 @@ namespace Armada.Runtimes.Logins
         }
 
         /// <summary>
-        /// Read the saved login file of a directory, trimmed, or null when it does not exist or is larger than
+        /// Read the saved login file of a directory, trimmed, or null when it does not exist, is a symbolic link or reparse
+        /// point (ML-13.7: a link could hand this login another account's refresh token), or is larger than
         /// <see cref="MaximumCredentialBytes"/>.
         /// </summary>
         /// <param name="directory">Config directory.</param>
@@ -122,7 +123,9 @@ namespace Armada.Runtimes.Logins
         {
             string path = CredentialPath(directory);
             if (!File.Exists(path)) return null;
-            if (new FileInfo(path).Length > _MaximumCredentialBytes) return null;
+            FileInfo info = new FileInfo(path);
+            if (info.LinkTarget != null || (info.Attributes & FileAttributes.ReparsePoint) != 0) return null;
+            if (info.Length > _MaximumCredentialBytes) return null;
             string text = await File.ReadAllTextAsync(path, token).ConfigureAwait(false);
             return text.Trim();
         }

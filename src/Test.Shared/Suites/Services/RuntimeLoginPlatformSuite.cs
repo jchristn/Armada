@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
+    using Armada.Runtimes;
     using Armada.Runtimes.Logins;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -179,6 +180,48 @@ namespace Test.Shared.Suites.Services
                     AssertThrows<IOException>(() => platform.CreatePrivateDirectory(Path.Combine(link, "login")), "create through a link");
                     AssertThrows<IOException>(() => platform.WritePrivateFile(Path.Combine(link, "key"), "x"), "write through a link");
                     platform.EnsureNoLinks(Path.Combine(real, "login"));
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+            }));
+
+            cases.Add(Case("login_directory_containment", "ML-13.7: a missing login directory is created only under the home directory or the managed root; a traversing path is resolved first and refused, an existing directory chosen elsewhere is allowed, and an API key is never written to a refused path", TestTags.Negative, () =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-login-contain");
+                try
+                {
+                    RuntimeLoginPlatformBase platform = (RuntimeLoginPlatformBase)RuntimeLoginPlatforms.For(RuntimeLoginPlatforms.CurrentPlatform());
+                    string home = Path.Combine(root, "home");
+                    Directory.CreateDirectory(home);
+                    platform.HomeDirectory = home;
+                    platform.ManagedRoot = Path.Combine(root, "data", "logins");
+
+                    string underHome = Path.Combine(home, "logins", "a");
+                    platform.CreateLoginDirectory(underHome);
+                    AssertTrue(Directory.Exists(underHome), "under the home directory");
+                    string underManaged = Path.Combine(root, "data", "logins", "rlg_x");
+                    platform.CreateLoginDirectory(underManaged);
+                    AssertTrue(Directory.Exists(underManaged), "under the managed root");
+
+                    string outside = Path.Combine(root, "elsewhere", "login");
+                    AssertThrows<ArgumentException>(() => platform.CreateLoginDirectory(outside), "a missing directory outside");
+                    AssertFalse(Directory.Exists(Path.Combine(root, "elsewhere")), "nothing was created");
+                    string traversing = platform.ResolveDirectory(Path.Combine(home, "..", "escape", "login"));
+                    AssertThrows<ArgumentException>(() => platform.CreateLoginDirectory(traversing), "a path that climbs out of the home directory");
+                    AssertThrows<ArgumentException>(() => platform.EnsureLoginDirectoryAllowed(Path.Combine(root, "homesick", "login")), "a sibling sharing the home prefix is not under it");
+                    AssertFalse(Directory.Exists(Path.Combine(root, "escape")), "nothing was created");
+
+                    string chosen = Path.Combine(root, "chosen");
+                    Directory.CreateDirectory(chosen);
+                    platform.CreateLoginDirectory(chosen);
+                    platform.EnsureLoginDirectoryAllowed(chosen);
+
+                    RuntimeLoginSecretWriter writer = new RuntimeLoginSecretWriter(new RuntimeLoginEnvironmentPlanner(null, platform), new RuntimeLoginLeases());
+                    AssertThrows<ArgumentException>(() => writer.Write(AgentRuntimeEnum.Codex, "rlg_contain", outside, "sk-contain-1234"), "no key outside");
+                    AssertFalse(Directory.Exists(outside), "the key directory was not created");
+                    AssertEqual("1234", writer.Write(AgentRuntimeEnum.Codex, "rlg_contain", chosen, "sk-contain-1234").ApiKeyPreview, "an existing chosen directory takes the key");
                 }
                 finally
                 {

@@ -96,6 +96,31 @@ namespace Armada.Runtimes.Logins
         void CreatePrivateDirectory(string path);
 
         /// <summary>
+        /// Refuse a login directory that Armada would have to create outside the host user's home and
+        /// <see cref="ManagedRoot"/> (ML-13.7). An existing directory anywhere is allowed, because the operator chose it
+        /// explicitly; a missing one must resolve under the home directory or the managed root, so a typed or traversing path
+        /// cannot make Armada create folders elsewhere on the host.
+        /// </summary>
+        /// <param name="path">An absolute directory, as resolved by <see cref="ResolveDirectory"/>.</param>
+        /// <exception cref="ArgumentNullException">path is null or empty.</exception>
+        /// <exception cref="ArgumentException">The directory does not exist and is outside the home directory and the managed
+        /// root.</exception>
+        /// <exception cref="IOException">The path traverses a link.</exception>
+        void EnsureLoginDirectoryAllowed(string path);
+
+        /// <summary>
+        /// Create a login directory owner-only after <see cref="EnsureLoginDirectoryAllowed"/>; an existing directory is only
+        /// checked for links.
+        /// </summary>
+        /// <param name="path">An absolute directory, as resolved by <see cref="ResolveDirectory"/>.</param>
+        /// <exception cref="ArgumentNullException">path is null or empty.</exception>
+        /// <exception cref="ArgumentException">The directory does not exist and is outside the home directory and the managed
+        /// root.</exception>
+        /// <exception cref="IOException">The path traverses a link or cannot be created.</exception>
+        /// <exception cref="UnauthorizedAccessException">The directory or its access cannot be set.</exception>
+        void CreateLoginDirectory(string path);
+
+        /// <summary>
         /// Write UTF-8 text readable only by the current user, through a sibling temporary file that is flushed and then
         /// atomically moved over the target.
         /// </summary>

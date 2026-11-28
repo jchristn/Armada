@@ -192,6 +192,24 @@ namespace Armada.Runtimes.Logins
         }
 
         /// <inheritdoc />
+        public void EnsureLoginDirectoryAllowed(string path)
+        {
+            if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            string full = Path.GetFullPath(ToIoPath(path));
+            EnsureNoLinks(full);
+            if (Directory.Exists(full)) return;
+            if (IsUnder(full, HomeDirectory) || IsUnder(full, ManagedRoot)) return;
+            throw new ArgumentException("The login directory '" + path + "' does not exist and is outside the home directory and the managed login folder of this host. Create it first, or choose a folder under '" + HomeDirectory + "'.", nameof(path));
+        }
+
+        /// <inheritdoc />
+        public void CreateLoginDirectory(string path)
+        {
+            EnsureLoginDirectoryAllowed(path);
+            CreatePrivateDirectory(path);
+        }
+
+        /// <inheritdoc />
         public void WritePrivateFile(string path, string contents)
         {
             if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
@@ -318,6 +336,25 @@ namespace Armada.Runtimes.Logins
             if (String.Equals(name, "HOME", StringComparison.OrdinalIgnoreCase) || String.Equals(name, "USERPROFILE", StringComparison.OrdinalIgnoreCase))
                 return HomeDirectory;
             return null;
+        }
+
+        private bool IsUnder(string path, string root)
+        {
+            if (String.IsNullOrWhiteSpace(root)) return false;
+            string parent;
+            try
+            {
+                parent = TrimTrailingSeparators(Path.GetFullPath(ToIoPath(root)));
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)
+            {
+                return false;
+            }
+
+            string child = TrimTrailingSeparators(path);
+            if (String.Equals(child, parent, PathComparison)) return true;
+            string prefix = parent.EndsWith(Path.DirectorySeparatorChar) ? parent : parent + Path.DirectorySeparatorChar;
+            return child.StartsWith(prefix, PathComparison);
         }
 
         private bool IsTrustedLink(string path)

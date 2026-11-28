@@ -18,6 +18,7 @@ namespace Armada.Runtimes.Logins
         private static readonly Regex _PowerShellSafe = new Regex("^[A-Za-z0-9_][A-Za-z0-9_.:/\\\\=-]*$", RegexOptions.CultureInvariant);
         private static readonly Regex _PowerShellFlag = new Regex("^--?[A-Za-z][A-Za-z0-9_-]*$", RegexOptions.CultureInvariant);
         private static readonly Regex _CmdSafe = new Regex("^[A-Za-z0-9_.:/\\\\=+-]+$", RegexOptions.CultureInvariant);
+        private const string _CmdMeta = "&|<>^()";
 
         #endregion
 
@@ -73,7 +74,8 @@ namespace Armada.Runtimes.Logins
 
         /// <summary>
         /// Quote an argument for cmd: unchanged when it has only safe characters, else double-quoted with embedded double
-        /// quotes (and the backslashes before them) escaped the way Windows programs split their command line.
+        /// quotes (and the backslashes before them) escaped the way Windows programs split their command line. cmd itself
+        /// flips its quote state at every double quote, so a metacharacter it would then read as unquoted is caret-escaped.
         /// </summary>
         /// <param name="value">The value.</param>
         /// <returns>The quoted value.</returns>
@@ -111,7 +113,28 @@ namespace Armada.Runtimes.Logins
 
             quoted.Append('\\', backslashes * 2);
             quoted.Append('"');
-            return quoted.ToString();
+            return EscapeOutsideCmdQuotes(quoted.ToString());
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static string EscapeOutsideCmdQuotes(string value)
+        {
+            // cmd does not read \" as an escaped quote: its quote state flips at every double quote, so a value with an
+            // embedded quote leaves a stretch that cmd sees as unquoted. A metacharacter there would end the command, so it
+            // is escaped with a caret, which cmd removes before the program reads its command line.
+            StringBuilder escaped = new StringBuilder();
+            bool inQuotes = false;
+            foreach (char c in value)
+            {
+                if (c == '"') inQuotes = !inQuotes;
+                else if (!inQuotes && _CmdMeta.IndexOf(c) >= 0) escaped.Append('^');
+                escaped.Append(c);
+            }
+
+            return escaped.ToString();
         }
 
         #endregion

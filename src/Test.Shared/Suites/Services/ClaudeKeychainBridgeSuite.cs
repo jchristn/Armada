@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
+    using System.IO;
     using System.Security.Cryptography;
     using System.Text;
     using System.Threading;
@@ -44,6 +45,27 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, keychain.Writes, "a launch never replaces a refreshed Keychain login");
                 AssertEqual(LoginTestDirectory.Claude("refreshed", 2000), keychain.Items[ClaudeCredentialStore.ServiceName(directory)]);
                 AssertEqual(LoginTestDirectory.Claude("refreshed", 2000), LoginTestDirectory.ReadFile(directory), "the refreshed login is saved to the login's file");
+            });
+
+            Add(cases, "linked_credential_file_is_not_read", "ML-13.7: a .credentials.json that is a symbolic link to another account's file is not read, so it is never restored to the Keychain or renewed (where the host can create a link)", async token =>
+            {
+                using LoginTestDirectory root = new LoginTestDirectory();
+                string directory = root.Login("work");
+                string other = root.Login("other");
+                LoginTestDirectory.WriteFile(other, LoginTestDirectory.Claude("someone-else", 1000));
+                try
+                {
+                    File.CreateSymbolicLink(Path.Combine(directory, ClaudeCredentialStore.CredentialFileName), Path.Combine(other, ClaudeCredentialStore.CredentialFileName));
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    return;
+                }
+
+                AssertNull(await ClaudeCredentialStore.ReadFileAsync(directory, token).ConfigureAwait(false), "the linked file is not read");
+                FakeClaudeKeychain keychain = new FakeClaudeKeychain();
+                await new ClaudeKeychainBridge(keychain).SynchronizeAsync(directory, true, token).ConfigureAwait(false);
+                AssertFalse(keychain.Items.ContainsKey(ClaudeCredentialStore.ServiceName(directory)), "nothing from the other account reaches this login's Keychain item");
             });
 
             Add(cases, "missing_keychain_login_is_restored", "A launch restores the saved login when the Keychain item is missing", async token =>

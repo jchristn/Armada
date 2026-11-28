@@ -116,7 +116,9 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Remove what a deleted login left on its host (<see cref="RuntimeLoginService.HostCredentialRemover"/>).
+        /// Remove what a deleted login, or an API-key login that no longer uses its key, left on its host
+        /// (<see cref="RuntimeLoginService.HostCredentialRemover"/>): the API key file (and Codex's API-key auth.json) of an
+        /// API-key login, or the scoped Keychain item of a Claude Code login.
         /// </summary>
         /// <param name="login">The deleted login.</param>
         /// <param name="token">Cancellation token.</param>
@@ -126,6 +128,12 @@ namespace Armada.Server
         public async Task RemoveHostCredentialsAsync(RuntimeLogin login, CancellationToken token = default)
         {
             if (login == null) throw new ArgumentNullException(nameof(login));
+            if (login.Mode == Armada.Core.Enums.RuntimeLoginModeEnum.ApiKey)
+            {
+                await RemoveApiKeyAsync(login, token).ConfigureAwait(false);
+                return;
+            }
+
             if (login.Runtime != Armada.Core.Enums.AgentRuntimeEnum.ClaudeCode || login.Mode != Armada.Core.Enums.RuntimeLoginModeEnum.ConfigDirectory) return;
 
             if (login.HarborId == null)
@@ -152,6 +160,42 @@ namespace Armada.Server
             HarborRuntimeLoginCleanupResult? result = await _Harbors.SendRuntimeLoginCleanupAsync(login.HarborId, request, _HarborTimeoutMs, token).ConfigureAwait(false);
             if (result == null) throw new InvalidOperationException("Harbor " + login.HarborId + " did not confirm the cleanup in time.");
             if (!result.Success) throw new InvalidOperationException(result.Error ?? "unknown error");
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task RemoveApiKeyAsync(RuntimeLogin login, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(login.ConfigDirectory)) return;
+            if (login.HarborId == null)
+            {
+                try
+                {
+                    new RuntimeLoginSecretWriter().Write(login.Runtime, login.Id, login.ConfigDirectory!, null);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is RuntimeLoginBusyException)
+                {
+                    throw new InvalidOperationException("The API key of runtime login '" + login.Name + "' could not be removed on the Admiral host: " + ex.Message, ex);
+                }
+
+                _Logging.Info(_Header + "removed the API key of runtime login " + login.Id + " on the Admiral host");
+                return;
+            }
+
+            HarborRuntimeLoginSetSecretRequest request = new HarborRuntimeLoginSetSecretRequest
+            {
+                RequestId = Guid.NewGuid().ToString("N"),
+                LoginId = login.Id,
+                Runtime = login.Runtime.ToString(),
+                ConfigDirectory = login.ConfigDirectory!,
+                ApiKey = null
+            };
+            HarborRuntimeLoginSetSecretResult? result = await _Harbors.SendRuntimeLoginSecretAsync(login.HarborId, request, _HarborTimeoutMs, token).ConfigureAwait(false);
+            if (result == null) throw new InvalidOperationException("Harbor " + login.HarborId + " did not confirm the API key removal in time.");
+            if (!result.Success) throw new InvalidOperationException(result.Error ?? "unknown error");
+            _Logging.Info(_Header + "removed the API key of runtime login " + login.Id + " on Harbor " + login.HarborId);
         }
 
         #endregion

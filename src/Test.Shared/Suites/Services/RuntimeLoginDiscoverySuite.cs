@@ -93,7 +93,8 @@ namespace Test.Shared.Suites.Services
                 AssertNull(candidates[0].HarborId, "the Admiral host");
 
                 List<RuntimeLoginCandidate> otherTenant = await fixture.Operations.DiscoverAsync(await fixture.NewTenantAsync("discover-other").ConfigureAwait(false), null, ct).ConfigureAwait(false);
-                AssertEqual(3, otherTenant.Count, "another tenant's logins do not hide candidates");
+                AssertEqual(2, otherTenant.Count, "ML-13.7: another tenant's tracked directory is not offered; the host default still is");
+                AssertFalse(otherTenant.Any(c => c.Runtime == AgentRuntimeEnum.Codex && c.Mode != RuntimeLoginModeEnum.HostDefault), "the other tenant's Codex directory is hidden");
 
                 RuntimeLogin adopted = await fixture.Operations.AdoptAsync(tenant, new RuntimeLoginAdoptRequest
                 {

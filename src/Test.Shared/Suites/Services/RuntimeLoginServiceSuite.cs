@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -93,6 +94,38 @@ namespace Test.Shared.Suites.Services
                 await service.CreateAsync(NewLogin("ten_svc_v", "personal@example.com", AgentRuntimeEnum.Gemini, null)).ConfigureAwait(false);
             }));
 
+            cases.Add(CaseAsync("admiral_host_directory_not_shared_across_tenants", "ML-13.7: on the shared Admiral host a login directory that is, contains or sits inside another tenant's login directory is refused at create and update; the same tenant and Harbor logins are unaffected", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RuntimeLoginService service = NewService(testDb.Driver);
+                string directory = TestLoginPaths.For("shared-host-a");
+                RuntimeLogin mine = NewLogin("ten_svc_dir_a", "a", AgentRuntimeEnum.ClaudeCode, null);
+                mine.ConfigDirectory = directory;
+                await service.CreateAsync(mine).ConfigureAwait(false);
+
+                foreach (string taken in new[] { directory, directory + "/", directory.ToUpperInvariant(), Path.Combine(directory, "nested"), Path.GetDirectoryName(directory)! })
+                {
+                    RuntimeLogin theirs = NewLogin("ten_svc_dir_b", "b " + Guid.NewGuid().ToString("N").Substring(0, 8), AgentRuntimeEnum.ClaudeCode, null);
+                    theirs.ConfigDirectory = taken;
+                    await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(theirs), "another tenant cannot use " + taken).ConfigureAwait(false);
+                }
+
+                RuntimeLogin sibling = NewLogin("ten_svc_dir_b", "sibling", AgentRuntimeEnum.ClaudeCode, null);
+                sibling.ConfigDirectory = directory + "-other";
+                RuntimeLogin created = await service.CreateAsync(sibling).ConfigureAwait(false);
+                created.ConfigDirectory = directory;
+                await AssertThrowsAsync<ArgumentException>(() => service.UpdateAsync("ten_svc_dir_b", created), "an update cannot move onto another tenant's directory").ConfigureAwait(false);
+
+                RuntimeLogin sameTenant = NewLogin("ten_svc_dir_a", "a codex", AgentRuntimeEnum.Codex, null);
+                sameTenant.ConfigDirectory = Path.Combine(directory, "codex");
+                await service.CreateAsync(sameTenant).ConfigureAwait(false);
+
+                Harbor harbor = await testDb.Driver.Harbors.CreateAsync(new Harbor { TenantId = "ten_svc_dir_b", Name = "Laptop" }).ConfigureAwait(false);
+                RuntimeLogin onHarbor = NewLogin("ten_svc_dir_b", "laptop", AgentRuntimeEnum.ClaudeCode, harbor.Id);
+                onHarbor.ConfigDirectory = directory;
+                await service.CreateAsync(onHarbor).ConfigureAwait(false);
+            }));
+
             cases.Add(CaseAsync("api_key_login_needs_key_variable", "An API-key login for a harness with no key variable (OpenCode, Pi, Mux by default) is refused at create and update, naming RuntimeLogins ApiKeyVariables; a configured variable is accepted", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -161,6 +194,42 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("0002", read.ApiKeyPreview);
                 AssertNotNull(read.ApiKeyUpdatedUtc, "key time");
                 AssertNull(read.TakeApiKeyInput(), "the stored row has no key");
+            }));
+
+            cases.Add(CaseAsync("leaving_api_key_mode_removes_the_key", "ML-13.7: an update that leaves API-key mode clears HasApiKey and the preview and asks the host to remove the old key; a key kept in place is not removed, and deleting an API-key login removes its key", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RuntimeLoginService service = NewService(testDb.Driver);
+                List<string> removed = new List<string>();
+                service.ApiKeyWriter = (login, key, token) => Task.CompletedTask;
+                service.HostCredentialRemover = (login, token) => { removed.Add(login.Mode + ":" + login.ConfigDirectory); return Task.CompletedTask; };
+                string directory = TestLoginPaths.For("leave-key");
+                RuntimeLogin keyed = NewLogin("ten_svc_leave", "keyed", AgentRuntimeEnum.Codex, null);
+                keyed.Mode = RuntimeLoginModeEnum.ApiKey;
+                keyed.ConfigDirectory = directory;
+                keyed.ApiKeyInput = "sk-example-leave-0001";
+                RuntimeLogin created = await service.CreateAsync(keyed).ConfigureAwait(false);
+
+                created.Notes = "renamed only";
+                RuntimeLogin same = await service.UpdateAsync("ten_svc_leave", created).ConfigureAwait(false);
+                AssertTrue(same.HasApiKey, "an unrelated edit keeps the key");
+                AssertEqual(0, removed.Count, "nothing removed");
+
+                same.Mode = RuntimeLoginModeEnum.ConfigDirectory;
+                RuntimeLogin moved = await service.UpdateAsync("ten_svc_leave", same).ConfigureAwait(false);
+                AssertFalse(moved.HasApiKey, "no key any more");
+                AssertNull(moved.ApiKeyPreview, "no preview");
+                AssertNull(moved.ApiKeyUpdatedUtc, "no key time");
+                AssertEqual("ApiKey:" + directory, String.Join(",", removed), "the host was asked to remove the old key");
+
+                RuntimeLogin second = NewLogin("ten_svc_leave", "keyed two", AgentRuntimeEnum.Codex, null);
+                second.Mode = RuntimeLoginModeEnum.ApiKey;
+                second.ConfigDirectory = TestLoginPaths.For("leave-key-two");
+                second.ApiKeyInput = "sk-example-leave-0002";
+                RuntimeLogin secondCreated = await service.CreateAsync(second).ConfigureAwait(false);
+                removed.Clear();
+                await service.DeleteAsync("ten_svc_leave", secondCreated.Id, null).ConfigureAwait(false);
+                AssertEqual("ApiKey:" + second.ConfigDirectory, String.Join(",", removed), "a deleted API-key login has its key removed");
             }));
 
             cases.Add(CaseAsync("captain_binding_rules", "A captain must use a login of its own tenant, runtime and launch host", TestTags.Negative, async () =>

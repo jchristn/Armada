@@ -341,6 +341,7 @@ namespace Armada.Server
         {
             RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
             List<Captain> bound = await _Logins.EnumerateCaptainsAsync(login.TenantId, login.Id, token).ConfigureAwait(false);
+            if (!caller.IsAdmin && !caller.IsTenantAdmin) bound = bound.Where(c => String.Equals(c.UserId, caller.UserId, StringComparison.Ordinal)).ToList();
             RuntimeLoginUsage usage = new RuntimeLoginUsage { LoginId = login.Id };
             usage.CaptainIds = bound.Select(c => c.Id).Take(RuntimeLoginUsage.MaxCaptains).ToList();
             if (_Usage == null || String.IsNullOrEmpty(login.TenantId)) return usage;

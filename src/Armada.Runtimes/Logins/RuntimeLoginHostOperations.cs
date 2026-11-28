@@ -214,7 +214,7 @@ namespace Armada.Runtimes.Logins
 
                 // UX2-T20: showing sign-in commands writes nothing. The commands create a missing directory owner-only when
                 // they run, and the terminal opener creates it before it starts the sign-in.
-                platform.EnsureNoLinks(directory);
+                platform.EnsureLoginDirectoryAllowed(directory);
                 reply.CreatedDirectory = false;
             }
 
