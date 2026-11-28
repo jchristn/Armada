@@ -347,7 +347,7 @@ installed when the work starts, because both CLIs change often.
 
 ## Phase 1: Domain model and persistence
 
-- [ ] **ML-1.1** `RuntimeLogin` model in `src/Armada.Core/Models/RuntimeLogin.cs` with `Id` (`rlg_`, add
+- [x] **ML-1.1** `RuntimeLogin` model in `src/Armada.Core/Models/RuntimeLogin.cs` with `Id` (`rlg_`, add
   `RuntimeLoginIdPrefix` to `Constants.cs`), `TenantId`, `UserId`, `Name` (1 to 64 characters, unique per tenant,
   host and runtime), `Runtime` (`AgentRuntimeEnum`, harness runtimes only), `HarborId` (null means the Admiral host),
   `Mode` (`RuntimeLoginModeEnum`: `HostDefault`, `ConfigDirectory` for a subscription sign-in in its own directory,
@@ -359,7 +359,8 @@ installed when the work starts, because both CLIs change often.
   `StatusDetail`, `LoginExpiresUtc`, `LastVerifiedUtc`, `MaxConcurrentMissions` (null is unlimited, else 1 to 64;
   caps missions across every captain sharing the login), `Notes`, `Active`, `CreatedUtc`, `LastUpdateUtc`. Setters
   validate. One enum per file with `[JsonConverter(typeof(JsonStringEnumConverter))]`. Start at:
-  `Models/Captain.cs`, `Models/ModelEndpoint.cs` (closest existing pattern). Evidence:
+  `Models/Captain.cs`, `Models/ModelEndpoint.cs` (closest existing pattern). Evidence: `src/Armada.Core/Models/RuntimeLogin.cs`,
+  `Constants.RuntimeLoginIdPrefix`, the `RuntimeLogin*Enum` files; `Models.RuntimeLogin` validation tests (Wave 1 merge).
 - [x] **ML-1.2** `Captain.LoginId` (nullable). Validation on create and update: the login exists in the same tenant,
   its runtime equals the captain's runtime, and its host equals the captain's launch host (Admiral, or the
   captain's Harbor). Changing runtime or host clears or rejects a mismatched login with a specific exception type
