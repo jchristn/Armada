@@ -1,0 +1,90 @@
+import { Link } from 'react-router-dom';
+import { useLocale } from '../../context/LocaleContext';
+import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTarget, CaptainTargetSource, RuntimeLogin } from '../../types/models';
+import { describeCaptainTarget, STRATEGY_TEXT } from '../../lib/captainTarget';
+import { loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
+import { routingBucketLabel, selectionBandText, targetSourceText } from '../../lib/usageSelection';
+
+/** The 1.6.0 explanation fields a decision or preview carries. */
+export interface SelectionExplanationFields {
+  target?: CaptainTarget | null;
+  targetSource?: CaptainTargetSource | null;
+  effectiveStrategy?: CaptainSelectionStrategy | null;
+  strategySource?: CaptainTargetSource | null;
+  selectedLoginId?: string | null;
+  selectedBand?: CaptainSelectionCandidateView['band'] | null;
+  selectedAvailablePercent?: number | null;
+  selectedRoutingBucket?: string | null;
+  selectedCaptainId?: string | null;
+  selectedCaptainName?: string | null;
+}
+
+/** True when the decision recorded any 1.6.0 explanation (older decisions have none). */
+export function hasExplanation(fields: SelectionExplanationFields | null | undefined): boolean {
+  if (!fields) return false;
+  return !!(fields.target || fields.targetSource || fields.effectiveStrategy || fields.strategySource || fields.selectedLoginId || fields.selectedRoutingBucket);
+}
+
+interface SelectionExplanationProps {
+  fields: SelectionExplanationFields;
+  logins: Map<string, RuntimeLogin | null>;
+}
+
+/**
+ * Why this captain and login: what the work asked for and where that came from, which strategy ranked the
+ * candidates and where it came from, and the login that won with its band and remaining allowance.
+ */
+export default function SelectionExplanation({ fields, logins }: SelectionExplanationProps) {
+  const { t, locale } = useLocale();
+  const login = fields.selectedLoginId ? logins.get(fields.selectedLoginId) : undefined;
+  const percent = fields.selectedAvailablePercent;
+  const left = percent == null || !Number.isFinite(percent) ? null
+    : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(Math.max(0, Math.min(100, percent)) / 100);
+  const targetText = describeCaptainTarget(fields.target ?? null, t, {
+    captainName: (id) => (id === fields.selectedCaptainId ? fields.selectedCaptainName : null),
+    loginName: (id) => { const l = logins.get(id); return l ? loginIdentity(l) : null; },
+  });
+  return (
+    <dl className="selection-facts selection-explanation">
+      <div>
+        <dt>{t('Asked for')}</dt>
+        <dd>
+          <span>{fields.target ? targetText : t('Automatic routing')}</span>
+          {fields.targetSource && <span className="text-dim"> {t(targetSourceText[fields.targetSource])}</span>}
+        </dd>
+      </div>
+      <div>
+        <dt>{t('Strategy')}</dt>
+        <dd>
+          <span>{fields.effectiveStrategy ? t(STRATEGY_TEXT[fields.effectiveStrategy]) : t('Unknown')}</span>
+          {fields.strategySource && <span className="text-dim"> {t(targetSourceText[fields.strategySource])}</span>}
+        </dd>
+      </div>
+      <div>
+        <dt>{t('Runs as')}</dt>
+        <dd>
+          {fields.selectedLoginId ? (
+            <>
+              {login
+                ? <Link to={`/captains/logins/${encodeURIComponent(fields.selectedLoginId)}`}>{loginIdentity(login)}</Link>
+                : <Link className="mono" to={`/captains/logins/${encodeURIComponent(fields.selectedLoginId)}`}>{fields.selectedLoginId}</Link>}
+              {login && <span className="text-dim"> ({t(LOGIN_STATUS_TEXT[login.status] ?? login.status)})</span>}
+            </>
+          ) : <span>{t('Host default login')}</span>}
+          {(fields.selectedBand || left) && (
+            <span className="selection-login-band">
+              {fields.selectedBand && <span className={`readiness-pill ${fields.selectedBand === 'Comfortable' ? 'ready' : fields.selectedBand === 'Constrained' ? 'proposed' : 'warning'}`}>{t(selectionBandText[fields.selectedBand])}</span>}
+              {left && <span>{t('{{percent}} left', { percent: left })}</span>}
+            </span>
+          )}
+        </dd>
+      </div>
+      {fields.selectedRoutingBucket && (
+        <div>
+          <dt>{t('Matched by')}</dt>
+          <dd title={fields.selectedRoutingBucket}>{t(routingBucketLabel(fields.selectedRoutingBucket))}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
