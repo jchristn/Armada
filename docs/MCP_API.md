@@ -1138,7 +1138,7 @@ internal account keys are never accepted or returned.
 | `get_captain_selection` | `missionId` | Current admitted attempt, latest retained decision, recovery permissions and `CanManageRecovery` |
 | `get_captain_selection_history` | `missionId`, optional `query` (`pageNumber`, `pageSize`, `trigger`, `outcome`, `fromUtc`, `toUtc`) | Paged retained decisions; filters apply before counts |
 | `get_captain_selection_decision` | `decisionId`, optional `tenantId` (global administrators), `pageNumber`, `pageSize` | Immutable decision, recorded policy, candidate page and runtime model evidence |
-| `preview_captain_selection` | `missionId`, optional `pageNumber`, `pageSize`; or, without `missionId` (1.6.0), `target` (a [captain target](#captain-targets)), `persona`, `vesselId`, `tier`, `pageSize` | Read-only evaluation of a Pending mission, or of who would run work for a target now and the runner-up (`MissionId` empty, `SelectedLoginId`, `SelectedBand`, `SelectedAvailablePercent`); no capture, write, claim or launch. A captain, login or vessel outside the caller's scope is not found |
+| `preview_captain_selection` | `missionId`, optional `pageNumber`, `pageSize`; or, without `missionId` (1.6.0), `target` (a [captain target](#captain-targets)), `persona`, `vesselId`, `tier`, `pageSize` | Read-only evaluation of a Pending mission, or of who would run work for a target now and the runner-up (`MissionId` empty, `SelectedLoginId`, `SelectedBand`, `SelectedAvailablePercent`), with `CandidateCount` (every candidate considered) and `EligibleCount` (how many could be picked now) counted across all pages; no capture, write, claim or launch. A captain, login or vessel outside the caller's scope is not found |
 | `authorize_captain_selection_recovery` | `missionId`, `recovery` (`expectedRevision`, `allowFallback`, `reserveException`, `reason`) | Audited recovery permissions; tenant or system administrator; stale revision is a conflict |
 | `get_usage_selection_settings` | none | Effective server-wide policy, live revision and override metadata (global administrator) |
 | `update_usage_selection_settings` | `settings`, optional `expectedRevision` | Replace the live policy (global administrator); environment overrides stay read-only |
@@ -5036,7 +5036,9 @@ host is `InvalidArgument` with `Code` `RuntimeLoginMismatch`.
 
 ### get_captain
 
-Get details of a specific captain (AI agent).
+Get details of a specific captain (AI agent). Since 1.6.0 the captain also carries the read-only `LaunchHarborId` (the
+Harbor it launches on for runtime login purposes, null for the Admiral host) and `LaunchesOnAdmiral`, so a client can
+offer only logins on the captain's host. `enumerate` captain rows carry the same fields.
 
 **Input Schema:**
 

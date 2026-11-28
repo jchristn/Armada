@@ -14687,6 +14687,27 @@
             "name": "Runtime Helpers",
             "item": [
                 {
+                    "name": "List Installed Runtimes (Admiral Host)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtimes/installed",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtimes",
+                                "installed"
+                            ]
+                        },
+                        "description": "The runtimes installed on the Admiral host (AdmiralRuntimeInventory: Runtimes, CheckedUtc), in the shape a Harbor advertises them in Harbor.Capabilities: one entry per runtime name with Available and Detail. Covers Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, Pi and Antigravity; ApiEndpoint is always available. Any authenticated caller."
+                    },
+                    "response": []
+                },
+                {
                     "name": "List Mux Endpoints",
                     "request": {
                         "method": "GET",

@@ -233,6 +233,20 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// The Harbor this captain launches on for runtime login purposes, or null for the Admiral host (1.6.0). Derived
+        /// from <see cref="UsageCaptureHarborId"/>, the same rule login binding uses
+        /// (<c>RuntimeLoginBindingValidator.LaunchHostOf</c>), so a picker can offer only logins whose <c>HarborId</c>
+        /// equals it. Read-only; ignored on input and never stored.
+        /// </summary>
+        public string? LaunchHarborId => _UsageCaptureHarborId;
+
+        /// <summary>
+        /// True when the captain launches on the Admiral host (<see cref="LaunchHarborId"/> is null), so the answer is
+        /// explicit even where null fields are omitted (1.6.0). Read-only; ignored on input and never stored.
+        /// </summary>
+        public bool LaunchesOnAdmiral => _UsageCaptureHarborId == null;
+
+        /// <summary>
         /// Whether usage capture is effectively active for this captain: enabled AND not opted out with
         /// Disabled mode. Derived; not stored.
         /// </summary>

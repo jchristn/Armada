@@ -197,7 +197,7 @@ namespace Armada.Core.Services
 
         internal static bool CaptainVisibleToMission(Captain captain, Mission mission)
         {
-            return captain.TenantId == mission.TenantId && (captain.UserId == null || captain.UserId == mission.UserId);
+            return captain.TenantId == mission.TenantId && (captain.UserId == null || mission.PreviewAnyUser || captain.UserId == mission.UserId);
         }
 
         /// <summary>

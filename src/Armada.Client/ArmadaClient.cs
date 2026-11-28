@@ -205,6 +205,11 @@ namespace Armada.Client
         public MuxEndpointsClient MuxEndpoints { get; }
 
         /// <summary>
+        /// Runtime inventory calls (the runtimes installed on the Admiral host).
+        /// </summary>
+        public RuntimesClient Runtimes { get; }
+
+        /// <summary>
         /// Objectives API calls.
         /// </summary>
         public ObjectivesClient Objectives { get; }
@@ -429,6 +434,7 @@ namespace Armada.Client
             ModelProbes = new ModelProbesClient(_Transport);
             ModelProfiles = new ModelProfilesClient(_Transport);
             MuxEndpoints = new MuxEndpointsClient(_Transport);
+            Runtimes = new RuntimesClient(_Transport);
             Objectives = new ObjectivesClient(_Transport);
             Personas = new PersonasClient(_Transport);
             Pipelines = new PipelinesClient(_Transport);

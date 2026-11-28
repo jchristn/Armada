@@ -594,7 +594,9 @@ Broadcast when a voyage state changes.
 
 ### captain.changed
 
-Broadcast when a captain's state changes (e.g., idle to working, working to stalled).
+Broadcast when a captain's state changes (e.g., idle to working, working to stalled). Captain payloads (this event and
+the captain commands) carry the read-only 1.6.0 fields `LaunchHarborId` (the Harbor the captain launches on for runtime
+login purposes, null for the Admiral host) and `LaunchesOnAdmiral`.
 
 ```json
 {

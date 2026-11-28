@@ -29,7 +29,7 @@ namespace Armada.Core.Services
         public static string? LaunchHostOf(Captain captain)
         {
             if (captain == null) throw new ArgumentNullException(nameof(captain));
-            return captain.UsageCaptureHarborId;
+            return captain.LaunchHarborId;
         }
 
         /// <summary>

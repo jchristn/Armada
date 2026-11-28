@@ -7330,6 +7330,22 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/runtimes/installed",
+      "auth": "Authenticated",
+      "resource": "Runtime:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "AdmiralRuntimeInventory"
+      },
+      "tags": [
+        "Runtimes"
+      ],
+      "summary": "List the runtimes installed on the Admiral host",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/runtimes/mux/endpoints",
       "auth": "Authenticated",
       "resource": "Runtime:Read",

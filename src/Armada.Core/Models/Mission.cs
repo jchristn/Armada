@@ -20,6 +20,13 @@ namespace Armada.Core.Models
         [System.Text.Json.Serialization.JsonIgnore]
         internal UsageSelectionRecovery? UsageRecovery { get; set; }
 
+        /// <summary>
+        /// Transient preview-only scope: a mission-less preview asked for by a tenant administrator sees every captain in
+        /// the tenant, whoever owns it. Never set on a real mission, never stored or serialized.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal bool PreviewAnyUser { get; set; }
+
         #region Public-Members
 
         /// <summary>
