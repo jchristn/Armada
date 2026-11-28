@@ -41,7 +41,8 @@ namespace Armada.Helm.Commands
         protected async Task<Dictionary<string, string>> HarborNamesAsync(IEnumerable<RuntimeLogin> logins)
         {
             Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
-            if (logins == null || !logins.Any(l => !String.IsNullOrEmpty(l.HarborId))) return names;
+            // The Admiral names the host on every login (HostName); only an older Admiral needs the Harbor list.
+            if (logins == null || !logins.Any(l => !String.IsNullOrEmpty(l.HarborId) && String.IsNullOrWhiteSpace(l.HostName))) return names;
             try
             {
                 List<Harbor>? harbors = await EnumerateAllAsync<Harbor>("/api/v1/harbors/enumerate").ConfigureAwait(false);

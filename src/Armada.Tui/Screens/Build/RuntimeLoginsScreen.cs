@@ -163,7 +163,7 @@ namespace Armada.Tui.Screens.Build
             grid.AddColumn(new GridColumn<RuntimeLogin>("fiveHour", "5h left", l => RuntimeLoginText.LeftBar(l.Usage?.FiveHourUsedPercent)) { Width = 10, Align = TUIKit.Widgets.CellAlignment.Right, Sortable = true, CompactWidth = 9, CompactTitle = "5h left", CompactValue = l => RuntimeLoginText.LeftPercent(l.Usage?.FiveHourUsedPercent) });
             grid.AddColumn(new GridColumn<RuntimeLogin>("weekly", "Week left", l => RuntimeLoginText.LeftBar(l.Usage?.WeeklyUsedPercent)) { Width = 10, Align = TUIKit.Widgets.CellAlignment.Right, Sortable = true, CompactWidth = 9, CompactTitle = "Wk left", CompactValue = l => RuntimeLoginText.LeftPercent(l.Usage?.WeeklyUsedPercent) });
             grid.AddColumn(new GridColumn<RuntimeLogin>("captains", "Captains", CaptainsText) { Width = 8, Align = TUIKit.Widgets.CellAlignment.Right, Sortable = true, CompactWidth = 4, CompactTitle = "Capt" });
-            grid.AddColumn(new GridColumn<RuntimeLogin>("host", "Host", l => RuntimeLoginText.Host(l.HarborId, _HarborNames)) { Weight = 1, MinWidth = 8, Sortable = true });
+            grid.AddColumn(new GridColumn<RuntimeLogin>("host", "Host", l => RuntimeLoginText.HostOf(l, _HarborNames)) { Weight = 1, MinWidth = 8, Sortable = true });
             grid.AddColumn(new GridColumn<RuntimeLogin>("name", "Name", RuntimeLoginText.SecondaryName) { Weight = 1, MinWidth = 8, Sortable = true, Primary = false });
             grid.AddColumn(new GridColumn<RuntimeLogin>("verified", "Verified", l => l.LastVerifiedUtc.HasValue ? EntityUi.When(Context, l.LastVerifiedUtc) : T("Never")) { Width = 12, Sortable = true, DefaultVisible = false });
             grid.AddColumn(new GridColumn<RuntimeLogin>("id", "ID", l => l.Id) { Width = 26, DefaultVisible = false });
@@ -350,7 +350,7 @@ namespace Armada.Tui.Screens.Build
                 case "runtime": value = l => CaptainForm.RuntimeLabel(l.Runtime); break;
                 case "account": value = RuntimeLoginText.Identity; break;
                 case "status": value = l => l.Status.ToString(); break;
-                case "host": value = l => RuntimeLoginText.Host(l.HarborId, _HarborNames); break;
+                case "host": value = l => RuntimeLoginText.HostOf(l, _HarborNames); break;
                 case "verified": value = l => (l.LastVerifiedUtc ?? DateTime.MinValue).ToString("o", CultureInfo.InvariantCulture); break;
                 default: value = l => l.Name; break;
             }

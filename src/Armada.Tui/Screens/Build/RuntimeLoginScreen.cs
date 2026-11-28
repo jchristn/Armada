@@ -182,7 +182,7 @@ namespace Armada.Tui.Screens.Build
                 Overview.Row("Next step", T("Run the sign-in command on the login's host (Sign-in tab), then press v to verify."), t => t.Warning);
             Overview.Row("Harness", CaptainForm.RuntimeLabel(login.Runtime));
             string platform = RuntimeLoginText.PlatformWords(login.HostPlatform);
-            Overview.Row("Host", RuntimeLoginText.Host(login.HarborId, _HarborNames) + (platform.Length == 0 ? "" : " (" + platform + ")"));
+            Overview.Row("Host", RuntimeLoginText.HostOf(login, _HarborNames) + (platform.Length == 0 ? "" : " (" + platform + ")"));
             Overview.Row("Mode", T(RuntimeLoginText.ModeWords(login.Mode)));
             if (!String.IsNullOrEmpty(login.ConfigDirectory)) Overview.Row("Directory", login.ConfigDirectory, t => t.Code);
             if (login.Mode == RuntimeLoginModeEnum.ApiKey) Overview.Row("API key", login.HasApiKey ? "..." + (login.ApiKeyPreview ?? "") + "  " + EntityUi.Date(Context, login.ApiKeyUpdatedUtc) : T("Not set"));

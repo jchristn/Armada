@@ -45,6 +45,7 @@ namespace Armada.Helm.Commands
                 }
 
                 PersonaRendering.Write(current);
+                await WriteMatchesNowAsync(current.Name).ConfigureAwait(false);
                 return 0;
             }
 
@@ -99,8 +100,29 @@ namespace Armada.Helm.Commands
                 AnsiConsole.MarkupLine($"[green]Selection strategy saved for[/] [bold]{Markup.Escape(settings.Name)}[/].");
             }
 
-            if (updated != null) PersonaRendering.Write(updated);
+            if (updated != null)
+            {
+                PersonaRendering.Write(updated);
+                if (priorities != null && priorities.Count > 0) await WriteMatchesNowAsync(updated.Name).ConfigureAwait(false);
+            }
+
             return 0;
+        }
+
+        private async Task WriteMatchesNowAsync(string persona)
+        {
+            // What each row matches right now, from the same router the Admiral dispatches with; never reserves or
+            // launches. A caller without access to the preview still sees the list.
+            try
+            {
+                PersonaPriorityPreviewRequest request = new PersonaPriorityPreviewRequest { Persona = persona };
+                PersonaPriorityPreview? preview = await PostAsync<PersonaPriorityPreview>("/api/v1/captain-selection/persona-priorities/preview", request).ConfigureAwait(false);
+                if (preview != null) PersonaRendering.WriteMatchesNow(preview);
+            }
+            catch (System.Net.Http.HttpRequestException ex)
+            {
+                AnsiConsole.MarkupLine("[dim]Matches now is not available: " + Markup.Escape(ex.Message) + "[/]");
+            }
         }
     }
 }

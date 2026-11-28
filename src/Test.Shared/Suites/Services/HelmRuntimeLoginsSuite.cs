@@ -378,6 +378,39 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("list_server_sorts_host_name_and_persona_matches_now", "UX2: --sort usage and --sort expiry sort on the server, hosts show the Admiral's HostName without a Harbor read, and persona priorities shows what each row matches now", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    RuntimeLogin onHarbor = Login("rlg_a", "personal", "personal@example.com", harborId: "hbr_mac");
+                    onHarbor.HostName = "studio-mac";
+                    stub.Replies["GET " + Logins] = StubAdmiralReply.Json(Page(onHarbor));
+                    HelmCliRun usage = await Run(stub, "runtime-login", "list", "--sort", "usage").ConfigureAwait(false);
+                    AssertEqual(0, usage.ExitCode, usage.StandardError + usage.Output);
+                    AssertContains("sortBy=Usage", stub.Requests().Last(r => r.Path == Logins).Query, "usage sorts on the server");
+                    AssertContains("on studio-mac", usage.Output, "Harbor named from HostName");
+                    AssertFalse(stub.Requests().Any(r => r.Path.Contains("/harbors", StringComparison.Ordinal)), "no Harbor read when HostName is present");
+                    HelmCliRun expiry = await Run(stub, "runtime-login", "list", "--sort", "expiry").ConfigureAwait(false);
+                    AssertEqual(0, expiry.ExitCode, expiry.StandardError + expiry.Output);
+                    AssertContains("sortBy=LoginExpiresUtc", stub.Requests().Last(r => r.Path == Logins).Query, "expiry sorts on the server");
+
+                    Persona persona = new Persona("Subscription Worker", "persona.worker");
+                    persona.CaptainPriorities.Add(new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode });
+                    persona.SelectionStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance;
+                    stub.Replies["GET /api/v1/personas/Subscription Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(persona));
+                    stub.Replies["GET /api/v1/personas/Subscription%20Worker"] = StubAdmiralReply.Json(ArmadaJson.Serialize(persona));
+                    PersonaPriorityPreview preview = new PersonaPriorityPreview { Persona = "Subscription Worker", SelectedIndex = 0 };
+                    preview.Priorities.Add(new PersonaPriorityMatch { Index = 0, Priority = persona.CaptainPriorities[0], MatchCount = 3, EligibleCount = 2, FreeCount = 1 });
+                    stub.Replies["POST /api/v1/captain-selection/persona-priorities/preview"] = StubAdmiralReply.Json(ArmadaJson.Serialize(preview));
+                    HelmCliRun show = await Run(stub, "persona", "priorities", "Subscription Worker").ConfigureAwait(false);
+                    AssertEqual(0, show.ExitCode, show.StandardError + show.Output);
+                    AssertContains("Matches now", show.Output, "matches now table");
+                    AssertContains("<- next", show.Output, "the row that runs next");
+                    AssertContains("Lowest usage", show.Output, "strategy in words");
+                    AssertContains("try lower priorities", show.Output, "availability in words");
+                }
+            }));
+
             cases.Add(CaseAsync("sign_in_commands_unwrapped_and_update_names_login", "UX2: sign-in commands print on one line however long (copyable), follow-ups use the login name, and captain update confirms the login it now runs as", TestTags.Positive, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())

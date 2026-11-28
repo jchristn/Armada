@@ -50,7 +50,7 @@ namespace Armada.Helm.Commands
             string sort = (settings.Sort ?? "name").Trim().ToLowerInvariant();
             if (!IsKnownSort(sort))
             {
-                HelmConsole.Error.MarkupLine("[red]--sort must be one of: name, five-hour, weekly, status, checked.[/]");
+                HelmConsole.Error.MarkupLine("[red]--sort must be one of: name, usage, five-hour, weekly, expiry, status, checked.[/]");
                 return 1;
             }
 
@@ -63,9 +63,25 @@ namespace Armada.Helm.Commands
 
             if (settings.AdmiralHost) query.Add("admiralHostOnly=true");
             if (!String.IsNullOrWhiteSpace(settings.Name)) query.Add("name=" + Uri.EscapeDataString(settings.Name.Trim()));
-            query.Add("sortBy=Name");
+            // usage (the binding window, most used first) and expiry (soonest first) sort on the server across every
+            // page; the per-window and status orders sort the page shown.
+            if (sort == "usage")
+            {
+                query.Add("sortBy=Usage");
+                query.Add("order=CreatedDescending");
+            }
+            else if (sort == "expiry")
+            {
+                query.Add("sortBy=LoginExpiresUtc");
+                query.Add("order=CreatedAscending");
+            }
+            else
+            {
+                query.Add("sortBy=Name");
+                query.Add("order=CreatedAscending");
+            }
+
             query.Add("includeUsage=true");
-            query.Add("order=CreatedAscending");
             if (!settings.PageSize.HasValue) query.Add("pageSize=100");
 
             string path = AppendPagination("/api/v1/runtime-logins?" + String.Join("&", query), settings);
@@ -92,7 +108,7 @@ namespace Armada.Helm.Commands
 
         private static bool IsKnownSort(string sort)
         {
-            return sort == "name" || sort == "five-hour" || sort == "5h" || sort == "weekly" || sort == "week" || sort == "status" || sort == "checked";
+            return sort == "name" || sort == "usage" || sort == "expiry" || sort == "five-hour" || sort == "5h" || sort == "weekly" || sort == "week" || sort == "status" || sort == "checked";
         }
 
         private static List<RuntimeLogin> Order(List<RuntimeLogin> rows, string sort)

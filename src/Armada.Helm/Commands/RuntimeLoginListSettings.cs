@@ -44,9 +44,9 @@ namespace Armada.Helm.Commands
         public string? Name { get; set; }
 
         /// <summary>
-        /// Row order: name (default), five-hour, weekly, status or checked.
+        /// Row order: name (default), usage, five-hour, weekly, expiry, status or checked.
         /// </summary>
-        [Description("Order rows by: name (default), five-hour or weekly (least left first, unknown last), status, checked (oldest check first)")]
+        [Description("Order rows by: name (default); usage (most used limit first, every page), five-hour or weekly (least left first); expiry (soonest first); status; checked (oldest check first). Unknown values sort last")]
         [CommandOption("--sort <ORDER>")]
         public string? Sort { get; set; }
     }

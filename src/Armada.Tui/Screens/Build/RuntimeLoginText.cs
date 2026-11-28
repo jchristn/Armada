@@ -111,6 +111,21 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <summary>
+        /// Host label of a login: the server's <see cref="RuntimeLogin.HostName"/> when present (the Harbor's name or
+        /// "Admiral"), otherwise <see cref="Host(string, IReadOnlyDictionary{string, string})"/>.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="harborNames">Harbor names by ID, used when the server sent no host name.</param>
+        /// <returns>Label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when login is null.</exception>
+        public static string HostOf(RuntimeLogin login, IReadOnlyDictionary<string, string>? harborNames)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            if (!String.IsNullOrWhiteSpace(login.HostName)) return login.HostName!;
+            return Host(login.HarborId, harborNames);
+        }
+
+        /// <summary>
         /// Account cell: the email as the server returns it (masked per the identity display setting), or "-".
         /// </summary>
         /// <param name="login">Login.</param>

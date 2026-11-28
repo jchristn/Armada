@@ -41,6 +41,20 @@ namespace Armada.Helm.Rendering
         }
 
         /// <summary>
+        /// Where a login lives: the Admiral's <see cref="RuntimeLogin.HostName"/> when present, otherwise
+        /// <see cref="HostLabel(string, IReadOnlyDictionary{string, string})"/>.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="harborNames">Harbor names by ID, used when the Admiral sent no host name.</param>
+        /// <returns>Host label.</returns>
+        /// <exception cref="ArgumentNullException">When login is null.</exception>
+        public static string HostLabel(RuntimeLogin login, IReadOnlyDictionary<string, string>? harborNames)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            return String.IsNullOrWhiteSpace(login.HostName) ? HostLabel(login.HarborId, harborNames) : login.HostName;
+        }
+
+        /// <summary>
         /// How to name a login in a follow-up command: its name, quoted when it has spaces or quotes.
         /// </summary>
         /// <param name="name">Login name.</param>
@@ -298,7 +312,7 @@ namespace Armada.Helm.Rendering
                 if (account.Length == 0 && login.Mode == RuntimeLoginModeEnum.ApiKey) account = "\n[dim]" + AccountMarkup(login) + "[/]";
                 table.AddRow(
                     "[bold]" + Markup.Escape(login.Name) + "[/]" + (login.Active ? "" : " [gold1](inactive)[/]") + account,
-                    Markup.Escape(RuntimeText(login.Runtime)) + "\n[dim]on " + Markup.Escape(HostLabel(login.HarborId, harborNames)) + "[/]",
+                    Markup.Escape(RuntimeText(login.Runtime)) + "\n[dim]on " + Markup.Escape(HostLabel(login, harborNames)) + "[/]",
                     StatusMarkup(login.Status) + "\n[dim]" + verified + "[/]",
                     LeftText(login.Usage?.FiveHourUsedPercent) + " / " + LeftText(login.Usage?.WeeklyUsedPercent) + stale);
             }
@@ -340,7 +354,7 @@ namespace Armada.Helm.Rendering
             facts.AddRow("Account", AccountMarkup(login));
             if (!String.IsNullOrEmpty(login.AccountOrganization)) facts.AddRow("Organization", Markup.Escape(login.AccountOrganization));
             if (!String.IsNullOrEmpty(login.AccountPlan)) facts.AddRow("Plan", Markup.Escape(login.AccountPlan));
-            facts.AddRow("Host", Markup.Escape(HostLabel(login.HarborId, harborNames) + (PlatformText(login.HostPlatform).Length == 0 ? "" : " (" + PlatformText(login.HostPlatform) + ")")));
+            facts.AddRow("Host", Markup.Escape(HostLabel(login, harborNames) + (PlatformText(login.HostPlatform).Length == 0 ? "" : " (" + PlatformText(login.HostPlatform) + ")")));
             facts.AddRow("Mode", Markup.Escape(ModeText(login.Mode)));
             if (!String.IsNullOrEmpty(login.ConfigDirectory)) facts.AddRow("Directory", Markup.Escape(login.ConfigDirectory));
             if (login.Mode == RuntimeLoginModeEnum.ApiKey)
