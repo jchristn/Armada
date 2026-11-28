@@ -405,6 +405,13 @@ namespace Armada.Server.Routes
                     // An invalid target (missing or extra fields for its kind) is a 400 before anything is stored.
                     try { mission.CaptainTarget.Validate(); }
                     catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
+                    // A Captain or Login target must name a captain or login of the caller's tenant.
+                    string? targetReferenceError = await new CaptainReferenceValidator(_database).CheckTargetAsync(ctx.IsAdmin ? null : ctx.TenantId, mission.CaptainTarget, "CaptainTarget").ConfigureAwait(false);
+                    if (targetReferenceError != null)
+                    {
+                        req.Http.Response.StatusCode = 400;
+                        return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = targetReferenceError };
+                    }
                 }
                 // ML-5.2: when a target and a different RequestedCaptainId are both sent, the target wins and the response says so.
                 bool targetWins = mission.CaptainTarget != null && !String.IsNullOrEmpty(mission.RequestedCaptainId)

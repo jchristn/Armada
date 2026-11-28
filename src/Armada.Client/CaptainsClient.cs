@@ -119,6 +119,22 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Unbind a captain from its runtime login (1.6.0): PUT `/api/v1/captains/${id}` with <c>{"LoginId": null}</c>, so
+        /// the captain runs as its host default login again. Every other captain field is kept. Use this instead of
+        /// <see cref="UpdateAsync"/> with a null <see cref="Captain.LoginId"/>, which the client omits from the body.
+        /// </summary>
+        /// <param name="id">Captain id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The updated captain.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when id is null or empty.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        public Task<Captain?> ClearLoginAsync(string id, CancellationToken token = default)
+        {
+            if (string.IsNullOrEmpty(id)) throw new System.ArgumentNullException(nameof(id));
+            return _Transport.PutAsync<Captain>($"/api/v1/captains/{ArmadaQueryString.Escape(id)}", new CaptainLoginClearRequest(), null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>deleteCaptain</c>: DEL `/api/v1/captains/${id}`.
         /// </summary>
         /// <param name="id">id.</param>

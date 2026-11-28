@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -174,6 +175,68 @@ namespace Test.Shared.Suites.E2E
 
                     HttpResponseMessage getDeletedResp = await authClient.GetAsync("/api/v1/planning-sessions/" + created.Session.Id).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.NotFound, getDeletedResp.StatusCode);
+                }
+                finally
+                {
+                    await CleanupAsync(authClient, createdPlanningSessionIds, createdVoyageIds, createdCaptainIds, createdVesselIds, createdFleetIds).ConfigureAwait(false);
+                }
+            }));
+
+            cases.Add(CaseAsync("planning_dispatch_carries_captain_target", "PlanningDispatch_CaptainTarget_AppliesToMissionsAndRejectsUnknownLogin", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                HttpClient authClient = fx.AuthClient;
+
+                List<string> createdCaptainIds = new List<string>();
+                List<string> createdVesselIds = new List<string>();
+                List<string> createdFleetIds = new List<string>();
+                List<string> createdVoyageIds = new List<string>();
+                List<string> createdPlanningSessionIds = new List<string>();
+
+                try
+                {
+                    string fleetId = await CreateFleetAsync(authClient, createdFleetIds).ConfigureAwait(false);
+                    string vesselId = await CreateVesselAsync(authClient, fleetId, createdVesselIds).ConfigureAwait(false);
+                    Captain captain = await CreateCaptainAsync(authClient, "planning-api-target", createdCaptainIds).ConfigureAwait(false);
+                    PlanningSessionDetail created = await CreatePlanningSessionAsync(authClient, captain.Id, vesselId, "Target session").ConfigureAwait(false);
+                    createdPlanningSessionIds.Add(created.Session!.Id);
+                    await UpdateCaptainRuntimeAsync(authClient, captain.Id, "Custom").ConfigureAwait(false);
+
+                    HttpResponseMessage sendResp = await authClient.PostAsync(
+                        "/api/v1/planning-sessions/" + created.Session.Id + "/messages",
+                        JsonHelper.ToJsonContent(new { Content = "Plan a small refactor." })).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, sendResp.StatusCode);
+                    List<PlanningSessionMessage> withAssistant = await WaitForAssistantOutputAsync(authClient, created.Session.Id).ConfigureAwait(false);
+                    PlanningSessionMessage? assistant = withAssistant
+                        .Where(message => String.Equals(message.Role, "Assistant", StringComparison.OrdinalIgnoreCase))
+                        .OrderByDescending(message => message.Sequence)
+                        .FirstOrDefault(message => !String.IsNullOrWhiteSpace(message.Content));
+                    AssertNotNull(assistant);
+
+                    // An unknown login in the target is a 400 naming the login, and no voyage is created.
+                    HttpResponseMessage unknownResp = await authClient.PostAsync(
+                        "/api/v1/planning-sessions/" + created.Session.Id + "/dispatch",
+                        JsonHelper.ToJsonContent(new { MessageId = assistant!.Id, Title = "Unknown login", CaptainTarget = new { Kind = "Login", LoginId = "rlg_missing_planning" } })).ConfigureAwait(false);
+                    string unknownBody = await unknownResp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.BadRequest, unknownResp.StatusCode, unknownBody);
+                    AssertContains("rlg_missing_planning", unknownBody, "the message names the unknown login");
+
+                    HttpResponseMessage dispatchResp = await authClient.PostAsync(
+                        "/api/v1/planning-sessions/" + created.Session.Id + "/dispatch",
+                        JsonHelper.ToJsonContent(new { MessageId = assistant.Id, Title = "Any Codex", CaptainTarget = new { Kind = "Runtime", Runtime = "Codex" } })).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, dispatchResp.StatusCode, await dispatchResp.Content.ReadAsStringAsync().ConfigureAwait(false));
+                    Voyage voyage = await JsonHelper.DeserializeAsync<Voyage>(dispatchResp).ConfigureAwait(false);
+                    createdVoyageIds.Add(voyage.Id);
+
+                    HttpResponseMessage missionsResp = await authClient.GetAsync("/api/v1/missions?voyageId=" + voyage.Id).ConfigureAwait(false);
+                    EnumerationResult<Mission> missions = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(missionsResp).ConfigureAwait(false);
+                    AssertTrue(missions.Objects.Count > 0, "the dispatch created missions");
+                    foreach (Mission mission in missions.Objects)
+                    {
+                        AssertNotNull(mission.CaptainTarget, "every dispatched mission carries the target");
+                        AssertEqual(CaptainTargetKindEnum.Runtime, mission.CaptainTarget!.Kind);
+                        AssertEqual((AgentRuntimeEnum?)AgentRuntimeEnum.Codex, mission.CaptainTarget.Runtime);
+                    }
                 }
                 finally
                 {
