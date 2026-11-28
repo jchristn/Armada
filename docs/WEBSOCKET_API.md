@@ -81,6 +81,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [Voyage Actions](#voyage-actions)
   - [Mission Actions](#mission-actions)
   - [Captain Actions](#captain-actions)
+  - [Runtime Login Actions](#runtime-login-actions)
   - [CLI Permission Actions](#cli-permission-actions)
   - [Signal Actions](#signal-actions)
   - [Event Actions](#event-actions)
@@ -599,7 +600,8 @@ Broadcast when a captain's state changes (e.g., idle to working, working to stal
   "data": {
     "id": "cpt_abc123def456ghi789jk",
     "state": "Working",
-    "name": "captain-1"
+    "name": "captain-1",
+    "loginId": "rlg_abc123def456ghi789jk"
   },
   "timestamp": "2026-03-07T12:35:00.000Z"
 }
@@ -611,6 +613,7 @@ Broadcast when a captain's state changes (e.g., idle to working, working to stal
 | `data.id` | string | Captain ID (prefix `cpt_`) |
 | `data.state` | string | New [CaptainStateEnum](#captainstateenum) value |
 | `data.name` | string \| null | Captain display name |
+| `data.loginId` | string \| null | Runtime login (`rlg_`) the captain runs as (1.6.0); null for the host default login |
 | `timestamp` | string | ISO 8601 UTC timestamp |
 
 ---
@@ -1375,6 +1378,9 @@ Commands are sent via the `command` route. Each command returns a `command.resul
 | | `create_captain` | Create captain | `data` |
 | | `update_captain` | Update captain (preserves operational fields) | `id`, `data` |
 | | `delete_captain` | Delete captain (refused while `Working` or with active missions) | `id` |
+| **Runtime Login** | `list_runtime_logins` | One page of runtime logins across every tenant | optional `query` (`pageNumber`, `pageSize`, `order`, `createdAfter`, `createdBefore`, `status`) |
+| | `get_runtime_login` | Get a runtime login by ID | `id` |
+| | `verify_runtime_login` | Probe a runtime login on its host now | `id` |
 | **CLI Permission** | `list_cli_permission_requests` | One page of CLI permission requests, newest first | optional `status`, `captainId`, `query` (`pageNumber`, `pageSize`) |
 | | `decide_cli_permission_request` | Allow once, allow and remember, or deny a pending request | `id`, `data` ([CliPermissionDecisionRequest](REST_API.md#clipermissiondecisionrequest)) |
 | **Signal** | `list_signals` | List/enumerate signals | optional `query` |
@@ -2666,6 +2672,53 @@ Get the current session log for a captain with pagination support. The log is re
   }
 }
 ```
+
+---
+
+### Runtime Login Actions
+
+Runtime logins (1.6.0) are the vendor accounts captains run as; see [REST_API.md](REST_API.md#runtime-logins). Like every
+command these require a global administrator, so they see every tenant. Account emails follow
+`RuntimeLogins.IdentityDisplay`, and no reply carries an API key (only `HasApiKey` and `ApiKeyPreview`).
+
+#### list_runtime_logins
+
+```json
+{ "Route": "command", "action": "list_runtime_logins", "query": { "pageNumber": 1, "pageSize": 25, "status": "SignedIn" } }
+```
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `action` | string | Yes | `"list_runtime_logins"` |
+| `query` | object | No | Paging (`pageNumber`, `pageSize` 1 to 1000, `order`, `createdAfter`, `createdBefore`) and `status` (a login status: `Unverified`, `SignedIn`, `SignedOut`, `Expired`, `Unreachable`, `Error`) |
+
+**Response:** `command.result` whose `data` is an `EnumerationResult` of `RuntimeLogin`. An unknown status answers
+`command.error` with `code` `InvalidArgument`.
+
+---
+
+#### get_runtime_login
+
+```json
+{ "Route": "command", "action": "get_runtime_login", "id": "rlg_abc123def456ghi789jk" }
+```
+
+**Response:** `command.result` whose `data` is the `RuntimeLogin`; a missing login answers `command.error` with
+`code` `NotFound`.
+
+---
+
+#### verify_runtime_login
+
+Probe the login on its host now and record the observed status, account and expiry.
+
+```json
+{ "Route": "command", "action": "verify_runtime_login", "id": "rlg_abc123def456ghi789jk" }
+```
+
+**Response:** `command.result` whose `data` is the `RuntimeLogin` with its observed status. `command.error` with
+`code` `NotFound` for a missing login, or `Unavailable` when this Admiral has no host-side login operations or the
+login's host cannot be reached.
 
 ---
 
