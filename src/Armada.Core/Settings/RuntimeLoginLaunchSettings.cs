@@ -57,7 +57,8 @@ namespace Armada.Core.Settings
         /// <summary>
         /// Environment variable that carries an API-key login's key, per harness. A harness missing from the map does not
         /// support API-key logins and such a launch fails with a clear message. Defaults: Claude Code ANTHROPIC_API_KEY,
-        /// Codex OPENAI_API_KEY (also written to the login's auth.json), Gemini GEMINI_API_KEY, Cursor CURSOR_API_KEY.
+        /// Codex OPENAI_API_KEY (also written to the login's auth.json), Gemini and Antigravity GEMINI_API_KEY, Cursor
+        /// CURSOR_API_KEY.
         /// Null resets to the defaults.
         /// </summary>
         public Dictionary<AgentRuntimeEnum, string> ApiKeyVariables
@@ -114,6 +115,7 @@ namespace Armada.Core.Settings
                 [AgentRuntimeEnum.ClaudeCode] = "ANTHROPIC_API_KEY",
                 [AgentRuntimeEnum.Codex] = "OPENAI_API_KEY",
                 [AgentRuntimeEnum.Gemini] = "GEMINI_API_KEY",
+                [AgentRuntimeEnum.Antigravity] = "GEMINI_API_KEY",
                 [AgentRuntimeEnum.Cursor] = "CURSOR_API_KEY"
             };
         }

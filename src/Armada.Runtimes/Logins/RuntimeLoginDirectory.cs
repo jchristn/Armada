@@ -1,35 +1,48 @@
 namespace Armada.Runtimes.Logins
 {
     using System;
-    using System.IO;
 
     /// <summary>
-    /// Resolves a runtime login's config directory on its own host: a leading <c>~</c>, <c>$HOME</c> or
-    /// <c>%USERPROFILE%</c> becomes this host's home directory and the result is made absolute with this host's path rules.
-    /// Launch and usage code must resolve with this one method so the value given to <c>CLAUDE_CONFIG_DIR</c> and the value
-    /// hashed into Claude Code's Keychain service name are the same string. Thread safe.
+    /// Resolves a runtime login's config directory on its own host with the host's <see cref="IRuntimeLoginPlatform"/>: a
+    /// leading <c>~</c>, <c>$HOME</c>, <c>%USERPROFILE%</c> and other environment variables are expanded on this host, and
+    /// the result is made absolute and normalized with this host's path rules. Launches (through
+    /// <see cref="RuntimeLoginEnvironmentPlanner.Plan(Armada.Core.Enums.AgentRuntimeEnum, Armada.Core.Models.RuntimeLogin?)"/>)
+    /// and usage probes resolve with the same platform method, so the value given to <c>CLAUDE_CONFIG_DIR</c> and the
+    /// value hashed into Claude Code's Keychain service name are the same string. Thread safe.
     /// </summary>
     public static class RuntimeLoginDirectory
     {
         #region Public-Methods
 
         /// <summary>
-        /// Resolve a configured directory on this host.
+        /// Resolve a configured directory on this host with the platform of <see cref="RuntimeLoginHost.Planner"/>.
         /// </summary>
         /// <param name="configured">Directory as the host wrote it, or null.</param>
-        /// <returns>The absolute directory, or null when none is configured.</returns>
+        /// <returns>The absolute directory, or null when none is configured or it is not a usable local path.</returns>
         public static string? Resolve(string? configured)
         {
+            return Resolve(configured, RuntimeLoginHost.Planner.Platform);
+        }
+
+        /// <summary>
+        /// Resolve a configured directory with a given platform.
+        /// </summary>
+        /// <param name="configured">Directory as the host wrote it, or null.</param>
+        /// <param name="platform">The host platform.</param>
+        /// <returns>The absolute directory, or null when none is configured or it is not a usable local path.</returns>
+        /// <exception cref="ArgumentNullException">platform is null.</exception>
+        public static string? Resolve(string? configured, IRuntimeLoginPlatform platform)
+        {
+            if (platform == null) throw new ArgumentNullException(nameof(platform));
             if (String.IsNullOrWhiteSpace(configured)) return null;
-            string value = configured.Trim();
-            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (value == "~") value = home;
-            else if (value.StartsWith("~/", StringComparison.Ordinal) || value.StartsWith("~\\", StringComparison.Ordinal)) value = Path.Combine(home, value.Substring(2));
-            else if (value.StartsWith("$HOME", StringComparison.Ordinal)) value = home + value.Substring(5);
-            else if (value.StartsWith("%USERPROFILE%", StringComparison.OrdinalIgnoreCase)) value = home + value.Substring(13);
-            string full = Path.GetFullPath(value);
-            string trimmed = Path.TrimEndingDirectorySeparator(full);
-            return trimmed.Length == 0 ? full : trimmed;
+            try
+            {
+                return platform.ResolveDirectory(configured);
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
         }
 
         #endregion

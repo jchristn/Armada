@@ -128,9 +128,9 @@ namespace Armada.Runtimes.Usage
         private async Task<UsageProbeResult> ReadLiveAsync(UsageProbeHost host, string? directory, CancellationToken token)
         {
             List<string> arguments = new List<string>();
-            if (host.LoginId != null) arguments.AddRange(UsageLoginEnvironment.CodexFileStoreArguments());
+            if (host.LoginId != null) arguments.AddRange(Armada.Runtimes.Logins.RuntimeLoginHost.Planner.HelperArguments(AgentRuntimeEnum.Codex));
             arguments.AddRange(_Arguments);
-            Dictionary<string, string?>? environment = directory == null ? null : UsageLoginEnvironment.For(AgentRuntimeEnum.Codex, directory);
+            Dictionary<string, string?>? environment = directory == null ? null : Armada.Runtimes.Logins.RuntimeLoginHost.Planner.HelperEnvironment(AgentRuntimeEnum.Codex, directory);
 
             UsageProcessSession session;
             try

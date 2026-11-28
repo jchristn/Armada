@@ -42,6 +42,18 @@ namespace Armada.Runtimes.Logins
         public List<string> RemoveVariables { get; } = new List<string>();
 
         /// <summary>
+        /// Prefixes of inherited environment variables removed with <see cref="RemoveVariables"/> (Antigravity:
+        /// ANTIGRAVITY_, AGY_LLM_GATEWAY_ and AGY_CDE_).
+        /// </summary>
+        public List<string> RemoveVariablePrefixes { get; } = new List<string>();
+
+        /// <summary>
+        /// Whether the launch must pass the harness's account-isolation capability check before it starts (an Antigravity
+        /// Google-account login: the installed agy must honor the profile directory and the file token store).
+        /// </summary>
+        public bool RequiresAccountIsolation { get; set; } = false;
+
+        /// <summary>
         /// Variables set last. May contain an API key: never log the values.
         /// </summary>
         public Dictionary<string, string> EnvironmentOverrides { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -64,7 +76,7 @@ namespace Armada.Runtimes.Logins
         /// <summary>
         /// Whether the plan changes nothing.
         /// </summary>
-        public bool IsEmpty => RemoveVariables.Count == 0 && EnvironmentOverrides.Count == 0 && ExtraArguments.Count == 0;
+        public bool IsEmpty => RemoveVariables.Count == 0 && RemoveVariablePrefixes.Count == 0 && EnvironmentOverrides.Count == 0 && ExtraArguments.Count == 0;
 
         #endregion
 
@@ -80,12 +92,31 @@ namespace Armada.Runtimes.Logins
             if (environment == null) throw new ArgumentNullException(nameof(environment));
             if (!IsBound) return;
             List<string> names = new List<string>(environment.Keys);
-            foreach (string variable in RemoveVariables)
+            foreach (string name in names)
             {
-                foreach (string name in names)
+                bool remove = false;
+                foreach (string variable in RemoveVariables)
                 {
-                    if (String.Equals(name, variable, StringComparison.OrdinalIgnoreCase)) environment.Remove(name);
+                    if (String.Equals(name, variable, StringComparison.OrdinalIgnoreCase))
+                    {
+                        remove = true;
+                        break;
+                    }
                 }
+
+                if (!remove)
+                {
+                    foreach (string prefix in RemoveVariablePrefixes)
+                    {
+                        if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                        {
+                            remove = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (remove) environment.Remove(name);
             }
         }
 

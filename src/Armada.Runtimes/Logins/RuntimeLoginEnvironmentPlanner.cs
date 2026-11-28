@@ -3,25 +3,30 @@ namespace Armada.Runtimes.Logins
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Settings;
 
     /// <summary>
-    /// The only place that knows each harness's login variables. Given a captain's runtime and its resolved login, it
-    /// builds the <see cref="RuntimeLoginLaunchPlan"/> that points the harness at the login's config directory (or API key)
-    /// on this host:
+    /// The only place that knows each harness's login variables, for launches and for usage helper processes alike. Given
+    /// a captain's runtime and its resolved login, it builds the <see cref="RuntimeLoginLaunchPlan"/> that points the
+    /// harness at the login's config directory (or API key) on this host (verified facts in
+    /// docs/runtime-logins/CLI_VERIFICATION_1.6.0.md):
     /// <list type="bullet">
     /// <item>Claude Code: CLAUDE_CONFIG_DIR and CLAUDE_SECURESTORAGE_CONFIG_DIR set to the directory, ANTHROPIC_CONFIG_DIR set
     /// to <c>&lt;dir&gt;/anthropic</c> so an expired subscription cannot fall back to an unrelated login.</item>
     /// <item>Codex: CODEX_HOME set to the directory, plus <c>-c cli_auth_credentials_store="file"</c> so the login never goes
     /// to an OS credential store.</item>
-    /// <item>Gemini: GEMINI_CLI_HOME set to the directory; GEMINI_FORCE_FILE_STORAGE=true (Gemini CLI 0.68.0 honors it in its
-    /// keychain service, which then keeps any keychain-backed secret in <c>&lt;dir&gt;/.gemini</c>; the Google sign-in itself
-    /// is the file <c>&lt;dir&gt;/.gemini/oauth_creds.json</c>).</item>
+    /// <item>Gemini: GEMINI_CLI_HOME set to the directory; an inherited GEMINI_FORCE_ENCRYPTED_FILE_STORAGE is always removed
+    /// (it selects the shared <c>gemini-cli-oauth</c> keychain item) and GEMINI_FORCE_FILE_STORAGE=true is set as a guard,
+    /// so every login keeps its own file under <c>&lt;dir&gt;/.gemini</c>.</item>
+    /// <item>Antigravity: the <see cref="AntigravityLoginEnvironment"/> contract (<c>--gemini_dir</c>, the file token store,
+    /// SSH_CONNECTION, the updater off; for an API key GEMINI_API_KEY and the gemini model provider).</item>
     /// <item>Cursor: HOME (and USERPROFILE on Windows) set to the directory.</item>
-    /// <item>OpenCode: XDG_DATA_HOME and XDG_CONFIG_HOME set to <c>&lt;dir&gt;/data</c> and <c>&lt;dir&gt;/config</c>.</item>
+    /// <item>OpenCode: XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_STATE_HOME and XDG_CACHE_HOME under the directory, plus
+    /// <c>--standalone</c> so the CLI runs a private server instead of joining the host's shared service.</item>
     /// <item>Pi: PI_CODING_AGENT_DIR. Mux: MUX_CONFIG_DIR.</item>
     /// </list>
     /// API-key logins also read the key from the owner-only key file in the directory at launch and set only that
@@ -67,6 +72,9 @@ namespace Armada.Runtimes.Logins
 
         #region Private-Members
 
+        private static readonly string _GeminiEncryptedStorageVariable = "GEMINI_FORCE_ENCRYPTED_FILE_STORAGE";
+        private static readonly string _OpenCodeStandaloneArgument = "--standalone";
+
         private Dictionary<AgentRuntimeEnum, List<string>> _BlockedArguments = DefaultBlockedArguments();
         private Dictionary<AgentRuntimeEnum, List<string>> _BlockedArgumentFragments = DefaultBlockedArgumentFragments();
 
@@ -93,7 +101,7 @@ namespace Armada.Runtimes.Logins
         /// Whether a runtime is a harness that can run as a runtime login.
         /// </summary>
         /// <param name="runtime">The runtime.</param>
-        /// <returns>True for Claude Code, Codex, Gemini, Cursor, OpenCode, Pi and Mux.</returns>
+        /// <returns>True for Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, Pi and Mux.</returns>
         public static bool SupportsLogins(AgentRuntimeEnum runtime)
         {
             switch (runtime)
@@ -101,6 +109,7 @@ namespace Armada.Runtimes.Logins
                 case AgentRuntimeEnum.ClaudeCode:
                 case AgentRuntimeEnum.Codex:
                 case AgentRuntimeEnum.Gemini:
+                case AgentRuntimeEnum.Antigravity:
                 case AgentRuntimeEnum.Cursor:
                 case AgentRuntimeEnum.OpenCode:
                 case AgentRuntimeEnum.Pi:
@@ -175,10 +184,43 @@ namespace Armada.Runtimes.Logins
             plan.ConfigDirectory = directory;
             plan.AccessWarning = SafeAccessWarning(directory);
             plan.RemoveVariables.AddRange(Settings.InheritedCredentialVariables);
-            ApplyRuntimeContract(plan, runtime, directory);
-
-            if (mode == RuntimeLoginModeEnum.ApiKey) ApplyApiKey(plan, runtime, loginId, directory);
+            string? apiKey = mode == RuntimeLoginModeEnum.ApiKey ? ApplyApiKey(plan, runtime, loginId, directory) : null;
+            ApplyRuntimeContract(plan, runtime, mode, directory, apiKey);
             return plan;
+        }
+
+        /// <summary>
+        /// Environment for a helper process (a usage probe, an identity check) that runs as the subscription login in a
+        /// directory on this host: every inherited credential and selector variable removed (a null value) and the
+        /// runtime's directory variables set, exactly as a launch would. No API key is read.
+        /// </summary>
+        /// <param name="runtime">The harness.</param>
+        /// <param name="directory">The login directory, already resolved on this host.</param>
+        /// <returns>The variables; a null value removes the variable.</returns>
+        /// <exception cref="ArgumentNullException">directory is null or empty.</exception>
+        public Dictionary<string, string?> HelperEnvironment(AgentRuntimeEnum runtime, string directory)
+        {
+            if (String.IsNullOrWhiteSpace(directory)) throw new ArgumentNullException(nameof(directory));
+            RuntimeLoginLaunchPlan plan = new RuntimeLoginLaunchPlan { Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = directory };
+            plan.RemoveVariables.AddRange(Settings.InheritedCredentialVariables);
+            ApplyRuntimeContract(plan, runtime, RuntimeLoginModeEnum.ConfigDirectory, directory, null);
+
+            Dictionary<string, string?> environment = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (string name in plan.RemoveVariables) environment[name] = null;
+            foreach (KeyValuePair<string, string> kvp in plan.EnvironmentOverrides) environment[kvp.Key] = kvp.Value;
+            return environment;
+        }
+
+        /// <summary>
+        /// Arguments a helper process of a harness must carry to keep a login in its directory's file store (Codex:
+        /// <c>-c cli_auth_credentials_store="file"</c>, placed before the subcommand). Empty for every other harness.
+        /// </summary>
+        /// <param name="runtime">The harness.</param>
+        /// <returns>The arguments; never null.</returns>
+        public List<string> HelperArguments(AgentRuntimeEnum runtime)
+        {
+            if (runtime == AgentRuntimeEnum.Codex) return CodexFileStoreArguments();
+            return new List<string>();
         }
 
         /// <summary>
@@ -190,6 +232,18 @@ namespace Armada.Runtimes.Logins
         public void ValidateArguments(AgentRuntimeEnum runtime, IEnumerable<string>? arguments)
         {
             if (arguments == null) return;
+            if (runtime == AgentRuntimeEnum.Antigravity)
+            {
+                foreach (string argument in arguments)
+                {
+                    // Only flags are checked: a prompt or a flag's value is free text.
+                    if (String.IsNullOrEmpty(argument) || !argument.StartsWith("-", StringComparison.Ordinal)) continue;
+                    if (argument.StartsWith("--print=", StringComparison.Ordinal) || argument.StartsWith("-p=", StringComparison.Ordinal)) continue;
+                    if (AntigravityLoginEnvironment.OverridesIsolation(argument))
+                        throw new RuntimeLoginConflictException(runtime, argument.Split('=')[0]);
+                }
+            }
+
             _BlockedArguments.TryGetValue(runtime, out List<string>? blocked);
             _BlockedArgumentFragments.TryGetValue(runtime, out List<string>? fragments);
             foreach (string argument in arguments)
@@ -231,7 +285,7 @@ namespace Armada.Runtimes.Logins
 
         #region Private-Methods
 
-        private void ApplyRuntimeContract(RuntimeLoginLaunchPlan plan, AgentRuntimeEnum runtime, string directory)
+        private void ApplyRuntimeContract(RuntimeLoginLaunchPlan plan, AgentRuntimeEnum runtime, RuntimeLoginModeEnum mode, string directory, string? apiKey)
         {
             switch (runtime)
             {
@@ -242,12 +296,16 @@ namespace Armada.Runtimes.Logins
                     break;
                 case AgentRuntimeEnum.Codex:
                     plan.EnvironmentOverrides["CODEX_HOME"] = directory;
-                    plan.ExtraArguments.Add("-c");
-                    plan.ExtraArguments.Add("cli_auth_credentials_store=\"file\"");
+                    plan.ExtraArguments.AddRange(CodexFileStoreArguments());
                     break;
                 case AgentRuntimeEnum.Gemini:
                     plan.EnvironmentOverrides["GEMINI_CLI_HOME"] = directory;
+                    if (!plan.RemoveVariables.Contains(_GeminiEncryptedStorageVariable, StringComparer.OrdinalIgnoreCase))
+                        plan.RemoveVariables.Add(_GeminiEncryptedStorageVariable);
                     if (Settings.GeminiForceFileStorage) plan.EnvironmentOverrides["GEMINI_FORCE_FILE_STORAGE"] = "true";
+                    break;
+                case AgentRuntimeEnum.Antigravity:
+                    ApplyAntigravity(plan, mode, directory, apiKey);
                     break;
                 case AgentRuntimeEnum.Cursor:
                     foreach (KeyValuePair<string, string> kvp in Platform.HomeVariables(directory))
@@ -256,6 +314,9 @@ namespace Armada.Runtimes.Logins
                 case AgentRuntimeEnum.OpenCode:
                     plan.EnvironmentOverrides["XDG_DATA_HOME"] = Path.Combine(directory, "data");
                     plan.EnvironmentOverrides["XDG_CONFIG_HOME"] = Path.Combine(directory, "config");
+                    plan.EnvironmentOverrides["XDG_STATE_HOME"] = Path.Combine(directory, "state");
+                    plan.EnvironmentOverrides["XDG_CACHE_HOME"] = Path.Combine(directory, "cache");
+                    plan.ExtraArguments.Add(_OpenCodeStandaloneArgument);
                     break;
                 case AgentRuntimeEnum.Pi:
                     plan.EnvironmentOverrides["PI_CODING_AGENT_DIR"] = directory;
@@ -268,7 +329,24 @@ namespace Armada.Runtimes.Logins
             }
         }
 
-        private void ApplyApiKey(RuntimeLoginLaunchPlan plan, AgentRuntimeEnum runtime, string? loginId, string directory)
+        private static void ApplyAntigravity(RuntimeLoginLaunchPlan plan, RuntimeLoginModeEnum mode, string directory, string? apiKey)
+        {
+            // A real SSH_CONNECTION of this host process is kept; otherwise the contract sets a loopback placeholder.
+            AntigravityLoginPlan contract = AntigravityLoginEnvironment.Plan(mode, directory, apiKey, Environment.GetEnvironmentVariable("SSH_CONNECTION"));
+            foreach (string name in contract.RemoveEnvironment)
+                if (!plan.RemoveVariables.Contains(name, StringComparer.OrdinalIgnoreCase)) plan.RemoveVariables.Add(name);
+            plan.RemoveVariablePrefixes.AddRange(contract.RemoveEnvironmentPrefixes);
+            foreach (KeyValuePair<string, string> kvp in contract.SetEnvironment) plan.EnvironmentOverrides[kvp.Key] = kvp.Value;
+            plan.ExtraArguments.AddRange(contract.ExtraArguments);
+            plan.RequiresAccountIsolation = contract.RequiresAccountIsolation;
+        }
+
+        private static List<string> CodexFileStoreArguments()
+        {
+            return new List<string> { "-c", "cli_auth_credentials_store=\"file\"" };
+        }
+
+        private string ApplyApiKey(RuntimeLoginLaunchPlan plan, AgentRuntimeEnum runtime, string? loginId, string directory)
         {
             if (!Settings.ApiKeyVariables.TryGetValue(runtime, out string? variable) || String.IsNullOrWhiteSpace(variable))
                 throw new RuntimeLoginUnavailableException(runtime, loginId, runtime + " has no API key variable configured, so runtime login " + loginId + " cannot use an API key. Use a subscription login or configure the variable.");
@@ -294,6 +372,7 @@ namespace Armada.Runtimes.Logins
 
             plan.EnvironmentOverrides[variable] = key;
             plan.SensitiveVariables.Add(variable);
+            return key;
         }
 
         private string? SafeAccessWarning(string directory)
