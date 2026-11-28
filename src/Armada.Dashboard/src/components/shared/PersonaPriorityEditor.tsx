@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../context/LocaleContext';
 import { CAPTAIN_TIERS } from '../../lib/captainForm';
-import { personaPriorityTargets, priorityTarget, priorityTargetPatch } from '../../lib/personaPriorities';
+import { countPriorityMatches, PERSONA_STRATEGIES, personaStrategyPayload, personaPriorityTargets, priorityTarget, priorityTargetPatch } from '../../lib/personaPriorities';
 import type { PersonaRoutingForm } from '../../lib/personaPriorities';
-import { enumerateModelEndpoints } from '../../api/client';
+import { enumerateModelEndpoints, listCaptains } from '../../api/client';
 import { listAll } from '../../api/paging';
-import type { ModelEndpoint, PersonaCaptainPriority } from '../../types/models';
+import type { Captain, ModelEndpoint, PersonaCaptainPriority } from '../../types/models';
+import { useRuntimeLoginOptions } from '../../lib/useRuntimeLoginOptions';
+import { loginIdentity, runtimeLabel } from '../../lib/runtimeLogins';
+import { STRATEGY_TEXT } from '../../lib/captainTarget';
+import '../logins/CaptainLogins.css';
 
 const RUNTIME_TIP = 'Match only captains with this runtime, for example Codex. Any matches every runtime.';
 const TIER_TIP = 'Match only captains at or above this tier (Economy, Standard, Premium). A captain\'s set tier wins over the tier guessed from its model. Any matches every tier.';
 const MODEL_TIP = 'Match only captains whose Model is exactly this, ignoring case, for example gpt-5.4-mini. No wildcards. Blank matches any model.';
 const ENDPOINT_TIP = 'For Mux, match an endpoint name ignoring case. For API Endpoint, choose a specific configured inference endpoint.';
+const CAPTAIN_TIP = 'Match only this one captain (1.6.0). Combined with the other fields, which must also match. Any matches every captain.';
+const LOGIN_TIP = 'Match only captains bound to this runtime login (1.6.0), so this priority uses that account. Any matches every login, including the host default.';
+const STRATEGY_TIP = 'How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Use one login up first drains one login before the next. Server setting uses Settings > Usage selection.';
 const AVAILABILITY_TIP = 'Try lower priorities: if no captain in a priority is idle, try the next one. Wait for the first priority: only ever use priority 1 and keep missions Pending until one is free.';
 const EXHAUSTION_TIP = 'When no priority has a free captain: Wait keeps the mission Pending and retries later; Use any eligible captain falls back to normal persona and tier routing. Not used when waiting for the first priority.';
 
@@ -36,6 +43,14 @@ export default function PersonaPriorityEditor({ value, onChange, list = 'captain
     Promise.resolve().then(() => listAll(enumerateModelEndpoints)).then(page => { if (active) setEndpoints(page?.objects ?? []); }).catch(() => { if (active) setEndpointError(true); });
     return () => { active = false; };
   }, []);
+  // Captains and logins feed the Captain and Login matchers and the "matches now" count (1.6.0).
+  const [captains, setCaptains] = useState<Captain[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => listAll(listCaptains)).then(page => { if (active) setCaptains(page?.objects ?? []); }).catch(() => { if (active) setCaptains(null); });
+    return () => { active = false; };
+  }, []);
+  const loginOptions = useRuntimeLoginOptions();
   const targets = personaPriorityTargets(endpoints);
   const rowTargets = (priority: PersonaCaptainPriority) => {
     const selected = priorityTarget(priority);
@@ -88,6 +103,13 @@ export default function PersonaPriorityEditor({ value, onChange, list = 'captain
             <button type="button" className="btn btn-sm" aria-label={t(ladder ? 'Remove rung' : 'Remove priority')} title={t('Remove this priority from the list. Nothing changes until you save the persona.')} onClick={() => set(items.filter((_, i) => i !== index))}><span aria-hidden="true">×</span></button>
           </div>
         </div>
+        {captains && (() => {
+          const matches = countPriorityMatches(captains, priority);
+          return <p className={`priority-matches${matches === 0 ? ' priority-matches-none' : ' text-dim'}`} role={matches === 0 ? 'status' : undefined}
+            title={t('Configured, active captains that match every field of this entry today, whether or not they are free right now.')}>
+            {matches === 0 ? t('Matches no captain today') : t('Captains matching now: {{count}}', { count: matches })}
+          </p>;
+        })()}
         <div className="persona-priority-fields">
           <label title={t(RUNTIME_TIP)}>{t('Runtime')}<select aria-label={t('Runtime')} title={t(RUNTIME_TIP)} value={priorityTarget(priority)} onChange={e => update(index, priorityTargetPatch(e.target.value, priority))}>
             <option value="">{t('Any')}</option>{rowTargets(priority).map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
@@ -103,6 +125,16 @@ export default function PersonaPriorityEditor({ value, onChange, list = 'captain
               {priority.endpoint && !endpoints.some(e => e.kind === 'Inference' && e.id === priority.endpoint) && <option value={priority.endpoint}>{priority.endpoint}</option>}
             </select>
             : <input maxLength={1024} title={t(ENDPOINT_TIP)} disabled={priority.runtime !== 'Mux'} placeholder={priority.runtime === 'Mux' ? t('Any') : t('Mux only')} value={priority.endpoint ?? ''} onChange={e => update(index, { endpoint: e.target.value || null })} />}</label>
+          <label title={t(CAPTAIN_TIP)}>{t('Captain')}<select aria-label={t('Captain')} title={t(CAPTAIN_TIP)} value={priority.captainId ?? ''} onChange={e => update(index, { captainId: e.target.value || null })}>
+            <option value="">{t('Any')}</option>
+            {(captains ?? []).filter(c => !priority.runtime || c.runtime === priority.runtime || c.id === priority.captainId).map(c => <option key={c.id} value={c.id}>{c.name} ({runtimeLabel(c.runtime)})</option>)}
+            {priority.captainId && !(captains ?? []).some(c => c.id === priority.captainId) && <option value={priority.captainId}>{priority.captainId}</option>}
+          </select></label>
+          <label title={t(LOGIN_TIP)}>{t('Login')}<select aria-label={t('Login')} title={t(LOGIN_TIP)} value={priority.loginId ?? ''} onChange={e => update(index, { loginId: e.target.value || null })}>
+            <option value="">{t('Any')}</option>
+            {loginOptions.logins.filter(l => !priority.runtime || l.runtime === priority.runtime || l.id === priority.loginId).map(l => <option key={l.id} value={l.id}>{loginIdentity(l)} ({runtimeLabel(l.runtime)})</option>)}
+            {priority.loginId && !loginOptions.logins.some(l => l.id === priority.loginId) && <option value={priority.loginId}>{priority.loginId}</option>}
+          </select></label>
         </div>
       </fieldset>)}
     </div>
@@ -124,6 +156,10 @@ export default function PersonaPriorityEditor({ value, onChange, list = 'captain
       </select></label>
       <label title={t(EXHAUSTION_TIP)}>{t('When all priorities are unavailable')}<select title={t(EXHAUSTION_TIP)} disabled={value.priorityAvailability === 'WaitForFirstPriority'} value={value.priorityExhaustion} onChange={e => onChange({ ...value, priorityExhaustion: e.target.value as PersonaRoutingForm['priorityExhaustion'] })}>
         <option value="Wait">{t('Wait')}</option><option value="UseEligibleCaptain">{t('Use any eligible captain')}</option>
+      </select></label>
+      <label title={t(STRATEGY_TIP)}>{t('Selection strategy')}<select aria-label={t('Selection strategy')} title={t(STRATEGY_TIP)} value={value.selectionStrategy ?? ''} onChange={e => onChange({ ...value, selectionStrategy: personaStrategyPayload(e.target.value) })}>
+        <option value="">{t('Server setting')}</option>
+        {PERSONA_STRATEGIES.map(strategy => <option key={strategy} value={strategy}>{t(STRATEGY_TEXT[strategy])}</option>)}
       </select></label>
     </div>}
     <span className="sr-only" aria-live="polite">{announcement}</span>
