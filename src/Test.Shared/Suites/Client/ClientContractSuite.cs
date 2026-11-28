@@ -217,7 +217,7 @@ namespace Test.Shared.Suites.Client
                 AssertNotNull(await c.RequestHistory.GetSummaryAsync(), "summary");
                 AssertNotNull(await c.TokenUsage.GetSummaryAsync(), "token usage");
                 UsagePricingStatus? pricing = await c.Usage.GetPricingStatusAsync();
-                AssertTrue(pricing != null && !pricing.Enabled && pricing.State == "Disabled", "pricing status is Disabled by default");
+                AssertTrue(pricing != null && !pricing.Enabled && pricing.State == "Disabled", "pricing status is Disabled on an isolated test server");
                 UsagePricingStatus? refreshed = await c.Usage.RefreshPricingAsync();
                 AssertTrue(refreshed != null && refreshed.State == "Disabled", "a refresh while disabled makes no request and stays Disabled");
                 AssertNotNull(await c.Missions.GetHistoryAsync(new MissionHistoryFilter { FromUtc = DateTime.UtcNow.AddDays(-1), ToUtc = DateTime.UtcNow, BucketMinutes = 60 }), "mission history");

@@ -228,7 +228,8 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 
 ### Usage cost (Weathertop)
 
-- **Optional API-equivalent cost of token usage.** With the new `Weathertop` setting on (off by default), the Admiral
+- **API-equivalent cost of token usage.** With the new `Weathertop` setting on (the default, against the public
+  `https://weathertop.info`; set `Weathertop.Enabled` false for an Admiral that must make no outbound request), the Admiral
   downloads AI provider rate cards from [Weathertop](https://weathertop.info) (GET requests only; usage is never sent)
   and prices every token-usage record locally, in decimal, at the rate in effect on its day. `Weathertop.Enabled`,
   `BaseUrl` (default `https://weathertop.info`), `RefreshIntervalMinutes` (60, 5..10080) and `RequestTimeoutSeconds`
