@@ -4565,6 +4565,15 @@ says what to do; when the login's Harbor is offline or too old they answer `503`
 | 503 | `RuntimeLoginOperationsUnavailable` | No host-side login operations on this Admiral |
 | 503 | `RuntimeLoginUnavailable` | The login's host cannot be reached |
 
+**CLI.** `armada runtime-login list|show|add|update|remove|verify|sign-in|discover|adopt|import|set-key|drain`
+covers every route above; each takes a login ID or name and `--json`. `armada runtime-login add personal --runtime
+claude` creates the login, prints the sign-in commands for the host's shell, and verifies when you press Enter (or pass
+`--verify`). `set-key` and `add --api-key-stdin` read the API key from standard input only, never from an argument
+(`armada runtime-login set-key billing < key.txt`), and print only its preview. `armada runtime-login remove <login>
+--replacement <login>` or `--unbind` handles bound captains. `armada captain add|update --login <id|name>` binds a
+captain (`--host-default` unbinds it), and `armada captain list --login <id|name>` filters by login and shows a Login
+column.
+
 #### GET /api/v1/runtime-logins
 
 One page of logins in the caller's scope.
@@ -12748,6 +12757,17 @@ A field the kind does not use, or a missing required one, is `400`.
 ```json
 { "Kind": "Runtime", "Runtime": "Codex", "Strategy": "MostRemainingAllowance" }
 ```
+
+CLI: `armada go`, `armada mission create` and `armada voyage create` take `--captain <id|name>`, `--login <id|name>`,
+`--runtime <runtime>`, `--model <model>` (with `--runtime`), `--strategy lowest-usage|first-available|drain` and
+`--strict` / `--no-strict`. A target from `--login` or `--runtime` is strict unless `--no-strict` is given (so "any
+Claude Code" never silently runs elsewhere); a `--captain` target may fall back unless `--strict` is given. With none of
+the three, no target is sent. For example `armada go "Update dependencies" --runtime claude --strategy lowest-usage`.
+`armada persona priorities <name> --priority login=personal --priority runtime=ClaudeCode --strategy lowest-usage`
+replaces a persona's priorities (keys `captain=`, `login=`, `runtime=`, `model=`, `endpoint=`, `tier=`; captain and
+login take an ID or name) and sets its strategy (`server` clears it); `armada persona ladder <name> --rung ...` takes
+the same keys. `armada mission selection <id>` shows the target and its source, the strategy and where it came from,
+the chosen login, its band and remaining percent, and why each listed runner-up lost.
 
 #### CaptainAssignmentOverride
 
