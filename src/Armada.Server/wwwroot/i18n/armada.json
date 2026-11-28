@@ -8451,7 +8451,11 @@
         "Verify logins on a schedule": "Verificar los inicios de sesión periódicamente",
         "When the sign-in expires, if the harness reports it. Click to sort every login by expiry.": "Cuándo caduca el inicio de sesión, si el harness lo informa. Haz clic para ordenar todos los inicios de sesión por caducidad.",
         "Drained. No new missions start on it. Missions still running: {{count}}.": "Drenado. No empiezan misiones nuevas en él. Misiones aún en ejecución: {{count}}.",
-        "Use host default login": "Usar el inicio de sesión predeterminado del host"
+        "Use host default login": "Usar el inicio de sesión predeterminado del host",
+        "Runtime logins": "Inicios de sesión de runtime",
+        "A runtime login signed out, or its sign-in renewal keeps failing": "Un inicio de sesión de runtime cerró sesión o la renovación de su inicio de sesión sigue fallando",
+        "The login was already drained. Missions still running: {{count}}.": "El inicio de sesión ya estaba drenado. Misiones aún en ejecución: {{count}}.",
+        "Failed to load the captains on this login.": "No se pudieron cargar los capitanes de este inicio de sesión."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -15850,7 +15854,11 @@
         "Verify logins on a schedule": "按计划验证登录",
         "When the sign-in expires, if the harness reports it. Click to sort every login by expiry.": "登录的过期时间（如果 harness 报告）。点击可按过期时间对所有登录排序。",
         "Drained. No new missions start on it. Missions still running: {{count}}.": "已排空。不会再有新任务在其上启动。仍在运行的任务：{{count}}。",
-        "Use host default login": "使用主机默认登录"
+        "Use host default login": "使用主机默认登录",
+        "Runtime logins": "运行时登录",
+        "A runtime login signed out, or its sign-in renewal keeps failing": "某个运行时登录已退出，或其登录续期持续失败",
+        "The login was already drained. Missions still running: {{count}}.": "该登录已处于排空状态。仍在运行的任务：{{count}}。",
+        "Failed to load the captains on this login.": "无法加载此登录上的队长。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -23212,7 +23220,11 @@
         "Verify logins on a schedule": "依排程驗證登入",
         "When the sign-in expires, if the harness reports it. Click to sort every login by expiry.": "登入的過期時間（如果 harness 回報）。點擊可依過期時間為所有登入排序。",
         "Drained. No new missions start on it. Missions still running: {{count}}.": "已排空。不會再有新任務在其上啟動。仍在執行的任務：{{count}}。",
-        "Use host default login": "使用主機預設登入"
+        "Use host default login": "使用主機預設登入",
+        "Runtime logins": "執行環境登入",
+        "A runtime login signed out, or its sign-in renewal keeps failing": "某個執行環境登入已登出，或其登入續期持續失敗",
+        "The login was already drained. Missions still running: {{count}}.": "該登入已處於排空狀態。仍在執行的任務：{{count}}。",
+        "Failed to load the captains on this login.": "無法載入此登入上的隊長。"
       },
       "sections": {}
     },
@@ -30536,7 +30548,11 @@
         "Verify logins on a schedule": "按排程驗證登入",
         "When the sign-in expires, if the harness reports it. Click to sort every login by expiry.": "登入幾時過期（如果 harness 有報）。撳一下就按過期時間排晒所有登入。",
         "Drained. No new missions start on it. Missions still running: {{count}}.": "已排空。唔會再有新任務喺佢度開始。仲喺度行嘅任務：{{count}}。",
-        "Use host default login": "用主機預設登入"
+        "Use host default login": "用主機預設登入",
+        "Runtime logins": "執行環境登入",
+        "A runtime login signed out, or its sign-in renewal keeps failing": "有個執行環境登入已經登出，或者佢嘅登入續期一直失敗",
+        "The login was already drained. Missions still running: {{count}}.": "呢個登入早已排空。仲運行緊嘅任務：{{count}}。",
+        "Failed to load the captains on this login.": "載入唔到呢個登入上面嘅隊長。"
       },
       "sections": {}
     },
@@ -37876,7 +37892,11 @@
         "Verify logins on a schedule": "ログインを定期的に検証する",
         "When the sign-in expires, if the harness reports it. Click to sort every login by expiry.": "ハーネスが報告する場合のサインインの有効期限。クリックすると全ログインを期限順に並べ替えます。",
         "Drained. No new missions start on it. Missions still running: {{count}}.": "ドレインしました。新しいミッションは開始されません。実行中のミッション: {{count}}。",
-        "Use host default login": "ホストの既定ログインを使う"
+        "Use host default login": "ホストの既定ログインを使う",
+        "Runtime logins": "ランタイムログイン",
+        "A runtime login signed out, or its sign-in renewal keeps failing": "ランタイムログインがサインアウトしたか、サインインの更新が失敗し続けています",
+        "The login was already drained. Missions still running: {{count}}.": "このログインはすでにドレイン済みです。実行中のミッション: {{count}}。",
+        "Failed to load the captains on this login.": "このログインのキャプテンを読み込めませんでした。"
       },
       "sections": {}
     },
@@ -45207,7 +45227,11 @@
         "Verify logins on a schedule": "Anmeldungen regelmäßig prüfen",
         "When the sign-in expires, if the harness reports it. Click to sort every login by expiry.": "Wann die Anmeldung abläuft, falls der Harness es meldet. Klicken, um alle Anmeldungen nach Ablauf zu sortieren.",
         "Drained. No new missions start on it. Missions still running: {{count}}.": "Geleert. Darauf starten keine neuen Missionen. Noch laufende Missionen: {{count}}.",
-        "Use host default login": "Standardanmeldung des Hosts verwenden"
+        "Use host default login": "Standardanmeldung des Hosts verwenden",
+        "Runtime logins": "Runtime-Anmeldungen",
+        "A runtime login signed out, or its sign-in renewal keeps failing": "Eine Runtime-Anmeldung wurde abgemeldet, oder ihre Anmeldeverlängerung schlägt wiederholt fehl",
+        "The login was already drained. Missions still running: {{count}}.": "Die Anmeldung war bereits geleert. Noch laufende Missionen: {{count}}.",
+        "Failed to load the captains on this login.": "Die Kapitäne dieser Anmeldung konnten nicht geladen werden."
       },
       "sections": {}
     },
@@ -52538,7 +52562,11 @@
         "Verify logins on a schedule": "Vérifier les connexions à intervalles réguliers",
         "When the sign-in expires, if the harness reports it. Click to sort every login by expiry.": "Date d'expiration de la connexion, si le harness l'indique. Cliquez pour trier toutes les connexions par expiration.",
         "Drained. No new missions start on it. Missions still running: {{count}}.": "Vidé. Aucune nouvelle mission n'y démarre. Missions encore en cours : {{count}}.",
-        "Use host default login": "Utiliser la connexion par défaut de l'hôte"
+        "Use host default login": "Utiliser la connexion par défaut de l'hôte",
+        "Runtime logins": "Connexions runtime",
+        "A runtime login signed out, or its sign-in renewal keeps failing": "Une connexion runtime s'est déconnectée, ou le renouvellement de sa connexion échoue sans cesse",
+        "The login was already drained. Missions still running: {{count}}.": "La connexion était déjà vidée. Missions encore en cours : {{count}}.",
+        "Failed to load the captains on this login.": "Impossible de charger les capitaines de cette connexion."
       },
       "sections": {}
     },
@@ -59869,7 +59897,11 @@
         "Verify logins on a schedule": "Verifica gli accessi a intervalli regolari",
         "When the sign-in expires, if the harness reports it. Click to sort every login by expiry.": "Quando scade l'accesso, se l'harness lo segnala. Fai clic per ordinare tutti gli accessi per scadenza.",
         "Drained. No new missions start on it. Missions still running: {{count}}.": "Svuotato. Non vi partono nuove missioni. Missioni ancora in esecuzione: {{count}}.",
-        "Use host default login": "Usa l'accesso predefinito dell'host"
+        "Use host default login": "Usa l'accesso predefinito dell'host",
+        "Runtime logins": "Accessi runtime",
+        "A runtime login signed out, or its sign-in renewal keeps failing": "Un accesso runtime è stato disconnesso, oppure il rinnovo del suo accesso continua a non riuscire",
+        "The login was already drained. Missions still running: {{count}}.": "L'accesso era già stato svuotato. Missioni ancora in esecuzione: {{count}}.",
+        "Failed to load the captains on this login.": "Impossibile caricare i capitani di questo accesso."
       },
       "sections": {}
     }

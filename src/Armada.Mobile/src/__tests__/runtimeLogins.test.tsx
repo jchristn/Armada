@@ -309,7 +309,7 @@ describe('captain target picker', () => {
     api.previewCaptainTargetSelection.mockResolvedValue({ ...SELECTED_PREVIEW, actualCaptainId: null, reasonCode: 'LoginSignedOut' });
     await renderScreen(<Harness initial={{ ...emptyTargetDraft('login'), loginId: 'rlg_work' }} />);
     await waitFor(() => expect(screen.getByTestId('target-preview-text')).toHaveTextContent(
-      'Would wait: The matching captains run on a login that is signed out, expired or drained.'));
+      'Would wait: The captain\'s runtime login is signed out, expired, unreachable or missing. Sign in again on its host, then verify it.'));
     await fireEvent.press(screen.getByTestId('target-preview-fix'));
     expect(mockRouter.push).toHaveBeenCalledWith('/captains?tab=logins');
   });
@@ -424,7 +424,7 @@ describe('voyage assignments and mission explanations', () => {
       advice: [], blockingMissionIds: [], captains: [],
     } as never} />);
     expect(screen.getByTestId('mission-blocker-login-LoginSignedOut')).toBeTruthy();
-    expect(screen.getByText('The captain\'s runtime login is signed out, expired, unreachable or missing. Sign in again on its host, then verify it.')).toBeTruthy();
+    expect(screen.getAllByText('The captain\'s runtime login is signed out, expired, unreachable or missing. Sign in again on its host, then verify it.').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByText('Open Logins'));
     expect(onOpen).toHaveBeenCalledWith('/captains?tab=logins');
   });
