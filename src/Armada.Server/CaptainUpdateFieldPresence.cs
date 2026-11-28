@@ -34,6 +34,9 @@ namespace Armada.Server
         /// <summary>Inference endpoint id (presence only).</summary>
         public string? ModelEndpointId { get => null; set => Mark(nameof(ModelEndpointId)); }
 
+        /// <summary>Runtime login id (presence only; an explicit null clears the binding).</summary>
+        public string? LoginId { get => null; set => Mark(nameof(LoginId)); }
+
         /// <summary>System instructions (presence only).</summary>
         public string? SystemInstructions { get => null; set => Mark(nameof(SystemInstructions)); }
 

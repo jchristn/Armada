@@ -205,6 +205,10 @@ namespace Armada.Core.Services
             await _Database.HarborJobs.DeleteByHarborAsync(id, token).ConfigureAwait(false);
             await _Database.HarborLinkSamples.DeleteByHarborAsync(id, token).ConfigureAwait(false);
             await _Database.HarborLinkEvents.DeleteByHarborAsync(id, token).ConfigureAwait(false);
+
+            // Its runtime logins are kept, marked Unreachable, so their captains can be moved (ML-1.6).
+            if (_Database.RuntimeLogins != null)
+                await _Database.RuntimeLogins.MarkHarborUnreachableAsync(id, "Harbor " + id + " was deleted.", token).ConfigureAwait(false);
         }
 
         /// <summary>
