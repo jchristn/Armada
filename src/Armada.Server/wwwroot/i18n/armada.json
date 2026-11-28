@@ -8455,7 +8455,11 @@
         "Runtime logins": "Inicios de sesión de runtime",
         "A runtime login signed out, or its sign-in renewal keeps failing": "Un inicio de sesión de runtime cerró sesión o la renovación de su inicio de sesión sigue fallando",
         "The login was already drained. Missions still running: {{count}}.": "El inicio de sesión ya estaba drenado. Misiones aún en ejecución: {{count}}.",
-        "Failed to load the captains on this login.": "No se pudieron cargar los capitanes de este inicio de sesión."
+        "Failed to load the captains on this login.": "No se pudieron cargar los capitanes de este inicio de sesión.",
+        "Default Captain": "Capitán predeterminado",
+        "Escalation ladder": "Escalera de escalado",
+        "None (default routing)": "Ninguno (enrutamiento predeterminado)",
+        "None (higher tier only)": "Ninguna (solo un nivel superior)"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -15858,7 +15862,11 @@
         "Runtime logins": "运行时登录",
         "A runtime login signed out, or its sign-in renewal keeps failing": "某个运行时登录已退出，或其登录续期持续失败",
         "The login was already drained. Missions still running: {{count}}.": "该登录已处于排空状态。仍在运行的任务：{{count}}。",
-        "Failed to load the captains on this login.": "无法加载此登录上的队长。"
+        "Failed to load the captains on this login.": "无法加载此登录上的队长。",
+        "Default Captain": "默认队长",
+        "Escalation ladder": "升级阶梯",
+        "None (default routing)": "无（默认路由）",
+        "None (higher tier only)": "无（仅更高等级）"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -23224,7 +23232,11 @@
         "Runtime logins": "執行環境登入",
         "A runtime login signed out, or its sign-in renewal keeps failing": "某個執行環境登入已登出，或其登入續期持續失敗",
         "The login was already drained. Missions still running: {{count}}.": "該登入已處於排空狀態。仍在執行的任務：{{count}}。",
-        "Failed to load the captains on this login.": "無法載入此登入上的隊長。"
+        "Failed to load the captains on this login.": "無法載入此登入上的隊長。",
+        "Default Captain": "預設隊長",
+        "Escalation ladder": "升級階梯",
+        "None (default routing)": "無（預設路由）",
+        "None (higher tier only)": "無（僅更高等級）"
       },
       "sections": {}
     },
@@ -30552,7 +30564,11 @@
         "Runtime logins": "執行環境登入",
         "A runtime login signed out, or its sign-in renewal keeps failing": "有個執行環境登入已經登出，或者佢嘅登入續期一直失敗",
         "The login was already drained. Missions still running: {{count}}.": "呢個登入早已排空。仲運行緊嘅任務：{{count}}。",
-        "Failed to load the captains on this login.": "載入唔到呢個登入上面嘅隊長。"
+        "Failed to load the captains on this login.": "載入唔到呢個登入上面嘅隊長。",
+        "Default Captain": "預設隊長",
+        "Escalation ladder": "升級階梯",
+        "None (default routing)": "冇（預設路由）",
+        "None (higher tier only)": "冇（淨係更高等級）"
       },
       "sections": {}
     },
@@ -37896,7 +37912,11 @@
         "Runtime logins": "ランタイムログイン",
         "A runtime login signed out, or its sign-in renewal keeps failing": "ランタイムログインがサインアウトしたか、サインインの更新が失敗し続けています",
         "The login was already drained. Missions still running: {{count}}.": "このログインはすでにドレイン済みです。実行中のミッション: {{count}}。",
-        "Failed to load the captains on this login.": "このログインのキャプテンを読み込めませんでした。"
+        "Failed to load the captains on this login.": "このログインのキャプテンを読み込めませんでした。",
+        "Default Captain": "既定のキャプテン",
+        "Escalation ladder": "エスカレーションの段階",
+        "None (default routing)": "なし（既定のルーティング）",
+        "None (higher tier only)": "なし（上位ティアのみ）"
       },
       "sections": {}
     },
@@ -45231,7 +45251,11 @@
         "Runtime logins": "Runtime-Anmeldungen",
         "A runtime login signed out, or its sign-in renewal keeps failing": "Eine Runtime-Anmeldung wurde abgemeldet, oder ihre Anmeldeverlängerung schlägt wiederholt fehl",
         "The login was already drained. Missions still running: {{count}}.": "Die Anmeldung war bereits geleert. Noch laufende Missionen: {{count}}.",
-        "Failed to load the captains on this login.": "Die Kapitäne dieser Anmeldung konnten nicht geladen werden."
+        "Failed to load the captains on this login.": "Die Kapitäne dieser Anmeldung konnten nicht geladen werden.",
+        "Default Captain": "Standard-Kapitän",
+        "Escalation ladder": "Eskalationsleiter",
+        "None (default routing)": "Keiner (Standard-Routing)",
+        "None (higher tier only)": "Keine (nur höhere Stufe)"
       },
       "sections": {}
     },
@@ -52566,7 +52590,11 @@
         "Runtime logins": "Connexions runtime",
         "A runtime login signed out, or its sign-in renewal keeps failing": "Une connexion runtime s'est déconnectée, ou le renouvellement de sa connexion échoue sans cesse",
         "The login was already drained. Missions still running: {{count}}.": "La connexion était déjà vidée. Missions encore en cours : {{count}}.",
-        "Failed to load the captains on this login.": "Impossible de charger les capitaines de cette connexion."
+        "Failed to load the captains on this login.": "Impossible de charger les capitaines de cette connexion.",
+        "Default Captain": "Capitaine par défaut",
+        "Escalation ladder": "Échelle d'escalade",
+        "None (default routing)": "Aucun (routage par défaut)",
+        "None (higher tier only)": "Aucune (niveau supérieur uniquement)"
       },
       "sections": {}
     },
@@ -59901,7 +59929,11 @@
         "Runtime logins": "Accessi runtime",
         "A runtime login signed out, or its sign-in renewal keeps failing": "Un accesso runtime è stato disconnesso, oppure il rinnovo del suo accesso continua a non riuscire",
         "The login was already drained. Missions still running: {{count}}.": "L'accesso era già stato svuotato. Missioni ancora in esecuzione: {{count}}.",
-        "Failed to load the captains on this login.": "Impossibile caricare i capitani di questo accesso."
+        "Failed to load the captains on this login.": "Impossibile caricare i capitani di questo accesso.",
+        "Default Captain": "Capitano predefinito",
+        "Escalation ladder": "Scala di escalation",
+        "None (default routing)": "Nessuno (instradamento predefinito)",
+        "None (higher tier only)": "Nessuna (solo livello superiore)"
       },
       "sections": {}
     }

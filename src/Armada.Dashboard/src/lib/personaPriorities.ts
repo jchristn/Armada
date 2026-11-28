@@ -1,6 +1,7 @@
 import type { Captain, CaptainSelectionStrategy, ModelEndpoint, Persona, PersonaCaptainPriority, PersonaPriorityAvailability, PersonaPriorityExhaustion } from '../types/models';
 import { CAPTAIN_RUNTIMES, CAPTAIN_TIERS } from './captainForm';
 import { parseMuxCaptainOptions } from './mux';
+import { runtimeLabel } from './runtimeLogins';
 
 export const PERSONA_PRIORITY_RUNTIMES = [...CAPTAIN_RUNTIMES, { value: 'Custom', label: 'Custom' }];
 
@@ -45,7 +46,7 @@ export interface PrioritySummaryNames {
 export function prioritySummary(priority: PersonaCaptainPriority, names: PrioritySummaryNames = {}): string {
   const captain = priority.captainId ? (names.captainName?.(priority.captainId) || priority.captainId) : null;
   const login = priority.loginId ? (names.loginName?.(priority.loginId) || priority.loginId) : null;
-  return [priority.runtime, priority.model, priority.endpoint, priority.minimumTier, captain, login].filter(Boolean).join(' / ');
+  return [runtimeLabel(priority.runtime), priority.model, priority.endpoint, priority.minimumTier, captain, login].filter(Boolean).join(' / ');
 }
 
 /** Stable UI selection tokens; endpoint IDs, never names or providers, identify API priorities. */
