@@ -164,7 +164,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Status")
                 .WithSummary("Health check")
-                .WithDescription("Returns health status. Does not require authentication. RuntimeLogins reports counts of active logins that are signed out, expired, expiring within RuntimeLogins.ExpiryWarningDays or unreachable, with Status Warning when any need attention; it never names a login or account and never makes the server unhealthy."));
+                .WithDescription("Returns health status. Does not require authentication."));
 
             app.Get("/api/v1/doctor", async (ApiRequest req) =>
             {

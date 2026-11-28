@@ -178,12 +178,22 @@ namespace Armada.Server.Routes
                 .WithDescription("One page of the captains that run as this login, ordered by name (pageSize 1 to 1000, default 25). Regular users see only their own captains."))))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<Captain>>("One page of captains")));
 
+            app.Post("/api/v1/runtime-logins/{id}/captains/enumerate", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                EnumerationQuery query = ReadBody<EnumerationQuery>(req) ?? new EnumerationQuery { PageSize = 25 };
+                query.ApplyQuerystringOverrides(key => QueryValueReader.Read(req.Query, key));
+                return await _Logins.CaptainsAsync(ctx, req.Parameters["id"], query.PageNumber, query.PageSize, req.Http.Token).ConfigureAwait(false);
+            }), api => Errors(Paging(Id(api.WithTag(Tag).WithSummary("Enumerate captains bound to a runtime login")
+                .WithDescription("The POST form of the captains route: one page of the captains that run as this login, ordered by name. The body is the shared EnumerationQuery (PageNumber, PageSize 1 to 1000); querystring values override it.")
+                .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)))))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Captain>>("One page of captains")));
+
             app.Post("/api/v1/runtime-logins/{id}/import", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
                 RuntimeLoginImportRequest body = ReadBody<RuntimeLoginImportRequest>(req) ?? new RuntimeLoginImportRequest();
                 return await _Logins.ImportAsync(ctx, req.Parameters["id"], body, req.Http.Token).ConfigureAwait(false);
             }), api => Errors(Id(api.WithTag(Tag).WithSummary("Import a credential into a runtime login")
-                .WithDescription("Copy the host's current login (Source CurrentLogin) or a credential file on the host (Source File with Path) into this login's directory, never moving or editing the source, then verify. 409 (RuntimeLoginBusy) while missions run on the login.")
+                .WithDescription("Copy the host's current login (Source CurrentLogin) or a credential file on the host (Source CredentialFile with Path) into this login's directory, never moving or editing the source, then verify. 409 (RuntimeLoginBusy) while missions run on the login.")
                 .WithRequestBody(OpenApiJson.BodyFor<RuntimeLoginImportRequest>("Import source", false))))
                 .WithResponse(200, OpenApiJson.For<RuntimeLogin>("Login with its observed status")));
 

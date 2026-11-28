@@ -188,6 +188,21 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// POST /api/v1/runtime-logins/{id}/captains/enumerate: the POST form of <see cref="GetCaptainsAsync"/>.
+        /// </summary>
+        /// <param name="id">Login id.</param>
+        /// <param name="query">Paging (PageNumber, PageSize 1 to 1000), or null for the first page of 25.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page; each captain carries its Login summary.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null or empty.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("enumerateRuntimeLoginCaptains")]
+        public Task<EnumerationResult<Captain>?> EnumerateCaptainsAsync(string id, EnumerationQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<Captain>>(Item(id) + "/captains/enumerate", query ?? new EnumerationQuery { PageSize = 25 }, null, token);
+        }
+
+        /// <summary>
         /// GET /api/v1/runtime-logins/discover: login locations on a host that Armada does not track yet. Read-only.
         /// </summary>
         /// <param name="harborId">Harbor to inspect, or null for the Admiral host.</param>

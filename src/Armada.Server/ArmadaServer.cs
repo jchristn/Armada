@@ -47,6 +47,12 @@ namespace Armada.Server
         public Armada.Core.BlackBox.BlackBoxRuntime? BlackBox => _BlackBox;
 
         /// <summary>
+        /// Caller-scoped runtime login access shared by REST, MCP and WebSocket. Set its <c>Operations</c> and its login
+        /// service's <c>ApiKeyWriter</c> to enable host-side operations; null before the server is constructed.
+        /// </summary>
+        public RuntimeLoginAccessService? RuntimeLoginAccess => _RuntimeLoginAccess;
+
+        /// <summary>
         /// Replaces what an authorized <c>POST /api/v1/server/restart</c> does: when set, it runs instead of launching a
         /// replacement process and stopping this one, and returns true when the restart started. The route still
         /// requires a global admin before calling it. Null (the default) restarts for real. Tests set it so nothing

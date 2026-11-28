@@ -90,6 +90,9 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(captain.Id, bound.Objects.Single().Id, "bound captains page");
                 AssertEqual(10, bound.PageSize, "page size sent");
                 await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.GetCaptainsAsync(login.Id, 1, 5000), "page size out of range", 400, 400);
+                EnumerationResult<Captain> enumeratedBound = (await c.RuntimeLogins.EnumerateCaptainsAsync(login.Id, new EnumerationQuery { PageNumber = 1, PageSize = 5 }))!;
+                AssertEqual(captain.Id, enumeratedBound.Objects.Single().Id, "bound captains enumerate");
+                AssertEqual(5, enumeratedBound.PageSize, "enumerate page size sent");
 
                 RuntimeLoginUsage usage = (await c.RuntimeLogins.GetUsageAsync(login.Id))!;
                 AssertEqual(login.Id, usage.LoginId, "usage login");

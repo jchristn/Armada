@@ -6456,6 +6456,42 @@
                     }
                 },
                 {
+                    "name": "Enumerate Captains on Runtime Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"PageNumber\": 1,\n    \"PageSize\": 25\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/captains/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "captains",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the captains bound to this login, ordered by name: the POST form of the captains route. Body is the shared paging contract (PageNumber, PageSize 1 to 1000); querystring values override it. Captain read permission."
+                    }
+                },
+                {
                     "name": "Import Current Login",
                     "event": [
                         {
