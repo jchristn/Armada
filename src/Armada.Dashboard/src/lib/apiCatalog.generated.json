@@ -858,6 +858,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/captain-selection/preview",
+   "summary": "Preview captain selection for a target",
+   "tag": "Captain selection",
+   "requestType": "CaptainTargetPreviewRequest",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/missions/{id}/captain-selection",
    "summary": "Read captain selection summary",
@@ -3295,6 +3303,134 @@
    "summary": "Start a runbook execution",
    "tag": "Runbooks",
    "requestType": "RunbookExecutionStartRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/runtime-logins",
+   "summary": "List runtime logins",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/runtime-logins",
+   "summary": "Create a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "RuntimeLoginRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/runtime-logins/adopt",
+   "summary": "Adopt a discovered runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "RuntimeLoginAdoptRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/runtime-logins/discover",
+   "summary": "Discover runtime logins on a host",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/runtime-logins/enumerate",
+   "summary": "Enumerate runtime logins",
+   "tag": "Runtime Logins",
+   "requestType": "RuntimeLoginEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/runtime-logins/{id}",
+   "summary": "Delete a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "RuntimeLoginDeleteOptions",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/runtime-logins/{id}",
+   "summary": "Get a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/runtime-logins/{id}",
+   "summary": "Update a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "RuntimeLoginRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/runtime-logins/{id}/api-key",
+   "summary": "Set a runtime login's API key",
+   "tag": "Runtime Logins",
+   "requestType": "RuntimeLoginApiKeyRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/runtime-logins/{id}/captains",
+   "summary": "List captains bound to a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/runtime-logins/{id}/captains/enumerate",
+   "summary": "Enumerate captains bound to a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/runtime-logins/{id}/drain",
+   "summary": "Drain a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/runtime-logins/{id}/import",
+   "summary": "Import a credential into a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "RuntimeLoginImportRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/runtime-logins/{id}/sign-in",
+   "summary": "Get sign-in commands for a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/runtime-logins/{id}/usage",
+   "summary": "Get usage for a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/runtime-logins/{id}/verify",
+   "summary": "Verify a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "",
    "auth": "TenantAdmin"
   },
   {
