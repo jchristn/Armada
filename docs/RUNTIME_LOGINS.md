@@ -66,7 +66,8 @@ With no `ConfigDirectory`, the host assigns a managed directory under `RuntimeLo
 login id. With the default setting the root is under the host's data directory: `<data directory>/logins` on the
 Admiral (`~/.armada/logins`, or under `ARMADA_DATA_DIR` when that is set) and `~/.armada/logins` on a Harbor (under
 `ARMADA_HARBOR_HOME` when that is set). Adding a login, or showing its sign-in commands, writes nothing on the host:
-the directory is created owner-only when the sign-in command runs or Armada opens a sign-in terminal. Every login
+the directory is created when the sign-in command runs (owner-only on macOS and Linux) or Armada opens a sign-in
+terminal (owner-only on every OS). Every login
 starts `Unverified`.
 
 ### 2. Sign each one in
@@ -79,8 +80,11 @@ curl -s http://127.0.0.1:7890/api/v1/runtime-logins/rlg_abc123/sign-in -H "Autho
 ```
 
 On a macOS or Linux host the POSIX command comes back looking like this (paths shortened). While the directory does not
-exist yet, the command starts by creating it owner-only (`(umask 077 && mkdir -p <dir>) && ...`; PowerShell
-`New-Item -ItemType Directory`, cmd `mkdir`), so nothing is written until you run it:
+exist yet, the command starts by creating it (`(umask 077 && mkdir -p <dir>) && ...`, owner-only; PowerShell
+`New-Item -ItemType Directory` and cmd `mkdir` create it with the access of its parent folder, which under your user
+profile is yours alone; a sign-in terminal Armada opens creates it owner-only on every OS), so nothing is written until
+you run it. A missing directory outside the host user's home and `ManagedRoot` is refused; create it yourself first if
+you want a login there:
 
 ```bash
 CLAUDE_CONFIG_DIR="$HOME/.armada/logins/rlg_abc123" \
