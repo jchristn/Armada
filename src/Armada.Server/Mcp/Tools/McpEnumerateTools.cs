@@ -37,17 +37,18 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="cliPermissions">Optional CLI permission service, for entityTypes cli_permission_rules and cli_permission_requests.</param>
         /// <param name="blackBox">Optional black box service, for entityType blackbox.</param>
         /// <param name="selections">Shared authorized captain-selection inspection service.</param>
-        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null)
+        /// <param name="runtimeLogins">Optional runtime login access, for entityType runtime_logins.</param>
+        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null)
         {
             register(
                 "enumerate",
-                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId and captainId filter), cli_permission_requests (newest first; status, missionId, threadId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter)" },
+                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId and captainId filter), cli_permission_requests (newest first; status, missionId, threadId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter)" },
                         pageNumber = new { type = "integer", description = "Page number (1-based, default 1)" },
                         pageSize = new { type = "integer", description = "Results per page (default 10, normalized into 1..1000; a few entity types apply their REST route's lower maximum, and the result's PageSize reports the size used)" },
                         order = new { type = "string", description = "Sort order: CreatedAscending, CreatedDescending (default)" },
@@ -68,6 +69,12 @@ namespace Armada.Server.Mcp.Tools
                         unreadOnly = new { type = "boolean", description = "Return only unread signals (signals only)" },
                         parentMissionId = new { type = "string", description = "Return the direct children of this logical mission (missions only)" },
                         maxConcurrency = new { type = "integer", description = "Return only captains with exactly this many mission slots, for example 1 for serial captains (captains only)" },
+                        loginId = new { type = "string", description = "Return only captains bound to this runtime login (captains only)" },
+                        runtime = new { type = "string", description = "Return only runtime logins for this runtime (runtime_logins only): " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() },
+                        harborId = new { type = "string", description = "Return only runtime logins on this Harbor (runtime_logins only)" },
+                        name = new { type = "string", description = "Return only runtime logins whose name contains this text (runtime_logins only)" },
+                        active = new { type = "boolean", description = "Return only active (true) or inactive (false) runtime logins (runtime_logins only)" },
+                        includeNotes = new { type = "boolean", description = "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" },
                         rootsOnly = new { type = "boolean", description = "Return only top-level logical missions: no parent and not a later pipeline stage (missions only)" },
                         waitingGate = new { type = "string", description = "Return only Pending missions currently waiting on this gate (missions only): " + McpToolHelpers.EnumNames<MissionWaitGateEnum>() },
                         includeDescription = new { type = "boolean", description = "Add the full Description to mission/voyage rows (default false; returns descriptionLength hint when false). Rows stay scalar: use get_mission / voyage_status for the full model" },
@@ -229,6 +236,35 @@ namespace Armada.Server.Mcp.Tools
                                 return (object)projectedVessels;
                             }
                             return (object)vessels;
+                        case "runtime_logins":
+                        case "runtime-logins":
+                        case "runtime_login":
+                        case "logins":
+                            if (runtimeLogins == null) return (object)McpToolError.Unavailable("Runtime logins are not available on this server.");
+                            RuntimeLoginEnumerateRequest loginQuery = new RuntimeLoginEnumerateRequest
+                            {
+                                PageNumber = query.PageNumber, PageSize = query.PageSize, Order = query.Order, CreatedAfter = query.CreatedAfter, CreatedBefore = query.CreatedBefore,
+                                Status = query.Status, Runtime = request.Runtime, HarborId = request.HarborId, Name = request.Name, Active = request.Active
+                            };
+                            EnumerationResult<RuntimeLogin> loginPage = await runtimeLogins.EnumerateAsync(callerCtx, loginQuery).ConfigureAwait(false);
+                            bool includeNotes = request.IncludeNotes == true;
+                            return (object)new
+                            {
+                                loginPage.Success,
+                                loginPage.PageNumber,
+                                loginPage.PageSize,
+                                loginPage.TotalPages,
+                                loginPage.TotalRecords,
+                                Objects = loginPage.Objects.Select(l => new
+                                {
+                                    l.Id, l.TenantId, l.Name, l.Runtime, l.HarborId, l.HostPlatform, l.Mode, l.ConfigDirectory, l.HasApiKey, l.ApiKeyPreview,
+                                    l.AccountEmail, l.AccountOrganization, l.AccountPlan, l.Status, l.StatusDetail, l.LoginExpiresUtc, l.LastVerifiedUtc,
+                                    l.MaxConcurrentMissions, l.Active, l.CreatedUtc, l.LastUpdateUtc,
+                                    Notes = includeNotes ? l.Notes : null,
+                                    NotesLength = l.Notes?.Length ?? 0
+                                }).ToList(),
+                                loginPage.TotalMs
+                            };
                         case "captains":
                         case "captain":
                             EnumerationResult<Captain> captains = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(callerCtx, query, q => database.Captains.EnumerateAsync(q), (t, q) => database.Captains.EnumerateAsync(t, q), (t, u, q) => database.Captains.EnumerateAsync(t, u, q)).ConfigureAwait(false);
@@ -241,7 +277,7 @@ namespace Armada.Server.Mcp.Tools
                                 captains.TotalRecords,
                                 Objects = captains.Objects.Select(c => new
                                 {
-                                    c.Id, c.TenantId, c.UserId, c.Name, c.Runtime, c.State,
+                                    c.Id, c.TenantId, c.UserId, c.Name, c.Runtime, c.LoginId, c.State,
                                     c.MaxConcurrency, c.ActiveMissionCount, c.ActiveMissionIds, c.CurrentSessionId, c.ProcessId,
                                     c.RecoveryAttempts, c.LastHeartbeatUtc, c.CreatedUtc, c.LastUpdateUtc,
                                     SystemInstructionsLength = c.SystemInstructions?.Length ?? 0

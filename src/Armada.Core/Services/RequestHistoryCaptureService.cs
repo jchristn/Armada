@@ -48,6 +48,9 @@ namespace Armada.Core.Services
             "sessionToken"
         };
 
+        // Routes whose request body is a write-only secret: never recorded, whatever its content type or shape.
+        private static readonly Regex _SecretBodyRoutes = new Regex("^/api/v1/runtime-logins/[^/]+/api-key/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
         private static readonly Regex _LooseJsonPair = new Regex("\"(?<k>[A-Za-z0-9_\\-]+)\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"", RegexOptions.Compiled);
         private static readonly Regex _LooseAssignment = new Regex("(?<k>[A-Za-z0-9_\\-]+)=(?<v>[^&\\s\"]*)", RegexOptions.Compiled);
 
@@ -109,7 +112,9 @@ namespace Armada.Core.Services
             bool requestTruncated = false;
             bool responseTruncated = false;
 
-            string? requestBody = SanitizeBody(input.RequestBodyText, input.RequestContentType, out requestTruncated);
+            string? requestBody = IsSecretBodyRoute(input.Route) || IsSecretBodyRoute(input.RouteTemplate)
+                ? (String.IsNullOrEmpty(input.RequestBodyText) ? input.RequestBodyText : SecretBodyPlaceholder)
+                : SanitizeBody(input.RequestBodyText, input.RequestContentType, out requestTruncated);
             string? responseBody = SanitizeBody(input.ResponseBodyText, input.ResponseContentType, out responseTruncated);
 
             Dictionary<string, string?>? requestHeaders = _Settings.RequestHistoryCaptureRequestHeaders
@@ -160,6 +165,24 @@ namespace Armada.Core.Services
                 Entry = entry,
                 Detail = detail
             };
+        }
+
+        /// <summary>
+        /// Placeholder stored instead of the request body of a write-only secret route.
+        /// </summary>
+        public const string SecretBodyPlaceholder = "[REDACTED: write-only secret]";
+
+        /// <summary>
+        /// Whether a request path is a write-only secret route whose body is never recorded (for example
+        /// <c>PUT /api/v1/runtime-logins/{id}/api-key</c>). The querystring, if any, is ignored.
+        /// </summary>
+        /// <param name="path">Request path or route template.</param>
+        /// <returns>True for a secret route.</returns>
+        public static bool IsSecretBodyRoute(string? path)
+        {
+            if (String.IsNullOrWhiteSpace(path)) return false;
+            int query = path.IndexOf('?');
+            return _SecretBodyRoutes.IsMatch(query >= 0 ? path.Substring(0, query) : path);
         }
 
         #endregion

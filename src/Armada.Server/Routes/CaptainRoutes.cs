@@ -42,6 +42,12 @@ namespace Armada.Server.Routes
         public CaptainHarborUpdateResolver? HarborUpdates { get; set; }
 
         /// <summary>
+        /// Optional runtime login access that fills <see cref="Captain.Login"/> on captain reads (list, enumerate, get) for
+        /// captains bound to a login.
+        /// </summary>
+        public RuntimeLoginAccessService? RuntimeLogins { get; set; }
+
+        /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
@@ -146,13 +152,15 @@ namespace Armada.Server.Routes
                 Stopwatch sw = Stopwatch.StartNew();
                 EnumerationResult<Captain> result = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(ctx, query, q => _database.Captains.EnumerateAsync(q), (t, q) => _database.Captains.EnumerateAsync(t, q), (t, u, q) => _database.Captains.EnumerateAsync(t, u, q)).ConfigureAwait(false);
                 if (HarborUpdates != null) await HarborUpdates.ApplyAsync(result.Objects).ConfigureAwait(false);
+                if (RuntimeLogins != null) await RuntimeLogins.ApplySummariesAsync(result.Objects).ConfigureAwait(false);
                 result.TotalMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2);
                 return result;
             },
             api => api
                 .WithTag("Captains")
                 .WithSummary("List all captains")
-                .WithDescription("Returns all registered captains (AI agents) with their current state.")
+                .WithDescription("Returns all registered captains (AI agents) with their current state. The loginId query parameter returns only captains bound to that runtime login; each bound captain carries a Login summary.")
+                .WithParameter(OpenApiParameterMetadata.Query("loginId", "Only captains bound to this runtime login (rlg_ prefix)", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<Captain>>("Paginated captain list"))
                 .WithSecurity("ApiKey"));
 
@@ -169,13 +177,14 @@ namespace Armada.Server.Routes
                 Stopwatch sw = Stopwatch.StartNew();
                 EnumerationResult<Captain> result = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(ctx, query, q => _database.Captains.EnumerateAsync(q), (t, q) => _database.Captains.EnumerateAsync(t, q), (t, u, q) => _database.Captains.EnumerateAsync(t, u, q)).ConfigureAwait(false);
                 if (HarborUpdates != null) await HarborUpdates.ApplyAsync(result.Objects).ConfigureAwait(false);
+                if (RuntimeLogins != null) await RuntimeLogins.ApplySummariesAsync(result.Objects).ConfigureAwait(false);
                 result.TotalMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2);
                 return result;
             },
             api => api
                 .WithTag("Captains")
                 .WithSummary("Enumerate captains")
-                .WithDescription("Paginated enumeration of captains with optional filtering and sorting.")
+                .WithDescription("Paginated enumeration of captains with optional filtering and sorting. LoginId returns only captains bound to that runtime login. Each captain bound to a login carries a Login summary (name, runtime, host, account email per RuntimeLogins.IdentityDisplay, status).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Enumeration query", false))
                 .WithSecurity("ApiKey"));
 
@@ -250,6 +259,7 @@ namespace Armada.Server.Routes
                         : await _database.Captains.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (captain == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Captain not found" }; }
                 if (HarborUpdates != null) await HarborUpdates.ApplyAsync(new List<Captain> { captain }).ConfigureAwait(false);
+                if (RuntimeLogins != null) await RuntimeLogins.ApplySummariesAsync(new List<Captain> { captain }).ConfigureAwait(false);
                 return (object)captain;
             },
             api => api

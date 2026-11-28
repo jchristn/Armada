@@ -114,6 +114,8 @@ namespace Armada.Server.Mcp.Tools
                         persona = new { type = "string", description = "Persona for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
                         mode = new { type = "string", description = "Execution mode: Implementation (default), Audit, or Research. Audit and Research are read-only modes that produce a written report instead of a commit; their empty diff is treated as success." },
                         tier = new { type = "string", description = "Optional minimum captain tier for this mission (Economy, Standard, or Premium); only captains at or above it are assigned" },
+                        requestedCaptainId = new { type = "string", description = "Optional preferred captain (cpt_ prefix); when busy, dispatch falls back by tier" },
+                        captainTarget = McpCaptainTargetSchema.Build("Optional captain target: a captain, any captain on a runtime login, or any captain of a runtime, with an optional strategy (MostRemainingAllowance is lowest usage) and strict flag. Wins over requestedCaptainId"),
                         isEvaluation = new { type = "boolean", description = "True for evaluation work: the mission's stage outcomes never count as production data. A mission added to an evaluation voyage is flagged regardless. Default false." },
                         parentMissionId = new { type = "string", description = "Optional parent logical mission (msn_ prefix) in the same voyage, or a standalone mission on the same vessel. The new mission waits until the parent's last stage finishes; a failed or cancelled parent cancels it." },
                         branchStrategy = new { type = "string", description = "Branch relationship to the parent: New (default), ContinueParent (the first child continues the parent's branch) or ForkFromParent (fork from the parent's head)" },
@@ -159,6 +161,13 @@ namespace Armada.Server.Mcp.Tools
                         mission.Mode = missionMode;
                     mission.SelectedPlaybooks = request.SelectedPlaybooks ?? new List<SelectedPlaybook>();
                     mission.IsEvaluation = request.IsEvaluation;
+                    mission.RequestedCaptainId = String.IsNullOrWhiteSpace(request.RequestedCaptainId) ? null : request.RequestedCaptainId.Trim();
+                    if (request.CaptainTarget != null)
+                    {
+                        try { request.CaptainTarget.Validate(); }
+                        catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(ex.Message); }
+                        mission.CaptainTarget = request.CaptainTarget;
+                    }
                     if (!String.IsNullOrWhiteSpace(request.ParentMissionId))
                     {
                         if (await McpCallerScope.ReadMissionAsync(database, caller, request.ParentMissionId).ConfigureAwait(false) == null)

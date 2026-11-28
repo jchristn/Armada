@@ -38,6 +38,12 @@ namespace Armada.Client.Socket
         /// <summary>captain.changed: a captain's state changed (<see cref="EntityChangedEvent"/>).</summary>
         public const string CaptainChanged = "captain.changed";
 
+        /// <summary>login.changed: a runtime login was created, updated, verified or had a captain bound or unbound (1.6.0).</summary>
+        public const string LoginChanged = "login.changed";
+
+        /// <summary>login.deleted: a runtime login was deleted (1.6.0).</summary>
+        public const string LoginDeleted = "login.deleted";
+
         /// <summary>deployment.changed: a deployment changed (<see cref="EntityChangedEvent"/>).</summary>
         public const string DeploymentChanged = "deployment.changed";
 

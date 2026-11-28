@@ -59,6 +59,7 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
   - **Enumeration**
     - [enumerate](#enumerate)
   - [Captain Selection](#captain-selection)
+  - [Runtime Logins](#runtime-logins)
   - **Fleets**
     - [get_fleet](#get_fleet)
     - [create_fleet](#create_fleet)
@@ -489,7 +490,7 @@ which schemas are sent, not what the token may do. CLI runtimes load MCP schemas
 | Kind | Tools |
 |---|---|
 | Captain (called by a mission's captain with its scoped token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the persona scope above (`PersonaToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
-| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, and the pipeline and persona writers. The battery and reliability summary tools refuse captain sessions |
+| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and persona writers, and the runtime login tools (`get_runtime_login`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
 
 A captain token carries its mission owner's permissions, so it can technically call an operator tool the owner may
 call; the scope only decides which schemas a captain sees first. `get_mission_attempts`, found through `armada_discover_mcp_tools`, reads
@@ -814,7 +815,7 @@ No parameters required.
 
 ### enumerate
 
-Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, personas, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
+Paginated enumeration of any entity type with filtering and sorting. This is the MCP equivalent of the `POST /api/v1/{entity}/enumerate` REST endpoints. Returns paginated results with total counts, page metadata, and query timing. Supports: inbox (the needs-you items, most urgent first; replaces the removed `inbox` tool), cli_permission_rules (replaces the removed `list_cli_permission_rules`), cli_permission_requests (replaces the removed `list_cli_permission_requests`), objectives (aliases `backlog`, `backlog_item`, `backlog_items`), fleets, vessels, captains, runtime_logins, missions, voyages, docks, signals, events, merge_queue, harbors, playbooks, personas, memories, prompt_templates, pipelines, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox (black box entry summaries, newest first; see [Black Box](#black-box)).
 
 **Input Schema:**
 
@@ -847,7 +848,13 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "includeMessage": { "type": "boolean", "description": "Include full Message on signals (default false). Returns messageLength hint when false." },
     "runId": { "type": "string", "description": "Fleet action run ID (far_ prefix); required for fleet_action_run_target" },
     "includeOutput": { "type": "boolean", "description": "Include RenderedText, OutputText and ErrorText on fleet_action_run_target (default false). Returns outputLength, errorLength and renderedLength hints when false." },
-    "includeInactive": { "type": "boolean", "description": "Include soft-deleted built-in actions for fleet_action (default false)" }
+    "includeInactive": { "type": "boolean", "description": "Include soft-deleted built-in actions for fleet_action (default false)" },
+    "loginId": { "type": "string", "description": "Return only captains bound to this runtime login (captains only)" },
+    "runtime": { "type": "string", "description": "Return only runtime logins for this runtime (runtime_logins only)" },
+    "harborId": { "type": "string", "description": "Return only runtime logins on this Harbor (runtime_logins only)" },
+    "name": { "type": "string", "description": "Return only runtime logins whose name contains this text (runtime_logins only)" },
+    "active": { "type": "boolean", "description": "Return only active (true) or inactive (false) runtime logins (runtime_logins only)" },
+    "includeNotes": { "type": "boolean", "description": "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" }
   },
   "required": ["entityType"]
 }
@@ -861,7 +868,8 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `objectives` (aliases `backlog`, `backlog_item`, `backlog_items`) | `status`, `vesselId`, `voyageId`, `missionId`, `search` |
 | `fleets` | `createdAfter`, `createdBefore` |
 | `vessels` | `fleetId`, `createdAfter`, `createdBefore` |
-| `captains` | `status` (Idle/Working/Planning/Refining/Stalled/Stopping/Quarantined/Analyzing), `createdAfter`, `createdBefore` |
+| `captains` | `status` (Idle/Working/Planning/Refining/Stalled/Stopping/Quarantined/Analyzing), `loginId` (captains bound to that runtime login), `createdAfter`, `createdBefore`. Rows carry `LoginId` |
+| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key |
 | `missions` | `status`, `vesselId`, `captainId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `voyages` | `status` (Building/Open/InProgress/Complete/Failed/Cancelled), `createdAfter`, `createdBefore` |
 | `docks` | `vesselId`, `createdAfter`, `createdBefore` |
@@ -1129,13 +1137,62 @@ internal account keys are never accepted or returned.
 | `get_captain_selection` | `missionId` | Current admitted attempt, latest retained decision, recovery permissions and `CanManageRecovery` |
 | `get_captain_selection_history` | `missionId`, optional `query` (`pageNumber`, `pageSize`, `trigger`, `outcome`, `fromUtc`, `toUtc`) | Paged retained decisions; filters apply before counts |
 | `get_captain_selection_decision` | `decisionId`, optional `tenantId` (global administrators), `pageNumber`, `pageSize` | Immutable decision, recorded policy, candidate page and runtime model evidence |
-| `preview_captain_selection` | `missionId`, optional `pageNumber`, `pageSize` | Read-only evaluation of a Pending mission; no capture, write, claim or launch |
+| `preview_captain_selection` | `missionId`, optional `pageNumber`, `pageSize`; or, without `missionId` (1.6.0), `target` (a [captain target](#captain-targets)), `persona`, `vesselId`, `tier`, `pageSize` | Read-only evaluation of a Pending mission, or of who would run work for a target now and the runner-up (`MissionId` empty, `SelectedLoginId`, `SelectedBand`, `SelectedAvailablePercent`); no capture, write, claim or launch. A captain, login or vessel outside the caller's scope is not found |
 | `authorize_captain_selection_recovery` | `missionId`, `recovery` (`expectedRevision`, `allowFallback`, `reserveException`, `reason`) | Audited recovery permissions; tenant or system administrator; stale revision is a conflict |
 | `get_usage_selection_settings` | none | Effective server-wide policy, live revision and override metadata (global administrator) |
 | `update_usage_selection_settings` | `settings`, optional `expectedRevision` | Replace the live policy (global administrator); environment overrides stay read-only |
 
 `enumerate` also accepts the entity types `captain_selection_decision` and `captain_selection_candidate` with the same
 scoping. See the [v1.3.0 note](#v130-configurable-captain-selection) above for argument details.
+
+## Runtime Logins
+
+A runtime login (`rlg_` prefix) is one vendor account for one harness on one host (the Admiral or a Harbor); a captain
+bound to it (`loginId`) runs as that account, and a captain without one uses the host default login as in 1.5.0. These
+tools mirror the [REST runtime login routes](REST_API.md#runtime-logins) through the same tenant-scoped service: a login
+of another tenant is the structured not-found error. Account emails follow `RuntimeLogins.IdentityDisplay` (`Full`, or
+`Masked` such as `p***@example.com`). No tool returns an API key: `apiKey` is write-only, and responses carry only
+`HasApiKey` and the four-character `ApiKeyPreview`. List logins with `enumerate` and `entityType` `runtime_logins`.
+
+All of these are operator tools (see [Captain tools and operator tools](#captain-tools-and-operator-tools)).
+`get_runtime_login` needs captain read permission; the others need tenant admin (captain write).
+
+| Tool | Kind | Arguments | Purpose |
+|---|---|---|---|
+| `get_runtime_login` | Operator | `loginId` | One login: host, mode, directory, observed account, status, expiry |
+| `create_runtime_login` | Operator | `name`, optional `runtime` (default ClaudeCode; not ApiEndpoint or Custom), `harborId`, `mode` (`HostDefault`, `ConfigDirectory` default, `ApiKey`), `configDirectory`, `apiKey`, `maxConcurrentMissions` (1 to 64), `notes`, `active` | Create a login in the caller's tenant; it starts `Unverified` |
+| `update_runtime_login` | Operator | `loginId`, then any create field | Omitted fields keep their values; an empty string clears `configDirectory`, `harborId` and `notes`; `maxConcurrentMissions` 0 clears the cap; `active` false drains the login |
+| `delete_runtime_login` | Operator | `loginId`, optional `replacementLoginId` or `unbind` | Delete; bound captains move to the replacement (same runtime and host) or return to the host default login |
+| `verify_runtime_login` | Operator | `loginId` | Probe the login on its host now and record the observed status |
+| `get_runtime_login_sign_in` | Operator | `loginId` | The sign-in command per shell (POSIX, PowerShell) and notes; the operator runs it, then verifies |
+| `discover_runtime_logins` | Operator | optional `harborId` | Untracked login locations on the Admiral host or a Harbor, ready to adopt (read-only) |
+
+Errors carry a stable `Code`: `RuntimeLoginMismatch` (`InvalidArgument`: runtime or host change while captains are bound,
+or a replacement that does not fit them), `RuntimeLoginInUse` (`Conflict`: delete with bound captains and no option; the
+message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the login idle while missions run),
+`DuplicateEntity` (`Conflict`: name taken for the host and runtime), `RuntimeLoginOperationsUnavailable`
+(`Unavailable`: this Admiral has no host-side login operations, or the tools are not registered) and
+`RuntimeLoginUnavailable` (`Unavailable`: the login's host cannot be reached).
+
+```json
+{ "name": "create_runtime_login", "arguments": { "name": "Personal", "runtime": "ClaudeCode", "configDirectory": "~/.armada/logins/personal" } }
+```
+
+### Captain targets
+
+`dispatch` (per mission and voyage-wide), `create_mission`, pipeline stages and `preview_captain_selection` take a
+`captainTarget` object:
+
+| Field | Description |
+|---|---|
+| `kind` | `Captain` (needs `captainId`), `Login` (needs `loginId`: any captain on that login) or `Runtime` (needs `runtime`, optional `model`: any captain of that runtime) |
+| `captainId`, `loginId`, `runtime`, `model` | The matching fields for the kind; a field the kind does not use, or a missing required one, is `InvalidArgument` |
+| `strategy` | `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or `MostUsedAllowance`; omit for the server setting |
+| `strict` | Wait for a matching captain instead of falling back (default false) |
+
+```json
+{ "kind": "Runtime", "runtime": "ClaudeCode", "strategy": "MostRemainingAllowance" }
+```
 
 ## Memory
 
@@ -3231,7 +3288,12 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
         "properties": {
           "persona": { "type": "string", "description": "Persona name the override applies to (e.g. Worker, Architect, Judge)" },
           "captainId": { "type": "string", "description": "Preferred captain id (cpt_ prefix), or omit for tier-only routing" },
-          "fallbackTier": { "type": "string", "description": "Fallback tier when the preferred captain is busy: Economy, Standard, or Premium" }
+          "fallbackTier": { "type": "string", "description": "Fallback tier when the preferred captain is busy: Economy, Standard, or Premium" },
+          "strictCaptain": { "type": "boolean", "description": "Wait for the named captain, login or runtime instead of falling back (default false)" },
+          "loginId": { "type": "string", "description": "Any captain on this runtime login (rlg_ prefix); use instead of captainId" },
+          "runtime": { "type": "string", "description": "Any captain of this runtime; use instead of captainId and loginId" },
+          "model": { "type": "string", "description": "Optional exact model narrowing runtime" },
+          "strategy": { "type": "string", "description": "FirstAvailable, MostRemainingAllowance (lowest usage per login) or MostUsedAllowance; omit for the server setting" }
         },
         "required": ["persona"]
       }
@@ -3291,6 +3353,23 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 ```
 
 **Response:** [Voyage](#voyage) object (the newly created voyage with all missions).
+
+**Captain targets (1.6.0).** Each `missions` item may carry `requestedCaptainId` and a `captainTarget` (see
+[Captain targets](#captain-targets)); the target wins over `requestedCaptainId`. A top-level `captainTarget` is the
+default for every mission that names neither. `captainAssignments` rows may name `captainId`, `loginId` or `runtime`
+(with `model` and `strategy`), plus `strictCaptain`. An invalid target is `InvalidArgument` and creates nothing. Omitted,
+dispatch routes exactly as in 1.5.0.
+
+```json
+{
+  "title": "Review sweep",
+  "vesselId": "vsl_abc123",
+  "pipeline": "Reviewed",
+  "captainTarget": { "kind": "Runtime", "runtime": "ClaudeCode", "strategy": "MostRemainingAllowance" },
+  "captainAssignments": [ { "persona": "Judge", "runtime": "Codex" } ],
+  "missions": [ { "title": "Fix flaky test", "description": "Stabilize the login test" } ]
+}
+```
 
 ---
 
@@ -4619,6 +4698,8 @@ Create and dispatch a standalone mission to a vessel. The Admiral assigns a capt
     "persona": { "type": "string", "description": "Persona for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
     "mode": { "type": "string", "description": "Execution mode: Implementation (default), Audit, or Research. Audit and Research are read-only modes that produce a written report instead of a commit; their empty diff is treated as success, not a no-op failure." },
     "tier": { "type": "string", "description": "Optional minimum captain tier for this mission (Economy, Standard, or Premium); only captains at or above it are assigned" },
+    "requestedCaptainId": { "type": "string", "description": "Optional preferred captain (cpt_ prefix); when busy, dispatch falls back by tier" },
+    "captainTarget": { "type": "object", "description": "Optional captain target (kind, captainId, loginId, runtime, model, strategy, strict). Wins over requestedCaptainId" },
     "isEvaluation": { "type": "boolean", "description": "True for evaluation work: the mission's stage outcomes never count as production data. A mission added to an evaluation voyage is flagged regardless. Default false." },
     "workerEnvelope": { "type": "object", "description": "Optional Worker eligibility envelope for this mission (maxFiles, maxSteps, minServedContextTokens, requiredTools); it may only tighten the vessel default." },
     "selectedPlaybooks": {
@@ -4641,6 +4722,9 @@ Create and dispatch a standalone mission to a vessel. The Admiral assigns a capt
 **Response:** [Mission](#mission) object. Without `tier` the mission routes to any idle captain (treated as `Standard`).
 The returned mission carries `isEvaluation`: true when the argument was set or `voyageId` names an evaluation voyage.
 `workerEnvelope` has the same fields as on `add_vessel`; omit it or pass `{}` to use the vessel default. A looser or invalid envelope returns an `InvalidArgument` tool error (the same reason as REST dispatch) and no mission is created.
+
+**1.6.0:** `requestedCaptainId` and `captainTarget` (see [Captain targets](#captain-targets)) choose who runs the
+mission; an invalid target is `InvalidArgument`.
 
 ---
 
@@ -4897,6 +4981,7 @@ Register a new captain (AI agent).
     "modelEndpointId": { "type": "string", "description": "Managed inference endpoint ID (mep_ prefix) for an ApiEndpoint captain; persona priorities with runtime ApiEndpoint and this endpoint select it" },
     "reasoningEffort": { "type": "string", "description": "Reasoning effort: Off, Minimal, Low, Medium, or High. Translated per runtime (Claude thinking budget, Codex reasoning effort, Mux --effort). Ignored by runtimes without a control." },
     "tier": { "type": "string", "description": "Capability tier for dispatch routing: Economy, Standard, or Premium. Empty auto-classifies from the model name." },
+    "loginId": { "type": "string", "description": "Runtime login (rlg_ prefix) the captain runs as; its runtime and host must match the captain's. Omit for the host default login" },
     "systemInstructions": { "type": "string", "description": "System instructions for this captain -- injected into every mission prompt to specialize behavior" },
     "allowedPersonas": { "type": "string", "description": "JSON array of persona names this captain is allowed to use" },
     "preferredPersona": { "type": "string", "description": "Preferred persona name for this captain" },
@@ -4935,6 +5020,9 @@ Register a new captain (AI agent).
 | `autoApprove` | boolean | No | Whether the CLI captain runs with its auto-approve or permission-bypass flag (default `true`). `false` runs it without auto-approve where the runtime supports it (Claude Code acceptEdits, Codex workspace-write sandbox, Gemini auto_edit, Cursor without --force, OpenCode without --auto, pi --exclude-tools bash,powershell, Mux deny) |
 
 **Response:** [Captain](#captain) object. Invalid or unavailable models are returned as MCP tool errors. A taken name returns `{ "Error": "A captain named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`. The Mux options apply only when `runtime` is `Mux`.
+
+**1.6.0:** `loginId` binds the captain to a [runtime login](#runtime-logins). A login of another tenant, runtime or
+host is `InvalidArgument` with `Code` `RuntimeLoginMismatch`.
 
 ---
 
@@ -5002,6 +5090,7 @@ Update a captain's properties (name, runtime, model, tier, personas, Mux options
     "modelEndpointId": { "type": "string", "description": "Managed inference endpoint ID (mep_ prefix) for an ApiEndpoint captain; empty string clears it, omitting it keeps it" },
     "reasoningEffort": { "type": "string", "description": "Reasoning effort: Off, Minimal, Low, Medium, or High. Empty string clears it. Translated per runtime (Claude thinking budget, Codex reasoning effort, Mux --effort)." },
     "tier": { "type": "string", "description": "Capability tier: Economy, Standard, or Premium. Empty string clears it (auto-classify from model)." },
+    "loginId": { "type": "string", "description": "Runtime login (rlg_ prefix) the captain runs as. Empty string returns it to the host default login; omit to keep" },
     "systemInstructions": { "type": "string", "description": "New system instructions for this captain" },
     "allowedPersonas": { "type": "string", "description": "New JSON array of persona names this captain is allowed to use" },
     "preferredPersona": { "type": "string", "description": "New preferred persona name for this captain" },
@@ -5041,6 +5130,10 @@ Update a captain's properties (name, runtime, model, tier, personas, Mux options
 | `autoApprove` | boolean | No | Whether the CLI captain runs with its auto-approve or permission-bypass flag. Omit to keep the current value |
 
 **Response:** Updated [Captain](#captain) object, or `{ "Error": "Captain not found", "ErrorCode": "NotFound" }`. A taken name returns `{ "Error": "A captain named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`. Invalid or unavailable models are returned as MCP tool errors. The Mux options apply only when the captain's `runtime` is `Mux`.
+
+**1.6.0:** `loginId` changes the captain's [runtime login](#runtime-logins); an empty string returns it to the host
+default login, and omitting it keeps the current one. A mismatched login is `InvalidArgument` with `Code`
+`RuntimeLoginMismatch`.
 
 ---
 
@@ -6830,6 +6923,10 @@ Same rules as `PUT /api/v1/personas/{name}`.
 
 **Response:** Updated [Persona](#persona) object, or `{ "Error": "Persona not found: <name>", "ErrorCode": "NotFound" }`; `Forbidden` when the caller may not edit it; `InvalidArgument` for a default captain that is not found or invalid routing.
 
+**1.6.0:** `selectionStrategy` sets the persona's strategy (`FirstAvailable`, `MostRemainingAllowance`,
+`MostUsedAllowance`); omitting it keeps the stored value and an explicit `null` returns the persona to the server
+setting. Priority and ladder rows may match `captainId` and `loginId` (AND with the other fields).
+
 ---
 
 
@@ -6889,7 +6986,8 @@ Create a custom pipeline with stages. `stages` holds at most 256 entries (also o
           "isOptional": { "type": "boolean", "description": "Whether this stage is optional (default false)" },
           "description": { "type": "string", "description": "Stage description" },
           "requiresReview": { "type": "boolean", "description": "Whether the stage's mission waits for human review before the pipeline advances (default false)" },
-          "reviewDenyAction": { "type": "string", "description": "What a review denial does: RetryStage, FailPipeline (default RetryStage)" }
+          "reviewDenyAction": { "type": "string", "description": "What a review denial does: RetryStage, FailPipeline (default RetryStage)" },
+          "captainTarget": { "type": "object", "description": "Optional captain target for this stage, for example lowest usage Codex for a Judge stage. A mission target or voyage assignment wins over it" }
         },
         "required": ["personaName"]
       },
@@ -6922,6 +7020,9 @@ Create a custom pipeline with stages. `stages` holds at most 256 entries (also o
 ```
 
 **Response:** The newly created [Pipeline](#pipeline) object with stages. A taken name returns `{ "Error": "A pipeline named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`.
+
+**1.6.0:** each stage may carry a `captainTarget` (see [Captain targets](#captain-targets)); an invalid target is
+`InvalidArgument` naming the stage.
 
 ---
 
@@ -6970,7 +7071,8 @@ Update pipeline properties and stages. If `stages` is provided, it replaces all 
           "isOptional": { "type": "boolean", "description": "Whether this stage is optional (default false)" },
           "description": { "type": "string", "description": "Stage description" },
           "requiresReview": { "type": "boolean", "description": "Whether the stage's mission waits for human review before the pipeline advances (default false)" },
-          "reviewDenyAction": { "type": "string", "description": "What a review denial does: RetryStage, FailPipeline (default RetryStage)" }
+          "reviewDenyAction": { "type": "string", "description": "What a review denial does: RetryStage, FailPipeline (default RetryStage)" },
+          "captainTarget": { "type": "object", "description": "Optional captain target for this stage, for example lowest usage Codex for a Judge stage. A mission target or voyage assignment wins over it" }
         },
         "required": ["personaName"]
       },
@@ -6989,6 +7091,9 @@ Update pipeline properties and stages. If `stages` is provided, it replaces all 
 | `judgeStrength` | string | No | New Judge strength rule (`Off`, `Wait`, `ProceedAndFlag`); omitted keeps the current rule |
 
 **Response:** Updated [Pipeline](#pipeline) object with stages, or `{ "Error": "Pipeline not found: <name>", "ErrorCode": "NotFound" }`.
+
+**1.6.0:** each stage may carry a `captainTarget` (see [Captain targets](#captain-targets)); an invalid target is
+`InvalidArgument` naming the stage.
 
 ---
 
@@ -8244,7 +8349,7 @@ Example (admin):
 - `voyage_tree` (`voyageId`): the same `VoyageTree` as `GET /api/v1/voyages/{id}/tree`.
 - `vessel_concurrency` (`vesselId`): the same `VesselConcurrency` as `GET /api/v1/vessels/{id}/concurrency`, with the same per-user listing rule.
 - `mission_status` accepts `includeWaits`; when true the mission carries `Waits`, its recorded wait intervals.
-- `enumerate` for missions accepts `parentMissionId`, `rootsOnly` and `waitingGate`; for captains it accepts `maxConcurrency` (an exact slot count).
+- `enumerate` for missions accepts `parentMissionId`, `rootsOnly` and `waitingGate`; for captains it accepts `maxConcurrency` (an exact slot count) and `loginId` (1.6.0).
 - `create_mission` accepts `parentMissionId` (visible to the caller, same voyage or a standalone mission on the same vessel) and `branchStrategy` (`New`, `ContinueParent` or `ForkFromParent`; anything else is `InvalidArgument`).
 - `restart_mission` results carry `RestoredMissionIds`.
 

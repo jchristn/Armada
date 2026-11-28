@@ -38,6 +38,7 @@ namespace Test.Shared.Suites.E2E
         // tenant's id is refused exactly like a missing one, as InvalidArgument "... not found" (REST answers 400).
         private static readonly Dictionary<string, string> _ReferenceIdTools = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["create_captain"] = "loginId is the captain's runtime login; RuntimeLoginBindingValidator refuses a missing or foreign one the same way",
             ["create_persona"] = "defaultCaptainId is the persona's default captain; PersonaWriteService refuses a missing or foreign one the same way",
             ["create_workflow_profile"] = "fleetId and vesselId are the profile's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way",
             ["validate_workflow_profile"] = "fleetId and vesselId are the definition's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way"
@@ -154,7 +155,7 @@ namespace Test.Shared.Suites.E2E
             "voyages", "docks", "signals", "events", "releases", "deployments", "incidents", "runbooks", "runbook_executions",
             "merge_queue", "personas", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
-            "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox"
+            "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins"
         };
 
         private SecurityTestServer? _Server;
@@ -532,10 +533,23 @@ namespace Test.Shared.Suites.E2E
                 _Ids["vessel"] = vessel.Id;
                 _Names["vessel"] = vessel.Name;
 
+                RuntimeLogin login = new RuntimeLogin();
+                login.TenantId = tenant;
+                login.UserId = user;
+                login.Name = "iso-login-" + suffix;
+                login.Runtime = AgentRuntimeEnum.ClaudeCode;
+                login.Mode = RuntimeLoginModeEnum.ConfigDirectory;
+                login.ConfigDirectory = "~/.armada/logins/iso-" + suffix;
+                login.AccountEmail = "personal@example.com";
+                login.Notes = _Marker;
+                login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                _Ids["login"] = login.Id;
+
                 Captain captain = new Captain("iso-captain-" + suffix);
                 captain.TenantId = tenant;
                 captain.UserId = user;
                 captain.State = CaptainStateEnum.Working;
+                captain.LoginId = login.Id;
                 captain = await db.Captains.CreateAsync(captain).ConfigureAwait(false);
                 _Ids["captain"] = captain.Id;
                 _Names["captain"] = captain.Name;
@@ -817,6 +831,9 @@ namespace Test.Shared.Suites.E2E
                     // Recovery path and recommendation ids are local to the entry; the entry id carries the tenant.
                     if (tool.Contains("blackbox", StringComparison.Ordinal)) single = property == "pathId" ? "rp1" : "rc1";
                     break;
+                case "loginId":
+                case "replacementLoginId":
+                    single = _Ids["login"]; break;
                 case "checkRunId":
                     single = _Ids["checkrun"]; break;
                 case "objectiveId":

@@ -208,6 +208,19 @@ namespace Test.Shared.Suites.E2E
                 AssertNull((await db.Personas.ReadByNameAsync("parity").ConfigureAwait(false))!.DefaultCaptainId, "an explicit null clears the default captain");
             }
 
+            // 1.6.0: priority rows match a captain or a login, and SelectionStrategy is set, kept when omitted and cleared by
+            // an explicit null on every surface.
+            RuntimeLogin login = await db.RuntimeLogins.CreateAsync(new RuntimeLogin { Name = "parity-login", Runtime = AgentRuntimeEnum.ClaudeCode, TenantId = captain.TenantId, ConfigDirectory = "~/.armada/logins/parity" }).ConfigureAwait(false);
+            AssertEqual("ok", await api.UpdateAsync("parity", new { CaptainPriorities = new object[] { new { LoginId = login.Id }, new { CaptainId = captain.Id } }, SelectionStrategy = "MostRemainingAllowance" }).ConfigureAwait(false));
+            stored = (await db.Personas.ReadByNameAsync("parity").ConfigureAwait(false))!;
+            AssertEqual(login.Id, stored.CaptainPriorities[0].LoginId, "login matcher stored");
+            AssertEqual(captain.Id, stored.CaptainPriorities[1].CaptainId, "captain matcher stored");
+            AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, stored.SelectionStrategy, "strategy set");
+            AssertEqual("ok", await api.UpdateAsync("parity", new { Description = "keeps strategy" }).ConfigureAwait(false));
+            AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, (await db.Personas.ReadByNameAsync("parity").ConfigureAwait(false))!.SelectionStrategy, "an omitted strategy is kept");
+            AssertEqual("ok", await api.UpdateAsync("parity", new Dictionary<string, object?> { ["SelectionStrategy"] = null }).ConfigureAwait(false));
+            AssertNull((await db.Personas.ReadByNameAsync("parity").ConfigureAwait(false))!.SelectionStrategy, "an explicit null clears the strategy");
+
             // Built-in personas cannot be deleted; a custom one can.
             AssertEqual("invalid", await api.DeleteAsync("Worker").ConfigureAwait(false), "built-in delete is refused as invalid on every surface");
             AssertEqual("notfound", await api.DeleteAsync("does-not-exist").ConfigureAwait(false));

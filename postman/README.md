@@ -133,3 +133,42 @@ The mock routes on method and path. Every id returns the same sample entry, and 
 keeps the confirm-token contract: a request without a token gets 409, a dry run issues a fresh `bbc_` token,
 and a token works once. Any request needs an `Authorization: Bearer` header. Paths outside the black box
 routes return 501. The mock replays example data only and holds no state, apart from the confirm tokens.
+
+# Runtime Logins folder
+
+The `Runtime Logins` folder (1.6.0) has one request per route in `src/Armada.Server/Routes/RuntimeLoginRoutes.cs`:
+list, enumerate, create (subscription, Codex and API-key examples), discover, adopt, get, update, sign-in, verify,
+usage, captains, import, the write-only API key route, drain and delete. The create and adopt requests store the new
+login id in `runtimeLoginId`. Example bodies use only example accounts (`personal@example.com`,
+`foundation@example.org`, `work@example.net`, `codex-a@example.com`, `codex-b@example.com`) and directories under
+`~/.armada/logins/`; the API keys in them are placeholders. Requests that read a login assert that no `apiKey`
+value comes back.
+
+Requests that use a login elsewhere:
+
+- `Captains`: `Create Captain on Runtime Login`, `Bind Captain to Runtime Login`, and the `loginId` filter on list and
+  enumerate.
+- `Missions`: `Create Mission (Captain Target)` sends a `CaptainTarget` of kind `Login`.
+- `Voyages`: `Dispatch to lowest usage Claude Code` (a voyage-level `Runtime` target with strategy
+  `MostRemainingAllowance`), `Any Codex` (a strict `Runtime` target per mission) and `Dispatch with Per-Persona
+  Targets` (assignment rows with `Runtime`, `Strategy`, `LoginId` and `StrictCaptain`).
+- `Personas`: `Update Persona Login Priorities` (priority rows with `LoginId` and `CaptainId`, and
+  `SelectionStrategy`) and `Clear Persona Selection Strategy` (an explicit null).
+- `Pipelines`: `Create Pipeline with Stage Targets` (a Judge stage on lowest usage Codex).
+- `Captain Selection`: `Preview Captain Target` asks who would run a target now, without a mission.
+
+## Running it against a test Admiral
+
+Start a throwaway Admiral as in the Black Box section (for example on port 17890), then run the folder in order:
+
+```sh
+postman collection run Armada.postman_collection.json -i "Runtime Logins" \
+  --env-var baseUrl=http://127.0.0.1:17890 --env-var bearerToken=default
+```
+
+`Verify Runtime Login`, `Get Sign-In Commands`, `Discover Runtime Logins`, `Adopt Runtime Login`, `Import Current
+Login` and the API key requests run on the login's host. On an Admiral without host-side login operations they answer
+503 with code `RuntimeLoginOperationsUnavailable`; that is expected on a bare test Admiral. To see a login go
+`SignedIn`, run the command from `Get Sign-In Commands` in a terminal on that host, then `Verify Runtime Login`.
+`Delete Runtime Login` runs last with `unbind=true`, so bound captains return to the host default login. Run the
+`Captains` login requests after `Create Runtime Login (Subscription)` so `runtimeLoginId` is set.

@@ -275,6 +275,15 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Provide runtime login access for the list_runtime_logins, get_runtime_login and verify_runtime_login commands.
+        /// </summary>
+        /// <param name="service">Service, or null (the commands then answer Unavailable).</param>
+        public void SetRuntimeLoginAccess(RuntimeLoginAccessService? service)
+        {
+            _CommandHandler.RuntimeLogins = service;
+        }
+
+        /// <summary>
         /// Provide the mission service for the restart_mission WebSocket command.
         /// </summary>
         /// <param name="service">Service, or null.</param>
@@ -497,7 +506,8 @@ namespace Armada.Server.WebSocket
             {
                 id = captain.Id,
                 name = captain.Name,
-                state = captain.State.ToString()
+                state = captain.State.ToString(),
+                loginId = captain.LoginId
             });
             RaiseEntityChanged("captain", captain.Id);
             FeedPush(push => push.OnCaptainChanged(captain));

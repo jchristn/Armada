@@ -77,6 +77,12 @@ namespace Armada.Server
         public List<CaptainAssignmentOverride>? CaptainAssignments { get; set; } = null;
 
         /// <summary>
+        /// Optional default captain target (1.6.0) for every mission that names neither CaptainTarget nor
+        /// RequestedCaptainId, for example any Codex or lowest usage Claude Code. Null leaves missions as sent.
+        /// </summary>
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
         /// Optional landing mode for this voyage's missions (LocalMerge, MergeAndPush, PullRequest, MergeQueue, None).
         /// Null inherits the vessel's landing mode, then the global default.
         /// </summary>

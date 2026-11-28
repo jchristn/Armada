@@ -232,7 +232,7 @@ the dashboard home page links to it next to the Usage dashboard.
 
 | Instrument | Labels | Meaning |
 |---|---|---|
-| `armada.selection.decisions` | `mode`, `outcome`, `trigger` | Recorded decisions: Admitted, or a materially new Waiting state (not every dispatch cycle) |
+| `armada.selection.decisions` | `mode`, `outcome`, `trigger`, `target_kind`, `strategy` | Recorded decisions: Admitted, or a materially new Waiting state (not every dispatch cycle). `target_kind` (1.6.0) is the captain target kind the decision honored (`Captain`, `Login`, `Runtime`, or `None`); `strategy` is the effective strategy (`FirstAvailable`, `MostRemainingAllowance`, `MostUsedAllowance`) |
 | `armada.selection.waits` | `mode`, `reason` | New waiting states by semantic reason code |
 | `armada.selection.observe_divergence` | `strategy` | Observe admissions where the configured strategy would have chosen another captain |
 | `armada.selection.stage.duration` (seconds) | `stage`, `outcome` | `evidence`, `evaluation`, `transaction`, `reconcile` and `retention` stages. Transaction outcomes are Admitted, Conflict, Replayed and Error |
@@ -258,3 +258,18 @@ ticks, on every database provider. It removes at most 20 batches of 500 decision
 per pass and keeps decisions that still hold an active, unsettled or uncertain
 reservation or whose mission is pending or running.
 
+## Runtime logins
+
+Runtime login instruments (1.6.0) ride the same `Armada` meter. Labels are bounded enum names: a login's id, name,
+account email, organization and config directory never become labels.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_runtime_logins` | gauge | `runtime`, `status` | Logins by runtime and status (`Unverified`, `SignedIn`, `SignedOut`, `Expired`, `Unreachable`, `Error`, or `Inactive` for a drained or disabled login). Refreshed after every login change made through the API and on each health check |
+| `armada_runtime_login_verifications_total` | counter | `runtime`, `result` | Verifications by result: the observed status, or `Error` when the probe failed |
+| `armada_login_cooldowns_total` | counter | `runtime`, `captains` | Usage-limit cooldowns applied to a login's captains; `captains` is `Single` (one captain on the login) or `Shared` (siblings held too) |
+| `armada_runtime_login_renewals_total` | counter | `runtime`, `result` | Idle Claude login renewals (Renewed, InUse, Rejected, Failed) |
+
+Selection decisions carry `target_kind` and `strategy` labels (see Captain selection above), so a panel can show how
+often "lowest usage" targets are used. `GET /api/v1/status/health` reports signed-out, expired, expiring and
+unreachable logins as a warning section (counts only), never as a failure.

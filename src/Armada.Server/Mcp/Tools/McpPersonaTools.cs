@@ -146,7 +146,7 @@ namespace Armada.Server.Mcp.Tools
                         escalationLadder = _LadderSchema,
                         priorityAvailability = new { type = "string", @enum = Enum.GetNames<PersonaPriorityAvailabilityEnum>() },
                         priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() },
-                        selectionStrategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is lowest usage per login. Omit for the server setting" }
+                        selectionStrategy = new { type = new[] { "string", "null" }, @enum = Enum.GetNames<CaptainSelectionStrategyEnum>().Cast<object?>().Append(null).ToArray(), description = "Selection strategy for this persona; MostRemainingAllowance is lowest usage per login. Omit to keep, null to return to the server setting" }
                     },
                     required = new[] { "name" }
                 },
@@ -169,7 +169,9 @@ namespace Armada.Server.Mcp.Tools
                     };
                     // Same rule as REST: the default captain changes only when the arguments carry it, and an empty string clears
                     // it (the schema takes a string, so MCP has no explicit null).
-                    bool hasDefaultCaptain = PersonaUpdateFieldPresence.FromJson(JsonSerializer.Serialize(args!.Value), _JsonOptions).HasDefaultCaptainId;
+                    PersonaUpdateFieldPresence presence = PersonaUpdateFieldPresence.FromJson(JsonSerializer.Serialize(args!.Value), _JsonOptions);
+                    bool hasDefaultCaptain = presence.HasDefaultCaptainId;
+                    update.SelectionStrategyPresent = presence.HasSelectionStrategy;
                     return ToToolResult(await writes.UpdateAsync(McpToolHelpers.ResolveCallerContext(), request.Name, update, hasDefaultCaptain).ConfigureAwait(false));
                 });
 

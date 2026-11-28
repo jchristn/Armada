@@ -254,7 +254,7 @@ namespace Armada.Core.Services
                 {
                     waiting.Decision.PreviousDecisionId = previous?.Id;
                     CaptainSelectionDecision stored = await _Database.CaptainSelections.CreateDecisionAsync(waiting, token).ConfigureAwait(false);
-                    CaptainSelectionTelemetry.Decision(snapshot.Settings.Mode, CaptainSelectionOutcomes.Waiting, waiting.Decision.Trigger);
+                    CaptainSelectionTelemetry.Decision(snapshot.Settings.Mode, CaptainSelectionOutcomes.Waiting, waiting.Decision.Trigger, snapshot.Routing.Target?.Kind, snapshot.Routing.Strategy);
                     CaptainSelectionTelemetry.Wait(snapshot.Settings.Mode, stored.PrimaryReasonCode);
                     NotifySelectionChanged(mission, stored.Id, CaptainSelectionOutcomes.Waiting);
                     await RecordSelectionWaitingEventAsync(mission, stored, token).ConfigureAwait(false);
@@ -336,7 +336,7 @@ namespace Armada.Core.Services
             string outcome = receipt.Claimed ? CaptainSelectionOutcomes.Admitted : receipt.AlreadyCommitted ? "Replayed" : "Conflict";
             stage.Complete(outcome);
             if (!receipt.Claimed) return;
-            CaptainSelectionTelemetry.Decision(snapshot.Settings.Mode, CaptainSelectionOutcomes.Admitted, records.Decision.Trigger);
+            CaptainSelectionTelemetry.Decision(snapshot.Settings.Mode, CaptainSelectionOutcomes.Admitted, records.Decision.Trigger, snapshot.Routing.Target?.Kind, snapshot.Routing.Strategy);
             if (snapshot.Settings.Mode == UsageSelectionModeEnum.Observe && !String.Equals(records.Decision.HypotheticalCaptainId, snapshot.ActualCaptainId, StringComparison.Ordinal))
                 CaptainSelectionTelemetry.ObserveDivergence(snapshot.Settings.Strategy);
         }

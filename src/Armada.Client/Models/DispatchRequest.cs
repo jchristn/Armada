@@ -61,6 +61,24 @@ namespace Armada.Client.Models
         /// </summary>
         public Armada.Core.Enums.MissionModeEnum? Mode { get; set; } = null;
 
+        /// <summary>
+        /// Optional preferred captain (cpt_ prefix). When set and free, dispatch assigns it; when busy, dispatch falls back
+        /// by <see cref="Tier"/>.
+        /// </summary>
+        public string? RequestedCaptainId { get; set; } = null;
+
+        /// <summary>
+        /// Optional minimum or fallback capability tier.
+        /// </summary>
+        public Armada.Core.Enums.CaptainTierEnum? Tier { get; set; } = null;
+
+        /// <summary>
+        /// Optional captain target (1.6.0): a captain, any captain on a runtime login, or any captain of a runtime (with an
+        /// optional model), with an optional strategy (MostRemainingAllowance is lowest usage) and whether to wait for a
+        /// match. Wins over <see cref="RequestedCaptainId"/> when both are sent.
+        /// </summary>
+        public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

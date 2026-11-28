@@ -1,0 +1,220 @@
+{
+  "title": "Armada Runtime Logins",
+  "uid": "armada-runtime-logins",
+  "tags": [
+    "armada",
+    "usage",
+    "logins"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "links": [
+    {
+      "title": "Armada Captain Selection",
+      "type": "link",
+      "url": "/d/armada-captain-selection"
+    },
+    {
+      "title": "Armada Usage",
+      "type": "link",
+      "url": "/d/armada-usage"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Runtime logins",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "collapsed": false,
+      "panels": [],
+      "targets": [],
+      "description": "Vendor accounts Armada runs captains as. Labels carry runtime, status and result only; account emails never become labels."
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Logins by runtime and status",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "expr": "sum by (runtime,status) (armada_runtime_logins)",
+          "refId": "A",
+          "legendFormat": "{{runtime}} {{status}}"
+        }
+      ],
+      "description": "Runtime logins by runtime and last observed status. Inactive counts drained or disabled logins. SignedOut and Expired need a sign-in on the login's host.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Signed out or expired logins",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "expr": "sum(armada_runtime_logins{status=~\"SignedOut|Expired|Unreachable\"})",
+          "refId": "A",
+          "legendFormat": "needs attention"
+        }
+      ],
+      "description": "Active logins that cannot run missions until they are signed in again or their host reconnects. The health check reports the same counts as a warning.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Verifications by result",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "expr": "sum by (runtime,result) (increase(armada_runtime_login_verifications_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{runtime}} {{result}}"
+        }
+      ],
+      "description": "Login verifications per hour by the status they observed. Error means the probe on the host failed.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Login cooldowns",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "targets": [
+        {
+          "expr": "sum by (runtime,captains) (increase(armada_login_cooldowns_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{runtime}} {{captains}}"
+        }
+      ],
+      "description": "Usage-limit cooldowns applied to every captain on a login. Shared means more than one captain on the login waited for the same reset.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Selections by strategy",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 17
+      },
+      "targets": [
+        {
+          "expr": "sum by (strategy) (rate(armada_selection_decisions_total[5m]))",
+          "refId": "A",
+          "legendFormat": "{{strategy}}"
+        }
+      ],
+      "description": "Recorded captain selection decisions by effective strategy. MostRemainingAllowance is lowest usage per login; Server means no target or persona set one.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Selections by target kind",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 17
+      },
+      "targets": [
+        {
+          "expr": "sum by (target_kind) (rate(armada_selection_decisions_total[5m]))",
+          "refId": "A",
+          "legendFormat": "{{target_kind}}"
+        }
+      ],
+      "description": "Recorded captain selection decisions by captain target kind: Captain, Login, Runtime, or None for dispatches without a target.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

@@ -1737,6 +1737,28 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/captain-selection/preview",
+      "auth": "Authenticated",
+      "resource": "Mission:Read",
+      "requestType": "CaptainTargetPreviewRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "CaptainSelectionPreview",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Captain selection"
+      ],
+      "summary": "Preview captain selection for a target",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/captains",
       "auth": "Authenticated",
@@ -6944,6 +6966,348 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/runtime-logins",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<RuntimeLogin>",
+        "400": ""
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "List runtime logins",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Create",
+      "requestType": "RuntimeLoginRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "RuntimeLogin",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Create a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins/adopt",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Create",
+      "requestType": "RuntimeLoginAdoptRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "RuntimeLogin",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Adopt a discovered runtime login",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/runtime-logins/discover",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLoginDiscoveryResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Discover runtime logins on a host",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins/enumerate",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "requestType": "RuntimeLoginEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<RuntimeLogin>",
+        "400": ""
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Enumerate runtime logins",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/runtime-logins/{id}",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Delete",
+      "requestType": "RuntimeLoginDeleteOptions",
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLoginDeleteResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Delete a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/runtime-logins/{id}",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLogin",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Get a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/runtime-logins/{id}",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Update",
+      "requestType": "RuntimeLoginRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "RuntimeLogin",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Update a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/runtime-logins/{id}/api-key",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Update",
+      "requestType": "RuntimeLoginApiKeyRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "RuntimeLoginApiKeyResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Set a runtime login's API key",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/runtime-logins/{id}/captains",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Captain>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "List captains bound to a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins/{id}/captains/enumerate",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Captain>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Enumerate captains bound to a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins/{id}/drain",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLoginDrainResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Drain a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins/{id}/import",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Update",
+      "requestType": "RuntimeLoginImportRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLogin",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Import a credential into a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/runtime-logins/{id}/sign-in",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLoginSignIn",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Get sign-in commands for a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/runtime-logins/{id}/usage",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLoginUsage",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Get usage for a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins/{id}/verify",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLogin",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Verify a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/runtimes/mux/endpoints",
       "auth": "Authenticated",
       "resource": "Runtime:Read",
@@ -10406,6 +10770,11 @@
           "required": false
         },
         {
+          "name": "loginId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "maxConcurrency",
           "type": "integer",
           "required": false
@@ -10888,6 +11257,11 @@
           "required": false
         },
         {
+          "name": "captainTarget",
+          "type": "object",
+          "required": false
+        },
+        {
           "name": "description",
           "type": "string",
           "required": true
@@ -10909,6 +11283,11 @@
         },
         {
           "name": "persona",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "requestedCaptainId",
           "type": "string",
           "required": false
         },
@@ -11243,6 +11622,11 @@
           "name": "scope",
           "type": "string",
           "required": false
+        },
+        {
+          "name": "selectionStrategy",
+          "type": "string",
+          "required": false
         }
       ],
       "description": "Create a new persona with a name and prompt template reference",
@@ -11417,6 +11801,60 @@
         }
       ],
       "description": "Create a first-class release record from linked voyages, missions, and structured checks, with derived version, notes, and artifacts when available.",
+      "experimental": false
+    },
+    {
+      "name": "create_runtime_login",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Create",
+      "arguments": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "apiKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "configDirectory",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "maxConcurrentMissions",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "runtime",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Create a runtime login in the caller's tenant. runtime is ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, ApiEndpoint, Custom, Pi, Antigravity (not ApiEndpoint or Custom); mode is HostDefault, ConfigDirectory, ApiKey (default ConfigDirectory, with a managed directory when configDirectory is omitted). apiKey is write-only. The login starts Unverified: sign in on the host (get_runtime_login_sign_in), then verify_runtime_login.",
       "experimental": false
     },
     {
@@ -11972,6 +12410,30 @@
       "experimental": false
     },
     {
+      "name": "delete_runtime_login",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Delete",
+      "arguments": [
+        {
+          "name": "loginId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "replacementLoginId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "unbind",
+          "type": "boolean",
+          "required": false
+        }
+      ],
+      "description": "Delete a runtime login. When captains are bound, give replacementLoginId (same runtime and host) to move them, or unbind true to return them to the host default login; with neither the delete is refused (RuntimeLoginInUse, naming the captains).",
+      "experimental": false
+    },
+    {
       "name": "delete_signals",
       "auth": "TenantAdmin",
       "resource": "Signal:Delete",
@@ -12099,6 +12561,20 @@
       "experimental": false
     },
     {
+      "name": "discover_runtime_logins",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "arguments": [
+        {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "List login locations on the Admiral host (or a Harbor) that Armada does not track yet, ready to adopt. Read-only.",
+      "experimental": false
+    },
+    {
       "name": "discover_vessels",
       "auth": "TenantAdmin",
       "resource": "VesselImport:Execute",
@@ -12140,6 +12616,11 @@
         {
           "name": "captainAssignments",
           "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "captainTarget",
+          "type": "object",
           "required": false
         },
         {
@@ -12303,6 +12784,11 @@
       "resource": "All:Read",
       "arguments": [
         {
+          "name": "active",
+          "type": "boolean",
+          "required": false
+        },
+        {
           "name": "captainId",
           "type": "string",
           "required": false
@@ -12338,6 +12824,11 @@
           "required": false
         },
         {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "includeContext",
           "type": "boolean",
           "required": false
@@ -12358,6 +12849,11 @@
           "required": false
         },
         {
+          "name": "includeNotes",
+          "type": "boolean",
+          "required": false
+        },
+        {
           "name": "includeOutput",
           "type": "boolean",
           "required": false
@@ -12373,12 +12869,22 @@
           "required": false
         },
         {
+          "name": "loginId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "maxConcurrency",
           "type": "integer",
           "required": false
         },
         {
           "name": "missionId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
           "type": "string",
           "required": false
         },
@@ -12409,6 +12915,11 @@
         },
         {
           "name": "runId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "runtime",
           "type": "string",
           "required": false
         },
@@ -12463,7 +12974,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, personas, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), and blackbox (black box entry summaries, newest first). Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -13608,6 +14119,34 @@
         }
       ],
       "description": "Inspect one runbook execution including completed steps, notes, and deployment or incident linkage.",
+      "experimental": false
+    },
+    {
+      "name": "get_runtime_login",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "arguments": [
+        {
+          "name": "loginId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Inspect one runtime login (a vendor account for one harness on one host): mode, directory, observed account email (per RuntimeLogins.IdentityDisplay), plan, status and expiry. Never a credential; API keys show only HasApiKey and ApiKeyPreview. List logins with enumerate entityType runtime_logins.",
+      "experimental": false
+    },
+    {
+      "name": "get_runtime_login_sign_in",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "arguments": [
+        {
+          "name": "loginId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Get the exact command to sign a runtime login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; the operator does, then calls verify_runtime_login.",
       "experimental": false
     },
     {
@@ -15226,7 +15765,7 @@
         {
           "name": "missionId",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "pageNumber",
@@ -15237,9 +15776,29 @@
           "name": "pageSize",
           "type": "integer",
           "required": false
+        },
+        {
+          "name": "persona",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "target",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "tier",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
         }
       ],
-      "description": "Read-only current-state comparison using the configured strategy and shared routing/eligibility. Does not capture, persist, claim or launch.",
+      "description": "Read-only current-state comparison using the configured strategy and shared routing/eligibility. With missionId it previews that mission; without it, it previews a captain target (and optional persona, vessel, tier) and returns who would run now and the runner-up. Does not capture, persist, claim or launch.",
       "experimental": false
     },
     {
@@ -17096,6 +17655,11 @@
           "required": true
         },
         {
+          "name": "loginId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "maxConcurrency",
           "type": "integer",
           "required": false
@@ -17927,6 +18491,11 @@
           "name": "scope",
           "type": "string",
           "required": false
+        },
+        {
+          "name": "selectionStrategy",
+          "type": "string|null",
+          "required": false
         }
       ],
       "description": "Update an existing persona's properties",
@@ -18012,6 +18581,65 @@
         }
       ],
       "description": "Update a prompt template's content and description. Creates the template if it does not exist.",
+      "experimental": false
+    },
+    {
+      "name": "update_runtime_login",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Update",
+      "arguments": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "apiKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "configDirectory",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "loginId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "maxConcurrentMissions",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "runtime",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Update a runtime login. Omitted fields keep their values; an empty string clears configDirectory, harborId and notes, and maxConcurrentMissions 0 clears the cap. Changing runtime or host while captains are bound is refused (RuntimeLoginMismatch); changes that need the login idle are refused while missions run (RuntimeLoginBusy). apiKey is write-only.",
       "experimental": false
     },
     {
@@ -18626,6 +19254,20 @@
       "experimental": false
     },
     {
+      "name": "verify_runtime_login",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "arguments": [
+        {
+          "name": "loginId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Probe a runtime login on its host now and record the observed status, account and expiry. Unavailable when this Admiral has no host-side login operations.",
+      "experimental": false
+    },
+    {
       "name": "vessel_concurrency",
       "auth": "Authenticated",
       "resource": "Vessel:Read",
@@ -18789,6 +19431,7 @@
       "get_persona",
       "get_pipeline",
       "get_prompt_template",
+      "get_runtime_login",
       "get_vessel",
       "get_voyage",
       "list_captains",
@@ -18799,6 +19442,7 @@
       "list_merge_queue",
       "list_missions",
       "list_missions_summary",
+      "list_runtime_logins",
       "list_signals",
       "list_vessels",
       "list_voyage_progress",
@@ -18821,7 +19465,8 @@
       "update_pipeline",
       "update_prompt_template",
       "update_vessel",
-      "update_vessel_context"
+      "update_vessel_context",
+      "verify_runtime_login"
     ],
     "events": [
       {
@@ -19105,7 +19750,8 @@
         "fields": [
           "id",
           "name",
-          "state"
+          "state",
+          "loginId"
         ],
         "generic": false
       },
@@ -29514,7 +30160,7 @@
     },
     {
       "key": "agents[].runtime",
-      "type": "enum AgentRuntimeEnum (ClaudeCode|Codex|Gemini|Cursor|Mux|OpenCode|ApiEndpoint|Custom|Pi)",
+      "type": "enum AgentRuntimeEnum (ClaudeCode|Codex|Gemini|Cursor|Mux|OpenCode|ApiEndpoint|Custom|Pi|Antigravity)",
       "default": "\"ClaudeCode\"",
       "experimental": false,
       "enumName": "AgentRuntimeEnum",
@@ -29527,7 +30173,8 @@
         "OpenCode",
         "ApiEndpoint",
         "Custom",
-        "Pi"
+        "Pi",
+        "Antigravity"
       ]
     },
     {
@@ -31425,6 +32072,59 @@
       "key": "routingData.suggestTiers",
       "type": "bool",
       "default": "false",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.expiryWarningDays",
+      "type": "int",
+      "default": "7",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.identityDisplay",
+      "type": "enum RuntimeLoginIdentityDisplayEnum (Full|Masked)",
+      "default": "\"Full\"",
+      "experimental": false,
+      "enumName": "RuntimeLoginIdentityDisplayEnum",
+      "enumValues": [
+        "Full",
+        "Masked"
+      ]
+    },
+    {
+      "key": "runtimeLogins.managedRoot",
+      "type": "string",
+      "default": "\"~/.armada/logins\"",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.probeTimeoutSeconds",
+      "type": "int",
+      "default": "20",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.renewalLeadMinutes",
+      "type": "int",
+      "default": "30",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.usageRefreshMinutes",
+      "type": "int",
+      "default": "15",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.verifyIntervalMinutes",
+      "type": "int",
+      "default": "60",
       "experimental": false
     },
     {

@@ -183,6 +183,25 @@ namespace Armada.Core.Authorization
             Add("DELETE", "/api/v1/captains/{id}", "Captain", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/captains/delete/multiple", "Captain", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
+            // RuntimeLoginRoutes: reads follow captain read, writes and host operations follow captain write.
+            Add("GET", "/api/v1/runtime-logins", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/runtime-logins/enumerate", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/runtime-logins", "RuntimeLogin", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/runtime-logins/discover", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/runtime-logins/adopt", "RuntimeLogin", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/runtime-logins/{id}", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/runtime-logins/{id}", "RuntimeLogin", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/runtime-logins/{id}", "RuntimeLogin", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/runtime-logins/{id}/verify", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/runtime-logins/{id}/sign-in", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/runtime-logins/{id}/usage", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/runtime-logins/{id}/captains", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/runtime-logins/{id}/captains/enumerate", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/runtime-logins/{id}/import", "RuntimeLogin", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("PUT", "/api/v1/runtime-logins/{id}/api-key", "RuntimeLogin", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/runtime-logins/{id}/drain", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/captain-selection/preview", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+
             // CheckRunRoutes
             Add("GET", "/api/v1/check-runs", "CheckRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/check-runs/enumerate", "CheckRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

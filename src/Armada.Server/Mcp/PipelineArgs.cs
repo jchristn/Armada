@@ -65,5 +65,10 @@ namespace Armada.Server.Mcp
         /// What a review denial does: RetryStage or FailPipeline (ReviewDenyActionEnum names, case-insensitive).
         /// </summary>
         public string? ReviewDenyAction { get; set; }
+
+        /// <summary>
+        /// Optional captain target for this stage (1.6.0), for example lowest usage Codex for a Judge stage.
+        /// </summary>
+        public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; }
     }
 }

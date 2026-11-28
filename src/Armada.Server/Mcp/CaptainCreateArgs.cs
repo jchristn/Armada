@@ -49,6 +49,11 @@ namespace Armada.Server.Mcp
         public string? Tier { get; set; }
 
         /// <summary>
+        /// Optional runtime login (rlg_ prefix) the captain runs as; null uses the host default login.
+        /// </summary>
+        public string? LoginId { get; set; }
+
+        /// <summary>
         /// JSON array of persona names this captain can fill. Null means any persona.
         /// </summary>
         public string? AllowedPersonas { get; set; }

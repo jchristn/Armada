@@ -4,7 +4,7 @@ namespace Armada.Server
     using System.Text.Json;
 
     /// <summary>
-    /// Records whether a persona update body carries DefaultCaptainId. Deserialize the same request body into this
+    /// Records whether a persona update body carries DefaultCaptainId and SelectionStrategy. Deserialize the same request body into this
     /// class: the setter runs only when the property is present in the JSON (including an explicit null), so an
     /// editor that does not show the default captain leaves it unchanged, while one that sends null clears it.
     /// </summary>
@@ -16,6 +16,13 @@ namespace Armada.Server
         /// <summary>Whether the body carried DefaultCaptainId.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public bool HasDefaultCaptainId { get; private set; } = false;
+
+        /// <summary>Selection strategy (presence only); an explicit null clears the persona's strategy.</summary>
+        public object? SelectionStrategy { get => null; set => HasSelectionStrategy = true; }
+
+        /// <summary>Whether the body carried SelectionStrategy (including an explicit null).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool HasSelectionStrategy { get; private set; } = false;
 
         /// <summary>
         /// Read which persona fields a JSON body carries.

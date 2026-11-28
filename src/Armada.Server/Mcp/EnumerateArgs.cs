@@ -167,6 +167,36 @@ namespace Armada.Server.Mcp
         public bool? IncludeInactive { get; set; }
 
         /// <summary>
+        /// Filter by runtime login (captains only).
+        /// </summary>
+        public string? LoginId { get; set; }
+
+        /// <summary>
+        /// Filter by runtime (runtime_logins only).
+        /// </summary>
+        public Armada.Core.Enums.AgentRuntimeEnum? Runtime { get; set; }
+
+        /// <summary>
+        /// Filter by Harbor (runtime_logins only).
+        /// </summary>
+        public string? HarborId { get; set; }
+
+        /// <summary>
+        /// Filter by name, contains (runtime_logins only).
+        /// </summary>
+        public string? Name { get; set; }
+
+        /// <summary>
+        /// Filter by active flag (runtime_logins only).
+        /// </summary>
+        public bool? Active { get; set; }
+
+        /// <summary>
+        /// Include Notes on runtime_logins rows (default false).
+        /// </summary>
+        public bool? IncludeNotes { get; set; }
+
+        /// <summary>
         /// Convert to an EnumerationQuery for database operations.
         /// </summary>
         /// <returns>Populated EnumerationQuery.</returns>
@@ -199,6 +229,7 @@ namespace Armada.Server.Mcp
             query.ParentMissionId = ParentMissionId;
             query.RootsOnly = RootsOnly;
             query.MaxConcurrency = MaxConcurrency;
+            query.LoginId = LoginId;
             if (!String.IsNullOrEmpty(WaitingGate) && Enum.TryParse<MissionWaitGateEnum>(WaitingGate, true, out MissionWaitGateEnum gate) && Enum.IsDefined(typeof(MissionWaitGateEnum), gate))
                 query.WaitingGate = gate;
 

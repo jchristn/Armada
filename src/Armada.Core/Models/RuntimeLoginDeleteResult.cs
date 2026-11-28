@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Outcome of deleting a runtime login. Not thread safe.
@@ -22,6 +23,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Captains that were bound to the deleted login and were moved or unbound.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxLinkedIds, Reason = "Captains bound to one login")]
         public List<string> CaptainIds { get; set; } = new List<string>();
 
         #endregion

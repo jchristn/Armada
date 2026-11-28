@@ -24,5 +24,13 @@ namespace Armada.Server.Mcp.Tools
         public long? ExpectedRevision { get; set; }
         /// <summary>Optional history filters and paging.</summary>
         public CaptainSelectionHistoryQuery? Query { get; set; }
+        /// <summary>Captain target for a preview without a mission.</summary>
+        public CaptainTarget? Target { get; set; }
+        /// <summary>Routing persona for a preview without a mission.</summary>
+        public string? Persona { get; set; }
+        /// <summary>Vessel for a preview without a mission.</summary>
+        public string? VesselId { get; set; }
+        /// <summary>Fallback tier for a preview without a mission.</summary>
+        public Armada.Core.Enums.CaptainTierEnum? Tier { get; set; }
     }
 }

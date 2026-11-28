@@ -53,6 +53,24 @@ namespace Armada.Client
         public Task<CaptainSelectionPreview?> PreviewAsync(string missionId, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
             => _Transport.PostAsync<CaptainSelectionPreview>("/api/v1/missions/" + Uri.EscapeDataString(missionId) + "/captain-selection/preview?" + SelectionPaging(pageNumber, pageSize, null), new object(), null, token);
 
+        /// <summary>
+        /// POST /api/v1/captain-selection/preview: who would run work for a captain target (and optional persona, vessel
+        /// and tier) right now, and the runner-up, without a mission. Never writes, reserves or launches. Tenant and user
+        /// come from the caller.
+        /// </summary>
+        /// <param name="request">Target, persona and scope, for example kind Runtime, runtime ClaudeCode, strategy
+        /// MostRemainingAllowance for "lowest usage Claude Code".</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The preview; MissionId is empty.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (400 for an invalid target, 404 for a captain or login outside the caller's scope), timeout, or transport failure.</exception>
+        [DashboardExport("previewCaptainTarget")]
+        public Task<CaptainSelectionPreview?> PreviewAsync(CaptainTargetPreviewRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<CaptainSelectionPreview>("/api/v1/captain-selection/preview", request, null, token);
+        }
+
         /// <summary>Read retained immutable decision detail. Explicit cross-tenant scope requires a global administrator.</summary>
         [DashboardExport("getCaptainSelectionDecision")]
         public Task<CaptainSelectionDecisionDetail?> GetDecisionAsync(string decisionId, string? tenantId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)

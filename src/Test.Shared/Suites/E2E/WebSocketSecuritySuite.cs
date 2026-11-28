@@ -144,6 +144,24 @@ namespace Test.Shared.Suites.E2E
                 AssertFalse(exists, "a refused command must not create a fleet");
             }));
 
+            cases.Add(CaseAsync("non_admin_runtime_login_commands_forbidden", "A tenant admin cannot list, read or verify runtime logins over the socket", TestTags.Negative, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "wslogin").ConfigureAwait(false);
+                using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, user.BearerToken).ConfigureAwait(false))
+                {
+                    foreach (string action in new[] { "list_runtime_logins", "get_runtime_login", "verify_runtime_login" })
+                    {
+                        await client.SendAsync(new Dictionary<string, object> { ["Route"] = "command", ["action"] = action, ["id"] = "rlg_any" }).ConfigureAwait(false);
+                        string? reply = await client.WaitForAsync(m => E2eWebSocketFrame.IsCommandReply(m) && m.Contains(action, StringComparison.Ordinal)).ConfigureAwait(false);
+                        AssertNotNull(reply, action + " should be answered");
+                        E2eWebSocketFrame frame = E2eWebSocketFrame.Parse(reply)!;
+                        AssertEqual("command.error", frame.Type, action + " should be refused");
+                        AssertEqual(Armada.Core.Enums.WebSocketCommandErrorCodeEnum.Forbidden, frame.Code, action + " refusal carries code Forbidden");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("admin_command_allowed", "A global admin can still run WebSocket commands", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);

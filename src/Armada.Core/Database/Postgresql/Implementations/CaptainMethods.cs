@@ -423,6 +423,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     conditions.Add("max_concurrency = @max_concurrency");
                     parameters.Add(new NpgsqlParameter("@max_concurrency", query.MaxConcurrency.Value));
                 }
+                if (!string.IsNullOrEmpty(query.LoginId))
+                {
+                    conditions.Add("login_id = @login_id");
+                    parameters.Add(new NpgsqlParameter("@login_id", query.LoginId));
+                }
 
                 string whereClause = conditions.Count > 0 ? " WHERE " + string.Join(" AND ", conditions) : "";
                 string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
@@ -712,6 +717,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 {
                     conditions.Add("max_concurrency = @max_concurrency");
                     parameters.Add(new NpgsqlParameter("@max_concurrency", query.MaxConcurrency.Value));
+                }
+                if (!string.IsNullOrEmpty(query.LoginId))
+                {
+                    conditions.Add("login_id = @login_id");
+                    parameters.Add(new NpgsqlParameter("@login_id", query.LoginId));
                 }
                 string whereClause = " WHERE " + string.Join(" AND ", conditions);
                 string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
@@ -1013,6 +1023,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 {
                     conditions.Add("max_concurrency = @max_concurrency");
                     parameters.Add(new NpgsqlParameter("@max_concurrency", query.MaxConcurrency.Value));
+                }
+                if (!string.IsNullOrEmpty(query.LoginId))
+                {
+                    conditions.Add("login_id = @login_id");
+                    parameters.Add(new NpgsqlParameter("@login_id", query.LoginId));
                 }
                 string whereClause = " WHERE " + string.Join(" AND ", conditions);
                 string orderDirection = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
