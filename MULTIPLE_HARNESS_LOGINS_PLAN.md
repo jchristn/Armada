@@ -1093,8 +1093,13 @@ real jobs, times them, and looks for friction rather than defects.
   Evidence: [UX_PASS_2.md](docs/runtime-logins/UX_PASS_2.md) (compared with Hydra's capacity and quota views and Armada's Captains, Model Profiles and Reliability tabs) and [UX_PASS_2_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md) "ML-15.6 comparison".
 - [x] **ML-15.7** Fix every S1 and S2 finding (`UX2-<n>`) and the S3 and S4 items Joel picks; re-verify with
   screenshots under `benchmarks/results/1.6.0/ux-pass-2/`. Evidence: Every S1 and S2 fixed; every S3 and S4 fixed in the follow-ups (summary route UX2-21, usage attribution UX2-T19, login directories UX2-T20, the copy items) except UX2-T73, which is deferred to `docs/BACKLOG.md`. Screenshots in `benchmarks/results/1.6.0/ux-pass-2/`.
-- [ ] **ML-15.8** Confirmation pass (pass 3, short): rerun the ML-14.2 capture matrix and the ML-15.1 timings on the
+- [x] **ML-15.8** Confirmation pass (pass 3, short): rerun the ML-14.2 capture matrix and the ML-15.1 timings on the
   final build, to prove pass 2 fixes did not break pass 1 conformance. Required before Phase 16. Evidence:
+  `docs/runtime-logins/UX_PASS_3_CONFIRMATION.md`. 41 screens x 3 widths x 2 themes x en/de/ja (738 captures) on
+  `bb65e1de8`: 0 page overflow, 0 clipped text, 0 modal overflow, 0 unnamed buttons, 0 console errors, 0 failed
+  capture actions. No S1 or S2 findings; UX3-1 to UX3-6 (S3/S4) fixed with tests. Timings (a) to (d) unchanged from
+  pass 2 and within target. TUI 50/50, Helm 24/24, Harbor headless captures match pass 2 apart from timestamps.
+  Maestro not run (no Java runtime on the machine); listed with the human items.
 
 ## Phase 16: Release (gated)
 
