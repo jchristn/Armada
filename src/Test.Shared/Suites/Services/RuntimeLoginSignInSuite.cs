@@ -315,6 +315,101 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("cmd_metacharacters_after_embedded_quote_are_escaped", "ML-13.7: a cmd argument with a double quote cannot end the command; &, |, <, >, ^ and parentheses that cmd would read as unquoted are caret-escaped", TestTags.Negative, ct =>
+            {
+                string quoted = RuntimeLoginShellQuoting.Cmd("a\"&calc&\"b@example.com");
+                AssertEqual("\"a\\\"^&calc^&\\\"b@example.com\"", quoted);
+                AssertNoUnquotedCmdMeta(quoted);
+                foreach (string value in new[] { "x\" | more", "x\" > out.txt", "x\" < in.txt", "x\" ^& y", "(x\") & (y" })
+                    AssertNoUnquotedCmdMeta(RuntimeLoginShellQuoting.Cmd(value));
+
+                RuntimeLoginSignInCommand command = new RuntimeLoginSignInCommand { Executable = "claude", CreateDirectory = "C:\\Users\\a b & c (d)\\rlg_x" };
+                command.Variables.Add(new KeyValuePair<string, string>("CLAUDE_CONFIG_DIR", "C:\\Users\\a b & c (d)\\rlg_x"));
+                command.Arguments.Add("auth");
+                command.Arguments.Add("x\" & del /q * & \"y");
+                string text = RuntimeLoginSignInBuilder.RenderFor(command, HostShellEnum.Cmd)!;
+                AssertNotNull(text);
+                AssertNoUnquotedCmdMeta(text.Substring(text.IndexOf("claude", StringComparison.Ordinal)));
+                AssertContains("(if not exist \"C:\\Users\\a b & c (d)\\rlg_x\" mkdir \"C:\\Users\\a b & c (d)\\rlg_x\") && ", text, "the create step keeps the path inside quotes");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("email_hint_only_for_plain_addresses", "ML-13.7: a login name that is email-shaped but carries quotes, spaces or shell characters is not passed as --email", TestTags.Negative, ct =>
+            {
+                using RuntimeLoginHostTestKit kit = new RuntimeLoginHostTestKit("armada-signin-emailhint");
+                foreach (string name in new[] { "a\"b@example.com", "a`id`@example.com", "a$(id)@example.com", "a;b@example.com", "a&b@example.com", "a|b@example.com" })
+                {
+                    RuntimeLoginSignInCommand? command = kit.Operations.SignIn.Describe(AgentRuntimeEnum.ClaudeCode, name, RuntimeLoginModeEnum.HostDefault, null);
+                    AssertEqual("auth login", String.Join(" ", command!.Arguments), name + " is not an argument");
+                    AssertFalse(RuntimeLoginSignInBuilder.NotesFor(AgentRuntimeEnum.ClaudeCode, name, RuntimeLoginModeEnum.HostDefault, HostPlatformEnum.MacOs).Any(n => n.Contains("--email", StringComparison.Ordinal)), name + " gets no hint note");
+                }
+
+                RuntimeLoginSignInCommand? plain = kit.Operations.SignIn.Describe(AgentRuntimeEnum.ClaudeCode, "o'brien+work@example.org", RuntimeLoginModeEnum.HostDefault, null);
+                AssertEqual("auth login --email o'brien+work@example.org", String.Join(" ", plain!.Arguments));
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("posix_and_powershell_keep_shell_metacharacters_literal", "ML-13.7: a login directory with quotes, $, backticks, ; and & is created and passed unchanged by sh and pwsh, and nothing in it runs", TestTags.Process, async ct =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                string? pwsh = CliExecutableResolver.Default.Find("pwsh");
+                List<HostShellEnum> shells = new List<HostShellEnum>();
+                if (File.Exists("/bin/sh")) shells.Add(HostShellEnum.Posix);
+                if (pwsh != null) shells.Add(HostShellEnum.PowerShell);
+                foreach (HostShellEnum shell in shells)
+                {
+                    string root = RuntimeLoginTestKit.NewRoot("armada-signin-meta");
+                    FakeLoginCli fake = FakeLoginCli.Create("claude", "", "", 0);
+                    try
+                    {
+                        string hostile = "a b 'q' \"d\" $HOME ${HOME} `touch PWNED1` $(touch PWNED2); touch PWNED3 & touch PWNED4 | x";
+                        string directory = Path.Combine(root, hostile, "rlg_x");
+                        RuntimeLoginSignInCommand command = new RuntimeLoginSignInCommand { Executable = fake.Path, CreateDirectory = directory };
+                        command.Variables.Add(new KeyValuePair<string, string>("CLAUDE_CONFIG_DIR", directory));
+                        command.Arguments.Add("auth");
+                        command.Arguments.Add("login");
+                        string text = RuntimeLoginSignInBuilder.RenderFor(command, shell)!;
+                        ProcessStartInfo start = shell == HostShellEnum.Posix
+                            ? new ProcessStartInfo("/bin/sh")
+                            : new ProcessStartInfo(pwsh!);
+                        start.UseShellExecute = false;
+                        start.CreateNoWindow = true;
+                        start.RedirectStandardOutput = true;
+                        start.RedirectStandardError = true;
+                        start.WorkingDirectory = root;
+                        if (shell == HostShellEnum.PowerShell)
+                        {
+                            start.ArgumentList.Add("-NoProfile");
+                            start.ArgumentList.Add("-NonInteractive");
+                            start.ArgumentList.Add("-Command");
+                        }
+                        else
+                        {
+                            start.ArgumentList.Add("-c");
+                        }
+
+                        start.ArgumentList.Add(text);
+                        using (Process process = Process.Start(start)!)
+                        {
+                            Task<string> stderr = process.StandardError.ReadToEndAsync(ct);
+                            await process.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false);
+                            await process.WaitForExitAsync(ct).ConfigureAwait(false);
+                            AssertEqual(0, process.ExitCode, shell + " exit: " + await stderr.ConfigureAwait(false));
+                        }
+
+                        AssertTrue(Directory.Exists(directory), shell + " created the directory with its exact name");
+                        AssertEqual(directory, fake.LastEnvironment("CLAUDE_CONFIG_DIR"), shell + " carried the directory unchanged");
+                        for (int i = 1; i <= 4; i++)
+                            AssertFalse(File.Exists(Path.Combine(root, "PWNED" + i)), shell + " ran nothing from the path (PWNED" + i + ")");
+                    }
+                    finally
+                    {
+                        fake.Dispose();
+                        RuntimeLoginTestKit.DeleteRoot(root);
+                    }
+                }
+            }));
+
             cases.Add(Case("default_managed_root_follows_the_data_directory", "UX2-T20: the default managed root resolves under the host's data directory; an explicit root is used as written", TestTags.Positive, ct =>
             {
                 using RuntimeLoginHostTestKit kit = new RuntimeLoginHostTestKit("armada-signin-root");
@@ -389,6 +484,29 @@ namespace Test.Shared.Suites.Services
             {
                 fake.Dispose();
                 RuntimeLoginTestKit.DeleteRoot(root);
+            }
+        }
+
+        private static void AssertNoUnquotedCmdMeta(string text)
+        {
+            bool inQuotes = false;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '"')
+                {
+                    inQuotes = !inQuotes;
+                    continue;
+                }
+
+                if (inQuotes) continue;
+                if (c == '^')
+                {
+                    i++;
+                    continue;
+                }
+
+                if ("&|<>()".IndexOf(c) >= 0) throw new AssertionException("cmd would read '" + c + "' at " + i + " as a metacharacter: " + text);
             }
         }
 
