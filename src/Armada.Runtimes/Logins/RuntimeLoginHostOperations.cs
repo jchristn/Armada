@@ -212,9 +212,10 @@ namespace Armada.Runtimes.Logins
                     directory = platform.ResolveDirectory(request.ConfigDirectory!);
                 }
 
-                bool existed = Directory.Exists(platform.ToIoPath(directory));
-                platform.CreatePrivateDirectory(directory);
-                reply.CreatedDirectory = !existed;
+                // UX2-T20: showing sign-in commands writes nothing. The commands create a missing directory owner-only when
+                // they run, and the terminal opener creates it before it starts the sign-in.
+                platform.EnsureNoLinks(directory);
+                reply.CreatedDirectory = false;
             }
 
             RuntimeLoginSignIn guidance = SignIn.Build(request.LoginId!, request.Runtime, request.Name, request.Mode, directory);

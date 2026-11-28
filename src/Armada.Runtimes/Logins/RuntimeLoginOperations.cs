@@ -175,7 +175,7 @@ namespace Armada.Runtimes.Logins
                 Name = login.Name,
                 Mode = login.Mode,
                 ConfigDirectory = login.ConfigDirectory,
-                ManagedRoot = _Settings.ManagedRoot
+                ManagedRoot = RequestedManagedRoot()
             };
 
             HarborRuntimeLoginSignInResult reply = (HarborRuntimeLoginSignInResult)Require(await SendAsync(login.HarborId, request, _HarborTimeoutMs, token).ConfigureAwait(false), login.Id, "sign-in");
@@ -183,7 +183,7 @@ namespace Armada.Runtimes.Logins
             {
                 login.ConfigDirectory = reply.ConfigDirectory;
                 login = await _Logins.UpdateAsync(login.TenantId, login, token).ConfigureAwait(false);
-                _Logging.Info(_Header + "created the directory of runtime login " + login.Id + " on " + HostLabel(login.HarborId));
+                _Logging.Info(_Header + "assigned the directory of runtime login " + login.Id + " on " + HostLabel(login.HarborId));
             }
 
             RuntimeLoginSignIn signIn = new RuntimeLoginSignIn
@@ -214,7 +214,7 @@ namespace Armada.Runtimes.Logins
             HarborRuntimeLoginDiscoverRequest request = new HarborRuntimeLoginDiscoverRequest
             {
                 RequestId = NewRequestId(),
-                ManagedRoot = _Settings.ManagedRoot,
+                ManagedRoot = RequestedManagedRoot(),
                 TimeoutSeconds = _Settings.ProbeTimeoutSeconds
             };
 
@@ -351,6 +351,13 @@ namespace Armada.Runtimes.Logins
         #endregion
 
         #region Private-Methods
+
+        // UX2-T20: the default root is not sent, so each host uses the root under its own data directory (the Admiral's
+        // RuntimeLoginHost.Configure, a Harbor's own settings); an operator's explicit root is sent as configured.
+        private string? RequestedManagedRoot()
+        {
+            return RuntimeLoginSettings.IsDefaultManagedRoot(_Settings.ManagedRoot) ? null : _Settings.ManagedRoot;
+        }
 
         private bool CanOpenTerminal(RuntimeLogin login)
         {

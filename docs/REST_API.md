@@ -4815,6 +4815,9 @@ unavailable
 #### GET /api/v1/runtime-logins/{id}/sign-in
 
 The exact command that signs this login in on its host. Armada never runs it; the operator does, then verifies.
+Asking for the commands writes nothing on the host. A login with no directory is assigned
+`<ManagedRoot>/<login id>` (stored on the login, returned as `ConfigDirectory`); while that directory does not exist,
+each command starts by creating it owner-only, so it appears only when the sign-in runs (1.6.0).
 
 **Permission:** TenantAdmin
 

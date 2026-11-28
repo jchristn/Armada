@@ -396,7 +396,7 @@ namespace Armada.Server
             // shared lease table (RuntimeLoginHost.Leases) is used by every launch, usage check and exclusive operation on
             // this host. Launches resolve each captain's login from the database (tenant, runtime and host checked), and
             // routing reads each login's status, running missions, MaxConcurrentMissions, cooldown and API key spend.
-            Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins);
+            Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins, _Settings.DataDirectory);
             _RuntimeFactory.LoginResolver = new DatabaseRuntimeLoginResolver(_Database);
             // ML-2.7: a bound captain on a connected Harbor without the runtime-logins capability is held at admission
             // (HarborLacksRuntimeLogins) instead of failing at launch. The connection manager is created later, so read it lazily.
@@ -1739,7 +1739,7 @@ namespace Armada.Server
                 RuntimeLogins = _RuntimeLoginAccess,
                 BlackBox = _BlackBox,
                 UsageSelectionConfiguration = _UsageSelectionConfiguration,
-                RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings),
+                RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Settings.DataDirectory),
                 OnUsageCaptureSettingsChanged = async () =>
                 {
                     _UsageCapture.Invalidate();

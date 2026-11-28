@@ -62,8 +62,12 @@ for name in personal@example.com foundation@example.org work@example.net; do
 done
 ```
 
-With no `ConfigDirectory`, the host creates a managed directory under `RuntimeLogins.ManagedRoot`
-(`~/.armada/logins` by default), owner-only, named after the login id. Every login starts `Unverified`.
+With no `ConfigDirectory`, the host assigns a managed directory under `RuntimeLogins.ManagedRoot`, named after the
+login id. With the default setting the root is under the host's data directory: `<data directory>/logins` on the
+Admiral (`~/.armada/logins`, or under `ARMADA_DATA_DIR` when that is set) and `~/.armada/logins` on a Harbor (under
+`ARMADA_HARBOR_HOME` when that is set). Adding a login, or showing its sign-in commands, writes nothing on the host:
+the directory is created owner-only when the sign-in command runs or Armada opens a sign-in terminal. Every login
+starts `Unverified`.
 
 ### 2. Sign each one in
 
@@ -74,7 +78,9 @@ it in a terminal on that host.
 curl -s http://127.0.0.1:7890/api/v1/runtime-logins/rlg_abc123/sign-in -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
-On a macOS or Linux host the POSIX command comes back looking like this (paths shortened):
+On a macOS or Linux host the POSIX command comes back looking like this (paths shortened). While the directory does not
+exist yet, the command starts by creating it owner-only (`(umask 077 && mkdir -p <dir>) && ...`; PowerShell
+`New-Item -ItemType Directory`, cmd `mkdir`), so nothing is written until you run it:
 
 ```bash
 CLAUDE_CONFIG_DIR="$HOME/.armada/logins/rlg_abc123" \
@@ -291,8 +297,9 @@ Set `RuntimeLogins.RenewalEnabled` to `false` to stop renewal on a host; sign-in
 them, and the CLI renews its own token when a captain runs. Setting `RuntimeLogins.VerificationEnabled` to `false` stops
 the scheduled verification pass (and a Harbor's background rescan); Verify on any surface still probes on demand. Neither
 probing, verification, usage refresh nor renewal ever creates a login directory: a directory that is missing is reported
-as `SignedOut` (verification) or `AuthMissing` with "directory not found" (usage), and only sign-in, an API key write or
-an import creates one.
+as `SignedOut` (verification) or `AuthMissing` with "directory not found" (usage), and only running the sign-in command,
+opening a sign-in terminal, an API key write or an import creates one. Adding a login or showing its sign-in commands
+does not.
 
 ## Which host a captain and a login are on
 
@@ -364,8 +371,8 @@ credential location where the login, or the host default, says it is. See [CAPTA
 
 ## macOS
 
-Managed directories live under `~/.armada/logins` and are created `0700`, files `0600`. Paths compare
-case-insensitively, matching the default APFS volume format. Sign-in commands are POSIX, for zsh or bash.
+Managed directories live under `~/.armada/logins` (the Admiral's data directory) and are created `0700`, files `0600`.
+Paths compare case-insensitively, matching the default APFS volume format. Sign-in commands are POSIX, for zsh or bash.
 
 The Claude Code Keychain is the one piece that needs care. Claude Code reads and refreshes its scoped Keychain item, so
 that item is authoritative while it holds non-empty tokens. Armada keeps `<dir>/.credentials.json` as the durable copy:
@@ -412,7 +419,8 @@ storage have not yet been through a live run on Windows 11. Report anything odd.
 
 ## Linux
 
-Managed directories live under `~/.armada/logins`, `0700` and `0600`. Paths compare case-sensitively. A WSL
+Managed directories live under `~/.armada/logins` (the Admiral's data directory), `0700` and `0600`. Paths compare
+case-sensitively. A WSL
 distribution is its own Linux host with its own home and its own logins; nothing bridges Windows credentials into it,
 so a Harbor inside WSL is a Linux Harbor.
 

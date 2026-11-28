@@ -11,6 +11,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Settings;
     using Armada.Runtimes;
     using Armada.Runtimes.Logins;
     using Test.Shared.Infrastructure;
@@ -19,7 +20,8 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Sign-in guidance (ML-3.5, ML-3.9, ML-3.13): the managed directory created owner-only, commands per shell and host OS
+    /// Sign-in guidance (ML-3.5, ML-3.9, ML-3.13, UX2-T20): the managed directory assigned under the host's data directory
+    /// and never created by showing commands (the command creates it owner-only when it runs), commands per shell and host OS
     /// with the preferred shell first, quoting of paths with spaces, quotes and non-ASCII characters (checked by running the
     /// command in a real shell against a fake CLI where the shell exists), the Claude email hint, and the notes for Codex,
     /// Antigravity and the browser account. No real CLI runs.
@@ -181,7 +183,7 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("managed_directory_and_variables", "Sign-in creates <ManagedRoot>/<id> owner-only and sets the planner's variables for each harness", TestTags.Positive, async ct =>
+            cases.Add(Case("managed_directory_and_variables", "Sign-in assigns <ManagedRoot>/<id> without creating it and sets the planner's variables for each harness", TestTags.Positive, async ct =>
             {
                 using RuntimeLoginHostTestKit kit = new RuntimeLoginHostTestKit("armada-signin-dir");
                 string managedRoot = Path.Combine(kit.Root, "managed " + _TrickyName);
@@ -198,11 +200,10 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(reply.Success, reply.Error);
                 string expected = Path.Combine(kit.Platform.ResolveDirectory(managedRoot), "rlg_signin1");
                 AssertEqual(expected, reply.ConfigDirectory);
-                AssertTrue(reply.CreatedDirectory);
-                AssertTrue(Directory.Exists(expected));
-                if (!OperatingSystem.IsWindows())
-                    AssertEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(expected), "0700");
+                AssertFalse(reply.CreatedDirectory, "showing sign-in commands creates nothing");
+                AssertFalse(Directory.Exists(expected), "the directory is created when the sign-in runs");
                 AssertEqual(RuntimeLoginSignInBuilder.ShellsFor(RuntimeLoginPlatforms.CurrentPlatform())[0], reply.Commands[0].Shell, "preferred shell first");
+                AssertContains(CreateStep(reply.Commands[0].Shell), reply.Commands[0].Command, "the command creates the missing directory first");
                 AssertContains("CLAUDE_CONFIG_DIR", reply.Commands[0].Command);
                 AssertContains("CLAUDE_SECURESTORAGE_CONFIG_DIR", reply.Commands[0].Command);
                 AssertContains("--email", reply.Commands[0].Command);
@@ -212,6 +213,13 @@ namespace Test.Shared.Suites.Services
                     RequestId = "req-s2", LoginId = "rlg_signin1", Runtime = AgentRuntimeEnum.ClaudeCode, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = expected
                 }, ct).ConfigureAwait(false);
                 AssertFalse(again.CreatedDirectory, "an existing directory is kept");
+                AssertFalse(Directory.Exists(expected), "asking again still creates nothing");
+                kit.Platform.CreatePrivateDirectory(expected);
+                HarborRuntimeLoginSignInResult existing = (HarborRuntimeLoginSignInResult)await kit.Operations.HandleAsync(new HarborRuntimeLoginSignInRequest
+                {
+                    RequestId = "req-s3", LoginId = "rlg_signin1", Runtime = AgentRuntimeEnum.ClaudeCode, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = expected
+                }, ct).ConfigureAwait(false);
+                AssertFalse(existing.Commands[0].Command.Contains(CreateStep(existing.Commands[0].Shell), StringComparison.Ordinal), "an existing directory needs no create step");
 
                 Dictionary<AgentRuntimeEnum, string> variables = new Dictionary<AgentRuntimeEnum, string>
                 {
@@ -245,6 +253,84 @@ namespace Test.Shared.Suites.Services
                 }, ct).ConfigureAwait(false);
                 AssertFalse(bad.Success);
                 AssertEqual(RuntimeLoginHostErrorEnum.InvalidRequest, bad.ErrorKind);
+            }));
+
+            cases.Add(Case("showing_sign_in_commands_creates_no_directory", "UX2-T20: showing a login's sign-in commands writes nothing on the host, neither the login directory nor the managed root", TestTags.Positive, async ct =>
+            {
+                using RuntimeLoginHostTestKit kit = new RuntimeLoginHostTestKit("armada-signin-nowrite");
+                string managedRoot = Path.Combine(kit.Root, "data", "logins");
+                List<string> before = Directory.GetFileSystemEntries(kit.Root, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal).ToList();
+                foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi, AgentRuntimeEnum.Antigravity })
+                {
+                    HarborRuntimeLoginSignInResult reply = (HarborRuntimeLoginSignInResult)await kit.Operations.HandleAsync(new HarborRuntimeLoginSignInRequest
+                    {
+                        RequestId = "req-nowrite-" + runtime, LoginId = "rlg_nowrite_" + runtime.ToString().ToLowerInvariant(), Runtime = runtime, Name = "work@example.net",
+                        Mode = RuntimeLoginModeEnum.ConfigDirectory, ManagedRoot = managedRoot
+                    }, ct).ConfigureAwait(false);
+                    AssertTrue(reply.Success, runtime + ": " + reply.Error);
+                    AssertFalse(reply.CreatedDirectory, runtime + " reports nothing created");
+                    AssertTrue(reply.Commands.Count > 0, runtime + " has commands");
+                    foreach (RuntimeLoginShellCommand command in reply.Commands)
+                        AssertContains(CreateStep(command.Shell), command.Command, runtime + " " + command.Shell + " creates the directory when it runs");
+                }
+
+                List<string> after = Directory.GetFileSystemEntries(kit.Root, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal).ToList();
+                AssertEqual(String.Join("\n", before), String.Join("\n", after), "nothing was written under the host");
+                AssertFalse(Directory.Exists(managedRoot), "the managed root is not created");
+            }));
+
+            cases.Add(Case("posix_command_creates_missing_directory_owner_only", "The POSIX command for a missing directory creates it 0700 and then runs the CLI with the directory", TestTags.Process, async ct =>
+            {
+                if (OperatingSystem.IsWindows() || !File.Exists("/bin/sh")) return;
+                string root = RuntimeLoginTestKit.NewRoot("armada-signin-mkdir");
+                FakeLoginCli fake = FakeLoginCli.Create("claude", "", "", 0);
+                try
+                {
+                    string directory = Path.Combine(root, "data " + _TrickyName, "logins", "rlg_new");
+                    RuntimeLoginSignInCommand command = new RuntimeLoginSignInCommand { Executable = fake.Path, CreateDirectory = directory };
+                    command.Variables.Add(new KeyValuePair<string, string>("CLAUDE_CONFIG_DIR", directory));
+                    command.Arguments.Add("auth");
+                    command.Arguments.Add("login");
+                    string text = RuntimeLoginSignInBuilder.RenderFor(command, HostShellEnum.Posix)!;
+                    ProcessStartInfo start = new ProcessStartInfo("/bin/sh") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                    start.ArgumentList.Add("-c");
+                    start.ArgumentList.Add(text);
+                    using (Process process = Process.Start(start)!)
+                    {
+                        Task<string> stderr = process.StandardError.ReadToEndAsync(ct);
+                        await process.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false);
+                        await process.WaitForExitAsync(ct).ConfigureAwait(false);
+                        AssertEqual(0, process.ExitCode, "exit: " + await stderr.ConfigureAwait(false));
+                    }
+
+                    AssertTrue(Directory.Exists(directory), "the command created the directory");
+                    AssertEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(directory), "0700");
+                    AssertEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(Path.GetDirectoryName(directory)!), "missing parents are 0700 too");
+                    AssertEqual(directory, fake.LastEnvironment("CLAUDE_CONFIG_DIR"), "the CLI got the directory");
+                }
+                finally
+                {
+                    fake.Dispose();
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+            }));
+
+            cases.Add(Case("default_managed_root_follows_the_data_directory", "UX2-T20: the default managed root resolves under the host's data directory; an explicit root is used as written", TestTags.Positive, ct =>
+            {
+                using RuntimeLoginHostTestKit kit = new RuntimeLoginHostTestKit("armada-signin-root");
+                string dataDirectory = Path.Combine(kit.Root, "armada-data");
+                string underData = Path.Combine(Path.GetFullPath(dataDirectory), "logins");
+                AssertEqual(underData, RuntimeLoginHost.ManagedRootFor(kit.Platform, RuntimeLoginSettings.DefaultManagedRoot, dataDirectory), "the default goes under the data directory");
+                AssertEqual(underData, RuntimeLoginHost.ManagedRootFor(kit.Platform, null, dataDirectory), "a blank root is the default");
+                string explicitRoot = Path.Combine(kit.Root, "elsewhere");
+                AssertEqual(explicitRoot, RuntimeLoginHost.ManagedRootFor(kit.Platform, explicitRoot, dataDirectory), "an explicit root wins over the data directory");
+                AssertEqual(Path.Combine(kit.Root, ".armada", "logins"), RuntimeLoginHost.ManagedRootFor(kit.Platform, RuntimeLoginSettings.DefaultManagedRoot, null), "with no data directory the default expands from the home directory");
+                AssertTrue(RuntimeLoginSettings.IsDefaultManagedRoot(RuntimeLoginSettings.DefaultManagedRoot));
+                AssertTrue(RuntimeLoginSettings.IsDefaultManagedRoot(" "));
+                AssertTrue(RuntimeLoginSettings.IsDefaultManagedRoot(new RuntimeLoginSettings().ManagedRoot), "the setting's default is the default text");
+                AssertFalse(RuntimeLoginSettings.IsDefaultManagedRoot(explicitRoot));
+                AssertFalse(Directory.Exists(underData), "resolving creates nothing");
+                return Task.CompletedTask;
             }));
 
             cases.Add(Case("identity_rules", "Email-shaped names, mismatch warnings and duplicate warnings", TestTags.Positive, ct =>
@@ -304,6 +390,13 @@ namespace Test.Shared.Suites.Services
                 fake.Dispose();
                 RuntimeLoginTestKit.DeleteRoot(root);
             }
+        }
+
+        private static string CreateStep(HostShellEnum shell)
+        {
+            if (shell == HostShellEnum.PowerShell) return "New-Item -ItemType Directory -Force -Path ";
+            if (shell == HostShellEnum.Cmd) return "(if not exist \"";
+            return "(umask 077 && mkdir -p ";
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<CancellationToken, Task> body)

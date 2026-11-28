@@ -105,7 +105,7 @@ namespace Armada.Runtimes.Logins
                 {
                     if (String.IsNullOrWhiteSpace(configDirectory))
                     {
-                        outcome.Error = "This login has no directory on this computer yet. Open its sign-in instructions in the dashboard to create one.";
+                        outcome.Error = "This login has no directory on this computer yet. Open its sign-in instructions in the dashboard to assign one.";
                         return outcome;
                     }
 

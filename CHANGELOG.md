@@ -80,6 +80,12 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   Dispatch, Create Voyage, Ask and Planning, and a Runtime Logins section in Server settings; the Harbor app's Logins
   tab; and the VS Code Logins tab, commands and live dispatch preview. Login status reads the same everywhere: Signed
   in, Not verified, Signed out, Expired, Host unreachable, Check failed (ML-8, ML-10, UX pass 1).
+- **Login directories stay in the data directory and appear only when a sign-in runs.** With the default
+  `RuntimeLogins.ManagedRoot`, an Admiral assigns new login directories under its data directory
+  (`<DataDirectory>/logins`, so `ARMADA_DATA_DIR` moves them; `~/.armada/logins` otherwise) and a Harbor under
+  `ARMADA_HARBOR_HOME` when that is set. Adding a login or showing its sign-in commands no longer creates
+  `~/.armada/logins/<id>`: the sign-in command creates the directory owner-only when it runs, and the terminal opener
+  creates it before it starts (UX2-T20).
 
 ### Antigravity runtime
 

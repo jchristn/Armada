@@ -2,6 +2,7 @@ namespace Armada.Runtimes.Logins
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Text;
     using Armada.Core.Enums;
@@ -47,7 +48,8 @@ namespace Armada.Runtimes.Logins
         #region Public-Methods
 
         /// <summary>
-        /// Build the guidance for a login whose directory (if any) already exists on this host.
+        /// Build the guidance for a login. Nothing is written: when the login's directory does not exist yet, each command
+        /// creates it owner-only before signing in (see <see cref="RuntimeLoginSignInCommand.CreateDirectory"/>).
         /// </summary>
         /// <param name="loginId">The login.</param>
         /// <param name="runtime">The harness.</param>
@@ -77,6 +79,9 @@ namespace Armada.Runtimes.Logins
                     : RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.NoSignInCommand, "runtime", runtime.ToString()));
                 return signIn;
             }
+
+            if (mode != RuntimeLoginModeEnum.HostDefault && !String.IsNullOrWhiteSpace(directory) && !Directory.Exists(Planner.Platform.ToIoPath(directory!)))
+                command.CreateDirectory = directory;
 
             List<RuntimeLoginSignInNote> renderNotes = new List<RuntimeLoginSignInNote>();
             signIn.Commands.AddRange(Render(command, platform, renderNotes));
@@ -109,7 +114,7 @@ namespace Armada.Runtimes.Logins
             }
             else if (bound && RuntimeLoginEnvironmentPlanner.SupportsLogins(runtime))
             {
-                RuntimeLoginLaunchPlan plan = Planner.Plan(runtime, null, RuntimeLoginModeEnum.ConfigDirectory, directory);
+                RuntimeLoginLaunchPlan plan = Planner.PlanSignIn(runtime, null, directory);
                 foreach (KeyValuePair<string, string> variable in plan.EnvironmentOverrides) command.Variables.Add(variable);
                 loginArguments.AddRange(plan.ExtraArguments);
             }
@@ -230,9 +235,11 @@ namespace Armada.Runtimes.Logins
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
             StringBuilder text = new StringBuilder();
+            string? create = String.IsNullOrWhiteSpace(command.CreateDirectory) ? null : command.CreateDirectory;
             switch (shell)
             {
                 case HostShellEnum.PowerShell:
+                    if (create != null) text.Append("New-Item -ItemType Directory -Force -Path ").Append(QuoteAlways(create)).Append(" -ErrorAction Stop | Out-Null; ");
                     foreach (KeyValuePair<string, string> variable in command.Variables)
                         text.Append("$env:").Append(variable.Key).Append(" = ").Append(QuoteAlways(variable.Value)).Append("; ");
                     string executable = RuntimeLoginShellQuoting.PowerShell(command.Executable);
@@ -241,6 +248,12 @@ namespace Armada.Runtimes.Logins
                     foreach (string argument in command.Arguments) text.Append(' ').Append(RuntimeLoginShellQuoting.PowerShell(argument));
                     return text.ToString();
                 case HostShellEnum.Cmd:
+                    if (create != null)
+                    {
+                        if (!RuntimeLoginShellQuoting.CanQuoteForCmd(create)) return null;
+                        text.Append("(if not exist \"").Append(create).Append("\" mkdir \"").Append(create).Append("\") && ");
+                    }
+
                     foreach (KeyValuePair<string, string> variable in command.Variables)
                     {
                         if (!RuntimeLoginShellQuoting.CanQuoteForCmd(variable.Value)) return null;
@@ -258,6 +271,7 @@ namespace Armada.Runtimes.Logins
                     return text.ToString();
                 case HostShellEnum.Posix:
                 default:
+                    if (create != null) text.Append("(umask 077 && mkdir -p ").Append(RuntimeLoginShellQuoting.Posix(create)).Append(") && ");
                     foreach (KeyValuePair<string, string> variable in command.Variables)
                         text.Append(variable.Key).Append('=').Append(RuntimeLoginShellQuoting.Posix(variable.Value)).Append(' ');
                     text.Append(RuntimeLoginShellQuoting.Posix(command.Executable));
