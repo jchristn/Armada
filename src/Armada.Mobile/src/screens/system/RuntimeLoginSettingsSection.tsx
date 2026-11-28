@@ -12,6 +12,22 @@ import { useSettingsSave, type SectionProps } from './ServerConfigSections';
 import { useDraft } from './settingsModel';
 import { ListEditor, NumberField, SaveRow, SettingsSection } from './settingsParts';
 
+/** The on/off members of the group (1.6.0 fix-up): scheduled verification, automatic renewal, Admiral sign-in terminals. */
+export interface RuntimeLoginSwitches {
+  verificationEnabled: boolean;
+  renewalEnabled: boolean;
+  admiralOpensSignInTerminal: boolean;
+}
+
+/** The switches as the server reports them, with the backend defaults (on, on, off) when absent. */
+export function runtimeLoginSwitches(source: Partial<RuntimeLoginSwitches> | null | undefined): RuntimeLoginSwitches {
+  return {
+    verificationEnabled: source?.verificationEnabled ?? true,
+    renewalEnabled: source?.renewalEnabled ?? true,
+    admiralOpensSignInTerminal: source?.admiralOpensSignInTerminal ?? false,
+  };
+}
+
 /**
  * Runtime Logins (`RuntimeLogins`, 1.6.0; the dashboard's RuntimeLoginSettings): how often logins are verified and
  * their usage refreshed, the timeout of one check, when to warn before a sign-in expires, idle renewal lead, how
@@ -21,8 +37,8 @@ import { ListEditor, NumberField, SaveRow, SettingsSection } from './settingsPar
  */
 export function RuntimeLoginSettingsSection({ settings, locked, onSaved }: SectionProps) {
   const { t } = useLocale();
-  const source = (settings as unknown as { runtimeLogins?: RuntimeLoginSettings | null }).runtimeLogins;
-  const draft = useDraft(runtimeLoginDraft(source));
+  const source = (settings as unknown as { runtimeLogins?: (RuntimeLoginSettings & Partial<RuntimeLoginSwitches>) | null }).runtimeLogins;
+  const draft = useDraft({ ...runtimeLoginDraft(source), switches: runtimeLoginSwitches(source) });
   const { save, saving } = useSettingsSave(onSaved);
   const v = draft.value;
   const errors = validateRuntimeLoginDraft(v);
@@ -50,6 +66,30 @@ export function RuntimeLoginSettingsSection({ settings, locked, onSaved }: Secti
   return (
     <SettingsSection title={t('Runtime Logins')} description={t('How Armada checks, renews and shows the vendor accounts captains run as. Changes apply immediately; no restart is needed.')} testID="settings-runtime-logins">
       <AppText variant="subheading" muted accessibilityRole="header">{t('Verification and usage')}</AppText>
+      <SwitchField
+        label={t('Verify logins on a schedule')}
+        value={v.switches.verificationEnabled}
+        onChange={(verificationEnabled) => draft.set({ switches: { ...v.switches, verificationEnabled } })}
+        hint={t('Checks every login on its host at the verify interval. When off, a login is checked only when someone verifies it.')}
+        disabled={locked}
+        testID="runtime-login-verification-enabled"
+      />
+      <SwitchField
+        label={t('Renew sign-ins automatically')}
+        value={v.switches.renewalEnabled}
+        onChange={(renewalEnabled) => draft.set({ switches: { ...v.switches, renewalEnabled } })}
+        hint={t('Renews a sign-in before it expires when the harness supports it. When off, an expiring login needs a manual sign-in.')}
+        disabled={locked}
+        testID="runtime-login-renewal-enabled"
+      />
+      <SwitchField
+        label={t('Open sign-in terminals on the Admiral desktop')}
+        value={v.switches.admiralOpensSignInTerminal}
+        onChange={(admiralOpensSignInTerminal) => draft.set({ switches: { ...v.switches, admiralOpensSignInTerminal } })}
+        hint={t('Lets Open sign-in terminal start a terminal on the Admiral host for its own logins. Turn on only when the Admiral runs in a desktop session someone sits at.')}
+        disabled={locked}
+        testID="runtime-login-admiral-terminal"
+      />
       {number('verifyIntervalMinutes', t('Verify every (minutes)'), t('How often each active login is checked on its host. A login that is signed out or expired holds its captains until it verifies again.'))}
       {number('probeTimeoutSeconds', t('Check timeout (seconds)'), t('How long one sign-in check may run on the host before it counts as failed.'))}
       {number('expiryWarningDays', t('Warn before expiry (days)'), t('Home and the Logins tab warn when a sign-in expires within this many days.'))}
@@ -127,7 +167,7 @@ export function RuntimeLoginSettingsSection({ settings, locked, onSaved }: Secti
         onDiscard={draft.reset}
         testID="runtime-login-save"
         onSave={async () => {
-          const ok = await save({ runtimeLogins: buildRuntimeLoginSettings(v) }, t('Runtime login settings saved and applied.'));
+          const ok = await save({ runtimeLogins: { ...buildRuntimeLoginSettings(v), ...v.switches } }, t('Runtime login settings saved and applied.'));
           if (ok) draft.reset();
         }}
       />
