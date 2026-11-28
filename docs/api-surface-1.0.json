@@ -1738,6 +1738,28 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/captain-selection/persona-priorities/preview",
+      "auth": "Authenticated",
+      "resource": "Mission:Read",
+      "requestType": "PersonaPriorityPreviewRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "PersonaPriorityPreview",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Captain selection"
+      ],
+      "summary": "Preview persona captain priorities",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/captain-selection/preview",
       "auth": "Authenticated",
       "resource": "Mission:Read",
@@ -15900,6 +15922,50 @@
         }
       ],
       "description": "Before dispatching a mission, preview what it would overlap on a vessel: its likely files (scoped-files directive plus repository paths in the brief that exist in the vessel), the active missions whose files it shares, black box conflict hotspots and directories reserved by active missions, strongest first (at most 50), the mission dispatch would chain it after when the vessel has serializeOverlappingMissions (suggestedDependsOnMissionId), and the brief lint findings. Read-only: nothing is dispatched. dispatch and create_mission return the same warnings as overlapWarnings.",
+      "experimental": false
+    },
+    {
+      "name": "preview_persona_priorities",
+      "auth": "Authenticated",
+      "resource": "Mission:Read",
+      "arguments": [
+        {
+          "name": "captainPriorities",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "persona",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "priorityAvailability",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "priorityExhaustion",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "tenantId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "tier",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Read-only \"matches now\" for a persona's captain priorities: for each row of the saved list, or of an unsaved captainPriorities list sent while editing, matchCount (captains in scope that match), eligibleCount (passing the router's eligibility rules now) and freeCount (eligible with a free slot within capacity limits), with considered, reasonCode and the selectedIndex dispatch would draw from. Never writes, reserves or launches.",
       "experimental": false
     },
     {

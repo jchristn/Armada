@@ -95,6 +95,7 @@ namespace Armada.Core.Authorization
             Add("authorize_captain_selection_recovery", "Mission", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("get_captain_selection", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("preview_captain_selection", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("preview_persona_priorities", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_captain_selection_history", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_captain_selection_decision", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_usage_selection_settings", "Server", ResourceOperationEnum.Admin, PermissionLevel.AdminOnly);

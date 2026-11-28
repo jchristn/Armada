@@ -238,6 +238,16 @@ namespace Armada.Server.Routes
                 .WithDescription("Who would run work for a captain target (a captain, any captain on a login, or any captain of a runtime with an optional model and strategy) and an optional persona, vessel and tier, right now, and the runner-up, without a mission. Same routing, eligibility and usage ranking as admission; never writes, reserves or launches. Tenant and user come from the caller (a global administrator may name TenantId). An invalid target is 400.")
                 .WithRequestBody(OpenApiJson.BodyFor<CaptainTargetPreviewRequest>("Target, persona and scope", false)))
                 .WithResponse(200, OpenApiJson.For<CaptainSelectionPreview>("Preview")));
+
+            app.Post("/api/v1/captain-selection/persona-priorities/preview", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                if (_Selections == null) throw new RuntimeLoginOperationsUnavailableException("persona priority preview");
+                PersonaPriorityPreviewRequest body = ReadBody<PersonaPriorityPreviewRequest>(req) ?? new PersonaPriorityPreviewRequest();
+                return await _Selections.PreviewPersonaPrioritiesAsync(ctx, body, req.Http.Token).ConfigureAwait(false);
+            }), api => Errors(api.WithTag("Captain selection").WithSummary("Preview persona captain priorities")
+                .WithDescription("\"Matches now\" for a persona's captain priorities (1.6.0): for each row of the persona's saved CaptainPriorities, or of an unsaved CaptainPriorities list sent while editing (with optional PriorityAvailability and PriorityExhaustion), MatchCount (captains in the caller's scope whose fields all match), EligibleCount (those passing the router's eligibility rules now: active, not quarantined, login signed in and active, envelope, tier and persona fences, priority policy) and FreeCount (eligible with a free slot within runtime, endpoint and login capacity), with Considered, ReasonCode and the SelectedIndex dispatch would draw from. Same rules as admission; never writes, reserves or launches. Tenant and user come from the caller (a global administrator may name TenantId). Invalid matchers are 400.")
+                .WithRequestBody(OpenApiJson.BodyFor<PersonaPriorityPreviewRequest>("Persona, optional unsaved priorities and scope", false)))
+                .WithResponse(200, OpenApiJson.For<PersonaPriorityPreview>("Per-row match counts")));
         }
 
         #endregion

@@ -232,6 +232,21 @@ namespace Test.Shared.Suites.Client
                 await ClientContract.ExpectErrorAsync(() => c.CaptainSelection.PreviewAsync(new CaptainTargetPreviewRequest { Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = "rlg_missing" } }), "unknown login", 404, 404);
             }));
 
+            cases.Add(Case("persona_priority_preview", "Persona priority preview: per-row match, eligible and free counts for an unsaved list; invalid matchers are 400", async (c, fx) =>
+            {
+                PersonaPriorityPreview preview = (await c.CaptainSelection.PreviewPersonaPrioritiesAsync(new PersonaPriorityPreviewRequest
+                {
+                    Persona = "Worker",
+                    CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode }, new PersonaCaptainPriority { LoginId = "rlg_missing" } }
+                }))!;
+                AssertTrue(preview.Unsaved, "an unsaved list");
+                AssertEqual(2, preview.Priorities.Count, "one row per matcher");
+                AssertEqual(0, preview.Priorities[1].MatchCount, "an unknown login matches nothing");
+                AssertEqual("NoMatchingCaptain", preview.Priorities[1].ReasonCode, "reason");
+                AssertTrue(preview.Priorities.All(r => r.FreeCount <= r.EligibleCount && r.EligibleCount <= r.MatchCount), "free within eligible within matching");
+                await ClientContract.ExpectErrorAsync(() => c.CaptainSelection.PreviewPersonaPrioritiesAsync(new PersonaPriorityPreviewRequest { CaptainPriorities = new List<PersonaCaptainPriority> { new PersonaCaptainPriority() } }), "matcher with no fields", 400, 400);
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: runtime logins and target preview", cases: cases);
         }
 

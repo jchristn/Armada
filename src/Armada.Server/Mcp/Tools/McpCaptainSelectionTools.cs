@@ -37,6 +37,22 @@ namespace Armada.Server.Mcp.Tools
                         return await selections.PreviewTargetAsync(McpToolHelpers.ResolveCallerContext(), new CaptainTargetPreviewRequest { Target = request.Target, Persona = request.Persona, VesselId = request.VesselId, Tier = request.Tier, PageSize = request.PageSize }).ConfigureAwait(false);
                     return await selections.PreviewAsync(McpToolHelpers.ResolveCallerContext(), request.MissionId, request.PageNumber, request.PageSize).ConfigureAwait(false);
                 });
+            object priorityPreviewSchema = new { type = "object", properties = new {
+                persona = new { type = "string", description = "Persona whose captain priorities to preview, for example Worker or Judge; omit for Worker" },
+                captainPriorities = McpPersonaTools.PrioritySchema,
+                priorityAvailability = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.PersonaPriorityAvailabilityEnum>(), description = "Availability policy to preview; omit for the persona's saved policy" },
+                priorityExhaustion = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.PersonaPriorityExhaustionEnum>(), description = "Exhaustion policy to preview; omit for the persona's saved policy" },
+                vesselId = new { type = "string", description = "Vessel the work would run on" },
+                tier = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.CaptainTierEnum>(), description = "Fallback tier the work would ask for" },
+                tenantId = new { type = "string", description = "Tenant to count captains in (global administrator only)" } } };
+            register("preview_persona_priorities", "Read-only \"matches now\" for a persona's captain priorities: for each row of the saved list, or of an unsaved captainPriorities list sent while editing, matchCount (captains in scope that match), eligibleCount (passing the router's eligibility rules now) and freeCount (eligible with a free slot within capacity limits), with considered, reasonCode and the selectedIndex dispatch would draw from. Never writes, reserves or launches.", priorityPreviewSchema,
+                async args => {
+                    if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");
+                    PersonaPriorityPreviewRequest request;
+                    try { request = args == null ? new PersonaPriorityPreviewRequest() : JsonSerializer.Deserialize<PersonaPriorityPreviewRequest>(args.Value, options) ?? new PersonaPriorityPreviewRequest(); }
+                    catch (JsonException) { throw new ArgumentException("Invalid persona priority preview arguments."); }
+                    return await selections.PreviewPersonaPrioritiesAsync(McpToolHelpers.ResolveCallerContext(), request).ConfigureAwait(false);
+                });
             register("get_captain_selection_history", "Page a visible mission's retained selection decisions. Optional query filters trigger, outcome and UTC time range before counts.",
                 new { type = "object", properties = new { missionId = new { type = "string" }, query = new { type = "object" } }, required = new[] { "missionId" } }, async args => {
                     if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");

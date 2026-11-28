@@ -40,6 +40,11 @@ namespace Armada.Server.Mcp.Tools
             }
         };
 
+        /// <summary>
+        /// JSON schema of a persona captain priority list, shared with the persona priority preview tool.
+        /// </summary>
+        internal static object PrioritySchema => _PrioritySchema;
+
         private static readonly object _LadderSchema = new
         {
             type = "array",

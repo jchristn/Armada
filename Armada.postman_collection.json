@@ -21440,6 +21440,52 @@
                         },
                         "description": "Who would run work for a captain target and an optional persona, vessel and tier right now, and the runner-up, without a mission. Never writes, reserves or launches. Returns SelectedLoginId, SelectedBand and SelectedAvailablePercent so a form can show, for example, will run on Claude Code, foundation@example.org (62% left). An invalid target is 400."
                     }
+                },
+                {
+                    "name": "Preview Persona Priorities",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"One row per priority with match, eligible and free counts\", () => { if (pm.response.code === 200) { const body = pm.response.json(); pm.expect(body.Priorities).to.be.an(\"array\"); body.Priorities.forEach(r => { pm.expect(r.FreeCount).to.be.at.most(r.EligibleCount); pm.expect(r.EligibleCount).to.be.at.most(r.MatchCount); }); } });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Persona\": \"Worker\",\n  \"CaptainPriorities\": [\n    {\n      \"LoginId\": \"{{runtimeLoginId}}\"\n    },\n    {\n      \"Runtime\": \"Codex\"\n    }\n  ],\n  \"PriorityAvailability\": \"FallThrough\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captain-selection/persona-priorities/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captain-selection",
+                                "persona-priorities",
+                                "preview"
+                            ]
+                        },
+                        "description": "\"Matches now\" for a persona's captain priorities (1.6.0). For each row of the persona's saved CaptainPriorities, or of the unsaved CaptainPriorities sent here while editing (with optional PriorityAvailability and PriorityExhaustion), MatchCount (captains in the caller's scope that match), EligibleCount (passing the router's eligibility rules now) and FreeCount (eligible with a free slot within runtime, endpoint and login capacity), with Considered, ReasonCode and the SelectedIndex dispatch would draw from. Omit CaptainPriorities to preview the saved list. Never writes, reserves or launches. An invalid matcher is 400."
+                    }
                 }
             ]
         },

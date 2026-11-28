@@ -71,6 +71,24 @@ namespace Armada.Client
             return _Transport.PostAsync<CaptainSelectionPreview>("/api/v1/captain-selection/preview", request, null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/captain-selection/persona-priorities/preview: "matches now" per persona captain priority. For each
+        /// row of the persona's saved list, or of the unsaved <c>CaptainPriorities</c> sent while editing, the captains it
+        /// matches, how many pass the router's eligibility rules and how many have a free slot. Never writes, reserves or
+        /// launches. Tenant and user come from the caller.
+        /// </summary>
+        /// <param name="request">Persona, optional unsaved priorities and policies, vessel and tier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The per-row counts.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (400 for an invalid matcher, 404 for a vessel outside the caller's scope), timeout, or transport failure.</exception>
+        [DashboardExport("previewPersonaPriorities")]
+        public Task<PersonaPriorityPreview?> PreviewPersonaPrioritiesAsync(PersonaPriorityPreviewRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<PersonaPriorityPreview>("/api/v1/captain-selection/persona-priorities/preview", request, null, token);
+        }
+
         /// <summary>Read retained immutable decision detail. Explicit cross-tenant scope requires a global administrator.</summary>
         [DashboardExport("getCaptainSelectionDecision")]
         public Task<CaptainSelectionDecisionDetail?> GetDecisionAsync(string decisionId, string? tenantId = null, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
