@@ -323,6 +323,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
         cancelLabel={t('Cancel')}
         onConfirm={() => { setConfirmDrain(false); void toggleActive(); }}
         onCancel={() => setConfirmDrain(false)}
+        danger
         testID="login-drain-confirm"
       />
       <ApiKeySheet

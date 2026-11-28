@@ -70,7 +70,7 @@ export default function DrainLoginDialog({ login, onClose, onDrained }: DrainLog
       dismissible={!busy}
       footer={(
         <>
-          <button type="button" className="btn btn-primary" onClick={() => void confirm()} disabled={busy || captains === null}>{busy ? t('Working...') : t('Drain login')}</button>
+          <button type="button" className="btn btn-danger" onClick={() => void confirm()} disabled={busy || captains === null}>{busy ? t('Working...') : t('Drain login')}</button>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
         </>
       )}
