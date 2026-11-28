@@ -11,11 +11,13 @@ import {
   summarizePlanningSession,
 } from '@dashboard/api/client';
 import { randomThinkingMessage } from '@dashboard/lib/askThinkingMessages';
+import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
 import { mergeSessionDetail } from '@dashboard/lib/liveMerge';
 import { withStoppedSession } from '@dashboard/lib/sessionViews';
 import { getLatestAssistantMessage, resolveDispatchSeedUpdate, type DispatchSeedState } from '@dashboard/lib/planningSessions';
 import { ActionRow, InfoRow, SwitchField, useActionRunner } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';
+import { CaptainTargetPicker } from '../../components/app/CaptainTargetPicker';
 import { statusTone } from '../../components/ask/statusTone';
 import { AppText, Banner, Button, ConfirmDialog, ErrorState, KeyboardAvoidingPane, LoadingState, Section, StatusBadge, TextField } from '../../components/ui';
 import { Disclosure } from '../../components/ui/Disclosure';
@@ -58,6 +60,8 @@ export function PlanningSessionView({ sessionId, catalog, embedded, initialCompo
   const [selectedMessageId, setSelectedMessageId] = useState('');
   const [dispatchTitle, setDispatchTitle] = useState('');
   const [dispatchDescription, setDispatchDescription] = useState('');
+  const [dispatchTarget, setDispatchTarget] = useState<CaptainTargetDraft>(() => emptyTargetDraft());
+  const [targetTried, setTargetTried] = useState(false);
   const seedRef = useRef<DispatchSeedState | null>(null);
   const [composer, setComposer] = useState(initialComposer ?? '');
   const [streaming, setStreaming] = useState(true);
@@ -190,11 +194,11 @@ export function PlanningSessionView({ sessionId, catalog, embedded, initialCompo
 
   const dispatch = async () => {
     if (!current || !dispatchDescription.trim()) return;
-    const voyage = await run('dispatch', () => dispatchPlanningSession(current.id, {
-      messageId: selectedMessageId || undefined,
-      title: dispatchTitle.trim() || undefined,
-      description: dispatchDescription.trim(),
-    }), t('Dispatch created from planning session.'));
+    if (targetDraftError(dispatchTarget)) { setTargetTried(true); return; }
+    const captainTarget = buildCaptainTarget(dispatchTarget);
+    // captainTarget: who runs every mission of the voyage (1.6.0 fix-up; older servers ignore it).
+    const body = { messageId: selectedMessageId || undefined, title: dispatchTitle.trim() || undefined, description: dispatchDescription.trim(), ...(captainTarget ? { captainTarget } : {}) };
+    const voyage = await run('dispatch', () => dispatchPlanningSession(current.id, body), t('Dispatch created from planning session.'));
     if (voyage) {
       const dispatchWarnings = dispatchWarningsOf(voyage);
       if (warningCount(dispatchWarnings) > 0) pushToast('warning', t('Dispatched with {{count}} warning(s): {{message}}', { count: warningCount(dispatchWarnings), message: firstWarningMessage(dispatchWarnings) }));
@@ -313,6 +317,8 @@ export function PlanningSessionView({ sessionId, catalog, embedded, initialCompo
                 textAlignVertical="top"
                 testID="planning-dispatch-description"
               />
+              <CaptainTargetPicker value={dispatchTarget} onChange={setDispatchTarget} vesselId={current.vesselId || undefined} disabled={busy === 'dispatch'}
+                showValidation={targetTried} testID="planning-dispatch-target" />
               <Button label={busy === 'summarize' ? t('Summarizing...') : t('Summarize Draft')} variant="secondary" onPress={() => void summarize()} disabled={!canSummarize} busy={busy === 'summarize'} testID="planning-summarize" />
               <Button label={t('Open In Dispatch')} variant="secondary" onPress={() => void openInDispatch(dispatchDescription, dispatchTitle || null)} disabled={!canOpenInDispatch} testID="planning-open-dispatch" />
               <Button label={busy === 'dispatch' ? t('Dispatching...') : t('Dispatch')} onPress={() => void dispatch()} disabled={!canDispatch} busy={busy === 'dispatch'} testID="planning-dispatch" />
