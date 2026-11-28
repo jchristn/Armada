@@ -9,16 +9,16 @@ var auth = http.post(base + '/api/v1/authenticate', {
 });
 if (!auth.ok) throw new Error('authenticate failed: ' + auth.status);
 var headers = { 'X-Token': json(auth.body).Token, 'Content-Type': 'application/json' };
-var name = 'personal@example.com';
+var loginName = 'personal@example.com';
 var list = http.get(base + '/api/v1/runtime-logins?pageSize=100&runtime=ClaudeCode', { headers: headers });
 if (!list.ok) throw new Error('list runtime logins failed: ' + list.status);
-var existing = (json(list.body).Objects || []).filter(function (l) { return l.Name === name; })[0];
+var existing = (json(list.body).Objects || []).filter(function (l) { return l.Name === loginName; })[0];
 if (existing) {
   output.loginId = existing.Id;
 } else {
   var created = http.post(base + '/api/v1/runtime-logins', {
     headers: headers,
-    body: JSON.stringify({ Name: name, Runtime: 'ClaudeCode', Mode: 'ConfigDirectory', Notes: 'Seeded for the mobile E2E Logins flow' }),
+    body: JSON.stringify({ Name: loginName, Runtime: 'ClaudeCode', Mode: 'ConfigDirectory', Notes: 'Seeded for the mobile E2E Logins flow' }),
   });
   if (!created.ok) throw new Error('create runtime login failed: ' + created.status + ' ' + created.body);
   output.loginId = json(created.body).Id;
