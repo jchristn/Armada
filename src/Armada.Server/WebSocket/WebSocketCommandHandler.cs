@@ -595,6 +595,9 @@ namespace Armada.Server.WebSocket
                 {
                     Mission newMission = JsonSerializer.Deserialize<WebSocketDataCommand<Mission>>(rawBody, _JsonOptions)?.Data!;
                     EntityUpdateMerger.ResetMissionConcurrencyMetadata(newMission);
+                    string? newMissionReferenceError = await new CaptainReferenceValidator(_Database).CheckTargetAsync(null, newMission.CaptainTarget, "CaptainTarget").ConfigureAwait(false);
+                    if (newMissionReferenceError != null)
+                        return WebSocketCommandError.Create("create_mission", WebSocketCommandErrorCodeEnum.InvalidArgument, newMissionReferenceError);
                     newMission = await _Admiral.DispatchMissionAsync(newMission).ConfigureAwait(false);
                     if (newMission.Status == MissionStatusEnum.Pending)
                     {
@@ -1286,6 +1289,9 @@ namespace Armada.Server.WebSocket
                     Pipeline newPipeline = JsonSerializer.Deserialize<WebSocketDataCommand<Pipeline>>(rawBody, _JsonOptions)?.Data!;
                     newPipeline.JudgeStrength ??= Armada.Core.Enums.JudgeStrengthPolicyEnum.Wait;
                     CollectionBounds.Validate(newPipeline);
+                    string? newPipelineReferenceError = await new CaptainReferenceValidator(_Database).CheckStagesAsync(null, newPipeline.Stages).ConfigureAwait(false);
+                    if (newPipelineReferenceError != null)
+                        return WebSocketCommandError.Create("create_pipeline", WebSocketCommandErrorCodeEnum.InvalidArgument, newPipelineReferenceError);
                     await DuplicateEntityGuard.EnsurePipelineNameAvailableAsync(_Database, newPipeline).ConfigureAwait(false);
                     newPipeline = await _Database.Pipelines.CreateAsync(newPipeline).ConfigureAwait(false);
                     return new { type = "command.result", action = "create_pipeline", data = (object)newPipeline };
@@ -1302,6 +1308,9 @@ namespace Armada.Server.WebSocket
                         if (patchPipeline.JudgeStrength.HasValue) existPipeline.JudgeStrength = patchPipeline.JudgeStrength;
                         if (patchPipeline.Stages != null && patchPipeline.Stages.Count > 0)
                         {
+                            string? updPipelineReferenceError = await new CaptainReferenceValidator(_Database).CheckStagesAsync(null, patchPipeline.Stages).ConfigureAwait(false);
+                            if (updPipelineReferenceError != null)
+                                return WebSocketCommandError.Create("update_pipeline", WebSocketCommandErrorCodeEnum.InvalidArgument, updPipelineReferenceError);
                             existPipeline.Stages = patchPipeline.Stages;
                             foreach (PipelineStage stage in existPipeline.Stages)
                                 stage.PipelineId = existPipeline.Id;

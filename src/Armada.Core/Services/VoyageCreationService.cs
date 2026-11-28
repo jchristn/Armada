@@ -310,6 +310,17 @@ namespace Armada.Core.Services
                 try { described.CaptainTarget!.Validate(); }
                 catch (ArgumentException ex) { throw new ArgumentException("Mission \"" + described.Title + "\": " + ex.Message, nameof(missions), ex); }
             }
+
+            // ML-5: a Captain or Login target and a captain assignment must name a captain or login of the vessel's tenant.
+            CaptainReferenceValidator references = new CaptainReferenceValidator(_Database);
+            string? referenceTenant = String.IsNullOrEmpty(vessel.TenantId) ? null : vessel.TenantId;
+            foreach (MissionDescription described in missions.Where(m => m.CaptainTarget != null))
+            {
+                string? targetError = await references.CheckTargetAsync(referenceTenant, described.CaptainTarget, "CaptainTarget", token).ConfigureAwait(false);
+                if (targetError != null) throw new ArgumentException("Mission \"" + described.Title + "\": " + targetError, nameof(missions));
+            }
+            string? assignmentError = await references.CheckAssignmentsAsync(referenceTenant, request.CaptainOverrides, token).ConfigureAwait(false);
+            if (assignmentError != null) throw new ArgumentException(assignmentError, nameof(request));
             foreach (string captainId in missions.Select(m => m.CaptainTarget?.Kind == CaptainTargetKindEnum.Captain ? m.CaptainTarget.CaptainId : m.RequestedCaptainId)
                 .Concat(request.CaptainOverrides.Select(o => o.CaptainId))
                 .Where(id => !String.IsNullOrEmpty(id)).Select(id => id!).Distinct())

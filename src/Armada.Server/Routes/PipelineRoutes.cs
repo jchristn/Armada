@@ -137,7 +137,7 @@ namespace Armada.Server.Routes
                 pipeline.Scope = ScopedVisibility.ResolveCreateScope(ctx, pipeline.Scope);
                 pipeline.JudgeStrength ??= JudgeStrengthPolicyEnum.Wait; // RS-8.7: new pipelines get the Judge strength rule.
                 CollectionBounds.Validate(pipeline);
-                string? createTargetError = StageTargetError(pipeline.Stages);
+                string? createTargetError = await new CaptainReferenceValidator(_database).CheckStagesAsync(ctx.IsAdmin ? null : ctx.TenantId, pipeline.Stages).ConfigureAwait(false);
                 if (createTargetError != null) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = createTargetError }; }
                 await DuplicateEntityGuard.EnsurePipelineNameAvailableAsync(_database, pipeline).ConfigureAwait(false);
                 pipeline = await _database.Pipelines.CreateAsync(pipeline).ConfigureAwait(false);
@@ -169,7 +169,7 @@ namespace Armada.Server.Routes
                 Pipeline body = JsonSerializer.Deserialize<Pipeline>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Pipeline.");
                 if (body.Description != null) existing.Description = body.Description;
-                string? updateTargetError = StageTargetError(body.Stages);
+                string? updateTargetError = await new CaptainReferenceValidator(_database).CheckStagesAsync(ctx.IsAdmin ? null : ctx.TenantId, body.Stages).ConfigureAwait(false);
                 if (updateTargetError != null) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = updateTargetError }; }
                 if (body.Stages != null && body.Stages.Count > 0) existing.Stages = body.Stages;
                 if (body.JudgeStrength.HasValue) existing.JudgeStrength = body.JudgeStrength;
@@ -218,18 +218,6 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
-        }
-
-        private static string? StageTargetError(List<PipelineStage>? stages)
-        {
-            if (stages == null) return null;
-            for (int i = 0; i < stages.Count; i++)
-            {
-                if (stages[i]?.CaptainTarget == null) continue;
-                try { stages[i].CaptainTarget!.Validate(); }
-                catch (ArgumentException ex) { return "CaptainTarget for stage " + (i + 1) + " is invalid: " + ex.Message; }
-            }
-            return null;
         }
     }
 }

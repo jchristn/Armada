@@ -2307,6 +2307,11 @@ on the next health check cycle.
 | `action` | string | Yes | `"create_mission"` |
 | `data` | object | Yes | Mission creation data |
 
+A `data.CaptainTarget` (1.6.0) of kind `Captain` or `Login` must name a captain or runtime login that exists; an
+unknown id is a `command.error` with code `InvalidArgument` naming the field and the id, and no mission is created.
+`create_pipeline` and `update_pipeline` apply the same check to every stage `CaptainTarget`, and `create_persona` and
+`update_persona` to the `CaptainId` and `LoginId` of `CaptainPriorities` and `EscalationLadder` rows.
+
 ---
 
 #### update_mission
