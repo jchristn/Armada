@@ -70,24 +70,28 @@ namespace Test.Shared.Suites.E2E
                 {
                     E2EServerFixture fixture = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                     string name = "rest-login-priority-" + Guid.NewGuid().ToString("N");
+                    // Matchers must name logins and captains that exist in the tenant (ML-5 reference check).
+                    string loginA = await CreateLoginAsync(fixture.AuthClient, name + "-a", token).ConfigureAwait(false);
+                    string loginB = await CreateLoginAsync(fixture.AuthClient, name + "-b", token).ConfigureAwait(false);
+                    string strong = await CreateCaptainAsync(fixture.AuthClient, name + "-strong", token).ConfigureAwait(false);
                     using (StringContent content = JsonHelper.ToJsonContent(new
                     {
                         name, promptTemplateName = "persona.worker", selectionStrategy = "MostRemainingAllowance",
-                        captainPriorities = new object[] { new { loginId = "rlg_a" }, new { loginId = "rlg_b", runtime = "ClaudeCode" }, new { runtime = "ClaudeCode" } },
-                        escalationLadder = new object[] { new { captainId = "cpt_strong" } }
+                        captainPriorities = new object[] { new { loginId = loginA }, new { loginId = loginB, runtime = "ClaudeCode" }, new { runtime = "ClaudeCode" } },
+                        escalationLadder = new object[] { new { captainId = strong } }
                     }))
                     using (HttpResponseMessage response = await fixture.AuthClient.PostAsync("/api/v1/personas", content, token).ConfigureAwait(false))
                     {
                         AssertEqual(HttpStatusCode.Created, response.StatusCode, await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
                         Persona persona = JsonHelper.Deserialize<Persona>(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
                         AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, persona.SelectionStrategy);
-                        AssertEqual("rlg_a", persona.CaptainPriorities[0].LoginId);
+                        AssertEqual(loginA, persona.CaptainPriorities[0].LoginId);
                     }
                     Persona read = await ReadAsync(fixture.AuthClient, name, token).ConfigureAwait(false);
                     AssertEqual(3, read.CaptainPriorities.Count);
-                    AssertEqual("rlg_b", read.CaptainPriorities[1].LoginId);
+                    AssertEqual(loginB, read.CaptainPriorities[1].LoginId);
                     AssertEqual(AgentRuntimeEnum.ClaudeCode, read.CaptainPriorities[1].Runtime);
-                    AssertEqual("cpt_strong", read.EscalationLadder[0].CaptainId);
+                    AssertEqual(strong, read.EscalationLadder[0].CaptainId);
                     await PutAsync(fixture.AuthClient, name, new { description = "unrelated edit" }, HttpStatusCode.OK, token).ConfigureAwait(false);
                     AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, (await ReadAsync(fixture.AuthClient, name, token).ConfigureAwait(false)).SelectionStrategy, "an omitted strategy is kept");
                     await PutAsync(fixture.AuthClient, name, new { selectionStrategy = "MostUsedAllowance" }, HttpStatusCode.OK, token).ConfigureAwait(false);
@@ -97,6 +101,25 @@ namespace Test.Shared.Suites.E2E
                         AssertTrue(deleted.IsSuccessStatusCode);
                 })
             });
+        }
+
+        private static async Task<string> CreateLoginAsync(HttpClient client, string name, CancellationToken token)
+        {
+            string directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "armada-test-logins", name);
+            using StringContent content = JsonHelper.ToJsonContent(new { Name = name, Runtime = "ClaudeCode", ConfigDirectory = directory });
+            using HttpResponseMessage response = await client.PostAsync("/api/v1/runtime-logins", content, token).ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.Created, response.StatusCode, body);
+            return JsonHelper.Deserialize<RuntimeLogin>(body).Id;
+        }
+
+        private static async Task<string> CreateCaptainAsync(HttpClient client, string name, CancellationToken token)
+        {
+            using StringContent content = JsonHelper.ToJsonContent(new { Name = name, Runtime = "ClaudeCode" });
+            using HttpResponseMessage response = await client.PostAsync("/api/v1/captains", content, token).ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            AssertTrue(response.IsSuccessStatusCode, body);
+            return JsonHelper.Deserialize<Captain>(body).Id;
         }
 
         private static async Task<Persona> ReadAsync(HttpClient client, string name, CancellationToken token)

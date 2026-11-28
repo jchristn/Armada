@@ -64,10 +64,16 @@ namespace Test.Shared.Suites.Services
                 Pipeline pipeline = TargetedPipeline(scope.Tenant.Id);
                 await db.Driver.Pipelines.CreateAsync(pipeline, token).ConfigureAwait(false);
                 AuthContext admin = AuthContext.Authenticated(scope.Tenant.Id, scope.Admin.Id, false, true, "Test");
+                // A Login target must name a login of the vessel's tenant (ML-5 reference check).
+                RuntimeLogin workerLogin = await db.Driver.RuntimeLogins.CreateAsync(new RuntimeLogin
+                {
+                    Name = "stage-target-worker", Runtime = AgentRuntimeEnum.ClaudeCode, TenantId = scope.Tenant.Id,
+                    ConfigDirectory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "armada-test-logins", "stage-target-" + Guid.NewGuid().ToString("N"))
+                }, token).ConfigureAwait(false);
                 MissionDescription described = new MissionDescription("targeted", "do the work")
                 {
                     RequestedCaptainId = "cpt_ignored",
-                    CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = "rlg_worker", Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance }
+                    CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = workerLogin.Id, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance }
                 };
                 VoyageCreationRequest request = new VoyageCreationRequest { Title = "Targets", Description = "Objective", VesselId = scope.Vessel.Id, PipelineId = pipeline.Id,
                     Missions = new List<MissionDescription> { described } };
@@ -75,7 +81,7 @@ namespace Test.Shared.Suites.Services
                 List<Mission> missions = await db.Driver.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false);
                 Mission worker = missions.Single(m => m.Persona == "Worker");
                 Mission judge = missions.Single(m => m.Persona == "Judge");
-                AssertEqual("rlg_worker", worker.CaptainTarget!.LoginId, "the dispatch target goes to the first stage");
+                AssertEqual(workerLogin.Id, worker.CaptainTarget!.LoginId, "the dispatch target goes to the first stage");
                 AssertEqual(CaptainTargetSourceEnum.Mission, worker.CaptainTargetSource);
                 AssertNull(worker.RequestedCaptainId, "the target wins over RequestedCaptainId");
                 AssertEqual(AgentRuntimeEnum.Codex, judge.CaptainTarget!.Runtime, "later stages get their stage target");
