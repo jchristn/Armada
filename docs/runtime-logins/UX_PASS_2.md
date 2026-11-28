@@ -6,7 +6,7 @@ Screenshots are in `benchmarks/results/1.6.0/ux-pass-2/` (git-ignored): `before/
 
 ## Summary
 
-No S1 findings. 8 S2, 13 S3 and 6 S4. Every S2 is fixed. 11 of the 13 S3 are fixed (UX2-16 needs a change to existing catalog keys; UX2-21 needs a backend aggregate); 1 of the 6 S4 is fixed and 1 partly. The pass 1 leftovers that are UI (UX1-25 to UX1-31, UX1-M18 to UX1-M20) are fixed, and after merging the backend support (feature/v1.6.0 at 25786c86a) so are UX1-23, UX1-24 and UX1-M17 (see "Backend support consumed").
+No S1 findings. 8 S2, 13 S3 and 6 S4. Every S2 is fixed. 12 of the 13 S3 are fixed (UX2-16 needs a change to existing catalog keys; UX2-21 was fixed by the follow-up summary route); 5 of the 6 S4 are fixed and 1 partly (UX2-17). The pass 1 leftovers that are UI (UX1-25 to UX1-31, UX1-M18 to UX1-M20) are fixed, and after merging the backend support (feature/v1.6.0 at 25786c86a) so are UX1-23, UX1-24 and UX1-M17 (see "Backend support consumed").
 
 | Task (ML-15.1) | Target | Before | After |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Reference: Hydra's capacity and quota views (`admin-dashboard/src/components/Ove
 - The bars filled with what was used while the text said what was left, so a nearly empty green bar meant "plenty". Hydra and the Captains tab both fill with the quantity they name. Fixed: the bars fill with what is left (UX2-10).
 - Login status badges were round pills; the Captains tab, Model Profiles and Reliability use the square `.tag`. On the Captains tab the two shapes sat side by side. Fixed (UX2-11).
 - Spacing, page header, table toolbar and typography already come from the shared `PageHeader` and `DataTable`, as on the neighbouring tabs. The dark theme uses the same tokens; the attention card's red edge and the usage level colors read on both backgrounds (`matrix/*_dark_*`).
-- Remaining: the Captains tab still shows usage as "% used" chips while Logins says "% left" (UX2-26).
+- The Captains tab showed usage as "% used" chips while Logins said "% left". Fixed: both say "% left" (UX2-26).
 
 ## Findings
 
@@ -56,15 +56,15 @@ Reference: Hydra's capacity and quota views (`admin-dashboard/src/components/Ove
 | UX2-15 | S3 | Sign-in hints rendered in the danger banner's red | Login page of a signed-out login | Readable body text | Red bullet text | before/login-detail_en_light_1280.png | Fixed |
 | UX2-16 | S3 | German mixes "Laufzeit-Anmeldung" with "Runtime-Anmeldung" and the informal "du" with the catalog's "Sie" in the shared reason keys | Mission waiting on a login, German | One term ("Runtime-Anmeldung"), "Sie" | "Die Laufzeit-Anmeldung ... Melde dich ... an" in 7 `usageSelection.reason.*` keys | n/a (catalog scan) | Not fixed: existing catalog keys, which this pass may not change |
 | UX2-17 | S4 | Spanish translates the term "Runtime" as "Entorno" while login strings say "runtime" | Persona priorities, Spanish | One term | Both | n/a (catalog scan) | Partly fixed: the target picker now uses "Captain runtime" (UX1-29); the shared "Runtime" key is unchanged |
-| UX2-18 | S4 | Some failures fall back to "Save failed." when the server sends no message | Login edit or drain against a server error without a message | What to do next | "Save failed." | n/a | Not fixed |
+| UX2-18 | S4 | Some failures fall back to "Save failed." when the server sends no message | Login edit or drain against a server error without a message | What to do next | "Save failed." | n/a | Fixed: the shared `loginFailureText` keeps a server reason, else adds the HTTP status and points at the Admiral log, or, with no answer, at the connection; both end with "try again" (dashboard login dialogs, row actions, captain login field, discovery; mobile login page and API key sheet) |
 | UX2-19 | S2 | Mobile had no way to see the login closest to a limit without scrolling every row (task c on mobile) | Mobile, Captains, Logins | The same answer as the dashboard | Rows only; no usage sort | n/a (no mobile screenshots) | Fixed: KPI summary from the shared helper |
-| UX2-20 | S4 | Drain dialog's confirm button uses the primary accent, not a warning tone | Drain dialog | A warning tone | Primary blue | after/logins-drain-dialog_en_light_1280.png | Not fixed |
-| UX2-21 | S3 | The Logins summary reads every login (pages of 1000) while the table pages on the server | Logins tab | One aggregate request | One extra unfiltered read on open and refresh (not on filter, sort or page changes) | n/a | Not fixed: needs a summary or aggregate route |
+| UX2-20 | S4 | Drain dialog's confirm button uses the primary accent, not a warning tone | Drain dialog | A warning tone | Primary blue | after/logins-drain-dialog_en_light_1280.png | Fixed: `btn-danger` on the dashboard and the ConfirmDialog `danger` tone on mobile, like the other destructive confirms |
+| UX2-21 | S3 | The Logins summary reads every login (pages of 1000) while the table pages on the server | Logins tab | One aggregate request | One extra unfiltered read on open and refresh (not on filter, sort or page changes) | n/a | Fixed: `GET /api/v1/runtime-logins/summary` (MCP `get_runtime_logins_summary`, SDK `RuntimeLogins.GetSummaryAsync`) returns the counts, the logins that need attention and the closest login per window; the dashboard strip and the mobile summary make that one request |
 | UX2-22 | S3 | Persona priority "matches now" counted in the browser (UX1-24, UX1-M17) | Persona priorities | The router's preview | Configured captains counted, whether or not free or eligible | n/a | Fixed: `persona-priorities/preview` for the unsaved list; each row shows matched, can take work and free (dashboard and mobile) |
-| UX2-23 | S4 | Dashboard keeps "{{count}} captain(s)" style plurals in the bind button and toasts | Bind captains | "Bind 1 captain" | "Bind 1 captain(s)" | after/wizard-bind-after-verify_en_light_1280.png | Not fixed (mobile now uses an ICU plural) |
+| UX2-23 | S4 | Dashboard keeps "{{count}} captain(s)" style plurals in the bind button and toasts | Bind captains | "Bind 1 captain" | "Bind 1 captain(s)" | after/wizard-bind-after-verify_en_light_1280.png | Fixed: ICU plurals in the bind button, the bind and delete toasts and the delete dialog, as mobile does |
 | UX2-24 | S3 | Stage target dialog could not be reached at 390 px by the capture (pass 1 gap) | Pipeline, stage menu at 390 px | Captured | Not captured | matrix/stage-target-dialog_en_light_390.png | Fixed in the capture (through Edit stages); the dialog fits and focuses the current mode |
 | UX2-25 | S3 | Planning dispatch card never captured (pass 1 gap) | Dispatch, Planning, a session with a reply | Captured with the target picker | Not captured | matrix/planning-dispatch-card_en_light_1280.png | Fixed in the capture (mocked session); the picker and preview match Dispatch |
-| UX2-26 | S4 | Captains tab says "% used", Logins says "% left" | Captains tab next to Logins | One direction | Two | after/captains-list_en_light_1280.png | Not fixed |
+| UX2-26 | S4 | Captains tab says "% used", Logins says "% left" | Captains tab next to Logins | One direction | Two | after/captains-list_en_light_1280.png | Fixed: the Captains tab chip says "% left" (dashboard usage cell and mobile captain rows) |
 | UX2-27 | S3 | Logins table scrolled sideways at 390 px (UX1-25) | Logins tab at 390 px | Cards | Inside-table horizontal scroll | before/logins-tab_en_light_390.png | Fixed: cards with labelled fields and labelled filters |
 
 ## Pass 1 leftovers (UI)
@@ -99,13 +99,10 @@ The backend support was merged from feature/v1.6.0 (25786c86a) into this branch 
 5. `NoteDetails`: each note's `Template` (a catalog phrase) is translated and filled with `Parameters`; a note without a template shows its `Text`; an older server's `Notes` show as they are.
 6. Strategy labels: `UsageSelectionMessages.json` now matches the terms the UI already uses. The settings panel test expects "Lowest usage" and "Drain one login first". The non-English `usageSelection.mostRemaining`, `usageSelection.mostUsed` and `usageSelection.strategyHint` are left for the coordinator.
 
-Remaining for the backend: a summary or aggregate route for the Logins strip (UX2-21).
+The Logins strip's summary route (UX2-21) followed: `GET /api/v1/runtime-logins/summary`.
 
 ## Recommendations (remaining)
 
-- UX2-21: a summary route (counts by status, the closest login per window) so the strip needs one small request.
 - UX2-16: change the seven German `usageSelection.reason.*` translations to "Runtime-Anmeldung" and "Sie" (owner of the shared reason catalog).
-- UX2-17, UX2-23, UX2-26: small copy items for 1.6.x: one Spanish term for runtime, ICU plurals for the remaining "(s)" strings, and "% left" on the Captains tab usage chip.
-- UX2-18: give login write routes a message on every 4xx, so the fallback is never shown.
-- UX2-20: a warning tone for the Drain confirm button, if the shared button set gets one.
+- UX2-17: one Spanish term for runtime (UX2-23 and UX2-26 are fixed).
 - Mobile screenshots: run `scripts/mobile/capture-store-screenshots.sh` on a machine with a Release build, a demo Admiral and a Java runtime for Maestro.

@@ -13,7 +13,6 @@ host. Captains bound to a login run as that account.
 | `ListAsync(RuntimeLoginQuery?)` | `GET /api/v1/runtime-logins` |
 | `EnumerateAsync(RuntimeLoginQuery?)` | `POST /api/v1/runtime-logins/enumerate` |
 | `GetSummaryAsync(RuntimeLoginQuery?)` | `GET /api/v1/runtime-logins/summary` (filters only; returns `RuntimeLoginOverview`) |
-| `GetSummaryAsync(RuntimeLoginQuery?)` | `GET /api/v1/runtime-logins/summary` (filters only; returns `RuntimeLoginOverview`) |
 | `GetAsync(id)` | `GET /api/v1/runtime-logins/{id}` |
 | `CreateAsync(RuntimeLoginRequest)` | `POST /api/v1/runtime-logins` |
 | `UpdateAsync(id, RuntimeLoginRequest)` | `PUT /api/v1/runtime-logins/{id}` |
