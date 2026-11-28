@@ -73,6 +73,14 @@ namespace Armada.Core.Models
         /// </summary>
         public ReviewDenyActionEnum ReviewDenyAction { get; set; } = ReviewDenyActionEnum.RetryStage;
 
+        /// <summary>
+        /// Optional captain target for this stage's missions, for example "lowest usage Codex" for a Judge stage. Null
+        /// routes the stage by its persona. A mission target and the voyage assignment for the stage's persona win over
+        /// it; it wins over the persona's priorities and default captain. Copied onto each mission when the voyage is
+        /// created, so a later pipeline edit does not change running voyages.
+        /// </summary>
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
         #endregion
 
         #region Private-Members

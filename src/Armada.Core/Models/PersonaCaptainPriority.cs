@@ -5,10 +5,18 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// Matches a captain class. Non-null fields are combined with AND; list order sets priority.
-    /// At least one field is required. Model and Mux endpoint names ignore case; API endpoint IDs match exactly.
+    /// At least one field is required. Model and Mux endpoint names ignore case; API endpoint IDs, captain IDs and login IDs match exactly.
     /// </summary>
     public class PersonaCaptainPriority
     {
+        /// <summary>Optional captain identifier (cpt_ prefix), up to 1024 characters. Null matches every captain.</summary>
+        [MaxLength(1024)]
+        public string? CaptainId { get; set; } = null;
+
+        /// <summary>Optional runtime login identifier (rlg_ prefix), up to 1024 characters. Null matches every login, including the host default login.</summary>
+        [MaxLength(1024)]
+        public string? LoginId { get; set; } = null;
+
         /// <summary>Optional runtime type. Null matches every runtime.</summary>
         public AgentRuntimeEnum? Runtime { get; set; } = null;
 

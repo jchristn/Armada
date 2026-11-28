@@ -64,9 +64,13 @@ namespace Armada.Core.Services
 
         internal async Task<bool> HasStrictCaptainOverrideAsync(Mission mission, CancellationToken token)
         {
+            // A mission's own target wins over the voyage assignment (ML-5.5); a strict Captain target pins its captain.
+            CaptainTarget? own = CaptainTargetResolver.MissionTarget(mission);
+            if (own != null)
+                return own.Kind == CaptainTargetKindEnum.Captain && own.Strict && !String.IsNullOrEmpty(own.CaptainId)
+                    && String.Equals(own.CaptainId, mission.RequestedCaptainId, StringComparison.Ordinal);
             List<CaptainAssignmentOverride> overrides = await ReadVoyageCaptainOverridesAsync(mission.VoyageId, token).ConfigureAwait(false);
-            CaptainAssignmentOverride? chosen = overrides.FirstOrDefault(o => PersonaCatalog.Matches(o.Persona, RoutingPersona(mission)))
-                ?? overrides.FirstOrDefault(o => o.Persona == "*" || String.IsNullOrEmpty(o.Persona));
+            CaptainAssignmentOverride? chosen = CaptainTargetResolver.ChooseAssignment(overrides, RoutingPersona(mission));
             return chosen?.StrictCaptain == true && !String.IsNullOrEmpty(chosen.CaptainId);
         }
 
@@ -116,7 +120,33 @@ namespace Armada.Core.Services
                 context.Persona = await _Context.MissionDispatchPass.PassPersonaAsync(mission.TenantId, context.RoutingPersona, mission.UserId, token).ConfigureAwait(false);
             }
             context.EnvelopeGate = await _Context.WorkerEnvelopeService.BuildWorkerEnvelopeGateAsync(mission, token).ConfigureAwait(false);
+
+            // ML-5.5: one resolution of target and strategy precedence, shared by eligibility, buckets and usage ranking.
+            List<CaptainAssignmentOverride> assignments = await ReadVoyageCaptainOverridesAsync(mission.VoyageId, token).ConfigureAwait(false);
+            CaptainAssignmentOverride? assignment = CaptainTargetResolver.ChooseAssignment(assignments, context.RoutingPersona);
+            Persona? routingPersona = context.Persona
+                ?? await _Context.MissionDispatchPass.PassPersonaAsync(mission.TenantId, context.RoutingPersona, mission.UserId, token).ConfigureAwait(false);
+            context.Routing = CaptainTargetResolver.Resolve(mission, assignment, routingPersona, _Settings.EffectiveUsageSelection.Strategy);
+            context.LoginFacts = await ReadLoginFactsAsync(mission.TenantId, visible, token).ConfigureAwait(false);
+            context.EvaluatedUtc = DateTime.UtcNow;
             return context;
+        }
+
+        internal async Task<Dictionary<string, RuntimeLoginRoutingFact>> ReadLoginFactsAsync(string? tenantId, IEnumerable<Captain> captains, CancellationToken token)
+        {
+            List<string> loginIds = captains.Where(c => !String.IsNullOrEmpty(c.LoginId)).Select(c => c.LoginId!).Distinct(StringComparer.Ordinal).ToList();
+            if (loginIds.Count == 0) return new Dictionary<string, RuntimeLoginRoutingFact>(StringComparer.Ordinal);
+            try
+            {
+                Dictionary<string, RuntimeLoginRoutingFact> facts = await _Context.RuntimeLoginFacts.ReadAsync(tenantId, loginIds, token).ConfigureAwait(false);
+                return facts ?? new Dictionary<string, RuntimeLoginRoutingFact>(StringComparer.Ordinal);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                // Facts are advisory: an unavailable source never blocks routing, it only drops the login constraints.
+                _Logging.Warn(_Header + "runtime login facts unavailable; routing without login constraints: " + ex.Message);
+                return new Dictionary<string, RuntimeLoginRoutingFact>(StringComparer.Ordinal);
+            }
         }
 
         internal static string? CaptainIneligibilityReason(Captain captain, Mission mission, CaptainEligibilityContext context)
@@ -132,6 +162,11 @@ namespace Armada.Core.Services
             if (context.ExcludedAuthors.Contains(captain.Id)) return Failure("ReviewAuthorExcluded", "authored an earlier stage");
             if (!CaptainVisibleToMission(captain, mission)) return Failure("CaptainScopeMismatch", "belongs to another tenant or user");
             if (captain.QuarantineUntilUtc.HasValue && captain.QuarantineUntilUtc > DateTime.UtcNow) return Failure(UsageQuotaHold.IsQuotaOwned(captain.QuarantineReason) ? "AccountQuotaExhausted" : "CaptainQuarantined", "quarantined");
+            if (!String.IsNullOrEmpty(captain.LoginId) && context.LoginFacts.TryGetValue(captain.LoginId, out RuntimeLoginRoutingFact? login))
+            {
+                string? loginReason = login.BlockingReason(context.EvaluatedUtc);
+                if (loginReason != null) return Failure(loginReason, LoginBlockSummary(loginReason, login));
+            }
             if (context.EnvelopeGate != null && context.EnvelopeGate.Exclusions.TryGetValue(captain.Id, out string? envelopeReason)) return Failure("WorkerEnvelopeIncompatible", envelopeReason);
             if (context.ContextExclusions.TryGetValue(captain.Id, out string? contextReason)) return Failure("ContextTooSmall", contextReason);
             if (!String.IsNullOrEmpty(mission.RequestedCaptainId) && captain.Id == mission.RequestedCaptainId) return null;
@@ -140,6 +175,15 @@ namespace Armada.Core.Services
             if (context.UsageFallbackRequired) return Failure("FallbackPermissionRequired", "preferred captain fallback requires administrator authorization");
             if (context.JudgePolicy == JudgeStrengthPolicyEnum.Wait && !JudgeStrengthRule.Meets(captain, context.JudgeRequiredTier))
                 return Failure("JudgeStrength", "tier " + CaptainTierSelector.EffectiveTier(captain) + " is below the reviewed work's tier " + context.JudgeRequiredTier!.Value + " (Judge strength rule)");
+            // ML-5.6: a Login or Runtime target is an explicit choice like a requested captain, so a matching captain
+            // bypasses the persona and tier fences; a strict target admits nothing else.
+            CaptainTarget? target = String.IsNullOrEmpty(mission.RequestedCaptainId) ? context.Routing.BucketTarget : null;
+            if (target != null)
+            {
+                string? mismatch = CaptainTargetResolver.MismatchReason(target, captain);
+                if (mismatch == null) return null;
+                if (target.Strict) return Failure(mismatch, "not " + target.Describe() + " (strict " + context.Routing.TargetSource.ToString().ToLowerInvariant() + " target)");
+            }
             if (context.DefaultCaptainId != null && captain.Id == context.DefaultCaptainId) return null;
             if (!String.IsNullOrEmpty(captain.AllowedPersonas) && !CaptainAllowsPersona(captain, context.RoutingPersona)) return Failure("PersonaNotAllowed", "persona not allowed");
             if (mission.Tier.HasValue && !CaptainTierSelector.CanHandle(captain, mission.Tier.Value)) return Failure("TierBelowRequirement", "tier below " + mission.Tier.Value);
@@ -316,6 +360,22 @@ namespace Armada.Core.Services
                     || await HasStrictCaptainOverrideAsync(mission, token).ConfigureAwait(false))
                     return groups.FirstOrDefault()?.Captains.FirstOrDefault();
             }
+            else if (context.Routing.BucketTarget != null)
+            {
+                // ML-5.6: the resolved Login or Runtime target is one bucket ahead of persona buckets, so usage ranking
+                // compares every matching login together. Judge rules still apply on top: a non-author that meets the
+                // Judge strength rule first, then a non-author that does not, then an author.
+                CaptainTarget target = context.Routing.BucketTarget;
+                List<Captain> matching = idleCaptains.Where(c => CaptainTargetResolver.Matches(target, c))
+                    .OrderBy(c => c.ActiveMissionCount).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
+                bool judgeRule = context.JudgePolicy != JudgeStrengthPolicyEnum.Off;
+                AddGroup("RequestedTarget", matching.Where(c => !reviewAuthors.Contains(c.Id) && (!judgeRule || JudgeStrengthRule.Meets(c, context.JudgeRequiredTier))));
+                AddGroup("RequestedTargetJudgeException", matching.Where(c => !reviewAuthors.Contains(c.Id)));
+                AddGroup("RequestedTargetAuthor", matching);
+                // A strict target has no fallback buckets, including when none of its captains is idle.
+                if (target.Strict) return groups.FirstOrDefault()?.Captains.FirstOrDefault();
+                if (context.DefaultCaptainId != null) AddGroup("PersonaDefaultCaptain", idleCaptains.Where(c => c.Id == context.DefaultCaptainId));
+            }
             else if (context.DefaultCaptainId != null)
                 AddGroup("PersonaDefaultCaptain", idleCaptains.Where(c => c.Id == context.DefaultCaptainId));
 
@@ -345,6 +405,8 @@ namespace Armada.Core.Services
         {
             if (mission == null) return;
             if (!String.IsNullOrEmpty(mission.RequestedCaptainId)) return;
+            // ML-5.5: a mission's own target wins over the voyage assignment, so the assignment is not applied to it.
+            if (CaptainTargetResolver.MissionTarget(mission) != null) return;
             string routingPersona = RoutingPersona(mission);
 
             string? resolvedCaptainId = null;
@@ -355,24 +417,7 @@ namespace Armada.Core.Services
             // An exact per-persona override wins; a wildcard override ("*" or empty persona) applies to every
             // step and is the fallback. The wildcard lets a dispatch pin one captain regardless of pipeline
             // (including "Inherit", where the resolved stages are not known at dispatch time).
-            CaptainAssignmentOverride? exactMatch = null;
-            CaptainAssignmentOverride? wildcardMatch = null;
-            foreach (CaptainAssignmentOverride ov in overrides)
-            {
-                if (String.IsNullOrEmpty(ov.Persona) || ov.Persona == "*")
-                {
-                    if (wildcardMatch == null) wildcardMatch = ov;
-                    continue;
-                }
-
-                if (PersonaCatalog.Matches(ov.Persona, routingPersona))
-                {
-                    exactMatch = ov;
-                    break;
-                }
-            }
-
-            CaptainAssignmentOverride? chosen = exactMatch ?? wildcardMatch;
+            CaptainAssignmentOverride? chosen = CaptainTargetResolver.ChooseAssignment(overrides, routingPersona);
             if (chosen != null)
             {
                 resolvedCaptainId = String.IsNullOrEmpty(chosen.CaptainId) ? null : chosen.CaptainId;
@@ -446,6 +491,9 @@ namespace Armada.Core.Services
         internal async Task<List<CaptainAssignmentOverride>> ReadVoyageCaptainOverridesAsync(string? voyageId, CancellationToken token)
         {
             if (String.IsNullOrEmpty(voyageId)) return new List<CaptainAssignmentOverride>();
+            // ML-0.10: the relational rows first; a voyage without rows (written before 1.6.0) falls back to the JSON column.
+            List<CaptainAssignmentOverride> rows = await _Context.MissionDispatchPass.PassVoyageAssignmentsAsync(voyageId, token).ConfigureAwait(false);
+            if (rows.Count > 0) return rows;
             Voyage? voyage = await _Context.MissionDispatchPass.PassVoyageAsync(voyageId, token).ConfigureAwait(false);
             if (voyage == null) return new List<CaptainAssignmentOverride>();
             return DeserializeCaptainOverrides(voyage.CaptainOverridesJson);
@@ -569,6 +617,15 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private static string LoginBlockSummary(string reason, RuntimeLoginRoutingFact login)
+        {
+            if (reason == UsageSelectionReasonCodes.LoginCooldown)
+                return "login " + login.LoginId + " is cooling down until " + login.CooldownUntilUtc!.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
+            if (reason == UsageSelectionReasonCodes.LoginConcurrencyLimit)
+                return "login " + login.LoginId + " already runs " + login.ActiveMissionCount + " of " + login.MaxConcurrentMissions + " concurrent missions";
+            return "login " + login.LoginId + " is " + (login.Active ? login.Status.ToString().ToLowerInvariant() : "inactive") + "; sign in again or verify it";
+        }
 
         private async Task<HashSet<string>> ReviewAuthorCaptainIdsAsync(Mission mission, CancellationToken token)
         {

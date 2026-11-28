@@ -128,7 +128,7 @@ namespace Armada.Server
                 CanSelect = row.Eligible && row.Band != Armada.Core.Enums.UsageSelectionBandEnum.Blocked
                     && (row.Band != Armada.Core.Enums.UsageSelectionBandEnum.Unknown || policy?.UnknownUsageBehavior == Armada.Core.Enums.UsageUnknownBehaviorEnum.AllowDeprioritized),
                 NextReconsiderUtc = row.NextReconsiderUtc, CapturedUtc = row.EvidenceCapturedUtc, ActualSelection = row.CaptainId == decision.SelectedCaptainId,
-                HypotheticalSelection = row.CaptainId == decision.HypotheticalCaptainId
+                HypotheticalSelection = row.CaptainId == decision.HypotheticalCaptainId, LoginId = row.LoginId, LossReasonCode = row.LossReasonCode
             }).ToList(), page.TotalRecords);
         }
 

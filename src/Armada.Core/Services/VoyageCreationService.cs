@@ -304,7 +304,13 @@ namespace Armada.Core.Services
             string? pipelineId,
             CancellationToken token)
         {
-            foreach (string captainId in missions.Select(m => m.RequestedCaptainId)
+            // A captain target is validated before anything is written; a Captain target names its captain like RequestedCaptainId.
+            foreach (MissionDescription described in missions.Where(m => m.CaptainTarget != null))
+            {
+                try { described.CaptainTarget!.Validate(); }
+                catch (ArgumentException ex) { throw new ArgumentException("Mission \"" + described.Title + "\": " + ex.Message, nameof(missions), ex); }
+            }
+            foreach (string captainId in missions.Select(m => m.CaptainTarget?.Kind == CaptainTargetKindEnum.Captain ? m.CaptainTarget.CaptainId : m.RequestedCaptainId)
                 .Concat(request.CaptainOverrides.Select(o => o.CaptainId))
                 .Where(id => !String.IsNullOrEmpty(id)).Select(id => id!).Distinct())
             {
@@ -400,8 +406,21 @@ namespace Armada.Core.Services
                             mission.ReviewDenyAction = stage.ReviewDenyAction;
                         }
 
-                        // A requested captain applies to the first stage only; later stages are routed by their persona.
+                        // A requested captain or captain target applies to the first stage only; later stages are routed by
+                        // their stage target and persona. A stage target is copied so a later pipeline edit does not change it.
                         if (first) mission.RequestedCaptainId = md.RequestedCaptainId;
+                        if (first && md.CaptainTarget != null)
+                        {
+                            mission.CaptainTarget = md.CaptainTarget.Copy();
+                            mission.CaptainTargetSource = CaptainTargetSourceEnum.Mission;
+                        }
+                        else if (stage?.CaptainTarget != null)
+                        {
+                            mission.CaptainTarget = stage.CaptainTarget.Copy();
+                            mission.CaptainTargetSource = CaptainTargetSourceEnum.Stage;
+                        }
+                        string? targetNote = CaptainTargetResolver.Normalize(mission);
+                        if (targetNote != null) _Logging.Info(_Header + "dispatch of voyage \"" + request.Title + "\": " + targetNote);
 
                         // The advisor sees the voyage's earlier first stages as active work, as it did when each was stored
                         // before the next was advised; it may chain this mission after one of them.
@@ -469,7 +488,14 @@ namespace Armada.Core.Services
             voyage.TenantId = tenantId;
             voyage.UserId = caller?.UserId ?? vesselOwnerId;
             voyage.Status = VoyageStatusEnum.Open;
-            voyage.CaptainOverridesJson = MissionService.SerializeCaptainOverrides(request.CaptainOverrides);
+            // ML-0.10: assignments are written as voyage_captain_assignments rows only; the JSON column is read for older voyages.
+            List<CaptainAssignmentOverride> assignments = (request.CaptainOverrides ?? new List<CaptainAssignmentOverride>()).Where(o => o != null).ToList();
+            foreach (CaptainAssignmentOverride assignment in assignments)
+            {
+                string? error = assignment.Validate();
+                if (error != null) throw new ArgumentException(error + ".", nameof(request));
+            }
+            voyage.CaptainAssignments = assignments;
             voyage.ApprovalOptions = request.ApprovalOptions?.Snapshot();
             voyage.LandingMode = request.LandingMode;
             voyage.IsEvaluation = request.IsEvaluation;

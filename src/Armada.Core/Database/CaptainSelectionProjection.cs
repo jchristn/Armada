@@ -56,6 +56,8 @@ namespace Armada.Core.Database
                 while (await reader.ReadAsync(token).ConfigureAwait(false))
                 {
                     bool selected = Text("visible_selected_id") != null;
+                    CaptainSelectionDecision explained = new CaptainSelectionDecision();
+                    CaptainSelectionDecisionRows.ReadTargetColumns(reader, explained);
                     rows.Add(new CaptainSelectionDecisionView
                     {
                         Id = Text("id")!, TenantId = Text("tenant_id")!, MissionId = Text("mission_id")!, Trigger = Text("trigger_kind")!, Outcome = Text("outcome")!,
@@ -64,7 +66,10 @@ namespace Armada.Core.Database
                         SelectedCaptainId = Text("visible_selected_id"), SelectedCaptainName = Text("selected_name"), SelectedCaptainAvailable = Convert.ToInt32(reader["selected_available"]) != 0,
                         IntendedModel = selected ? Text("selected_model") : null, ReportedModel = selected ? Text("reported_model") : null, ModelReportingSource = selected ? Text("model_source") : null,
                         HypotheticalCaptainId = Text("visible_proposed_id"), ReasonCode = Text("primary_reason_code")!, AlgorithmVersion = Text("algorithm_version")!, PolicyRevisionId = Text("policy_revision_id")!,
-                        EvaluatedUtc = ParseUtc(reader["evaluated_utc"]), NextReconsiderUtc = reader["next_reconsider_utc"] == DBNull.Value ? null : ParseUtc(reader["next_reconsider_utc"])
+                        EvaluatedUtc = ParseUtc(reader["evaluated_utc"]), NextReconsiderUtc = reader["next_reconsider_utc"] == DBNull.Value ? null : ParseUtc(reader["next_reconsider_utc"]),
+                        Target = explained.Target, TargetSource = explained.TargetSource, EffectiveStrategy = explained.EffectiveStrategy, StrategySource = explained.StrategySource,
+                        SelectedLoginId = selected ? explained.SelectedLoginId : null, SelectedBand = selected ? explained.SelectedBand : null,
+                        SelectedAvailablePercent = selected ? explained.SelectedAvailablePercent : null, SelectedRoutingBucket = selected ? explained.SelectedRoutingBucket : null
                     });
                 }
                 return rows;

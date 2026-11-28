@@ -92,6 +92,8 @@ namespace Armada.Core.Services
             mission.EscalationCount++;
             mission.EscalatedFromCaptainId = failedCaptain.Id;
             mission.EscalatedFromModel = failedCaptain.Model;
+            // ML-5.10: the escalated-from login is recorded with the captain; escalation pins its choice on top of any target.
+            mission.EscalatedFromLoginId = failedCaptain.LoginId;
             mission.RequestedCaptainId = choice.Captain.Id;
             mission.CaptainId = null;
             mission.DockId = null;

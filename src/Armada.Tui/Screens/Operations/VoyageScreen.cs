@@ -490,8 +490,9 @@ namespace Armada.Tui.Screens.Operations
             doc.Field("Landing Mode", (v.LandingMode?.ToString() ?? doc.Loc.T("Default")) + " (" + doc.Loc.T(landing.Short) + ")");
             doc.YesNo("Auto-Merge PRs", v.AutoMergePullRequests);
 
-            List<CaptainAssignmentOverride> overrides = new List<CaptainAssignmentOverride>();
-            if (!String.IsNullOrEmpty(v.CaptainOverridesJson))
+            // 1.6.0 voyages store assignments as rows (CaptainAssignments); older voyages keep the JSON column.
+            List<CaptainAssignmentOverride> overrides = v.CaptainAssignments.ToList();
+            if (overrides.Count == 0 && !String.IsNullOrEmpty(v.CaptainOverridesJson))
             {
                 try { overrides = ArmadaJson.Deserialize<List<CaptainAssignmentOverride>>(v.CaptainOverridesJson) ?? new List<CaptainAssignmentOverride>(); }
                 catch (Exception) { overrides = new List<CaptainAssignmentOverride>(); }

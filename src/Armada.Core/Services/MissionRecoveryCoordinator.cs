@@ -393,6 +393,8 @@ namespace Armada.Core.Services
                 {
                     rescue.RequestedCaptainId = choice.Captain.Id;
                     rescue.EscalatedFromCaptainId = failedCaptainId;
+                    if (!String.IsNullOrEmpty(failedCaptainId))
+                        rescue.EscalatedFromLoginId = (await _Database.Captains.ReadAsync(failedCaptainId, token).ConfigureAwait(false))?.LoginId;
                     rescue.EscalationCount = 1;
                     _Logging.Info(_Header + "rescue of " + original.Id + " goes to " + choice.Captain.Name + " (" + choice.Describe() + "), not " + (failedCaptainId ?? "the failed captain"));
                 }

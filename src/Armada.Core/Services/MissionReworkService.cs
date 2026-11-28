@@ -147,6 +147,8 @@ namespace Armada.Core.Services
             rework.Tier = worker.Tier;
             rework.WaitForVoyageWorkers = worker.WaitForVoyageWorkers;
             rework.RequestedCaptainId = escalateTo;
+            // An escalated rework is pinned to its captain; otherwise it keeps the Worker's target (ML-5.10).
+            if (escalateTo == null) CopyCaptainTarget(worker, rework);
             rework.DependsOnMissionId = judge.Id;
             rework.RequiresReview = false;
             // The whole chain (rework, repeated stages, new reviewer, re-pointed later stages) is written in one
@@ -179,6 +181,7 @@ namespace Armada.Core.Services
                 repeated.Mode = original.Mode;
                 repeated.Tier = original.Tier;
                 repeated.RequestedCaptainId = original.RequestedCaptainId;
+                CopyCaptainTarget(original, repeated);
                 repeated.DependsOnMissionId = reworkParentId;
                 repeated.RequiresReview = original.RequiresReview;
                 repeated.ReviewDenyAction = original.ReviewDenyAction;
@@ -198,6 +201,7 @@ namespace Armada.Core.Services
             nextJudge.WorkerEnvelope = judge.WorkerEnvelope;
             nextJudge.Persona = reviewerIsJudge ? PersonaCatalog.Judge : judge.Persona;
             nextJudge.Tier = judge.Tier;
+            CopyCaptainTarget(judge, nextJudge);
             nextJudge.DependsOnMissionId = reworkParentId;
             nextJudge.RequiresReview = judge.RequiresReview;
             nextJudge.ReviewDenyAction = judge.ReviewDenyAction;
@@ -230,6 +234,12 @@ namespace Armada.Core.Services
             }
 
             return false;
+        }
+
+        private static void CopyCaptainTarget(Mission from, Mission to)
+        {
+            to.CaptainTarget = from.CaptainTarget?.Copy();
+            to.CaptainTargetSource = from.CaptainTarget == null ? null : from.CaptainTargetSource;
         }
 
         #endregion

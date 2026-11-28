@@ -64,8 +64,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     using (SqliteCommand cmd = conn.CreateCommand())
                     {
                         cmd.Transaction = transaction;
-                        cmd.CommandText = @"INSERT INTO personas (id, tenant_id, user_id, scope, name, description, prompt_template_name, is_built_in, active, default_captain_id, priority_availability, priority_exhaustion, created_utc, last_update_utc)
-                                VALUES (@id, @tenant_id, @user_id, @scope, @name, @description, @prompt_template_name, @is_built_in, @active, @default_captain_id, @priority_availability, @priority_exhaustion, @created_utc, @last_update_utc);";
+                        cmd.CommandText = @"INSERT INTO personas (id, tenant_id, user_id, scope, name, description, prompt_template_name, is_built_in, active, default_captain_id, priority_availability, priority_exhaustion, selection_strategy, created_utc, last_update_utc)
+                                VALUES (@id, @tenant_id, @user_id, @scope, @name, @description, @prompt_template_name, @is_built_in, @active, @default_captain_id, @priority_availability, @priority_exhaustion, @selection_strategy, @created_utc, @last_update_utc);";
                         cmd.Parameters.AddWithValue("@id", persona.Id);
                         cmd.Parameters.AddWithValue("@tenant_id", (object?)persona.TenantId ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@user_id", (object?)persona.UserId ?? DBNull.Value);
@@ -78,6 +78,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         cmd.Parameters.AddWithValue("@default_captain_id", (object?)persona.DefaultCaptainId ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@priority_availability", persona.PriorityAvailability.ToString());
                         cmd.Parameters.AddWithValue("@priority_exhaustion", persona.PriorityExhaustion.ToString());
+                        cmd.Parameters.AddWithValue("@selection_strategy", (object?)persona.SelectionStrategy?.ToString() ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@created_utc", SqliteDatabaseDriver.ToIso8601(persona.CreatedUtc));
                         cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(persona.LastUpdateUtc));
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -193,6 +194,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                                 default_captain_id = @default_captain_id,
                                 priority_availability = @priority_availability,
                                 priority_exhaustion = @priority_exhaustion,
+                                selection_strategy = @selection_strategy,
                                 last_update_utc = @last_update_utc
                                 WHERE id = @id;";
                         cmd.Parameters.AddWithValue("@id", persona.Id);
@@ -207,6 +209,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         cmd.Parameters.AddWithValue("@default_captain_id", (object?)persona.DefaultCaptainId ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@priority_availability", persona.PriorityAvailability.ToString());
                         cmd.Parameters.AddWithValue("@priority_exhaustion", persona.PriorityExhaustion.ToString());
+                        cmd.Parameters.AddWithValue("@selection_strategy", (object?)persona.SelectionStrategy?.ToString() ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(persona.LastUpdateUtc));
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }
@@ -399,6 +402,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             persona.DefaultCaptainId = SqliteDatabaseDriver.NullableString(reader["default_captain_id"]);
             persona.PriorityAvailability = Enum.Parse<PersonaPriorityAvailabilityEnum>(reader["priority_availability"].ToString()!);
             persona.PriorityExhaustion = Enum.Parse<PersonaPriorityExhaustionEnum>(reader["priority_exhaustion"].ToString()!);
+            persona.SelectionStrategy = Armada.Core.Database.CaptainTargetColumns.ParseEnum<CaptainSelectionStrategyEnum>(Armada.Core.Database.CaptainTargetColumns.Text(reader, "selection_strategy"));
             persona.CreatedUtc = SqliteDatabaseDriver.FromIso8601(reader["created_utc"].ToString()!);
             persona.LastUpdateUtc = SqliteDatabaseDriver.FromIso8601(reader["last_update_utc"].ToString()!);
             return persona;
@@ -434,14 +438,16 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
                     cmd.Transaction = transaction;
-                    cmd.CommandText = "INSERT INTO " + table + " (persona_id, " + orderColumn + ", runtime, model, endpoint, minimum_tier) "
-                        + "VALUES (@persona_id, @priority_order, @runtime, @model, @endpoint, @minimum_tier);";
+                    cmd.CommandText = "INSERT INTO " + table + " (persona_id, " + orderColumn + ", runtime, model, endpoint, minimum_tier, captain_id, login_id) "
+                        + "VALUES (@persona_id, @priority_order, @runtime, @model, @endpoint, @minimum_tier, @captain_id, @login_id);";
                     cmd.Parameters.AddWithValue("@persona_id", personaId);
                     cmd.Parameters.AddWithValue("@priority_order", index);
                     cmd.Parameters.AddWithValue("@runtime", (object?)priority.Runtime?.ToString() ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@model", (object?)priority.Model ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@endpoint", (object?)priority.Endpoint ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@minimum_tier", (object?)priority.MinimumTier?.ToString() ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@captain_id", (object?)priority.CaptainId ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@login_id", (object?)priority.LoginId ?? DBNull.Value);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
             }
@@ -462,6 +468,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         priority.Model = reader["model"] == DBNull.Value ? null : reader["model"].ToString();
                         priority.Endpoint = reader["endpoint"] == DBNull.Value ? null : reader["endpoint"].ToString();
                         priority.MinimumTier = reader["minimum_tier"] == DBNull.Value ? null : Enum.Parse<CaptainTierEnum>(reader["minimum_tier"].ToString()!);
+                        priority.CaptainId = Armada.Core.Database.CaptainTargetColumns.Text(reader, "captain_id");
+                        priority.LoginId = Armada.Core.Database.CaptainTargetColumns.Text(reader, "login_id");
                         matchers.Add(priority);
                     }
                 }

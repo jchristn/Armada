@@ -49,6 +49,13 @@ namespace Armada.Server
         public string? RequestedCaptainId { get; set; } = null;
 
         /// <summary>
+        /// Optional captain target (1.6.0): a specific captain, any captain on a runtime login, or any captain of a
+        /// runtime, with an optional selection strategy and whether to wait for a match. Equivalent to
+        /// <see cref="RequestedCaptainId"/> for a Captain target; when both are sent the target wins.
+        /// </summary>
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
         /// Optional persona (for example Worker, Judge, Test Engineer). When every mission names one and no pipeline is
         /// given, each runs as a single stage with its persona; a single-stage pipeline takes this persona; a multi-stage
         /// pipeline decides its own personas and this is ignored.

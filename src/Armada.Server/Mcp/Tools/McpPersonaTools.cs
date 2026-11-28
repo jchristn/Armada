@@ -30,6 +30,8 @@ namespace Armada.Server.Mcp.Tools
                 type = "object",
                 properties = new
                 {
+                    captainId = new { type = "string", minLength = 1, maxLength = 1024, description = "Exact captain id (cpt_ prefix)" },
+                    loginId = new { type = "string", minLength = 1, maxLength = 1024, description = "Exact runtime login id (rlg_ prefix); AND with the other fields" },
                     runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>() },
                     model = new { type = "string", minLength = 1, maxLength = 1024 },
                     endpoint = new { type = "string", minLength = 1, maxLength = 1024, description = "Mux endpoint name (runtime Mux) or exact managed inference endpoint ID (runtime ApiEndpoint; matches captain ModelEndpointId)" },
@@ -47,6 +49,8 @@ namespace Armada.Server.Mcp.Tools
                 type = "object",
                 properties = new
                 {
+                    captainId = new { type = "string", minLength = 1, maxLength = 1024, description = "Exact captain id (cpt_ prefix)" },
+                    loginId = new { type = "string", minLength = 1, maxLength = 1024, description = "Exact runtime login id (rlg_ prefix); AND with the other fields" },
                     runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>() },
                     model = new { type = "string", minLength = 1, maxLength = 1024 },
                     endpoint = new { type = "string", minLength = 1, maxLength = 1024, description = "Mux endpoint name (runtime Mux) or exact managed inference endpoint ID (runtime ApiEndpoint; matches captain ModelEndpointId)" },
@@ -79,7 +83,8 @@ namespace Armada.Server.Mcp.Tools
                         captainPriorities = _PrioritySchema,
                         escalationLadder = _LadderSchema,
                         priorityAvailability = new { type = "string", @enum = Enum.GetNames<PersonaPriorityAvailabilityEnum>() },
-                        priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() }
+                        priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() },
+                        selectionStrategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is lowest usage per login. Omit for the server setting" }
                     },
                     required = new[] { "name", "promptTemplateName" }
                 },
@@ -96,6 +101,7 @@ namespace Armada.Server.Mcp.Tools
                     if (request.EscalationLadder != null) persona.EscalationLadder = request.EscalationLadder;
                     if (request.PriorityAvailability.HasValue) persona.PriorityAvailability = request.PriorityAvailability.Value;
                     if (request.PriorityExhaustion.HasValue) persona.PriorityExhaustion = request.PriorityExhaustion.Value;
+                    persona.SelectionStrategy = request.SelectionStrategy;
                     if (request.Scope.HasValue) persona.Scope = request.Scope.Value;
                     return ToToolResult(await writes.CreateAsync(McpToolHelpers.ResolveCallerContext(), persona).ConfigureAwait(false));
                 });
@@ -139,7 +145,8 @@ namespace Armada.Server.Mcp.Tools
                         captainPriorities = _PrioritySchema,
                         escalationLadder = _LadderSchema,
                         priorityAvailability = new { type = "string", @enum = Enum.GetNames<PersonaPriorityAvailabilityEnum>() },
-                        priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() }
+                        priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() },
+                        selectionStrategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is lowest usage per login. Omit for the server setting" }
                     },
                     required = new[] { "name" }
                 },
@@ -157,7 +164,8 @@ namespace Armada.Server.Mcp.Tools
                         CaptainPriorities = request.CaptainPriorities,
                         EscalationLadder = request.EscalationLadder,
                         PriorityAvailability = request.PriorityAvailability,
-                        PriorityExhaustion = request.PriorityExhaustion
+                        PriorityExhaustion = request.PriorityExhaustion,
+                        SelectionStrategy = request.SelectionStrategy
                     };
                     // Same rule as REST: the default captain changes only when the arguments carry it, and an empty string clears
                     // it (the schema takes a string, so MCP has no explicit null).

@@ -462,6 +462,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 cmd.Parameters.AddWithValue("@review_deny_action", stage.ReviewDenyAction.ToString());
                 await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
             }
+            await Armada.Core.Database.CaptainTargetColumns.InsertStageTargetAsync(conn, transaction, stage, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -478,7 +479,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             using (NpgsqlCommand cmd = new NpgsqlCommand())
             {
                 cmd.Connection = conn;
-                cmd.CommandText = "SELECT * FROM pipeline_stages WHERE pipeline_id = @pipeline_id ORDER BY stage_order;";
+                cmd.CommandText = Armada.Core.Database.CaptainTargetColumns.StageSelectSql;
                 cmd.Parameters.AddWithValue("@pipeline_id", pipelineId);
                 using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                 {
@@ -536,6 +537,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 }
             }
             catch { }
+            stage.CaptainTarget = Armada.Core.Database.CaptainTargetColumns.ReadStageTarget(reader);
             return stage;
         }
 

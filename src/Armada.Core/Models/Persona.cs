@@ -120,6 +120,13 @@ namespace Armada.Core.Models
             set => _EscalationLadder = value ?? new List<PersonaCaptainPriority>();
         }
 
+        /// <summary>
+        /// Selection strategy for this persona's missions, for example
+        /// <see cref="CaptainSelectionStrategyEnum.MostRemainingAllowance"/> ("lowest usage", measured per login). Null
+        /// keeps the server-wide usage selection strategy. A mission, voyage assignment or stage strategy wins over it.
+        /// </summary>
+        public CaptainSelectionStrategyEnum? SelectionStrategy { get; set; } = null;
+
         /// <summary>Unavailable-class policy. Defaults to FallThrough.</summary>
         public PersonaPriorityAvailabilityEnum PriorityAvailability { get; set; } = PersonaPriorityAvailabilityEnum.FallThrough;
 

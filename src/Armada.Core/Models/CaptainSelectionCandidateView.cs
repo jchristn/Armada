@@ -32,5 +32,9 @@ namespace Armada.Core.Models
         public bool ActualSelection { get; set; }
         /// <summary>True when the configured hypothetical usage strategy chooses this captain.</summary>
         public bool HypotheticalSelection { get; set; }
+        /// <summary>Runtime login of the candidate captain; null for a host default login.</summary>
+        public string? LoginId { get; set; }
+        /// <summary>Why this candidate was not chosen (for example LessRemainingAllowance), or null for the chosen one.</summary>
+        public string? LossReasonCode { get; set; }
     }
 }

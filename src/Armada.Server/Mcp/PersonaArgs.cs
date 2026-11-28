@@ -40,6 +40,9 @@ namespace Armada.Server.Mcp
         /// <summary>Optional exhausted-list policy. Defaults to Wait on create.</summary>
         public PersonaPriorityExhaustionEnum? PriorityExhaustion { get; set; }
 
+        /// <summary>Optional persona selection strategy (1.6.0); null keeps the server setting on create and the stored value on update.</summary>
+        public CaptainSelectionStrategyEnum? SelectionStrategy { get; set; }
+
         /// <summary>
         /// Optional ownership scope (UserSpecific or TenantWide).
         /// </summary>

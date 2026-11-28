@@ -123,6 +123,19 @@ namespace Armada.Core.Models
         public string? CaptainOverridesJson { get; set; } = null;
 
         /// <summary>
+        /// Per-persona captain assignments selected at dispatch, stored as relational rows (voyage_captain_assignments,
+        /// migration 149). Routing reads these and falls back to <see cref="CaptainOverridesJson"/> for voyages written
+        /// before 1.6.0 whose rows were not backfilled. New voyages write only these rows. At most
+        /// <see cref="CollectionLimits.MaxConfigItems"/> entries.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<CaptainAssignmentOverride> CaptainAssignments
+        {
+            get => _CaptainAssignments;
+            set => _CaptainAssignments = value ?? new List<CaptainAssignmentOverride>();
+        }
+
+        /// <summary>
         /// True for evaluation work (fixture battery runs and other model evaluations). Set at dispatch; every mission of
         /// the voyage inherits it, so their stage outcomes are tagged IsEvaluation.
         /// </summary>
@@ -161,6 +174,7 @@ namespace Armada.Core.Models
 
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.VoyageIdPrefix, 24);
         private string _Title = "New Voyage";
+        private List<CaptainAssignmentOverride> _CaptainAssignments = new List<CaptainAssignmentOverride>();
 
         #endregion
 

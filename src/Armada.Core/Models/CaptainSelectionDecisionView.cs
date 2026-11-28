@@ -47,5 +47,21 @@ namespace Armada.Core.Models
         public DateTime EvaluatedUtc { get; set; } = DateTime.MinValue;
         /// <summary>Recorded reset/retry hint, never a start guarantee.</summary>
         public DateTime? NextReconsiderUtc { get; set; } = null;
+        /// <summary>The captain target that routed the mission, or null when none applied (1.6.0).</summary>
+        public CaptainTarget? Target { get; set; } = null;
+        /// <summary>Where the target came from: Mission, Voyage, Stage or Persona; null without a target.</summary>
+        public CaptainTargetSourceEnum? TargetSource { get; set; } = null;
+        /// <summary>Strategy the evaluation ranked by; null on decisions recorded before 1.6.0.</summary>
+        public CaptainSelectionStrategyEnum? EffectiveStrategy { get; set; } = null;
+        /// <summary>Where the effective strategy came from: Mission, Voyage, Stage, Persona or Server.</summary>
+        public CaptainTargetSourceEnum? StrategySource { get; set; } = null;
+        /// <summary>Runtime login of the selected captain; null for a host default login.</summary>
+        public string? SelectedLoginId { get; set; } = null;
+        /// <summary>Usage band of the selected login.</summary>
+        public UsageSelectionBandEnum? SelectedBand { get; set; } = null;
+        /// <summary>Remaining allowance of the selected login's binding window, 0 to 100, or null when unknown.</summary>
+        public double? SelectedAvailablePercent { get; set; } = null;
+        /// <summary>Routing bucket (matcher) the selected captain came from, for example RequestedTarget or PersonaPriority1.</summary>
+        public string? SelectedRoutingBucket { get; set; } = null;
     }
 }

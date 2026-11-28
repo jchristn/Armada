@@ -76,9 +76,23 @@ namespace Armada.Core.Database.SqlServer.Implementations
                     cmd.Parameters.AddWithValue("@last_blackbox_entry_id", (object?)voyage.LastBlackBoxEntryId ?? DBNull.Value);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
+                if (voyage.CaptainAssignments.Count > 0)
+                    await Armada.Core.Database.CaptainTargetColumns.SaveVoyageAssignmentsAsync(conn, null, voyage, token).ConfigureAwait(false);
             }
 
             return voyage;
+        }
+
+        /// <inheritdoc />
+        public async Task<List<CaptainAssignmentOverride>> ReadCaptainAssignmentsAsync(string voyageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(voyageId)) throw new ArgumentNullException(nameof(voyageId));
+
+            using (SqlConnection conn = new SqlConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await Armada.Core.Database.CaptainTargetColumns.ReadVoyageAssignmentsAsync(conn, voyageId, token).ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc />

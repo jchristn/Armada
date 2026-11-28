@@ -74,6 +74,48 @@ namespace Armada.Core.Models
         #region Public-Methods
 
         /// <summary>
+        /// A copy of this target.
+        /// </summary>
+        /// <returns>A new target with the same fields.</returns>
+        public CaptainTarget Copy()
+        {
+            return new CaptainTarget
+            {
+                Kind = Kind,
+                CaptainId = CaptainId,
+                LoginId = LoginId,
+                Runtime = Runtime,
+                Model = Model,
+                Strategy = Strategy,
+                Strict = Strict
+            };
+        }
+
+        /// <summary>
+        /// A short English description, for example "login rlg_x" or "runtime ClaudeCode (model opus)".
+        /// </summary>
+        /// <returns>The description.</returns>
+        public string Describe()
+        {
+            string text;
+            switch (Kind)
+            {
+                case CaptainTargetKindEnum.Captain:
+                    text = "captain " + CaptainId;
+                    break;
+                case CaptainTargetKindEnum.Login:
+                    text = "login " + LoginId;
+                    break;
+                default:
+                    text = "runtime " + Runtime + (Model != null ? " (model " + Model + ")" : "");
+                    break;
+            }
+            if (Strategy != null) text += ", " + Strategy;
+            if (Strict) text += ", strict";
+            return text;
+        }
+
+        /// <summary>
         /// Check that the target carries exactly the fields its kind needs.
         /// </summary>
         /// <exception cref="ArgumentException">A required field is missing or a field the kind does not use is set.</exception>

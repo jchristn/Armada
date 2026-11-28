@@ -161,7 +161,7 @@ namespace Armada.Server.Routes
                 {
                     foreach (MissionRequest m in voyageReq.Missions)
                     {
-                        missions.Add(new MissionDescription(m.Title, m.Description) { Tier = m.Tier, RequestedCaptainId = m.RequestedCaptainId, Key = m.Key, ParentKey = m.ParentKey, BranchStrategy = m.BranchStrategy, OwnedPaths = m.OwnedPaths, Persona = String.IsNullOrWhiteSpace(m.Persona) ? null : m.Persona.Trim(), Mode = m.Mode ?? MissionModeEnum.Implementation });
+                        missions.Add(new MissionDescription(m.Title, m.Description) { Tier = m.Tier, RequestedCaptainId = m.RequestedCaptainId, CaptainTarget = m.CaptainTarget, Key = m.Key, ParentKey = m.ParentKey, BranchStrategy = m.BranchStrategy, OwnedPaths = m.OwnedPaths, Persona = String.IsNullOrWhiteSpace(m.Persona) ? null : m.Persona.Trim(), Mode = m.Mode ?? MissionModeEnum.Implementation });
                     }
                 }
 
@@ -218,6 +218,7 @@ namespace Armada.Server.Routes
                         : await _database.Voyages.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (voyage == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Voyage not found" }; }
                 voyage.SelectedPlaybooks = await _database.Playbooks.GetVoyageSelectionsAsync(id).ConfigureAwait(false);
+                voyage.CaptainAssignments = await _database.Voyages.ReadCaptainAssignmentsAsync(id).ConfigureAwait(false);
                 return (object)await VoyageProgressReader.ReadAsync(_database, voyage).ConfigureAwait(false);
             },
             api => api

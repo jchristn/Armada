@@ -13,7 +13,7 @@ namespace Armada.Core.Database
     {
         internal static async Task InsertCaptainSelectionCandidateRecordAsync(DbConnection connection, DbTransaction transaction, CaptainSelectionCandidateRecord row, CancellationToken token)
         {
-            using DbCommand command = Command(connection, transaction, "INSERT INTO captain_selection_candidates(next_reconsider_utc,id,tenant_id,user_id,created_utc,last_update_utc,active,decision_id,captain_id,provider,configured_model,routing_bucket,rank_number,band,primary_reason_code,eligible,occupied_slots,capacity,last_assigned_utc,membership_id,host_id,runtime,account_key,available_percent,captain_name,evidence_captured_utc) VALUES(@next_reconsider_utc,@id,@tenant_id,@user_id,@created_utc,@last_update_utc,@active,@decision_id,@captain_id,@provider,@configured_model,@routing_bucket,@rank_number,@band,@primary_reason_code,@eligible,@occupied_slots,@capacity,@last_assigned_utc,@membership_id,@host_id,@runtime,@account_key,@available_percent,@captain_name,@evidence_captured_utc);");
+            using DbCommand command = Command(connection, transaction, "INSERT INTO captain_selection_candidates(next_reconsider_utc,id,tenant_id,user_id,created_utc,last_update_utc,active,decision_id,captain_id,provider,configured_model,routing_bucket,rank_number,band,primary_reason_code,eligible,occupied_slots,capacity,last_assigned_utc,membership_id,host_id,runtime,account_key,available_percent,captain_name,evidence_captured_utc,login_id,loss_reason_code) VALUES(@next_reconsider_utc,@id,@tenant_id,@user_id,@created_utc,@last_update_utc,@active,@decision_id,@captain_id,@provider,@configured_model,@routing_bucket,@rank_number,@band,@primary_reason_code,@eligible,@occupied_slots,@capacity,@last_assigned_utc,@membership_id,@host_id,@runtime,@account_key,@available_percent,@captain_name,@evidence_captured_utc,@login_id,@loss_reason_code);");
             Add(command, "@next_reconsider_utc", row.NextReconsiderUtc.HasValue ? Utc(row.NextReconsiderUtc.Value) : null);
             Add(command, "@id", row.Id);
             Add(command, "@tenant_id", row.TenantId);
@@ -40,6 +40,8 @@ namespace Armada.Core.Database
             Add(command, "@available_percent", row.AvailablePercent);
             Add(command, "@captain_name", row.CaptainName);
             Add(command, "@evidence_captured_utc", row.EvidenceCapturedUtc.HasValue ? Utc(row.EvidenceCapturedUtc.Value) : null);
+            Add(command, "@login_id", row.LoginId);
+            Add(command, "@loss_reason_code", row.LossReasonCode);
             await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }
 
@@ -73,6 +75,8 @@ namespace Armada.Core.Database
                 AvailablePercent = reader["available_percent"] == DBNull.Value ? null : Convert.ToDouble(reader["available_percent"], System.Globalization.CultureInfo.InvariantCulture),
                 CaptainName = reader["captain_name"] == DBNull.Value ? null : Convert.ToString(reader["captain_name"], System.Globalization.CultureInfo.InvariantCulture)!,
                 EvidenceCapturedUtc = reader["evidence_captured_utc"] == DBNull.Value ? null : ParseUtc(reader["evidence_captured_utc"]),
+                LoginId = CaptainTargetColumns.Text(reader, "login_id"),
+                LossReasonCode = CaptainTargetColumns.Text(reader, "loss_reason_code"),
             };
         }
     }

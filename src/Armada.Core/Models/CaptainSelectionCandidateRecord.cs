@@ -47,6 +47,10 @@ namespace Armada.Core.Models
 
         /// <summary>Capture time used by the original evaluation, even if its raw snapshot expires.</summary>
         public DateTime? EvidenceCapturedUtc { get; set; }
+        /// <summary>Runtime login of the candidate captain (login_id); null for a host default login or older records.</summary>
+        public string? LoginId { get; set; }
+        /// <summary>Why a selectable candidate was not chosen (loss_reason_code), for example LessRemainingAllowance; null for the selected candidate, a blocked one, or older records.</summary>
+        public string? LossReasonCode { get; set; }
 
         /// <summary>Transient current-visibility signal from a scoped query, excluded from stored evidence.</summary>
         [System.Text.Json.Serialization.JsonIgnore]

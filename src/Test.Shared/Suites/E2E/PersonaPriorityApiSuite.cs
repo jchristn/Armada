@@ -65,6 +65,36 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(0, (await ReadAsync(fixture.AuthClient, name, token).ConfigureAwait(false)).CaptainPriorities.Count);
                     using (HttpResponseMessage deleted = await fixture.AuthClient.DeleteAsync("/api/v1/personas/" + name, token).ConfigureAwait(false))
                         AssertTrue(deleted.IsSuccessStatusCode);
+                }),
+                new TestCaseDescriptor("E2E.PersonaPriorityApi", "login_matchers_and_strategy", "REST captain and login matchers and the persona selection strategy (1.6.0)", async token =>
+                {
+                    E2EServerFixture fixture = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                    string name = "rest-login-priority-" + Guid.NewGuid().ToString("N");
+                    using (StringContent content = JsonHelper.ToJsonContent(new
+                    {
+                        name, promptTemplateName = "persona.worker", selectionStrategy = "MostRemainingAllowance",
+                        captainPriorities = new object[] { new { loginId = "rlg_a" }, new { loginId = "rlg_b", runtime = "ClaudeCode" }, new { runtime = "ClaudeCode" } },
+                        escalationLadder = new object[] { new { captainId = "cpt_strong" } }
+                    }))
+                    using (HttpResponseMessage response = await fixture.AuthClient.PostAsync("/api/v1/personas", content, token).ConfigureAwait(false))
+                    {
+                        AssertEqual(HttpStatusCode.Created, response.StatusCode, await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+                        Persona persona = JsonHelper.Deserialize<Persona>(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+                        AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, persona.SelectionStrategy);
+                        AssertEqual("rlg_a", persona.CaptainPriorities[0].LoginId);
+                    }
+                    Persona read = await ReadAsync(fixture.AuthClient, name, token).ConfigureAwait(false);
+                    AssertEqual(3, read.CaptainPriorities.Count);
+                    AssertEqual("rlg_b", read.CaptainPriorities[1].LoginId);
+                    AssertEqual(AgentRuntimeEnum.ClaudeCode, read.CaptainPriorities[1].Runtime);
+                    AssertEqual("cpt_strong", read.EscalationLadder[0].CaptainId);
+                    await PutAsync(fixture.AuthClient, name, new { description = "unrelated edit" }, HttpStatusCode.OK, token).ConfigureAwait(false);
+                    AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, (await ReadAsync(fixture.AuthClient, name, token).ConfigureAwait(false)).SelectionStrategy, "an omitted strategy is kept");
+                    await PutAsync(fixture.AuthClient, name, new { selectionStrategy = "MostUsedAllowance" }, HttpStatusCode.OK, token).ConfigureAwait(false);
+                    AssertEqual(CaptainSelectionStrategyEnum.MostUsedAllowance, (await ReadAsync(fixture.AuthClient, name, token).ConfigureAwait(false)).SelectionStrategy);
+                    await PutAsync(fixture.AuthClient, name, new { captainPriorities = new object[] { new { loginId = " " } } }, HttpStatusCode.BadRequest, token).ConfigureAwait(false);
+                    using (HttpResponseMessage deleted = await fixture.AuthClient.DeleteAsync("/api/v1/personas/" + name, token).ConfigureAwait(false))
+                        AssertTrue(deleted.IsSuccessStatusCode);
                 })
             });
         }
