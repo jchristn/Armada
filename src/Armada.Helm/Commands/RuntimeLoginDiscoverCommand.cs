@@ -44,7 +44,7 @@ namespace Armada.Helm.Commands
             foreach (RuntimeLoginCandidate candidate in result.Candidates)
             {
                 table.AddRow(
-                    Markup.Escape(candidate.Runtime.ToString()),
+                    Markup.Escape(RuntimeLoginRendering.RuntimeText(candidate.Runtime)),
                     String.IsNullOrEmpty(candidate.AccountEmail) ? "[dim]unknown[/]" : Markup.Escape(candidate.AccountEmail),
                     Markup.Escape(RuntimeLoginRendering.ModeText(candidate.Mode)),
                     Markup.Escape(candidate.ConfigDirectory ?? "(CLI default)"),

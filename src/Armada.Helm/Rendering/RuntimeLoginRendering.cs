@@ -166,7 +166,7 @@ namespace Armada.Helm.Rendering
 
             AnsiConsole.Write(table);
             if (!anyUsage) AnsiConsole.MarkupLine("[dim]No usage captured yet; it appears after a captain on a login runs or captures.[/]");
-            AnsiConsole.MarkupLine("[dim]Commands take the name or the ID (IDs are in --json): armada runtime-login show <name>[/]");
+            AnsiConsole.MarkupLine("[dim]Commands take a name or an ID; --json shows the IDs.[/]");
         }
 
         /// <summary>

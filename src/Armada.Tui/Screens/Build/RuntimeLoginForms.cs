@@ -227,7 +227,7 @@ namespace Armada.Tui.Screens.Build
                 EntityUi.Run<RuntimeLoginDrainResult?>(context, ct => context.Client.RuntimeLogins.DrainAsync(login.Id, ct), result =>
                 {
                     bool idle = result?.Idle ?? true;
-                    int running = result?.RunningMissionCount ?? 0;
+                    int running = result == null ? 0 : Math.Max(result.RunningMissionCount, result.RunningMissionIds?.Count ?? 0);
                     EntityUi.Toast(context, NotificationSeverityEnum.Warning, idle
                         ? EntityUi.T(context, "\"{{name}}\" drained and idle.", "name", login.Name)
                         : EntityUi.T(context, "\"{{name}}\" drained; {{count}} mission(s) still running.", "name", login.Name, "count", running));

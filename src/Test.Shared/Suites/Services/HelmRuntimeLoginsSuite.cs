@@ -393,6 +393,68 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("ux_capture_outputs", "UX pass 1: list, show, sign-in, drain and stage-target output written to ARMADA_HELM_UX_DIR when set; list rows stay whole at the harness width", TestTags.Positive, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    RuntimeLogin personal = Login("rlg_personal", "personal", "personal@example.com");
+                    personal.Usage = new RuntimeLoginUsageSummary { FiveHourUsedPercent = 38, WeeklyUsedPercent = 12, SnapshotCount = 1, Stale = false };
+                    RuntimeLogin foundation = Login("rlg_foundation", "foundation", "foundation@example.org");
+                    foundation.Usage = new RuntimeLoginUsageSummary { FiveHourUsedPercent = 81, WeeklyUsedPercent = 64, SnapshotCount = 1, Stale = true };
+                    RuntimeLogin work = Login("rlg_work", "work", "work@example.net", RuntimeLoginStatusEnum.SignedOut, "hbr_mac");
+                    work.HostPlatform = HostPlatformEnum.MacOs;
+                    RuntimeLogin codex = Login("rlg_codexa", "codex-a", "codex-a@example.com", RuntimeLoginStatusEnum.Unreachable, runtime: AgentRuntimeEnum.Codex);
+                    codex.Active = false;
+                    stub.Replies["GET " + Logins] = StubAdmiralReply.Json(Page(personal, foundation, work, codex));
+                    stub.Replies["GET " + Logins + "/rlg_work"] = StubAdmiralReply.Json(ArmadaJson.Serialize(work));
+                    stub.Replies["GET " + Logins + "/rlg_work/usage"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginUsage { LoginId = "rlg_work" }));
+                    stub.Replies["GET " + Logins + "/rlg_work/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { PageNumber = 1, PageSize = 100 }, new List<Captain>(), 0)));
+                    stub.Replies["GET " + Logins + "/rlg_work/sign-in"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginSignIn { LoginId = "rlg_work", HostPlatform = HostPlatformEnum.MacOs, CanOpenTerminal = true,
+                        Commands = new List<RuntimeLoginShellCommand> { new RuntimeLoginShellCommand { Shell = HostShellEnum.Posix, Command = "CLAUDE_CONFIG_DIR=~/.armada/logins/work claude" } }, Notes = new List<string> { "Sign in as work@example.net in the browser." } }));
+                    stub.Replies["POST " + Logins + "/rlg_work/drain"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginDrainResult { LoginId = "rlg_work", Idle = false, RunningMissionIds = new List<string> { "msn_1", "msn_2" } }));
+                    Pipeline pipeline = new Pipeline { Name = "Reviewed", Stages = new List<PipelineStage> { new PipelineStage(1, "Worker") { CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, Strict = true } }, new PipelineStage(2, "Judge") } };
+                    stub.Replies["GET /api/v1/pipelines/Reviewed"] = StubAdmiralReply.Json(ArmadaJson.Serialize(pipeline));
+
+                    Dictionary<string, HelmCliRun> runs = new Dictionary<string, HelmCliRun>();
+                    runs["runtime-login-list"] = await Run(stub, "runtime-login", "list").ConfigureAwait(false);
+                    runs["runtime-login-list-json"] = await Run(stub, "runtime-login", "list", "--json").ConfigureAwait(false);
+                    runs["runtime-login-show"] = await Run(stub, "runtime-login", "show", "rlg_work").ConfigureAwait(false);
+                    runs["runtime-login-sign-in"] = await Run(stub, "runtime-login", "sign-in", "rlg_work").ConfigureAwait(false);
+                    runs["runtime-login-drain"] = await Run(stub, "runtime-login", "drain", "rlg_work").ConfigureAwait(false);
+                    runs["pipeline-stage-target"] = await Run(stub, "pipeline", "stage-target", "Reviewed").ConfigureAwait(false);
+                    runs["runtime-login-verify-unknown"] = await RunHandled(stub, "runtime-login", "verify", "nobody").ConfigureAwait(false);
+                    foreach (string line in runs["runtime-login-list"].Output.Split('\n'))
+                    {
+                        int at = line.IndexOf("@example", StringComparison.Ordinal);
+                        if (at >= 0) AssertTrue(line.Substring(at).StartsWith("@example.com", StringComparison.Ordinal) || line.Substring(at).StartsWith("@example.org", StringComparison.Ordinal) || line.Substring(at).StartsWith("@example.net", StringComparison.Ordinal), "account whole: " + line);
+                    }
+
+                    AssertContains("Host unreachable", runs["runtime-login-list"].Output, "status words match the dashboard");
+                    string? dir = Environment.GetEnvironmentVariable("ARMADA_HELM_UX_DIR");
+                    if (!String.IsNullOrEmpty(dir))
+                    {
+                        Directory.CreateDirectory(dir!);
+                        Dictionary<string, string> commands = new Dictionary<string, string>
+                        {
+                            ["runtime-login-list"] = "runtime-login list",
+                            ["runtime-login-list-json"] = "runtime-login list --json",
+                            ["runtime-login-show"] = "runtime-login show rlg_work",
+                            ["runtime-login-sign-in"] = "runtime-login sign-in rlg_work",
+                            ["runtime-login-drain"] = "runtime-login drain rlg_work",
+                            ["pipeline-stage-target"] = "pipeline stage-target Reviewed",
+                            ["runtime-login-verify-unknown"] = "runtime-login verify nobody"
+                        };
+                        foreach (KeyValuePair<string, HelmCliRun> kvp in runs)
+                        {
+                            HelmCliRun r = kvp.Value;
+                            string text = r.Output.Length > 0 ? r.Output : r.StandardOutput;
+                            if (r.StandardError.Length > 0 && !text.Contains(r.StandardError, StringComparison.Ordinal)) text += r.StandardError;
+                            File.WriteAllText(Path.Combine(dir!, kvp.Key + ".txt"), "$ armada " + commands[kvp.Key] + "\n" + text.TrimEnd('\n') + "\n(exit " + r.ExitCode + ")\n");
+                        }
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("help_lists_runtime_login_commands", "The command model registers every runtime-login subcommand", TestTags.Positive, () =>
             {
                 string xml = Armada.Helm.Program.DescribeCommandModelXml();

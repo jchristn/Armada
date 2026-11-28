@@ -1,0 +1,19 @@
+$ armada runtime-login show rlg_work
+Runtime login work
+╭──────────────────────┬──────────────────────╮
+│ Field                │ Value                │
+├──────────────────────┼──────────────────────┤
+│ Id                   │ rlg_work             │
+│ Runtime              │ Claude Code          │
+│ Account              │ work@example.net     │
+│ Host                 │ hbr_mac (macOS)      │
+│ Mode                 │ Own directory        │
+│ Status               │ Signed out           │
+│ Accepts new missions │ Yes                  │
+│ Concurrency cap      │ Unlimited            │
+│ Last verified (UTC)  │ 2026-11-27 09:00:00Z │
+╰──────────────────────┴──────────────────────╯
+No usage captured for this login yet.
+No captains run as this login. Bind one with: armada captain update <captain> 
+--login rlg_work
+(exit 0)
