@@ -106,6 +106,31 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, leases.SharedCount("rlg_due"), "the usage read released its shared lease");
             });
 
+            Add(cases, "renewal_disabled_leaves_due_login_alone", "With RuntimeLogins.RenewalEnabled=false a due login is read as it is: no token request, no renewal report", async token =>
+            {
+                using LoginTestDirectory root = new LoginTestDirectory();
+                string directory = root.Login("due-disabled");
+                LoginTestDirectory.WriteFile(directory, LoginTestDirectory.Claude("due-disabled", InMinutes(5)));
+                FakeOAuthHandler handler = new FakeOAuthHandler
+                {
+                    Respond = (uri, body) => uri.AbsolutePath.EndsWith("/oauth/token", StringComparison.Ordinal)
+                        ? FakeOAuthHandler.Json(HttpStatusCode.OK, "{\"access_token\":\"synthetic-should-not-happen\",\"expires_in\":28800}")
+                        : FakeOAuthHandler.Json(HttpStatusCode.OK, Usage(12))
+                };
+                RuntimeLoginLeases leases = new RuntimeLoginLeases();
+                HttpClient client = new HttpClient(handler);
+                ClaudeUsageProbe probe = new ClaudeUsageProbe(Accounts(), client, null, new FakeClaudeKeychain(), new ClaudeLoginRenewer(leases, new ClaudeKeychainBridge(null), client), leases);
+                UsageProbeHost host = Host("rlg_due_disabled", directory);
+                host.RenewalEnabled = false;
+                AssertTrue(UsageProbeHost.Deserialize(host.Serialize()).RenewalEnabled == false, "the flag crosses the Harbor link");
+                AssertTrue(UsageProbeHost.Deserialize("{}").RenewalEnabled, "an older Admiral that sends no flag keeps renewal on");
+                UsageProbeResult result = await probe.CaptureAsync(host, token).ConfigureAwait(false);
+                AssertEqual(UsageSnapshotStatusEnum.Ok, result.Status);
+                AssertEqual(0, handler.Count("/v1/oauth/token"), "no renewal while disabled");
+                AssertEqual("synthetic-due-disabled", handler.Bearers.Last(), "read with the saved token");
+                AssertNull(result.LoginRenewal, "no renewal report while disabled");
+            });
+
             Add(cases, "rejected_read_is_renewed_and_retried_once", "A 401 from the usage endpoint renews the login and retries the read once with the new token", async token =>
             {
                 using LoginTestDirectory root = new LoginTestDirectory();
@@ -169,13 +194,13 @@ namespace Test.Shared.Suites.Services
                 FakeRuntimeLoginReader logins = new FakeRuntimeLoginReader();
                 accounts.RuntimeLogins = logins;
                 AssertNull(await accounts.TryResolveHostAsync(db.Driver, null, bound, settings, token).ConfigureAwait(false), "a missing login has no source");
-                RuntimeLogin login = logins.Add(new RuntimeLogin { Id = "rlg_harbor", TenantId = TenantId, Name = "work@example.net", HarborId = "hbr_login_host", ConfigDirectory = "~/.armada/logins/work", Mode = RuntimeLoginModeEnum.ConfigDirectory });
+                RuntimeLogin login = logins.Add(new RuntimeLogin { Id = "rlg_harbor", TenantId = TenantId, Name = "work@example.net", HarborId = "hbr_login_host", ConfigDirectory = TestLoginPaths.HostForm("work"), Mode = RuntimeLoginModeEnum.ConfigDirectory });
                 UsageProbeHost? host = await accounts.TryResolveHostAsync(db.Driver, null, bound, settings, token).ConfigureAwait(false);
                 AssertNotNull(host);
                 AssertEqual("hbr_login_host", host.HostId, "the credential host is the login's Harbor");
                 AssertEqual("hbr_login_host", host.HarborId);
                 AssertEqual("rlg_harbor", host.LoginId);
-                AssertEqual("~/.armada/logins/work", host.ConfigDirectory, "the directory travels in its host's form, unresolved");
+                AssertEqual(TestLoginPaths.HostForm("work"), host.ConfigDirectory, "the directory travels in its host's form, unresolved");
                 AssertEqual(45, host.RenewalLeadMinutes);
                 AssertEqual(UsageAccountResolver.ConfigurationRevision("hbr_login_host", AgentRuntimeEnum.ClaudeCode, UsageAccountResolver.CaptureFingerprint(bound)), host.ConfigurationRevision);
                 UsageProbeHost roundTrip = UsageProbeHost.Deserialize(host.Serialize());
@@ -208,7 +233,7 @@ namespace Test.Shared.Suites.Services
                     GroupKey = UsageAccountResolver.GroupKey(TenantId, HostId, AgentRuntimeEnum.ClaudeCode, fingerprint),
                     ConfigurationRevision = UsageAccountResolver.ConfigurationRevision(HostId, AgentRuntimeEnum.ClaudeCode, fingerprint),
                     TenantId = TenantId, HostId = HostId, Runtime = AgentRuntimeEnum.ClaudeCode, Mode = UsageCaptureModeEnum.Auto, EffectiveIntervalSeconds = 300,
-                    LoginId = "rlg_metric", LoginMode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = "~/.armada/logins/metric",
+                    LoginId = "rlg_metric", LoginMode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = TestLoginPaths.HostForm("metric"),
                     MemberCaptainIds = new List<string> { "cpt_usage_metric" }
                 };
                 scripted.Next = host =>
@@ -234,7 +259,7 @@ namespace Test.Shared.Suites.Services
                 UsageCaptureAttemptResult outcome = await attempt.Completion!.WaitAsync(TimeSpan.FromSeconds(30), token).ConfigureAwait(false);
                 AssertEqual(UsageSnapshotStatusEnum.Ok, outcome.Status);
                 AssertEqual("rlg_metric", scripted.Hosts.Single().LoginId, "the probe ran for the login");
-                AssertEqual("~/.armada/logins/metric", scripted.Hosts.Single().ConfigDirectory, "the probe got the login's directory");
+                AssertEqual(TestLoginPaths.HostForm("metric"), scripted.Hosts.Single().ConfigDirectory, "the probe got the login's directory");
                 AssertEqual("rlg_metric:Renewed", String.Join(",", sink.Reports), "the sink received the report");
                 AssertTrue(Interlocked.Read(ref counted) >= 1, "the renewal metric counted the renewal");
                 List<UsageAccountMembership> memberships = await db.Driver.UsageMemberships.ReadActiveAsync(TenantId, "cpt_usage_metric", token).ConfigureAwait(false);

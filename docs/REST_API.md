@@ -299,7 +299,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/vessels/{id}/health/dependencies` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped page of dependency rows; 404 for another tenant's vessel |
 | `/api/v1/vessels/{id}/health/overrides/{criterion}` | PUT, DELETE | TenantAdmin | Manual overrides |
 | `/api/v1/captains` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
-| `/api/v1/runtime-logins` | GET, POST `.../enumerate`, GET `/{id}`, `/{id}/usage`, `/{id}/captains` | Authenticated | Tenant-scoped reads (captain read permission). Create, update, delete, adopt, import, api-key, drain, verify, sign-in and discover are TenantAdmin (captain write permission); another tenant's login is 404 |
+| `/api/v1/runtime-logins` | GET, POST `.../enumerate`, GET `/{id}`, `/{id}/usage`, `/{id}/captains` | Authenticated | Tenant-scoped reads (captain read permission). Create, update, delete, adopt, import, api-key, drain, verify, sign-in, open-terminal and discover are TenantAdmin (captain write permission); another tenant's login is 404 |
 | `/api/v1/captain-selection/preview` | POST | Authenticated | Tenant and user come from the caller; a referenced captain, login or vessel outside the caller's scope is 404 |
 | `/api/v1/captains/{id}/cli-permission-policy` | PUT | TenantAdmin | Global admin, or a tenant admin of the captain's tenant |
 | `/api/v1/cli-permissions/requests/enumerate` | POST | Authenticated | Global admins see all; tenant admins their tenant; other users requests from their own Ask threads and missions |
@@ -440,6 +440,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/blackbox/{id}/recovery/{pathId}`, `/api/v1/blackbox/{id}/recommendations/{recommendationId}/apply` | POST | Authenticated | Each recorded step is authorized as its MCP tool (TenantAdmin for the supported tools) |
 | `/api/v1/blackbox/retention`, `/api/v1/blackbox/{id}/reanalyze`, `/api/v1/blackbox/{id}` (DELETE), `/api/v1/blackbox/delete` | GET/POST/DELETE | TenantAdmin | Tenant admin or global admin |
 | `/api/v1/blackbox/storage`, `/api/v1/blackbox/storage/migrate`, `/api/v1/blackbox/storage/migrations/{id}`, `/api/v1/blackbox/purge`, `/api/v1/blackbox/gc`, `/api/v1/blackbox/backfill`, `/api/v1/blackbox/{id}/export-fixture` | GET/POST | AdminOnly | Global admin only |
+| `/api/v1/runtimes/installed` | GET | Authenticated | The runtimes installed on the Admiral host (`AdmiralRuntimeInventory`), in the Harbor capability shape |
 | `/api/v1/runtimes/mux/endpoints`, `/api/v1/runtimes/mux/endpoints/enumerate` (POST) | GET/POST | Authenticated | One page of the saved Mux endpoints (`MuxEndpointPage`), optionally from `configDirectory` |
 | `/api/v1/runtimes/mux/endpoints/{name}` | GET | Authenticated | Show one saved Mux endpoint |
 | `/api/v1/playbooks`, `/api/v1/playbooks/{id}` | GET | Authenticated | Category B (`scope`). Reads return tenant-wide + own. |
@@ -1448,13 +1449,13 @@ refresh the output heartbeat. A failed stall recovery retains the mission's dock
 (including uncommitted and untracked work); inspect or recover it before explicitly
 reclaiming it. `MaxMissionRuntimeMinutes`, when enabled, remains an independent cap.
 
-Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `IdleCaptainTimeoutSeconds`, `PlanningSessionInactivityTimeoutMinutes`, `PlanningSessionAbandonmentTimeoutMinutes`, `PlanningSessionRetentionDays`, `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxEscalations` (0-5), `EscalateOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (replaces the full object: `ManagedRoot`, `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400`); omitted fields are unchanged. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
+Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `IdleCaptainTimeoutSeconds`, `PlanningSessionInactivityTimeoutMinutes`, `PlanningSessionAbandonmentTimeoutMinutes`, `PlanningSessionRetentionDays`, `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxEscalations` (0-5), `EscalateOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (only the members sent change, `Launch` likewise member by member; a sent list or `ApiKeyVariables` map replaces the current one; `ApiKeyVariables` keys are runtime names, returned exactly and accepted in any letter case: `ManagedRoot`, `VerificationEnabled` and `RenewalEnabled` (both default `true`), `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `AdmiralOpensSignInTerminal` (default false), `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400` before anything changes); omitted members keep their current values. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
 
 Lists in settings are bounded (see [ENUMERATION.md](ENUMERATION.md)): `Import.AllowedRoots`, `Import.ExcludedDirectoryNames`, and `FleetActions.OfflineHarborIds` hold at most 256 entries each, and an update with more is rejected with `400` (`Data.Code` `CollectionLimitExceeded`, `Data.Field` naming the list) before anything is applied. `RepositoryHealth.ScoredCriteria` and `Push.Categories` keep one entry per defined value (duplicates and unknown values are dropped).
 
 **Permission:** AdminOnly
 
-Captain selection settings (see [usage selection operations](usage-selection/OPERATIONS.md)): `GET /api/v1/settings` returns `UsageSelection`, `UsageSelectionRevision` and `UsageSelectionCapabilities`. When `UsageSelection` is supplied on PUT, only the members sent change; omitted members keep their current values. Send `ExpectedUsageSelectionRevision` with the revision you read: a stale revision returns 409 with `Data.Code` naming the conflict and `Data.Field` `UsageSelection`. Out-of-range or cross-field values return 400 with `Data.Code` `InvalidUsageSelection` before anything changes. Environment overrides make the group read-only (409).
+Captain selection settings (see [usage selection operations](usage-selection/OPERATIONS.md)): `GET /api/v1/settings` returns `UsageSelection`, `UsageSelectionRevision` and `UsageSelectionCapabilities`. When `UsageSelection` is supplied on PUT, only the members sent change; omitted members keep their current values. `UsageSelection.ApiKeyWindowHours` (default 5, clamped to 1 to 168) is the token-spend window used to rank API-key logins. Send `ExpectedUsageSelectionRevision` with the revision you read: a stale revision returns 409 with `Data.Code` naming the conflict and `Data.Field` `UsageSelection`. Out-of-range or cross-field values return 400 with `Data.Code` `InvalidUsageSelection` before anything changes. Environment overrides make the group read-only (409).
 
 ```json
 { "UsageSelection": { "Mode": "Enforce" }, "ExpectedUsageSelectionRevision": 3 }
@@ -3220,7 +3221,8 @@ Create a new voyage with optional missions. Missions are automatically dispatche
 | `CaptainAssignments` | array | no | Per-persona [CaptainAssignmentOverride](#captainassignmentoverride) rows |
 
 Each [MissionRequest](#missionrequest) may carry its own `CaptainTarget`. An invalid target (on a mission, the voyage
-or an assignment) is `400` and creates nothing.
+or an assignment), or a target or assignment naming a captain or login that does not exist in the vessel's tenant, is
+`400` and creates nothing.
 
 ```json
 {
@@ -3531,7 +3533,9 @@ yet. `Reason` is one of `AwaitingDispatch`, `VesselMissing`, `VesselMisconfigure
 `VesselVoyageLimit`, `VoyageMissionLimit`, `GlobalMissionLimit`, `CaptainConcurrencyLimit`, `RuntimeMissionLimit`,
 `EndpointMissionLimit`, `EndpointUnavailable`, `NoCaptains`, `NoIdleCaptain`, `NoEligibleCaptain`, `LaunchFailing`,
 `PlacementWaiting`, `BranchInUse`, or (1.6.0) `LoginConcurrencyLimit` (every captain that may take it is bound to a runtime
-login already running its `MaxConcurrentMissions`); `Summary` is an English sentence;
+login already running its `MaxConcurrentMissions`), `HarborLacksRuntimeLogins` (the captain's login is on a connected
+Harbor that does not advertise the `runtime-logins` capability; update the Harbor) or `LoginInactive` (the captain's
+login is inactive or drained; reactivate it); `Summary` is an English sentence;
 `UntilUtc` is when it clears on its own (for example when the only captain's quarantine ends); `DependsOnMissionId` and
 `BlockingMissionIds` name the missions it waits for (the first 25; `BlockingMissionCount` is the full count); and
 `Captains` lists what each captain in the tenant is doing (the first 25 by name; `CaptainCount` is the full count:
@@ -4117,8 +4121,12 @@ preview persona and general routing), `Persona` (default Worker), `VesselId`, `T
 
 **Response:** `200 OK` - `CaptainSelectionPreview` with an empty `MissionId`: `ActualCaptainId`, `HypotheticalCaptainId`,
 `RunnerUpCaptainId`, `ReasonCode`, `Target`, `TargetSource`, `EffectiveStrategy`, `StrategySource`, `SelectedLoginId`,
-`SelectedBand`, `SelectedAvailablePercent`, `SelectedRoutingBucket` and a `Candidates` page (each row carries
-`LoginId`). `400` for an invalid target; `503` when the selection service is unavailable.
+`SelectedBand`, `SelectedAvailablePercent`, `SelectedRoutingBucket`, `CandidateCount`, `EligibleCount` and a
+`Candidates` page (each row carries `LoginId`). `CandidateCount` is every candidate the evaluation considered (the
+same as `Candidates.TotalRecords`) and `EligibleCount` how many of them could be picked right now (`CanSelect`),
+both counted across all pages, so a surface can show exactly how many captains match a target or persona priority now
+without paging. A tenant administrator's preview counts every captain in the tenant, whoever owns it. `400` for an
+invalid target; `503` when the selection service is unavailable.
 
 Each materially new waiting decision also records a `mission.selection_waiting` event (Events API) whose payload holds
 the decision ID, mode, reason code and recheck hint, without candidates or account identity. Long operator-actionable
@@ -4536,6 +4544,7 @@ everyone else sees only their own tenant's logins, and a login (or Harbor) of an
 | DELETE | `/api/v1/runtime-logins/{id}` | TenantAdmin | Delete a login, moving or unbinding its captains |
 | POST | `/api/v1/runtime-logins/{id}/verify` | TenantAdmin | Probe the login on its host now |
 | GET | `/api/v1/runtime-logins/{id}/sign-in` | TenantAdmin | Sign-in commands for the login's host |
+| POST | `/api/v1/runtime-logins/{id}/open-terminal` | TenantAdmin | Open a terminal running the sign-in command on the login's host |
 | GET | `/api/v1/runtime-logins/{id}/usage` | Authenticated | Latest usage of the accounts its captains report |
 | GET | `/api/v1/runtime-logins/{id}/captains` | Authenticated | One page of the captains bound to the login |
 | POST | `/api/v1/runtime-logins/{id}/captains/enumerate` | Authenticated | The POST form of the captains route |
@@ -4543,7 +4552,7 @@ everyone else sees only their own tenant's logins, and a login (or Harbor) of an
 | PUT | `/api/v1/runtime-logins/{id}/api-key` | TenantAdmin | Set the API key (write-only; returns the preview) |
 | POST | `/api/v1/runtime-logins/{id}/drain` | TenantAdmin | Stop new missions on the login and report what still runs |
 
-**Host operations.** Verify, sign-in, discover, adopt, import and API key writes run on the login's host (the Admiral,
+**Host operations.** Verify, sign-in, open-terminal, discover, adopt, import and API key writes run on the login's host (the Admiral,
 or its Harbor over the Harbor link). When this Admiral has no host-side login operations registered, or no host can
 store an API key, these routes answer `503` with `Data.Code` `RuntimeLoginOperationsUnavailable` and a message that
 says what to do; when the login's Harbor is offline or too old they answer `503` with `Data.Code`
@@ -4558,6 +4567,7 @@ says what to do; when the login's Harbor is offline or too old they answer `503`
 | 400 | `RuntimeLoginMismatch` | Changing the runtime or host while captains are bound, or a replacement login whose runtime or host differs from the captains' (`Reason` names the mismatch) |
 | 400 | `RuntimeLoginConflict` | The runtime's configuration conflicts with the login (for example an option the harness cannot isolate) |
 | 401 / 403 | (none) | Not authenticated, or a write without tenant admin |
+| 409 | `RuntimeLoginUnsupportedOnHost` | The login's host cannot carry out the operation: it cannot open a sign-in terminal, or its Harbor lacks a capability the operation needs |
 | 404 | (none) | The login, or a named Harbor, does not exist in the caller's scope |
 | 409 | `DuplicateEntity` | Another login of the tenant has that name on the same host and runtime |
 | 409 | `RuntimeLoginInUse` | Delete with bound captains and neither `replacementLoginId` nor `unbind=true` (`CaptainIds` lists them) |
@@ -4572,7 +4582,9 @@ claude` creates the login, prints the sign-in commands for the host's shell, and
 (`armada runtime-login set-key billing < key.txt`), and print only its preview. `armada runtime-login remove <login>
 --replacement <login>` or `--unbind` handles bound captains. `armada captain add|update --login <id|name>` binds a
 captain (`--host-default` unbinds it), and `armada captain list --login <id|name>` filters by login and shows a Login
-column.
+column. Over REST, `PUT /api/v1/captains/{id}` with `{"LoginId": null}` (or `""`) unbinds a captain and keeps its other
+fields; an omitted `LoginId` keeps the binding. The .NET client sends that body with
+`client.Captains.ClearLoginAsync(id)`, because `Captains.UpdateAsync` omits null members.
 
 #### GET /api/v1/runtime-logins
 
@@ -4593,18 +4605,20 @@ One page of logins in the caller's scope.
 | `accountEmail` | string | Account email equals, without regard to case |
 | `active` | bool | Only active (`true`) or inactive (`false`) logins |
 | `sortBy` | string | `CreatedUtc` (default), `Name` or `LastVerifiedUtc`; `order` sets the direction |
+| `includeUsage` | bool | `true` adds `Usage` (a [RuntimeLoginUsageSummary](#runtimeloginusagesummary)) to each row, so one call shows every login's plan usage; default `false` (rows carry no `Usage` field) |
 
 **Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[RuntimeLogin](#runtimelogin)\>
 
 ```bash
-curl "http://127.0.0.1:7890/api/v1/runtime-logins?runtime=ClaudeCode&status=SignedIn" -H "Authorization: Bearer YOUR_TOKEN"
+curl "http://127.0.0.1:7890/api/v1/runtime-logins?runtime=ClaudeCode&status=SignedIn&includeUsage=true" -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 #### POST /api/v1/runtime-logins/enumerate
 
 The same page with a JSON body. `RuntimeLoginEnumerateRequest` is the shared [EnumerationQuery](#enumerationquery)
 (`PageNumber`, `PageSize`, `Order`, `CreatedAfter`, `CreatedBefore`, `Status` as the login status) plus `Runtime`,
-`HarborId`, `AdmiralHostOnly`, `Name`, `AccountEmail`, `Active` and `SortBy`. Querystring values override the body.
+`HarborId`, `AdmiralHostOnly`, `Name`, `AccountEmail`, `Active`, `SortBy` and `IncludeUsage` (as on the list route).
+Querystring values override the body.
 
 ```json
 { "PageNumber": 1, "PageSize": 25, "Runtime": "Codex", "Active": true, "SortBy": "Name", "Order": "CreatedAscending" }
@@ -4726,7 +4740,10 @@ The exact command that signs this login in on its host. Armada never runs it; th
 **Response:** `200 OK` - `RuntimeLoginSignIn`: `LoginId`, `HostPlatform`, `ConfigDirectory`, `Commands` (one
 `{ "Shell": "Posix" | "PowerShell" | "Cmd", "Command": "..." }` per shell the host supports, the host's preferred
 shell first: Posix and PowerShell on macOS and Linux, PowerShell and Cmd on Windows),
-`Notes` (operator notes) and `CanOpenTerminal` (whether the Harbor can open a terminal with the command ready).
+`Notes` (operator notes) and `CanOpenTerminal` (whether [open-terminal](#post-apiv1runtime-loginsidopen-terminal) can
+open a terminal with the command ready: true only when the login's Harbor is connected and advertises
+`runtime-login-terminal`, or, for a login on the Admiral host, when `RuntimeLogins.AdmiralOpensSignInTerminal` is true
+and the Admiral runs in a desktop session; always false for an API-key login).
 
 ```json
 {
@@ -4741,6 +4758,40 @@ shell first: Posix and PowerShell on macOS and Linux, PowerShell and Cmd on Wind
   "CanOpenTerminal": false
 }
 ```
+
+#### POST /api/v1/runtime-logins/{id}/open-terminal
+
+Open a terminal on the login's host desktop that runs its sign-in command, so the operator can finish the sign-in
+there, then [verify](#post-apiv1runtime-loginsidverify). The host creates the login's directory owner-only when it is
+missing, as a sign-in does. Offer it only when the sign-in guidance reports `CanOpenTerminal`. A login on a Harbor
+needs a connected Harbor that advertises `runtime-login-terminal` (a 1.6.0 tray Harbor with a desktop session). A login
+on the Admiral host is refused unless `RuntimeLogins.AdmiralOpensSignInTerminal` is true (default false, because an
+Admiral usually runs as a service, in a container or on a remote server) and the Admiral runs in a desktop session.
+
+**Permission:** TenantAdmin
+
+**Request body:** none.
+
+**Response:** `200 OK` - `RuntimeLoginTerminalResult`: `LoginId`, `HarborId` (null for the Admiral host),
+`HostPlatform`, `Opened`, `Message` (why no terminal started, null when one did), `Command` (the command the terminal
+runs, to copy when it did not open) and `WorkingDirectory`. A host that tried and could not start a terminal (no desktop
+session, no terminal program) answers `200` with `Opened` false.
+
+```json
+{
+  "LoginId": "rlg_abc123",
+  "HarborId": "hbr_abc123",
+  "HostPlatform": "MacOs",
+  "Opened": true,
+  "Message": null,
+  "Command": "/Users/example/.armada/launchers/sign-in-claudecode-1a2b3c4d5e6f.command",
+  "WorkingDirectory": "/Users/example/.armada/logins/rlg_abc123"
+}
+```
+
+**Errors:** `400` for an API-key login (it needs no sign-in); `404` for a login outside the caller's tenant; `409` with
+`Data.Code` `RuntimeLoginUnsupportedOnHost` when the host cannot open sign-in terminals; `409` when the login's Harbor
+is not connected; `503` (`RuntimeLoginOperationsUnavailable`) when this Admiral has no host-side login operations.
 
 #### GET /api/v1/runtime-logins/{id}/usage
 
@@ -4806,14 +4857,31 @@ and `ApiKeyUpdatedUtc`. Never the key.
 
 #### POST /api/v1/runtime-logins/{id}/drain
 
-Stop new missions on the login (it becomes inactive) and report the missions still running. When `Idle` is true,
-sign-in, import, key rotation and delete can proceed. Reactivate with `PUT` and `"Active": true`. Draining an already
-inactive login only reports.
+Stop new missions on the login (it becomes inactive) and report the missions still running. While the login is
+inactive, admission holds every new mission whose captains are all on it with the blocker `LoginInactive` (the one
+dispatcher re-evaluates it on every pass; nothing is cancelled). The call is idempotent: draining an already inactive
+login changes nothing and reports the current state, so poll it until `Idle` is true, then sign in, import, rotate the
+key or delete. Reactivate with `PUT` and `"Active": true`, which wakes dispatch so held missions are admitted.
 
 **Permission:** TenantAdmin
 
-**Response:** `200 OK` - `RuntimeLoginDrainResult`: `LoginId`, `Active` (false), `RunningMissionIds` (at most 1000)
-and `Idle`.
+**Response:** `200 OK` - `RuntimeLoginDrainResult`:
+
+| Field | Type | Description |
+|---|---|---|
+| `LoginId` | string | `rlg_` prefix |
+| `Active` | bool | Always false after a drain |
+| `Changed` | bool | True when this call made the login inactive, false when it already was |
+| `RunningMissionIds` | string[] | Missions still running on the login's captains (at most 1000) |
+| `RunningMissionCount` | int | Full count of running missions, even when the list is truncated |
+| `Idle` | bool | True when no mission runs on the login |
+| `HoldReasonCode` | string | `LoginInactive`, the reason new missions on the login wait with |
+| `CheckedUtc` | datetime | When the running missions were counted |
+
+```json
+{ "LoginId": "rlg_work", "Active": false, "Changed": true, "RunningMissionIds": ["msn_a1"], "RunningMissionCount": 1,
+  "Idle": false, "HoldReasonCode": "LoginInactive", "CheckedUtc": "2026-11-28T10:00:00Z" }
+```
 
 #### RuntimeLogin
 
@@ -4837,6 +4905,24 @@ and `Idle`.
 | `Notes` | string? | Operator notes |
 | `Active` | bool | Whether new missions may start on the login |
 | `CreatedUtc`, `LastUpdateUtc` | datetime | Timestamps |
+| `Usage` | [RuntimeLoginUsageSummary](#runtimeloginusagesummary)? | Only on list and enumerate rows requested with `includeUsage`; absent otherwise |
+
+#### RuntimeLoginUsageSummary
+
+Compact usage of a login, from the newest usage snapshot of the accounts its captains report (whole-account windows
+only, not per-model ones). Percentages and times only; no account keys. A login with no captains or nothing captured
+yet has `Band` `Unknown`, `Stale` true and `SnapshotCount` 0.
+
+| Field | Type | Description |
+|---|---|---|
+| `FiveHourUsedPercent`, `FiveHourResetsUtc` | double?, datetime? | Five-hour window percent used (0 to 100) and its reset |
+| `WeeklyUsedPercent`, `WeeklyResetsUtc` | double?, datetime? | Weekly window percent used (0 to 100) and its reset |
+| `RemainingPercent` | double? | 100 minus the higher of the two, or null when neither is known |
+| `Band` | string | `Comfortable` (remaining at or above `UsageSelection.ComfortableHeadroomPercent`), `Constrained`, `Blocked` (nothing left) or `Unknown` |
+| `ObservedUtc` | datetime? | Newest successful observation |
+| `Stale` | bool | The observation is older than twice its capture interval, the last capture failed, or there is none |
+| `Status` | string? | Status of the newest capture (`UsageSnapshotStatusEnum`) |
+| `SnapshotCount` | int | Account snapshots the login's captains report |
 
 ---
 
@@ -8951,7 +9037,12 @@ curl -X POST http://localhost:7890/api/v1/pipelines \
 
 #### PUT /api/v1/pipelines/{name}
 
-Update an existing pipeline.
+Update an existing pipeline. A non-empty `Stages` list replaces the stages, but a member a stage omits (`Description`,
+`CaptainTarget`, `IsOptional`, `RequiresReview`, `ReviewDenyAction`) keeps its stored value. Each sent stage is matched
+to a stored stage by `Id` when sent, else by `Order` when sent, else by position, and only when the persona is the same,
+so a stage whose persona changed inherits nothing. A sent member always wins; send `"CaptainTarget": null` to clear a
+stage's target and `"Description": ""` to clear its description. The same rule applies to MCP `update_pipeline` and the
+WebSocket `update_pipeline` command.
 
 **Permission:** Authenticated
 
@@ -9770,11 +9861,15 @@ Create a voyage directly from planning output.
 {
   "MessageId": "psm_abc123",
   "Title": "Refresh request history docs",
-  "Description": "Update docs and validation assets for the shipped request-history feature."
+  "Description": "Update docs and validation assets for the shipped request-history feature.",
+  "CaptainTarget": { "Kind": "Runtime", "Runtime": "Codex", "Strategy": "MostRemainingAllowance" }
 }
 ```
 
 - Response: `200 OK` - `Voyage`
+- `CaptainTarget` (optional, 1.6.0): a [CaptainTarget](#captaintarget) applied to every dispatched mission. Omit it to
+  route as 1.5.0. An invalid target, or one naming a captain or login that does not exist in the tenant, is `400` and
+  creates no voyage.
 - The voyage is linked to every objective linked to the session. When that would push an objective's id lists over 1000
   the call fails with `400` `CollectionLimitExceeded`, naming the voyage that was dispatched.
 
@@ -10964,7 +11059,10 @@ Foreign captain and Harbor identifiers return 404 before secondary input validat
 | GET | `/api/v1/usage/missions` | Paged mission rows and coverage |
 
 `Captain.UsageCaptureHarborId` is a nullable credential-host selection, independent
-of mission placement. Dashboard, TUI and mobile captain editors expose it. Omitted
+of mission placement. Captain responses (REST, MCP and WebSocket payloads) also carry two read-only 1.6.0 fields
+derived from it: `LaunchHarborId`, the Harbor the captain launches on for runtime login purposes (null for the Admiral
+host, the same rule login binding enforces), and `LaunchesOnAdmiral` (true when `LaunchHarborId` is null). A login
+picker offers only logins whose `HarborId` equals `LaunchHarborId`. Both are ignored on input. Dashboard, TUI and mobile captain editors expose it. Omitted
 PUT fields keep the choice; explicit null restores automatic current-dock or
 standalone-Admiral resolution. An idle captain in a split deployment needs a saved
 credential Harbor. Migration 114 adds the nullable column on all four providers.
@@ -12590,7 +12688,10 @@ Ownership scope for Category B configuration entities (see [Data Scoping](#data-
 `AskProposal`, `CliPermission`, `MissionReview`, `DeploymentApproval`, `MissionFailed`, `LandingFailed`,
 `CaptainStalled`, `VoyageFinished`, `ModelAlert`, `MissionEscalated` (kind `escalated`, once per applied escalation),
 `RecoveryExhausted` (kind `recovery_exhausted`, once per recovery incident that used up its rescue budget; sent to the
-owner and the tenant's admins) (see [Push Notifications](#push-notifications)).
+owner and the tenant's admins), `RuntimeLogin` (1.6.0: kind `login_signed_out` when verification finds a login signed
+out or expired, once until it verifies again, and kind `login_renewal_failed` when its automatic renewal fails twice in
+a row; `entityId` is the login id and `url` is `/captains/logins/{id}`; sent to the login's owner and the tenant's
+admins; expiry warnings are not pushed) (see [Push Notifications](#push-notifications)).
 
 #### PushTestStatusEnum
 
@@ -12756,7 +12857,11 @@ What a dispatch, mission, voyage, pipeline stage or preview asks for when choosi
 | `Strategy` | string? | null | `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or `MostUsedAllowance`; null uses the server setting |
 | `Strict` | bool | false | Wait for a matching captain instead of falling back to other routing |
 
-A field the kind does not use, or a missing required one, is `400`.
+A field the kind does not use, or a missing required one, is `400`. A `Captain` or `Login` target whose id does not
+name a captain or runtime login in the caller's tenant is also `400`, with a message naming the field and the id (for
+example `CaptainTarget.LoginId: runtime login 'rlg_x' was not found in this tenant.`). The same check applies on create
+and update to persona `CaptainPriorities` and `EscalationLadder` matchers (`CaptainId`, `LoginId`), pipeline stage
+targets, voyage `CaptainAssignments` rows and planning dispatch targets; nothing is stored when it fails.
 
 ```json
 { "Kind": "Runtime", "Runtime": "Codex", "Strategy": "MostRemainingAllowance" }
@@ -13364,124 +13469,125 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 339 | GET | `/api/v1/runtime-logins/{id}/sign-in` | Get sign-in commands for a runtime login | TenantAdmin |
 | 340 | GET | `/api/v1/runtime-logins/{id}/usage` | Get usage for a runtime login | Authenticated |
 | 341 | POST | `/api/v1/runtime-logins/{id}/verify` | Verify a runtime login | TenantAdmin |
-| 342 | GET | `/api/v1/runtimes/mux/endpoints` | List saved Mux endpoints | Authenticated |
-| 343 | GET | `/api/v1/runtimes/mux/endpoints/{name}` | Inspect a saved Mux endpoint | Authenticated |
-| 344 | POST | `/api/v1/server/rebuild` | Rebuild the Admiral server (experimental) | AdminOnly |
-| 345 | GET | `/api/v1/server/rebuild/status` | Get the latest rebuild status (experimental) | AdminOnly |
-| 346 | POST | `/api/v1/server/reset` | Factory reset | AdminOnly |
-| 347 | POST | `/api/v1/server/restart` | Restart the Admiral server | AdminOnly |
-| 348 | POST | `/api/v1/server/rollback` | Roll back the last rebuild (experimental) | AdminOnly |
-| 349 | POST | `/api/v1/server/stop` | Stop the Admiral server | AdminOnly |
-| 350 | GET | `/api/v1/settings` | Get server settings | AdminOnly |
-| 351 | PUT | `/api/v1/settings` | Update server settings | AdminOnly |
-| 352 | GET | `/api/v1/signals` | List recent signals | Authenticated |
-| 353 | POST | `/api/v1/signals` | Send a signal | TenantAdmin |
-| 354 | POST | `/api/v1/signals/delete/multiple` | Batch delete multiple signals | TenantAdmin |
-| 355 | POST | `/api/v1/signals/enumerate` | Enumerate signals | Authenticated |
-| 356 | GET | `/api/v1/signals/{id}` | Get a signal | Authenticated |
-| 357 | DELETE | `/api/v1/signals/{id}` | Delete a signal | TenantAdmin |
-| 358 | PUT | `/api/v1/signals/{id}/read` | Mark a signal as read | TenantAdmin |
-| 359 | GET | `/api/v1/skills` | List skills | Authenticated |
-| 360 | POST | `/api/v1/skills` | Create a skill | Authenticated |
-| 361 | POST | `/api/v1/skills/enumerate` | Enumerate skills | Authenticated |
-| 362 | GET | `/api/v1/skills/{id}` | Get a skill | Authenticated |
-| 363 | PUT | `/api/v1/skills/{id}` | Update a skill | Authenticated |
-| 364 | POST | `/api/v1/stage-outcomes/enumerate` | Enumerate stage outcomes | Authenticated |
-| 365 | DELETE | `/api/v1/skills/{id}` | Delete a skill | Authenticated |
-| 366 | GET | `/api/v1/status` | Get Armada status | Authenticated |
-| 367 | GET | `/api/v1/status/health` | Health check | NoAuthRequired |
-| 368 | GET | `/api/v1/tenants` | List tenants (admin only) | AdminOnly |
-| 369 | POST | `/api/v1/tenants` | Create tenant (admin only) | AdminOnly |
-| 370 | POST | `/api/v1/tenants/enumerate` | Enumerate tenants (admin only) | AdminOnly |
-| 371 | POST | `/api/v1/tenants/lookup` | Look up tenants by email | NoAuthRequired |
-| 372 | GET | `/api/v1/tenants/{id}` | Get tenant by ID | Authenticated |
-| 373 | PUT | `/api/v1/tenants/{id}` | Update tenant (admin only) | AdminOnly |
-| 374 | DELETE | `/api/v1/tenants/{id}` | Delete tenant (admin only) | AdminOnly |
-| 375 | GET | `/api/v1/token-usage` | List token-usage records | Authenticated |
-| 376 | POST | `/api/v1/token-usage/delete/by-filter` | Delete filtered token-usage records | Authenticated |
-| 377 | POST | `/api/v1/token-usage/enumerate` | Enumerate token-usage records | Authenticated |
-| 378 | GET | `/api/v1/token-usage/summary` | Summarize token usage | Authenticated |
-| 379 | GET | `/api/v1/usage/latest` | Read latest account usage | Authenticated |
-| 380 | GET | `/api/v1/usage/missions` | Read usage attributed to completed missions | Authenticated |
-| 381 | GET | `/api/v1/usage/series` | Read bounded usage series | Authenticated |
-| 382 | GET | `/api/v1/usage/snapshots` | Read sanitized usage snapshots | Authenticated |
-| 383 | GET | `/api/v1/users` | List users | Authenticated |
-| 384 | POST | `/api/v1/users` | Create user (admin only) | TenantAdmin |
-| 385 | POST | `/api/v1/users/enumerate` | Enumerate users | Authenticated |
-| 386 | GET | `/api/v1/users/{id}` | Get user by ID | Authenticated |
-| 387 | PUT | `/api/v1/users/{id}` | Update user (admin only) | Authenticated |
-| 388 | DELETE | `/api/v1/users/{id}` | Delete user (admin only) | Authenticated |
-| 389 | POST | `/api/v1/vessel-health/enumerate` | Enumerate vessel health | Authenticated |
-| 390 | POST | `/api/v1/vessel-health/evaluate` | Evaluate vessel health | TenantAdmin |
-| 391 | GET | `/api/v1/vessel-health/summary` | Vessel health summary | Authenticated |
-| 392 | GET | `/api/v1/vessels` | List all vessels | Authenticated |
-| 393 | POST | `/api/v1/vessels` | Create a vessel | TenantAdmin |
-| 394 | POST | `/api/v1/vessels/delete/multiple` | Batch delete multiple vessels | TenantAdmin |
-| 395 | POST | `/api/v1/vessels/enumerate` | Enumerate vessels | Authenticated |
-| 396 | POST | `/api/v1/vessels/import` | Import discovered vessels | TenantAdmin |
-| 397 | POST | `/api/v1/vessels/import/batches/enumerate` | Enumerate import batches | Authenticated |
-| 398 | GET | `/api/v1/vessels/import/batches/{id}` | Get an import batch | Authenticated |
-| 399 | POST | `/api/v1/vessels/import/batches/{id}/categorize` | Run or retry fleet categorization | TenantAdmin |
-| 400 | POST | `/api/v1/vessels/import/batches/{id}/fleet-recommendations/apply` | Apply fleet recommendations | TenantAdmin |
-| 401 | GET | `/api/v1/vessels/import/browse` | Browse directories for import | TenantAdmin |
-| 402 | GET | `/api/v1/vessels/import/categorization/default-prompt` | Get the default fleet categorization prompt | TenantAdmin |
-| 403 | POST | `/api/v1/vessels/import/discover` | Discover vessel import candidates | TenantAdmin |
-| 404 | GET | `/api/v1/vessels/{id}` | Get a vessel | Authenticated |
-| 405 | PUT | `/api/v1/vessels/{id}` | Update a vessel | TenantAdmin |
-| 406 | POST | `/api/v1/vessels/{id}/branches/enumerate` | Enumerate vessel branches | Authenticated |
-| 407 | DELETE | `/api/v1/vessels/{id}` | Delete a vessel | TenantAdmin |
-| 408 | POST | `/api/v1/vessels/{id}/branches/merge` | Merge a vessel branch into another | TenantAdmin |
-| 409 | POST | `/api/v1/vessels/{id}/branches/push` | Push a vessel branch | TenantAdmin |
-| 410 | POST | `/api/v1/vessels/{id}/build-context` | Build or refine the vessel Model Context | TenantAdmin |
-| 411 | PATCH | `/api/v1/vessels/{id}/context` | Update vessel context | TenantAdmin |
-| 412 | GET | `/api/v1/vessels/{id}/git-status` | Get vessel git status | Authenticated |
-| 413 | GET | `/api/v1/vessels/{id}/health` | Get vessel health | Authenticated |
-| 414 | PUT | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Set a vessel health override | TenantAdmin |
-| 415 | DELETE | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Remove a vessel health override | TenantAdmin |
-| 416 | GET | `/api/v1/vessels/{id}/landing-preview` | Preview landing readiness | Authenticated |
-| 417 | GET | `/api/v1/vessels/{id}/readiness` | Get vessel readiness | Authenticated |
-| 418 | GET | `/api/v1/voyages` | List all voyages | Authenticated |
-| 419 | POST | `/api/v1/voyages` | Create a voyage | TenantAdmin |
-| 420 | POST | `/api/v1/voyages/delete/multiple` | Batch delete multiple voyages | TenantAdmin |
-| 421 | POST | `/api/v1/voyages/enumerate` | Enumerate voyages | Authenticated |
-| 422 | GET | `/api/v1/voyages/{id}` | Get a voyage | Authenticated |
-| 423 | DELETE | `/api/v1/voyages/{id}` | Cancel a voyage | TenantAdmin |
-| 424 | GET | `/api/v1/voyages/{id}/blackbox` | Get a voyage's current black box entry | Authenticated |
-| 425 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Get the FIX THIS brief of a voyage's current black box entry | Authenticated |
-| 426 | DELETE | `/api/v1/voyages/{id}/purge` | Permanently delete a voyage | TenantAdmin |
-| 427 | GET | `/api/v1/whoami` | Get current identity | Authenticated |
-| 428 | GET | `/api/v1/workflow-profiles` | List workflow profiles | Authenticated |
-| 429 | POST | `/api/v1/workflow-profiles` | Create a workflow profile | TenantAdmin |
-| 430 | POST | `/api/v1/workflow-profiles/delete/multiple` | Batch delete multiple workflow profiles | TenantAdmin |
-| 431 | POST | `/api/v1/workflow-profiles/enumerate` | Enumerate workflow profiles | Authenticated |
-| 432 | GET | `/api/v1/workflow-profiles/preview/vessels/{vesselId}` | Preview resolved workflow commands for a vessel | Authenticated |
-| 433 | GET | `/api/v1/workflow-profiles/resolve/vessels/{vesselId}` | Resolve the active workflow profile for a vessel | Authenticated |
-| 434 | POST | `/api/v1/workflow-profiles/validate` | Validate a workflow profile | TenantAdmin |
-| 435 | GET | `/api/v1/workflow-profiles/{id}` | Get a workflow profile | Authenticated |
-| 436 | PUT | `/api/v1/workflow-profiles/{id}` | Update a workflow profile | TenantAdmin |
-| 437 | DELETE | `/api/v1/workflow-profiles/{id}` | Delete a workflow profile | TenantAdmin |
-| 438 | GET | `/api/v1/workspace/vessels/{vesselId}/changes` | Get workspace changes | Authenticated |
-| 439 | GET | `/api/v1/workspace/vessels/{vesselId}/diff` | Get a working-tree diff | Authenticated |
-| 440 | POST | `/api/v1/workspace/vessels/{vesselId}/directory` | Create one workspace directory | Authenticated |
-| 441 | DELETE | `/api/v1/workspace/vessels/{vesselId}/entry` | Delete one workspace entry | Authenticated |
-| 442 | POST | `/api/v1/workspace/vessels/{vesselId}/exec` | Run a command in the vessel workspace | TenantAdmin |
-| 443 | GET | `/api/v1/workspace/vessels/{vesselId}/file` | Read one workspace file | Authenticated |
-| 444 | PUT | `/api/v1/workspace/vessels/{vesselId}/file` | Save one workspace file | Authenticated |
-| 445 | POST | `/api/v1/workspace/vessels/{vesselId}/open-terminal` | Open a terminal at the vessel checkout | Authenticated |
-| 446 | POST | `/api/v1/workspace/vessels/{vesselId}/rename` | Rename or move one workspace entry | Authenticated |
-| 447 | GET | `/api/v1/workspace/vessels/{vesselId}/search` | Search one workspace | Authenticated |
-| 448 | GET | `/api/v1/workspace/vessels/{vesselId}/status` | Get workspace status | Authenticated |
-| 449 | GET | `/api/v1/workspace/vessels/{vesselId}/tree` | List one workspace directory | Authenticated |
-| 450 | GET | `/openapi.json` |  | NoAuthRequired |
-| 451 | GET | `/swagger` |  | NoAuthRequired |
-| 452 | GET | `/api/v1/battery/packs/{packId}` | Get battery pack | Authenticated |
-| 453 | GET | `/api/v1/battery/packs/{packId}/files` | Read battery pack file | Authenticated |
-| 454 | POST | `/api/v1/battery/packs` | Create battery pack | AdminOnly |
-| 455 | PUT | `/api/v1/battery/packs/{packId}/manifest` | Update battery pack manifest | AdminOnly |
-| 456 | PUT | `/api/v1/battery/packs/{packId}/files` | Write battery pack file | AdminOnly |
-| 457 | DELETE | `/api/v1/battery/packs/{packId}/files` | Delete battery pack file | AdminOnly |
-| 458 | DELETE | `/api/v1/battery/packs/{packId}` | Delete battery pack | AdminOnly |
-| 459 | POST | `/api/v1/battery/packs/{packId}/validate` | Validate battery pack | Authenticated |
+| 342 | GET | `/api/v1/runtimes/installed` | List the runtimes installed on the Admiral host | Authenticated |
+| 343 | GET | `/api/v1/runtimes/mux/endpoints` | List saved Mux endpoints | Authenticated |
+| 344 | GET | `/api/v1/runtimes/mux/endpoints/{name}` | Inspect a saved Mux endpoint | Authenticated |
+| 345 | POST | `/api/v1/server/rebuild` | Rebuild the Admiral server (experimental) | AdminOnly |
+| 346 | GET | `/api/v1/server/rebuild/status` | Get the latest rebuild status (experimental) | AdminOnly |
+| 347 | POST | `/api/v1/server/reset` | Factory reset | AdminOnly |
+| 348 | POST | `/api/v1/server/restart` | Restart the Admiral server | AdminOnly |
+| 349 | POST | `/api/v1/server/rollback` | Roll back the last rebuild (experimental) | AdminOnly |
+| 350 | POST | `/api/v1/server/stop` | Stop the Admiral server | AdminOnly |
+| 351 | GET | `/api/v1/settings` | Get server settings | AdminOnly |
+| 352 | PUT | `/api/v1/settings` | Update server settings | AdminOnly |
+| 353 | GET | `/api/v1/signals` | List recent signals | Authenticated |
+| 354 | POST | `/api/v1/signals` | Send a signal | TenantAdmin |
+| 355 | POST | `/api/v1/signals/delete/multiple` | Batch delete multiple signals | TenantAdmin |
+| 356 | POST | `/api/v1/signals/enumerate` | Enumerate signals | Authenticated |
+| 357 | GET | `/api/v1/signals/{id}` | Get a signal | Authenticated |
+| 358 | DELETE | `/api/v1/signals/{id}` | Delete a signal | TenantAdmin |
+| 359 | PUT | `/api/v1/signals/{id}/read` | Mark a signal as read | TenantAdmin |
+| 360 | GET | `/api/v1/skills` | List skills | Authenticated |
+| 361 | POST | `/api/v1/skills` | Create a skill | Authenticated |
+| 362 | POST | `/api/v1/skills/enumerate` | Enumerate skills | Authenticated |
+| 363 | GET | `/api/v1/skills/{id}` | Get a skill | Authenticated |
+| 364 | PUT | `/api/v1/skills/{id}` | Update a skill | Authenticated |
+| 365 | POST | `/api/v1/stage-outcomes/enumerate` | Enumerate stage outcomes | Authenticated |
+| 366 | DELETE | `/api/v1/skills/{id}` | Delete a skill | Authenticated |
+| 367 | GET | `/api/v1/status` | Get Armada status | Authenticated |
+| 368 | GET | `/api/v1/status/health` | Health check | NoAuthRequired |
+| 369 | GET | `/api/v1/tenants` | List tenants (admin only) | AdminOnly |
+| 370 | POST | `/api/v1/tenants` | Create tenant (admin only) | AdminOnly |
+| 371 | POST | `/api/v1/tenants/enumerate` | Enumerate tenants (admin only) | AdminOnly |
+| 372 | POST | `/api/v1/tenants/lookup` | Look up tenants by email | NoAuthRequired |
+| 373 | GET | `/api/v1/tenants/{id}` | Get tenant by ID | Authenticated |
+| 374 | PUT | `/api/v1/tenants/{id}` | Update tenant (admin only) | AdminOnly |
+| 375 | DELETE | `/api/v1/tenants/{id}` | Delete tenant (admin only) | AdminOnly |
+| 376 | GET | `/api/v1/token-usage` | List token-usage records | Authenticated |
+| 377 | POST | `/api/v1/token-usage/delete/by-filter` | Delete filtered token-usage records | Authenticated |
+| 378 | POST | `/api/v1/token-usage/enumerate` | Enumerate token-usage records | Authenticated |
+| 379 | GET | `/api/v1/token-usage/summary` | Summarize token usage | Authenticated |
+| 380 | GET | `/api/v1/usage/latest` | Read latest account usage | Authenticated |
+| 381 | GET | `/api/v1/usage/missions` | Read usage attributed to completed missions | Authenticated |
+| 382 | GET | `/api/v1/usage/series` | Read bounded usage series | Authenticated |
+| 383 | GET | `/api/v1/usage/snapshots` | Read sanitized usage snapshots | Authenticated |
+| 384 | GET | `/api/v1/users` | List users | Authenticated |
+| 385 | POST | `/api/v1/users` | Create user (admin only) | TenantAdmin |
+| 386 | POST | `/api/v1/users/enumerate` | Enumerate users | Authenticated |
+| 387 | GET | `/api/v1/users/{id}` | Get user by ID | Authenticated |
+| 388 | PUT | `/api/v1/users/{id}` | Update user (admin only) | Authenticated |
+| 389 | DELETE | `/api/v1/users/{id}` | Delete user (admin only) | Authenticated |
+| 390 | POST | `/api/v1/vessel-health/enumerate` | Enumerate vessel health | Authenticated |
+| 391 | POST | `/api/v1/vessel-health/evaluate` | Evaluate vessel health | TenantAdmin |
+| 392 | GET | `/api/v1/vessel-health/summary` | Vessel health summary | Authenticated |
+| 393 | GET | `/api/v1/vessels` | List all vessels | Authenticated |
+| 394 | POST | `/api/v1/vessels` | Create a vessel | TenantAdmin |
+| 395 | POST | `/api/v1/vessels/delete/multiple` | Batch delete multiple vessels | TenantAdmin |
+| 396 | POST | `/api/v1/vessels/enumerate` | Enumerate vessels | Authenticated |
+| 397 | POST | `/api/v1/vessels/import` | Import discovered vessels | TenantAdmin |
+| 398 | POST | `/api/v1/vessels/import/batches/enumerate` | Enumerate import batches | Authenticated |
+| 399 | GET | `/api/v1/vessels/import/batches/{id}` | Get an import batch | Authenticated |
+| 400 | POST | `/api/v1/vessels/import/batches/{id}/categorize` | Run or retry fleet categorization | TenantAdmin |
+| 401 | POST | `/api/v1/vessels/import/batches/{id}/fleet-recommendations/apply` | Apply fleet recommendations | TenantAdmin |
+| 402 | GET | `/api/v1/vessels/import/browse` | Browse directories for import | TenantAdmin |
+| 403 | GET | `/api/v1/vessels/import/categorization/default-prompt` | Get the default fleet categorization prompt | TenantAdmin |
+| 404 | POST | `/api/v1/vessels/import/discover` | Discover vessel import candidates | TenantAdmin |
+| 405 | GET | `/api/v1/vessels/{id}` | Get a vessel | Authenticated |
+| 406 | PUT | `/api/v1/vessels/{id}` | Update a vessel | TenantAdmin |
+| 407 | POST | `/api/v1/vessels/{id}/branches/enumerate` | Enumerate vessel branches | Authenticated |
+| 408 | DELETE | `/api/v1/vessels/{id}` | Delete a vessel | TenantAdmin |
+| 409 | POST | `/api/v1/vessels/{id}/branches/merge` | Merge a vessel branch into another | TenantAdmin |
+| 410 | POST | `/api/v1/vessels/{id}/branches/push` | Push a vessel branch | TenantAdmin |
+| 411 | POST | `/api/v1/vessels/{id}/build-context` | Build or refine the vessel Model Context | TenantAdmin |
+| 412 | PATCH | `/api/v1/vessels/{id}/context` | Update vessel context | TenantAdmin |
+| 413 | GET | `/api/v1/vessels/{id}/git-status` | Get vessel git status | Authenticated |
+| 414 | GET | `/api/v1/vessels/{id}/health` | Get vessel health | Authenticated |
+| 415 | PUT | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Set a vessel health override | TenantAdmin |
+| 416 | DELETE | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Remove a vessel health override | TenantAdmin |
+| 417 | GET | `/api/v1/vessels/{id}/landing-preview` | Preview landing readiness | Authenticated |
+| 418 | GET | `/api/v1/vessels/{id}/readiness` | Get vessel readiness | Authenticated |
+| 419 | GET | `/api/v1/voyages` | List all voyages | Authenticated |
+| 420 | POST | `/api/v1/voyages` | Create a voyage | TenantAdmin |
+| 421 | POST | `/api/v1/voyages/delete/multiple` | Batch delete multiple voyages | TenantAdmin |
+| 422 | POST | `/api/v1/voyages/enumerate` | Enumerate voyages | Authenticated |
+| 423 | GET | `/api/v1/voyages/{id}` | Get a voyage | Authenticated |
+| 424 | DELETE | `/api/v1/voyages/{id}` | Cancel a voyage | TenantAdmin |
+| 425 | GET | `/api/v1/voyages/{id}/blackbox` | Get a voyage's current black box entry | Authenticated |
+| 426 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Get the FIX THIS brief of a voyage's current black box entry | Authenticated |
+| 427 | DELETE | `/api/v1/voyages/{id}/purge` | Permanently delete a voyage | TenantAdmin |
+| 428 | GET | `/api/v1/whoami` | Get current identity | Authenticated |
+| 429 | GET | `/api/v1/workflow-profiles` | List workflow profiles | Authenticated |
+| 430 | POST | `/api/v1/workflow-profiles` | Create a workflow profile | TenantAdmin |
+| 431 | POST | `/api/v1/workflow-profiles/delete/multiple` | Batch delete multiple workflow profiles | TenantAdmin |
+| 432 | POST | `/api/v1/workflow-profiles/enumerate` | Enumerate workflow profiles | Authenticated |
+| 433 | GET | `/api/v1/workflow-profiles/preview/vessels/{vesselId}` | Preview resolved workflow commands for a vessel | Authenticated |
+| 434 | GET | `/api/v1/workflow-profiles/resolve/vessels/{vesselId}` | Resolve the active workflow profile for a vessel | Authenticated |
+| 435 | POST | `/api/v1/workflow-profiles/validate` | Validate a workflow profile | TenantAdmin |
+| 436 | GET | `/api/v1/workflow-profiles/{id}` | Get a workflow profile | Authenticated |
+| 437 | PUT | `/api/v1/workflow-profiles/{id}` | Update a workflow profile | TenantAdmin |
+| 438 | DELETE | `/api/v1/workflow-profiles/{id}` | Delete a workflow profile | TenantAdmin |
+| 439 | GET | `/api/v1/workspace/vessels/{vesselId}/changes` | Get workspace changes | Authenticated |
+| 440 | GET | `/api/v1/workspace/vessels/{vesselId}/diff` | Get a working-tree diff | Authenticated |
+| 441 | POST | `/api/v1/workspace/vessels/{vesselId}/directory` | Create one workspace directory | Authenticated |
+| 442 | DELETE | `/api/v1/workspace/vessels/{vesselId}/entry` | Delete one workspace entry | Authenticated |
+| 443 | POST | `/api/v1/workspace/vessels/{vesselId}/exec` | Run a command in the vessel workspace | TenantAdmin |
+| 444 | GET | `/api/v1/workspace/vessels/{vesselId}/file` | Read one workspace file | Authenticated |
+| 445 | PUT | `/api/v1/workspace/vessels/{vesselId}/file` | Save one workspace file | Authenticated |
+| 446 | POST | `/api/v1/workspace/vessels/{vesselId}/open-terminal` | Open a terminal at the vessel checkout | Authenticated |
+| 447 | POST | `/api/v1/workspace/vessels/{vesselId}/rename` | Rename or move one workspace entry | Authenticated |
+| 448 | GET | `/api/v1/workspace/vessels/{vesselId}/search` | Search one workspace | Authenticated |
+| 449 | GET | `/api/v1/workspace/vessels/{vesselId}/status` | Get workspace status | Authenticated |
+| 450 | GET | `/api/v1/workspace/vessels/{vesselId}/tree` | List one workspace directory | Authenticated |
+| 451 | GET | `/openapi.json` |  | NoAuthRequired |
+| 452 | GET | `/swagger` |  | NoAuthRequired |
+| 453 | GET | `/api/v1/battery/packs/{packId}` | Get battery pack | Authenticated |
+| 454 | GET | `/api/v1/battery/packs/{packId}/files` | Read battery pack file | Authenticated |
+| 455 | POST | `/api/v1/battery/packs` | Create battery pack | AdminOnly |
+| 456 | PUT | `/api/v1/battery/packs/{packId}/manifest` | Update battery pack manifest | AdminOnly |
+| 457 | PUT | `/api/v1/battery/packs/{packId}/files` | Write battery pack file | AdminOnly |
+| 458 | DELETE | `/api/v1/battery/packs/{packId}/files` | Delete battery pack file | AdminOnly |
+| 459 | DELETE | `/api/v1/battery/packs/{packId}` | Delete battery pack | AdminOnly |
+| 460 | POST | `/api/v1/battery/packs/{packId}/validate` | Validate battery pack | Authenticated |
 
 ---
 

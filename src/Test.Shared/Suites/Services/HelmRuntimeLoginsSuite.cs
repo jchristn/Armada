@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.Services
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
                     RuntimeLogin created = Login("rlg_n", "foundation", null, status: RuntimeLoginStatusEnum.Unverified);
-                    created.ConfigDirectory = "~/.armada/logins/foundation";
+                    created.ConfigDirectory = TestLoginPaths.HostForm("foundation");
                     stub.Replies["POST " + Logins] = StubAdmiralReply.Json(ArmadaJson.Serialize(created), 201);
                     stub.Replies["GET " + Logins + "/rlg_n/sign-in"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginSignIn
                     {
@@ -119,12 +119,12 @@ namespace Test.Shared.Suites.Services
                         },
                         Notes = new List<string> { "Sign in as foundation@example.org in the browser, then verify the login." }
                     }));
-                    HelmCliRun run = await Run(stub, "runtime-login", "add", "foundation", "--runtime", "claude", "--config-dir", "~/.armada/logins/foundation").ConfigureAwait(false);
+                    HelmCliRun run = await Run(stub, "runtime-login", "add", "foundation", "--runtime", "claude", "--config-dir", TestLoginPaths.HostForm("foundation")).ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
                     Armada.Client.Models.RuntimeLoginRequest sent = Body<Armada.Client.Models.RuntimeLoginRequest>(stub, "POST", Logins);
                     AssertEqual("foundation", sent.Name);
                     AssertEqual(RuntimeLoginModeEnum.ConfigDirectory, sent.Mode, "own directory by default");
-                    AssertEqual("~/.armada/logins/foundation", sent.ConfigDirectory);
+                    AssertEqual(TestLoginPaths.HostForm("foundation"), sent.ConfigDirectory);
                     int powershell = run.Output.IndexOf("PowerShell", StringComparison.Ordinal);
                     int posix = run.Output.IndexOf("Terminal", StringComparison.Ordinal);
                     AssertTrue(powershell >= 0 && posix > powershell, "host's preferred shell first: " + run.Output);
@@ -258,7 +258,7 @@ namespace Test.Shared.Suites.Services
                     stub.Replies["GET " + Logins + "/discover"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new RuntimeLoginDiscoveryResult
                     {
                         HarborId = "hbr_mac",
-                        Candidates = new List<RuntimeLoginCandidate> { new RuntimeLoginCandidate { Runtime = AgentRuntimeEnum.Codex, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = "~/.armada/logins/codex-b", AccountEmail = "codex-b@example.com" } }
+                        Candidates = new List<RuntimeLoginCandidate> { new RuntimeLoginCandidate { Runtime = AgentRuntimeEnum.Codex, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = TestLoginPaths.HostForm("codex-b"), AccountEmail = "codex-b@example.com" } }
                     }));
                     HelmCliRun discover = await Run(stub, "runtime-login", "discover", "--harbor", "hbr_mac").ConfigureAwait(false);
                     AssertEqual(0, discover.ExitCode, discover.StandardError + discover.Output);
@@ -266,7 +266,7 @@ namespace Test.Shared.Suites.Services
                     AssertContains("harborId=hbr_mac", stub.Requests().Last(r => r.Path.EndsWith("/discover", StringComparison.Ordinal)).Query);
 
                     stub.Replies["POST " + Logins + "/adopt"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Login("rlg_d", "codex-b", "codex-b@example.com", runtime: AgentRuntimeEnum.Codex)), 201);
-                    HelmCliRun adopt = await Run(stub, "runtime-login", "adopt", "codex-b", "--runtime", "codex", "--config-dir", "~/.armada/logins/codex-b", "--harbor", "hbr_mac").ConfigureAwait(false);
+                    HelmCliRun adopt = await Run(stub, "runtime-login", "adopt", "codex-b", "--runtime", "codex", "--config-dir", TestLoginPaths.HostForm("codex-b"), "--harbor", "hbr_mac").ConfigureAwait(false);
                     AssertEqual(0, adopt.ExitCode, adopt.StandardError + adopt.Output);
                     RuntimeLoginAdoptRequest adopted = Body<RuntimeLoginAdoptRequest>(stub, "POST", Logins + "/adopt");
                     AssertEqual(RuntimeLoginModeEnum.ConfigDirectory, adopted.Mode, "a directory implies config-directory");

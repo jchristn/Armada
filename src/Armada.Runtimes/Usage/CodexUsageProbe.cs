@@ -98,6 +98,9 @@ namespace Armada.Runtimes.Usage
             string? directory = Armada.Runtimes.Logins.RuntimeLoginDirectory.Resolve(host.ConfigDirectory);
             if (directory == null && host.LoginMode != RuntimeLoginModeEnum.HostDefault)
                 return UsageProbeResult.AuthMissing("CredentialUnavailable", "the login has no config directory on its host yet; sign in first");
+            // The app-server would create CODEX_HOME; a usage refresh never creates a login directory.
+            if (directory != null && host.LoginMode != RuntimeLoginModeEnum.HostDefault && !System.IO.Directory.Exists(directory))
+                return UsageProbeResult.AuthMissing("CredentialUnavailable", "the login directory was not found on its host (directory not found); sign in again or restore it");
             UsageProbeResult live = await ReadLiveAsync(host, directory, token).ConfigureAwait(false);
             if (live.Status == UsageSnapshotStatusEnum.Ok || directory == null) return live;
 

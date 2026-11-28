@@ -259,10 +259,11 @@ namespace Armada.Server
         public RoutingDataSettings? RoutingData { get; set; }
 
         /// <summary>
-        /// Runtime login settings (ManagedRoot, VerifyIntervalMinutes 5..1440, ProbeTimeoutSeconds 5..120, ExpiryWarningDays
+        /// Runtime login settings (ManagedRoot, VerificationEnabled, RenewalEnabled, AdmiralOpensSignInTerminal, VerifyIntervalMinutes 5..1440, ProbeTimeoutSeconds 5..120, ExpiryWarningDays
         /// 1..90, IdentityDisplay, RenewalLeadMinutes 5..240, UsageRefreshMinutes 5..120, Launch, AntigravityMinimumVersion,
-        /// AntigravityKnownGoodVersions, AntigravityProbeTimeoutSeconds 1..120). When supplied, replaces the full object;
-        /// omitted fields take their defaults and out-of-range values are clamped. Applies to launches on the Admiral host
+        /// AntigravityKnownGoodVersions, AntigravityProbeTimeoutSeconds 1..120). When supplied, only the members sent
+        /// change (Launch likewise, member by member; a sent list or ApiKeyVariables map replaces the current one); omitted
+        /// members keep their current values and out-of-range values are clamped. Applies to launches on the Admiral host
         /// at once; a Harbor reads its own copy at startup.
         /// </summary>
         public RuntimeLoginSettings? RuntimeLogins { get; set; }

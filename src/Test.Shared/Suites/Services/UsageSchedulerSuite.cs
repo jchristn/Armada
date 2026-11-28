@@ -324,7 +324,7 @@ namespace Test.Shared.Suites.Services
                     Name = "personal@example.com",
                     Runtime = AgentRuntimeEnum.ClaudeCode,
                     Mode = RuntimeLoginModeEnum.ConfigDirectory,
-                    ConfigDirectory = "~/.armada/logins/refresh-test",
+                    ConfigDirectory = TestLoginPaths.For("refresh-test"),
                     Status = RuntimeLoginStatusEnum.SignedIn
                 }).ConfigureAwait(false);
                 Captain bound = new Captain("bound-no-capture", AgentRuntimeEnum.ClaudeCode)

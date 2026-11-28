@@ -19,7 +19,7 @@ not exist), the open model endpoint is `https://models.example.test/v1`, and the
 - One mission with three attempts: Qwen3.8 needed an output repair, then failed its tests and was escalated to GPT-6.1,
   which finished it. Its id is `MISSION_ID` for the Attempts screenshot.
 - Two weeks of stage outcomes per captain, so the Reliability summary has numbers per model and persona.
-- Runtime logins on a Harbor called **Demo workstation**: three Claude Code logins (`personal@example.com`,
+- Runtime logins on the Admiral host (a Harbor record called **Demo workstation** is seeded too): three Claude Code logins (`personal@example.com`,
   `foundation@example.org`, `work@example.net`) whose binding windows leave 69, 38 and 12 percent, two Codex logins
   (`codex-a@example.com` signed in with a subscription, and an API-key login that shows only its preview), two
   Antigravity Google accounts, and a Gemini login that is signed out, so its captain is quarantined. Nine captains are
@@ -35,12 +35,12 @@ not exist), the open model endpoint is `https://models.example.test/v1`, and the
 - The admin password, and a non-admin reviewer user that owns the seeded rows (so it sees them all).
 
 None of the logins has anything behind it. They are database rows with the fields Armada would have observed (account,
-plan, status, usage); no login directory, token or API key is written on any machine. Their Harbor never connects, so
-the first verification pass after the Admiral starts records every login as Unreachable ("Harbor ... is not
-connected"). Account, plan, usage, bindings and history stay as seeded, and nothing is probed on the reviewer's
-machine. Had the logins been placed on the Admiral host instead, that pass would find their directories missing, mark
-them signed out and quarantine every bound captain. Screenshots taken after the Admiral starts therefore show the
-logins as Unreachable rather than with their seeded statuses; the Gemini captain stays quarantined either way.
+plan, status, usage); no login directory, token or API key is written on any machine. The demo `settings.json` sets
+`RuntimeLogins.VerificationEnabled` and `RuntimeLogins.RenewalEnabled` to `false` and turns usage capture off, so the
+Admiral never re-verifies, renews or probes them: the seeded mix of signed-in logins and the signed-out Gemini login
+(whose captain stays quarantined) survives for screenshots, and nothing is probed on the reviewer's machine. Choosing
+Verify on a login by hand would still probe it, find its directory missing and mark it signed out; probing never
+creates a login directory.
 
 The seeded rows stay as they are while the Admiral runs. InProgress and Assigned missions are not seeded: without a
 live agent process the Admiral treats them as interrupted and re-dispatches them. Pending missions wait on in-flight

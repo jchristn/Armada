@@ -23,13 +23,28 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// Hours of token use counted for an API-key login's spend. Default 5, clamped to 1..168.
+        /// Hours of token use counted for an API-key login's spend when no <see cref="ApiKeyWindowHoursSource"/> is set.
+        /// Default 5, clamped to 1..168.
         /// </summary>
         public int ApiKeyWindowHours
         {
             get => _ApiKeyWindowHours;
             set => _ApiKeyWindowHours = value < 1 ? 1 : (value > 168 ? 168 : value);
         }
+
+        /// <summary>
+        /// Reads the live spend window on every call (the Admiral passes <c>UsageSelection.ApiKeyWindowHours</c>), so a
+        /// settings change applies to the next admission. Null uses <see cref="ApiKeyWindowHours"/>. Values outside 1..168
+        /// are clamped.
+        /// </summary>
+        public Func<int>? ApiKeyWindowHoursSource { get; set; } = null;
+
+        /// <summary>
+        /// Whether a Harbor supports runtime logins: true or false for a connected Harbor (whether it advertises the
+        /// <c>runtime-logins</c> capability), null when it is not connected or unknown. Null (the default) treats every
+        /// Harbor as unknown, so no login is held for its Harbor's capabilities.
+        /// </summary>
+        public Func<string, bool?>? HarborSupportsRuntimeLogins { get; set; } = null;
 
         #endregion
 
@@ -77,7 +92,7 @@ namespace Armada.Core.Services
                     : await _Database.RuntimeLogins.ReadAsync(tenantId!, loginId, token).ConfigureAwait(false);
                 if (login == null || (String.IsNullOrEmpty(tenantId) && !String.IsNullOrEmpty(login.TenantId)))
                 {
-                    facts[loginId] = new RuntimeLoginRoutingFact { LoginId = loginId, Active = false, Status = RuntimeLoginStatusEnum.Error };
+                    facts[loginId] = new RuntimeLoginRoutingFact { LoginId = loginId, Exists = false, Active = false, Status = RuntimeLoginStatusEnum.Error };
                     continue;
                 }
 
@@ -89,8 +104,14 @@ namespace Armada.Core.Services
                     Active = login.Active,
                     MaxConcurrentMissions = login.MaxConcurrentMissions,
                     ActiveMissionCount = captains.Sum(c => Math.Max(c.ActiveMissionCount, c.ActiveMissionIds.Count)),
-                    IsApiKey = login.Mode == RuntimeLoginModeEnum.ApiKey
+                    IsApiKey = login.Mode == RuntimeLoginModeEnum.ApiKey,
+                    HarborId = login.HarborId
                 };
+
+                // A connected Harbor without the runtime-logins capability cannot launch a login that needs its own directory
+                // or key; a host default login runs there exactly as in 1.5.0.
+                if (!String.IsNullOrEmpty(login.HarborId) && login.Mode != RuntimeLoginModeEnum.HostDefault && HarborSupportsRuntimeLogins != null)
+                    fact.HarborLacksRuntimeLogins = HarborSupportsRuntimeLogins(login.HarborId!) == false;
 
                 if (!String.IsNullOrEmpty(login.TenantId) && captains.Count > 0)
                 {
@@ -113,7 +134,8 @@ namespace Armada.Core.Services
         private async Task<long> ApiKeySpendAsync(RuntimeLogin login, List<Captain> captains, DateTime now, CancellationToken token)
         {
             long total = 0;
-            DateTime from = now.AddHours(-_ApiKeyWindowHours);
+            int hours = ApiKeyWindowHoursSource == null ? _ApiKeyWindowHours : Math.Clamp(ApiKeyWindowHoursSource(), 1, 168);
+            DateTime from = now.AddHours(-hours);
             foreach (Captain captain in captains)
             {
                 TokenUsageQuery query = new TokenUsageQuery { TenantId = login.TenantId, CaptainId = captain.Id, FromUtc = from, ToUtc = now };

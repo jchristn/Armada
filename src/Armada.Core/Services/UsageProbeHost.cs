@@ -124,6 +124,12 @@ namespace Armada.Core.Services
             set => _RenewalLeadMinutes = value < 5 ? 5 : (value > 240 ? 240 : value);
         }
 
+        /// <summary>
+        /// Whether the host may renew an idle subscription sign-in before probing it
+        /// (<see cref="Settings.RuntimeLoginSettings.RenewalEnabled"/>). Default true; false never renews.
+        /// </summary>
+        public bool RenewalEnabled { get; set; } = true;
+
         #endregion
 
         #region Private-Members

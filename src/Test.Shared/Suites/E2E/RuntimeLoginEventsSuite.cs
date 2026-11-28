@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.E2E
                         Name = "events-" + Guid.NewGuid().ToString("N").Substring(0, 8) + "@example.com",
                         Runtime = AgentRuntimeEnum.ClaudeCode,
                         Mode = RuntimeLoginModeEnum.ConfigDirectory,
-                        ConfigDirectory = "~/.armada/logins/events-test"
+                        ConfigDirectory = TestLoginPaths.For("events-test")
                     };
                     RuntimeLogin created = await fx.Server.RuntimeLogins!.CreateAsync(login).ConfigureAwait(false);
                     LoginChangedFrame frame = await WaitForAsync(ws, f => f.Type == ArmadaEventTypes.LoginChanged && f.Data?.LoginId == created.Id).ConfigureAwait(false);

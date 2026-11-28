@@ -733,7 +733,8 @@ namespace Armada.Server.Mcp.Tools
                             sessionId = new { type = "string", description = "Planning session ID (psn_ prefix)" },
                             messageId = new { type = "string", description = "Optional transcript message ID to dispatch from" },
                             title = new { type = "string", description = "Optional voyage title override" },
-                            description = new { type = "string", description = "Optional mission description override" }
+                            description = new { type = "string", description = "Optional mission description override" },
+                            captainTarget = McpCaptainTargetSchema.Build("Optional captain target for every dispatched mission: a captain, any captain on a runtime login, or any captain of a runtime, with an optional strategy (MostRemainingAllowance is lowest usage) and strict flag")
                         },
                         required = new[] { "sessionId" }
                     },
@@ -936,7 +937,8 @@ namespace Armada.Server.Mcp.Tools
                 {
                     MessageId = MessageId,
                     Title = Title,
-                    Description = Description
+                    Description = Description,
+                    CaptainTarget = CaptainTarget
                 };
             }
         }

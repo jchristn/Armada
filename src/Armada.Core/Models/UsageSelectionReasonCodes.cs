@@ -119,6 +119,18 @@ namespace Armada.Core.Models
         /// <summary>The captain's runtime login already runs its maximum number of concurrent missions.</summary>
         public const string LoginConcurrencyLimit = "LoginConcurrencyLimit";
 
+        /// <summary>
+        /// The captain's runtime login is inactive (drained): it takes no new missions until it is reactivated, while the
+        /// missions already running on it finish.
+        /// </summary>
+        public const string LoginInactive = "LoginInactive";
+
+        /// <summary>
+        /// The captain's runtime login lives on a connected Harbor that does not advertise the <c>runtime-logins</c>
+        /// capability; update the Harbor to run the captain.
+        /// </summary>
+        public const string HarborLacksRuntimeLogins = "HarborLacksRuntimeLogins";
+
         /// <summary>The captain's runtime login is cooling down after a provider limit.</summary>
         public const string LoginCooldown = "LoginCooldown";
 

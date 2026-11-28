@@ -5988,10 +5988,15 @@
                                 {
                                     "key": "sortBy",
                                     "value": "Name"
+                                },
+                                {
+                                    "key": "includeUsage",
+                                    "value": "true",
+                                    "disabled": true
                                 }
                             ]
                         },
-                        "description": "One page of logins in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (Unverified, SignedIn, SignedOut, Expired, Unreachable, Error), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. pageSize is 1 to 1000 (default 10)."
+                        "description": "One page of logins in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (Unverified, SignedIn, SignedOut, Expired, Unreachable, Error), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. pageSize is 1 to 1000 (default 10). includeUsage=true adds each row's compact usage summary (Usage: five-hour and weekly percent used, reset times, remaining percent, band, observed time, stale)."
                     }
                 },
                 {
@@ -6357,6 +6362,32 @@
                     }
                 },
                 {
+                    "name": "Open Sign-In Terminal",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/open-terminal",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "open-terminal"
+                            ]
+                        },
+                        "description": "Open a terminal on the login's host desktop that runs its sign-in command, then Verify Runtime Login. Only when Get Sign-In Commands reports CanOpenTerminal: the login's Harbor advertises runtime-login-terminal, or, for an Admiral-host login, RuntimeLogins.AdmiralOpensSignInTerminal is true and the Admiral runs in a desktop session. 200 with Opened false, Message and Command when no terminal started; 409 (RuntimeLoginUnsupportedOnHost) when the host cannot open terminals; 400 for an API-key login."
+                    }
+                },
+                {
                     "name": "Verify Runtime Login",
                     "event": [
                         {
@@ -6606,7 +6637,7 @@
                                 "drain"
                             ]
                         },
-                        "description": "Stop new missions on this login (Active becomes false) and list the missions still running. When Idle is true, sign-in, import, key rotation and delete can proceed. Reactivate with Update Runtime Login and Active true."
+                        "description": "Stop new missions on this login (Active becomes false; admission holds new missions on it with the blocker LoginInactive) and list the missions still running. Response: LoginId, Active, Changed (false when it was already inactive), RunningMissionIds (at most 1000), RunningMissionCount, Idle, HoldReasonCode (LoginInactive) and CheckedUtc. Idempotent: send it again until Idle is true, then sign-in, import, key rotation and delete can proceed. Reactivate with Update Runtime Login and Active true."
                     }
                 },
                 {
@@ -11757,10 +11788,10 @@
                                 "dispatch"
                             ]
                         },
-                        "description": "Launch a voyage directly from planning output.",
+                        "description": "Launch a voyage directly from planning output. Optional CaptainTarget (1.6.0) applies to every dispatched mission; an unknown captain or login id is 400.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"Title\": \"Refresh API docs\",\n  \"Description\": \"Update docs and validation assets for the shipped features.\"\n}",
+                            "raw": "{\n  \"Title\": \"Refresh API docs\",\n  \"Description\": \"Update docs and validation assets for the shipped features.\",\n  \"CaptainTarget\": { \"Kind\": \"Runtime\", \"Runtime\": \"Codex\", \"Strategy\": \"MostRemainingAllowance\" }\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -14655,6 +14686,27 @@
         {
             "name": "Runtime Helpers",
             "item": [
+                {
+                    "name": "List Installed Runtimes (Admiral Host)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtimes/installed",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtimes",
+                                "installed"
+                            ]
+                        },
+                        "description": "The runtimes installed on the Admiral host (AdmiralRuntimeInventory: Runtimes, CheckedUtc), in the shape a Harbor advertises them in Harbor.Capabilities: one entry per runtime name with Available and Detail. Covers Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, Pi and Antigravity; ApiEndpoint is always available. Any authenticated caller."
+                    },
+                    "response": []
+                },
                 {
                     "name": "List Mux Endpoints",
                     "request": {

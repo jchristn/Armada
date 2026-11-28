@@ -9,6 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Settings;
     using SyslogLogging;
 
     /// <summary>
@@ -54,6 +55,16 @@ namespace Armada.Core.Services
         /// Event type recorded when a login's renewal fails repeatedly.
         /// </summary>
         public const string RenewalFailingEventType = "login.renewal_failed";
+
+        /// <summary>
+        /// Source of the launch settings whose <see cref="RuntimeLoginLaunchSettings.ApiKeyVariables"/> map decides which
+        /// harnesses accept API-key logins, read on every create and update so a settings change applies at once. When set,
+        /// creating an API-key login (or switching one to API-key mode or another runtime, or sending a key) for a harness
+        /// that has no variable in the map is refused with <see cref="ArgumentException"/> (400), instead of failing later
+        /// at launch. OpenCode, Pi and Mux pick the key variable by provider, so they have no default entry. Null (the
+        /// default) skips the check.
+        /// </summary>
+        public Func<RuntimeLoginLaunchSettings?>? LaunchSettings { get; set; } = null;
 
         #endregion
 
@@ -104,7 +115,7 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The created login.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="login"/> is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when the runtime is not a harness, the Harbor is not in the login's tenant, or the mode and config directory disagree.</exception>
+        /// <exception cref="ArgumentException">Thrown when the runtime is not a harness, the Harbor is not in the login's tenant, the mode and config directory disagree, or an API-key login's runtime has no key variable in <see cref="LaunchSettings"/>.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the tenant already has a login with that name for the same host and runtime.</exception>
         /// <exception cref="InvalidOperationException">Thrown when an API key is supplied and no host can store it.</exception>
         public async Task<RuntimeLogin> CreateAsync(RuntimeLogin login, CancellationToken token = default)
@@ -113,6 +124,7 @@ namespace Armada.Core.Services
             string? apiKey = login.TakeApiKeyInput();
 
             await ValidateConfigurationAsync(login, token).ConfigureAwait(false);
+            EnsureApiKeyVariable(login);
             await EnsureNameAvailableAsync(login, token).ConfigureAwait(false);
 
             DateTime now = DateTime.UtcNow;
@@ -204,6 +216,7 @@ namespace Armada.Core.Services
             existing.Active = login.Active;
 
             await ValidateConfigurationAsync(existing, token).ConfigureAwait(false);
+            if (sourceChanged || hostOrRuntimeChanged || apiKey != null) EnsureApiKeyVariable(existing);
             await EnsureNameAvailableAsync(existing, token).ConfigureAwait(false);
 
             if (hostOrRuntimeChanged)
@@ -512,6 +525,20 @@ namespace Armada.Core.Services
                 if (harbor == null || !String.Equals(harbor.TenantId, login.TenantId, StringComparison.Ordinal))
                     throw new ArgumentException("Harbor " + login.HarborId + " was not found in the login's tenant.", nameof(login));
             }
+        }
+
+        private void EnsureApiKeyVariable(RuntimeLogin login)
+        {
+            if (login.Mode != RuntimeLoginModeEnum.ApiKey) return;
+            Func<RuntimeLoginLaunchSettings?>? source = LaunchSettings;
+            RuntimeLoginLaunchSettings? launch = source?.Invoke();
+            if (launch == null) return;
+            if (launch.ApiKeyVariables.TryGetValue(login.Runtime, out string? variable) && !String.IsNullOrWhiteSpace(variable)) return;
+            throw new ArgumentException(
+                login.Runtime + " has no API key environment variable configured, so it cannot use an API-key login. "
+                + (RuntimeLoginLaunchSettings.ChoosesKeyByProvider(login.Runtime) ? login.Runtime + " reads a different variable for each model provider. " : "")
+                + "Add an entry for " + login.Runtime + " to RuntimeLogins.Launch.ApiKeyVariables (for example the provider's key variable such as ANTHROPIC_API_KEY or OPENAI_API_KEY) on the Admiral and on the login's host, or use a ConfigDirectory login.",
+                nameof(login));
         }
 
         private async Task EnsureNameAvailableAsync(RuntimeLogin login, CancellationToken token)

@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -80,7 +81,7 @@ namespace Test.Shared.Suites.Services
 
                 RuntimeLogin hostDefault = NewLogin("ten_svc_v", "default", AgentRuntimeEnum.Codex, null);
                 hostDefault.Mode = RuntimeLoginModeEnum.HostDefault;
-                hostDefault.ConfigDirectory = "~/.codex";
+                hostDefault.ConfigDirectory = TestLoginPaths.For("codex-default");
                 await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(hostDefault), "HostDefault with a directory").ConfigureAwait(false);
 
                 await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(NewLogin("ten_svc_v", "missing harbor", AgentRuntimeEnum.ClaudeCode, "hbr_missing")), "unknown Harbor").ConfigureAwait(false);
@@ -90,6 +91,51 @@ namespace Test.Shared.Suites.Services
                 await service.CreateAsync(NewLogin("ten_svc_v", "personal@example.com", AgentRuntimeEnum.ClaudeCode, null)).ConfigureAwait(false);
                 await AssertThrowsAsync<DuplicateEntityException>(() => service.CreateAsync(NewLogin("ten_svc_v", "PERSONAL@example.com", AgentRuntimeEnum.ClaudeCode, null)), "duplicate name ignoring case").ConfigureAwait(false);
                 await service.CreateAsync(NewLogin("ten_svc_v", "personal@example.com", AgentRuntimeEnum.Gemini, null)).ConfigureAwait(false);
+            }));
+
+            cases.Add(CaseAsync("api_key_login_needs_key_variable", "An API-key login for a harness with no key variable (OpenCode, Pi, Mux by default) is refused at create and update, naming RuntimeLogins ApiKeyVariables; a configured variable is accepted", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RuntimeLoginService service = NewService(testDb.Driver);
+                RuntimeLoginLaunchSettings launch = new RuntimeLoginLaunchSettings();
+                service.LaunchSettings = () => launch;
+                string tenant = await NewTenantAsync(testDb.Driver, "svc-keyvar").ConfigureAwait(false);
+
+                foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi, AgentRuntimeEnum.Mux })
+                {
+                    RuntimeLogin keyed = NewLogin(tenant, "key-" + runtime, runtime, null);
+                    keyed.Mode = RuntimeLoginModeEnum.ApiKey;
+                    string? message = null;
+                    try
+                    {
+                        await service.CreateAsync(keyed).ConfigureAwait(false);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        message = ex.Message;
+                    }
+
+                    AssertNotNull(message, runtime + " API-key login refused");
+                    AssertContains("ApiKeyVariables", message!, "names the setting");
+                    AssertContains(runtime.ToString(), message!, "names the runtime");
+                }
+
+                RuntimeLogin directory = await service.CreateAsync(NewLogin(tenant, "dir-opencode", AgentRuntimeEnum.OpenCode, null)).ConfigureAwait(false);
+                directory.Notes = "still editable";
+                await service.UpdateAsync(tenant, directory).ConfigureAwait(false);
+                directory.Mode = RuntimeLoginModeEnum.ApiKey;
+                directory.ConfigDirectory = null;
+                await AssertThrowsAsync<ArgumentException>(() => service.UpdateAsync(tenant, directory), "switching OpenCode to API key").ConfigureAwait(false);
+
+                launch.ApiKeyVariables[AgentRuntimeEnum.OpenCode] = "ANTHROPIC_API_KEY";
+                RuntimeLogin configured = NewLogin(tenant, "key-opencode", AgentRuntimeEnum.OpenCode, null);
+                configured.Mode = RuntimeLoginModeEnum.ApiKey;
+                RuntimeLogin created = await service.CreateAsync(configured).ConfigureAwait(false);
+                AssertEqual(RuntimeLoginModeEnum.ApiKey, created.Mode, "accepted once a variable is configured");
+
+                RuntimeLogin claude = NewLogin(tenant, "key-claude", AgentRuntimeEnum.ClaudeCode, null);
+                claude.Mode = RuntimeLoginModeEnum.ApiKey;
+                await service.CreateAsync(claude).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("api_key_is_forwarded_never_stored", "A supplied API key is refused without a host writer; with one it is forwarded and only its preview is kept", TestTags.Positive, async () =>
@@ -203,7 +249,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("personal@example.com", renamed.AccountEmail, "observed fields are kept");
 
                 RuntimeLogin redirect = (await service.ReadAsync(tenant, login.Id).ConfigureAwait(false))!;
-                redirect.ConfigDirectory = "~/.armada/logins/personal-2";
+                redirect.ConfigDirectory = TestLoginPaths.For("personal-2");
                 RuntimeLogin redirected = await service.UpdateAsync(tenant, redirect).ConfigureAwait(false);
                 AssertEqual(RuntimeLoginStatusEnum.Unverified, redirected.Status, "a new directory needs verifying again");
 
@@ -410,6 +456,15 @@ namespace Test.Shared.Suites.Services
                 AssertNull(RuntimeLoginBindingValidator.LaunchHostOf(new Captain()), "Admiral host");
                 AssertEqual("hbr_one", RuntimeLoginBindingValidator.LaunchHostOf(new Captain { UsageCaptureHarborId = "hbr_one" }));
                 AssertThrows<ArgumentNullException>(() => RuntimeLoginBindingValidator.LaunchHostOf(null!), "null captain");
+                Captain onHarbor = new Captain { UsageCaptureHarborId = "hbr_one" };
+                AssertEqual("hbr_one", onHarbor.LaunchHarborId, "the captain reports its launch Harbor");
+                AssertFalse(onHarbor.LaunchesOnAdmiral);
+                AssertTrue(new Captain().LaunchesOnAdmiral, "no Harbor means the Admiral host");
+                string json = System.Text.Json.JsonSerializer.Serialize(onHarbor);
+                AssertContains("\"LaunchHarborId\":\"hbr_one\"", json, "serialized on captain responses");
+                AssertContains("\"LaunchesOnAdmiral\":false", json);
+                Captain parsed = System.Text.Json.JsonSerializer.Deserialize<Captain>("{\"LaunchHarborId\":\"hbr_other\",\"LaunchesOnAdmiral\":false}")!;
+                AssertTrue(parsed.LaunchesOnAdmiral, "input cannot set the launch host");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Runtime Login Service", cases: cases);

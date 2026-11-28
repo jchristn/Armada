@@ -22,6 +22,16 @@ namespace Armada.Server.Routes
     /// </summary>
     public class RuntimeLoginRoutes
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Data.Code of the 409 answered when the login's host cannot carry out the operation (for example it cannot open
+        /// a sign-in terminal, or its Harbor lacks the runtime login capability).
+        /// </summary>
+        public const string UnsupportedOnHostCode = "RuntimeLoginUnsupportedOnHost";
+
+        #endregion
+
         #region Private-Members
 
         private const string Tag = "Runtime Logins";
@@ -70,7 +80,7 @@ namespace Armada.Server.Routes
                 query.ApplyLoginQuerystring(key => QueryValueReader.Read(req.Query, key));
                 return await _Logins.EnumerateAsync(ctx, query, req.Http.Token).ConfigureAwait(false);
             }), api => Paging(api.WithTag(Tag).WithSummary("List runtime logins")
-                .WithDescription("One page of the vendor accounts Armada can run captains as, in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (login status), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. Account emails follow RuntimeLogins.IdentityDisplay; API keys are never returned, only HasApiKey and ApiKeyPreview.")
+                .WithDescription("One page of the vendor accounts Armada can run captains as, in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (login status), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. includeUsage=true adds Usage to each row: FiveHourUsedPercent, FiveHourResetsUtc, WeeklyUsedPercent, WeeklyResetsUtc, RemainingPercent, Band, ObservedUtc, Stale, Status and SnapshotCount. Account emails follow RuntimeLogins.IdentityDisplay; API keys are never returned, only HasApiKey and ApiKeyPreview.")
                 .WithParameter(OpenApiParameterMetadata.Query("runtime", "Only logins for this runtime", false))
                 .WithParameter(OpenApiParameterMetadata.Query("harborId", "Only logins on this Harbor", false))
                 .WithParameter(OpenApiParameterMetadata.Query("admiralHostOnly", "Only logins on the Admiral host (true or false)", false))
@@ -78,7 +88,8 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("name", "Name contains, without regard to case", false))
                 .WithParameter(OpenApiParameterMetadata.Query("accountEmail", "Account email equals, without regard to case", false))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Only active (true) or inactive (false) logins", false))
-                .WithParameter(OpenApiParameterMetadata.Query("sortBy", "CreatedUtc (default), Name or LastVerifiedUtc", false)))
+                .WithParameter(OpenApiParameterMetadata.Query("sortBy", "CreatedUtc (default), Name or LastVerifiedUtc", false))
+                .WithParameter(OpenApiParameterMetadata.Query("includeUsage", "true adds each login's compact usage summary (Usage)", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RuntimeLogin>>("One page of logins"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
@@ -89,7 +100,7 @@ namespace Armada.Server.Routes
                 query.ApplyLoginQuerystring(key => QueryValueReader.Read(req.Query, key));
                 return await _Logins.EnumerateAsync(ctx, query, req.Http.Token).ConfigureAwait(false);
             }), api => Paging(api.WithTag(Tag).WithSummary("Enumerate runtime logins")
-                .WithDescription("Paginated, filtered enumeration of runtime logins. The body is the shared EnumerationQuery (PageNumber, PageSize 1 to 1000 default 10, Order, CreatedAfter, CreatedBefore, Status) plus Runtime, HarborId, AdmiralHostOnly, Name, AccountEmail, Active and SortBy. Querystring values override the body.")
+                .WithDescription("Paginated, filtered enumeration of runtime logins. The body is the shared EnumerationQuery (PageNumber, PageSize 1 to 1000 default 10, Order, CreatedAfter, CreatedBefore, Status) plus Runtime, HarborId, AdmiralHostOnly, Name, AccountEmail, Active, SortBy and IncludeUsage (adds each row's compact usage summary, Usage). Querystring values override the body.")
                 .WithRequestBody(OpenApiJson.BodyFor<RuntimeLoginEnumerateRequest>("Paging and filters", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RuntimeLogin>>("One page of logins"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -166,6 +177,12 @@ namespace Armada.Server.Routes
                 .WithDescription("The exact command to sign this login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; the operator does, then verifies. 503 when this Admiral has no host-side login operations.")))
                 .WithResponse(200, OpenApiJson.For<RuntimeLoginSignIn>("Sign-in guidance")));
 
+            app.Post("/api/v1/runtime-logins/{id}/open-terminal", req => HandleAsync(req, authenticate, authz, async ctx =>
+                await _Logins.OpenTerminalAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false)),
+                api => Errors(Id(api.WithTag(Tag).WithSummary("Open a sign-in terminal for a runtime login")
+                .WithDescription("Open a terminal on the login's host desktop that runs its sign-in command (creating the login's directory owner-only when missing); the operator finishes the sign-in there, then verifies. Only when the sign-in guidance reports CanOpenTerminal: the login's Harbor advertises the runtime-login-terminal capability, or, for an Admiral-host login, RuntimeLogins.AdmiralOpensSignInTerminal is true and the Admiral runs in a desktop session. 200 with Opened false and Message when the host tried and no terminal started (Command is the command to run by hand); 409 (Data.Code RuntimeLoginUnsupportedOnHost) when the host cannot open terminals; 400 for an API-key login, which needs no sign-in; 409 when its Harbor is not connected; 503 when this Admiral has no host-side login operations.")))
+                .WithResponse(200, OpenApiJson.For<RuntimeLoginTerminalResult>("Terminal outcome")));
+
             app.Get("/api/v1/runtime-logins/{id}/usage", req => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Logins.UsageAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false)),
                 api => Errors(Id(api.WithTag(Tag).WithSummary("Get usage for a runtime login")
@@ -209,7 +226,7 @@ namespace Armada.Server.Routes
             app.Post("/api/v1/runtime-logins/{id}/drain", req => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Logins.DrainAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false)),
                 api => Errors(Id(api.WithTag(Tag).WithSummary("Drain a runtime login")
-                .WithDescription("Stop new missions on this login (it becomes inactive) and report the missions still running. When Idle is true, sign-in, import, key rotation and delete can proceed. Reactivate with PUT and Active true.")))
+                .WithDescription("Stop new missions on this login (it becomes inactive; admission holds new missions whose captains are all on it with the blocker LoginInactive) and report the missions still running: RunningMissionIds (at most 1000), RunningMissionCount (the full count), Idle, Changed (false when it was already inactive), HoldReasonCode and CheckedUtc. Idempotent: poll it until Idle is true, then sign-in, import, key rotation and delete can proceed. Reactivate with PUT and Active true, which wakes dispatch.")))
                 .WithResponse(200, OpenApiJson.For<RuntimeLoginDrainResult>("Drain state")));
 
             app.Post("/api/v1/captain-selection/preview", req => HandleAsync(req, authenticate, authz, async ctx =>
@@ -285,6 +302,9 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = conflict.Message, Data = new RuntimeLoginErrorDetail { Code = "RuntimeLoginConflict" } };
                 case CollectionLimitExceededException limit:
                     return RouteErrorMapper.LimitExceeded(req, limit);
+                case NotSupportedException unsupported:
+                    req.Http.Response.StatusCode = 409;
+                    return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = unsupported.Message, Data = new RuntimeLoginErrorDetail { Code = UnsupportedOnHostCode } };
                 case KeyNotFoundException:
                 case ArgumentException:
                 case UnauthorizedAccessException:

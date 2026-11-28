@@ -401,6 +401,8 @@ namespace Armada.Server
                     Key = d.Key, ParentKey = d.ParentKey, OwnedPaths = d.OwnedPaths.Count == 0 ? null : d.OwnedPaths
                 }).ToList()
                 : new List<MissionDescription> { new MissionDescription(title, description) { OwnedPaths = drafted.Count == 1 && drafted[0].OwnedPaths.Count > 0 ? drafted[0].OwnedPaths : null } };
+            // ML-5: an optional dispatch-wide captain target applies to every mission; the voyage creation checks it.
+            CaptainTargetDefaults.Apply(missions, request.CaptainTarget);
 
             // The voyage description is the drafted objective: Architect slices give it to every Worker as the overall
             // objective. The planning session is linked through SourcePlanningSessionId, not through this text.

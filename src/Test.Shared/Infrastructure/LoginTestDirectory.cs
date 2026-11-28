@@ -46,6 +46,7 @@ namespace Test.Shared.Infrastructure
         /// <param name="credential">Document text.</param>
         public static void WriteFile(string directory, string credential)
         {
+            Directory.CreateDirectory(directory);
             ClaudeCredentialStore.WriteFile(directory, credential);
         }
 

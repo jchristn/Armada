@@ -153,7 +153,11 @@ The Admiral can notify your phone about the things that need a person, the same 
 | Mission failed, landing failed, captain stalled, voyage finished | As named | The owner (the tenant's admins when there is no active owner) |
 | Mission escalated | A mission moved to the next captain on its persona's escalation ladder (one per escalation) | The owner (the tenant's admins when there is no active owner) |
 | Recovery exhausted | A failed mission used up its rescue attempts and needs a person (one per recovery incident) | The owner and the tenant's admins |
+| Runtime login | A login signed out or expired (kind `login_signed_out`, once until it verifies again), or its automatic renewal failed twice in a row (kind `login_renewal_failed`) | The login's owner and the tenant's admins |
 
+- Escalation and recovery-exhausted notifications open the mission; runtime login notifications open the login
+  (`/captains/logins/<id>`, the payload's `entityId` is the login id). Expiry warnings are not pushed; they stay in the
+  event log and the notification center.
 - Escalation and recovery-exhausted notifications open the mission. Each has its own switch in Preferences, on by
   default for a newly registered device, like the other categories.
 - The app asks for permission once after sign-in (or from **More > Preferences**), never at launch.
@@ -343,9 +347,9 @@ vendor account happens in a terminal on the login's host, and logins are added f
 
 A login that signs out or expires, or whose automatic renewal fails twice in a row, adds an entry to the notification
 center and a toast while the app is connected (the `login.changed` and `login.renewal_failed` events); the entry opens
-the login. The Admiral does not send a push notification for logins yet (there is no runtime login push category), so
-nothing arrives while the app is closed. The app already accepts and opens a login push (`login_signed_out`,
-`login_renewal_failed`) for when the server adds one.
+the login. While the app is closed the same two events arrive as push notifications in the `RuntimeLogin` category
+(kinds `login_signed_out` and `login_renewal_failed`, carrying the login id), which open the login; see
+[Push notifications](#push-notifications).
 
 ## Persona routing configuration
 

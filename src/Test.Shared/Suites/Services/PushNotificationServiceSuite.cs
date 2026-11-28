@@ -404,6 +404,61 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(transport.Messages.Any(m => m.To == optedOut.ExpoPushToken), "the tenant admin turned both categories off and got nothing");
             }));
 
+            cases.Add(CaseAsync("runtime_login_sign_out_and_renewal_failure_push_to_opted_in_users", "A runtime login that signs out, and one whose renewal fails twice, push login_signed_out and login_renewal_failed with the login id to the owner and admins whose device enables RuntimeLogin; a sign-out is announced once until the login verifies again", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                PushTestOrg org = await CreateOrgAsync(db).ConfigureAwait(false);
+                RecordingPushTransport transport = new RecordingPushTransport();
+                ArmadaSettings settings = new ArmadaSettings();
+                settings.Push.DedupeWindowSeconds = 0;
+                using PushNotificationService push = new PushNotificationService(db, settings, Quiet(), transport);
+                push.RetryBaseDelay = TimeSpan.Zero;
+                push.Start();
+
+                PushDevice ownerDevice = await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
+                PushDevice globalAdminDevice = await AddDeviceAsync(db, org.TenantId, org.GlobalAdmin).ConfigureAwait(false);
+                PushDevice optedOut = new PushDevice
+                {
+                    TenantId = org.TenantId,
+                    UserId = org.TenantAdmin,
+                    ExpoPushToken = NewToken(),
+                    Categories = PushSettings.AllCategories().Where(c => c != PushCategoryEnum.RuntimeLogin).ToList()
+                };
+                optedOut = await db.PushDevices.CreateAsync(optedOut).ConfigureAwait(false);
+                AssertTrue(PushSettings.AllCategories().Contains(PushCategoryEnum.RuntimeLogin), "RuntimeLogin is a default category");
+
+                RuntimeLogin login = new RuntimeLogin { Id = "rlg_push_work", TenantId = org.TenantId, UserId = org.Owner, Name = "work", Runtime = AgentRuntimeEnum.ClaudeCode, Status = RuntimeLoginStatusEnum.SignedOut, ConfigDirectory = TestLoginPaths.For("push-work") };
+                push.OnRuntimeLoginSignedOut(login);
+                push.OnRuntimeLoginSignedOut(login);
+                await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                List<PushMessage> signedOut = transport.Messages.Where(m => m.Data.Kind == PushNotificationKinds.LoginSignedOut).ToList();
+                AssertEqual(2, signedOut.Count, "one push per opted-in recipient (owner and global admin), not repeated");
+                AssertSetEqual(new[] { ownerDevice.ExpoPushToken, globalAdminDevice.ExpoPushToken }, signedOut.Select(m => m.To).ToList(), "owner and global admin devices");
+                AssertTrue(signedOut.All(m => m.Data.EntityId == login.Id), "the payload carries the login id");
+                AssertTrue(signedOut.All(m => m.Data.Category == PushCategoryEnum.RuntimeLogin.ToString()), "category on the wire");
+                AssertTrue(signedOut.All(m => m.Data.Url == "/captains/logins/" + login.Id), "the payload opens the login");
+
+                login.Status = RuntimeLoginStatusEnum.SignedIn;
+                push.OnRuntimeLoginSignedOut(login);
+                login.Status = RuntimeLoginStatusEnum.Expired;
+                push.OnRuntimeLoginSignedOut(login);
+                await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                AssertEqual(4, transport.Messages.Count(m => m.Data.Kind == PushNotificationKinds.LoginSignedOut), "signing out again after a verify is a new push");
+
+                ArmadaEvent renewal = new ArmadaEvent(RuntimeLoginService.RenewalFailingEventType, "Runtime login 'work' could not renew its sign-in 2 times in a row (Failed).");
+                renewal.TenantId = org.TenantId;
+                renewal.UserId = org.Owner;
+                renewal.EntityType = "runtime_login";
+                renewal.EntityId = login.Id;
+                push.OnRuntimeLoginRenewalFailed(renewal);
+                await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                List<PushMessage> renewals = transport.Messages.Where(m => m.Data.Kind == PushNotificationKinds.LoginRenewalFailed).ToList();
+                AssertEqual(2, renewals.Count, "renewal failure reaches the owner and global admin");
+                AssertTrue(renewals.All(m => m.Data.EntityId == login.Id), "the renewal payload carries the login id");
+                AssertFalse(transport.Messages.Any(m => m.To == optedOut.ExpoPushToken), "the tenant admin turned RuntimeLogin off and got nothing");
+            }));
+
             cases.Add(CaseAsync("hooks_are_async_and_announce_transitions_once", "Hooks enqueue without blocking; a status is announced once per entry; a failing transport never throws into the caller", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

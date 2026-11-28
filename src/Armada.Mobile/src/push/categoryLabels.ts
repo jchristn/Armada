@@ -13,4 +13,5 @@ export const CATEGORY_TEXT: Record<PushCategory, { label: string; description: s
   ModelAlert: { label: 'Model alerts', description: 'A model scorecard threshold was crossed' },
   MissionEscalated: { label: 'Escalated missions', description: 'A mission moved to a stronger captain on its escalation ladder' },
   RecoveryExhausted: { label: 'Recovery exhausted', description: 'A failed mission used up its rescue attempts and needs you' },
+  RuntimeLogin: { label: 'Runtime logins', description: 'A runtime login signed out, or its sign-in renewal keeps failing' },
 };

@@ -190,6 +190,8 @@ namespace Armada.Core.Services
             Mission mission = new Mission("Captain selection preview");
             mission.TenantId = request.TenantId;
             mission.UserId = request.UserId;
+            // No user scope (a tenant or global administrator): every captain in the tenant counts, not only unowned ones.
+            mission.PreviewAnyUser = request.UserId == null;
             mission.Persona = request.Persona;
             mission.VesselId = request.VesselId;
             mission.Tier = request.Tier;
@@ -223,6 +225,8 @@ namespace Armada.Core.Services
                 }).ToList();
                 preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = 1, PageSize = request.PageSize },
                     routed.Take(request.PageSize).ToList(), routed.Count);
+                preview.CandidateCount = routed.Count;
+                preview.EligibleCount = routed.Count(row => row.CanSelect);
                 return preview;
             }
             UsageSelectionSnapshot snapshot = await BuildUsageSelectionAsync(selection, settings, token).ConfigureAwait(false);
@@ -450,6 +454,8 @@ namespace Armada.Core.Services
             }).ToList();
             preview.Candidates = EnumerationResult<CaptainSelectionCandidateView>.Create(new EnumerationQuery { PageNumber = pageNumber, PageSize = pageSize },
                 rows.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList(), rows.Count);
+            preview.CandidateCount = rows.Count;
+            preview.EligibleCount = rows.Count(row => row.CanSelect);
         }
 
         // Material waiting states are already deduplicated by fingerprint, so this records one event per state change.

@@ -27,13 +27,13 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 561 | 15 |
-| MCP tools | 291 | 8 |
+| REST routes | 563 | 15 |
+| MCP tools | 292 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
 | CLI commands | 124 | 0 |
-| Settings keys | 384 | 12 |
+| Settings keys | 388 | 12 |
 
 ## REST API
 
@@ -457,9 +457,11 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/runtime-logins/{id}/captains/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Captain>`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/runtime-logins/{id}/drain` | TenantAdmin |  | 200 `RuntimeLoginDrainResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/runtime-logins/{id}/import` | TenantAdmin | `RuntimeLoginImportRequest` (optional) | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/{id}/open-terminal` | TenantAdmin |  | 200 `RuntimeLoginTerminalResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/runtime-logins/{id}/sign-in` | TenantAdmin |  | 200 `RuntimeLoginSignIn`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/runtime-logins/{id}/usage` | Authenticated |  | 200 `RuntimeLoginUsage`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/runtime-logins/{id}/verify` | TenantAdmin |  | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/runtimes/installed` | Authenticated |  | 200 `AdmiralRuntimeInventory` |  |
 | GET | `/api/v1/runtimes/mux/endpoints` | Authenticated |  | 200 `MuxEndpointPage`, 400 |  |
 | POST | `/api/v1/runtimes/mux/endpoints/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `MuxEndpointPage`, 400 |  |
 | GET | `/api/v1/runtimes/mux/endpoints/{name}` | Authenticated |  | 200 `MuxEndpointShowResult`, 400, 404 |  |
@@ -697,11 +699,11 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `discover_runtime_logins` | TenantAdmin | `harborId: string` |  |
 | `discover_vessels` | TenantAdmin | `directories: array<string>`, `maxDepth: integer`, `roots: array<string>`, `runInBackground: boolean` |  |
 | `dispatch` | TenantAdmin | `approvalOptions: object`, `captainAssignments: array<object>`, `captainTarget: object`, `description: string`, `isEvaluation: boolean`, `landingMode: string`, `missions: array<object>`, `objectiveId: string`, `pipeline: string`, `pipelineId: string`, `selectedPlaybooks: array<object>`, `title*: string`, `vesselId: string` |  |
-| `dispatch_backlog_planning_session` | TenantAdmin | `description: string`, `messageId: string`, `sessionId*: string`, `title: string` |  |
+| `dispatch_backlog_planning_session` | TenantAdmin | `captainTarget: object`, `description: string`, `messageId: string`, `sessionId*: string`, `title: string` |  |
 | `draft_failure_cause_rule` | Authenticated | `outcomeId*: string` |  |
 | `duplicate_model_endpoint` | Authenticated | `configuration*: object`, `endpointId*: string` |  |
 | `enqueue_merge` | TenantAdmin | `branchName*: string`, `missionId: string`, `priority: integer`, `targetBranch: string`, `testCommand: string`, `vesselId*: string` |  |
-| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `loginId: string`, `maxConcurrency: integer`, `missionId: string`, `name: string`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
+| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `loginId: string`, `maxConcurrency: integer`, `missionId: string`, `name: string`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
 | `evaluate_autoland` | Authenticated | `missionId*: string` |  |
 | `evaluate_captain` | Authenticated | `captainId: string`, `depth: string`, `evaluatorCaptainId: string`, `modelEndpointId: string`, `packs: array<string>`, `personas: array<string>`, `runCount: integer` |  |
 | `evaluate_model_alerts` | Authenticated |  |  |
@@ -808,6 +810,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `list_voyage_progress` | Authenticated | `order: string`, `pageNumber: integer`, `pageSize: integer`, `status: string` |  |
 | `mark_ask_thread_read` | Authenticated | `threadId*: string` |  |
 | `mission_status` | Authenticated | `includeWaits: boolean`, `missionId*: string` |  |
+| `open_runtime_login_terminal` | TenantAdmin | `loginId*: string` |  |
 | `papercut_summary` | Authenticated | `category: string`, `limit: integer`, `minSeverity: string`, `scanLimit: integer`, `sinceHours: integer`, `ungrouped: boolean`, `vesselId: string` |  |
 | `pin_blackbox` | Authenticated | `entryId: string`, `missionId: string`, `pinned: boolean`, `voyageId: string` |  |
 | `preview_captain_selection` | Authenticated | `missionId: string`, `pageNumber: integer`, `pageSize: integer`, `persona: string`, `target: object`, `tier: string`, `vesselId: string` |  |
@@ -1410,7 +1413,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `promptVariantCompactMaxContextTokens` | int | `32768` |  |
 | `promptVariantLeanMaxContextTokens` | int | `65536` |  |
 | `push` | object |  |  |
-| `push.categories` | array<enum PushCategoryEnum (AskProposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionEscalated\|RecoveryExhausted)> | `["AskProposal","CliPermission","MissionReview","DeploymentApproval","MissionF...` |  |
+| `push.categories` | array<enum PushCategoryEnum (AskProposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionEscalated\|RecoveryExhausted\|RuntimeLogin)> | `["AskProposal","CliPermission","MissionReview","DeploymentApproval","MissionF...` |  |
 | `push.dedupeWindowSeconds` | int | `300` |  |
 | `push.enabled` | bool | `true` |  |
 | `push.expoAccessToken` | string | `null` |  |
@@ -1470,6 +1473,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `routingData.rankByOutcomes` | bool | `false` |  |
 | `routingData.suggestTiers` | bool | `false` |  |
 | `runtimeLogins` | object |  |  |
+| `runtimeLogins.admiralOpensSignInTerminal` | bool | `false` |  |
 | `runtimeLogins.antigravityKnownGoodVersions` | array<string> | `["1.5.7","1.5.18"]` |  |
 | `runtimeLogins.antigravityMinimumVersion` | string | `"1.5.7"` |  |
 | `runtimeLogins.antigravityProbeTimeoutSeconds` | int | `5` |  |
@@ -1483,8 +1487,10 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `runtimeLogins.launch.maxApiKeyFileBytes` | int | `65536` |  |
 | `runtimeLogins.managedRoot` | string | `"~/.armada/logins"` |  |
 | `runtimeLogins.probeTimeoutSeconds` | int | `20` |  |
+| `runtimeLogins.renewalEnabled` | bool | `true` |  |
 | `runtimeLogins.renewalLeadMinutes` | int | `30` |  |
 | `runtimeLogins.usageRefreshMinutes` | int | `15` |  |
+| `runtimeLogins.verificationEnabled` | bool | `true` |  |
 | `runtimeLogins.verifyIntervalMinutes` | int | `60` |  |
 | `selfVesselId` | string | `null` | experimental |
 | `sessionTokenEncryptionKey` | string | `null` |  |
@@ -1525,6 +1531,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `usageCapture.rawSnapshotRetentionDays` | int | `7` |  |
 | `usageCapture.rollupRetentionDays` | int | `90` |  |
 | `usageSelection` | object |  |  |
+| `usageSelection.apiKeyWindowHours` | int | `5` |  |
 | `usageSelection.comfortableHeadroomPercent` | double | `30` |  |
 | `usageSelection.decisionRetentionDays` | int | `90` |  |
 | `usageSelection.maximumCandidates` | int | `1000` |  |

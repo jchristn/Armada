@@ -197,6 +197,11 @@ namespace Armada.Server.Mcp
         public bool? IncludeNotes { get; set; }
 
         /// <summary>
+        /// For runtime_logins: include each row's compact usage summary (default false).
+        /// </summary>
+        public bool? IncludeUsage { get; set; }
+
+        /// <summary>
         /// Convert to an EnumerationQuery for database operations.
         /// </summary>
         /// <returns>Populated EnumerationQuery.</returns>

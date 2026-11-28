@@ -12,15 +12,16 @@ namespace Armada.DemoSeed
     using Armada.Core.Settings;
 
     /// <summary>
-    /// Seeds the runtime login part of the demo: a Harbor for the demo workstation, eight logins on it (three Claude Code,
+    /// Seeds the runtime login part of the demo: a Harbor record for the demo workstation, eight logins on the Admiral host (three Claude Code,
     /// two Codex with one on an API key, two Antigravity Google accounts, one signed-out Gemini), captains bound across
     /// them, usage per login, a persona with login priorities, a pipeline whose Judge stage targets the lowest-usage Codex
     /// login, and a voyage whose selection history shows each strategy and target kind.
     ///
     /// The logins are records with observed fields only (account, plan, status, usage). No login directory, token or key
     /// file is written anywhere: the API-key login carries only a four-character preview, the way the Admiral database
-    /// always does. The logins live on a Harbor that never connects, so the Admiral's scheduled verification records them
-    /// as Unreachable (keeping their account, plan and usage) instead of probing the reviewer machine's own CLIs.
+    /// always does. The demo settings turn off scheduled verification, renewal and usage capture
+    /// (<c>RuntimeLogins.VerificationEnabled</c>, <c>RuntimeLogins.RenewalEnabled</c>, <c>UsageCapture.Enabled</c>), so the
+    /// seeded signed-in and signed-out mix survives for screenshots and nothing probes the reviewer machine's own CLIs.
     /// </summary>
     public class DemoLoginSeeder
     {
@@ -30,10 +31,10 @@ namespace Armada.DemoSeed
         private readonly string _Tenant;
         private readonly string _User;
         private readonly DateTime _Now;
+        private readonly string _AdmiralHostId;
         private readonly Dictionary<string, RuntimeLogin> _Logins = new Dictionary<string, RuntimeLogin>(StringComparer.Ordinal);
         private readonly Dictionary<string, Captain> _Captains = new Dictionary<string, Captain>(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _AvailablePercent = new Dictionary<string, double>(StringComparer.Ordinal);
-        private Harbor? _Harbor = null;
 
         #endregion
 
@@ -46,9 +47,11 @@ namespace Armada.DemoSeed
         /// <param name="tenantId">Tenant that owns the rows.</param>
         /// <param name="userId">User that owns the rows.</param>
         /// <param name="now">Reference time for the seeded history.</param>
+        /// <param name="admiralHostId">The Admiral's usage host id, which the logins' usage is keyed by.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public DemoLoginSeeder(DatabaseDriver db, string tenantId, string userId, DateTime now)
+        public DemoLoginSeeder(DatabaseDriver db, string tenantId, string userId, DateTime now, string admiralHostId)
         {
+            _AdmiralHostId = admiralHostId ?? throw new ArgumentNullException(nameof(admiralHostId));
             _Db = db ?? throw new ArgumentNullException(nameof(db));
             _Tenant = tenantId ?? throw new ArgumentNullException(nameof(tenantId));
             _User = userId ?? throw new ArgumentNullException(nameof(userId));
@@ -98,7 +101,7 @@ namespace Armada.DemoSeed
             {
                 new HarborCapability { Name = HarborCapabilityFlags.RuntimeLogins, Available = true }
             };
-            _Harbor = await _Db.Harbors.CreateAsync(harbor).ConfigureAwait(false);
+            await _Db.Harbors.CreateAsync(harbor).ConfigureAwait(false);
         }
 
         private async Task SeedLoginsAsync()
@@ -135,7 +138,8 @@ namespace Armada.DemoSeed
             login.UserId = _User;
             login.Name = name;
             login.Runtime = runtime;
-            login.HarborId = _Harbor!.Id;
+            // On the Admiral host: with scheduled verification off its seeded status stays as it is.
+            login.HarborId = null;
             login.HostPlatform = HostPlatformEnum.MacOs;
             login.Mode = mode;
             // A path as the host wrote it, under the managed root; nothing exists there on the Admiral or anywhere else.
@@ -190,8 +194,8 @@ namespace Armada.DemoSeed
             captain.PreferredPersona = persona;
             captain.State = CaptainStateEnum.Idle;
             captain.LastHeartbeatUtc = _Now.AddMinutes(-20);
-            // A bound captain launches on its login's host.
-            captain.UsageCaptureHarborId = _Harbor!.Id;
+            // A bound captain launches on its login's host, here the Admiral.
+            captain.UsageCaptureHarborId = null;
             captain.LoginId = _Logins[loginKey].Id;
             _Captains[name] = await _Db.Captains.CreateAsync(captain).ConfigureAwait(false);
         }
@@ -219,14 +223,14 @@ namespace Armada.DemoSeed
 
             UsageSnapshot snapshot = new UsageSnapshot
             {
-                TenantId = _Tenant, HostId = _Harbor!.Id, HarborId = _Harbor.Id, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
+                TenantId = _Tenant, HostId = _AdmiralHostId, HarborId = null, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
                 CapturedUtc = captured, ReceivedUtc = captured, Status = UsageSnapshotStatusEnum.Ok,
                 Source = login.Runtime == AgentRuntimeEnum.Codex ? UsageCaptureSourceEnum.AppServer : UsageCaptureSourceEnum.OAuthEndpoint,
                 WindowsJson = UsageWindowsJson.Serialize(windows)
             };
             UsageLatestState state = new UsageLatestState
             {
-                TenantId = _Tenant, HostId = _Harbor.Id, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
+                TenantId = _Tenant, HostId = _AdmiralHostId, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
                 LastGoodStatus = UsageSnapshotStatusEnum.Ok, LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = captured, LastGoodReceivedUtc = captured,
                 LastGoodWindowsJson = snapshot.WindowsJson, RequestedIntervalSeconds = 900, EffectiveIntervalSeconds = 900
             };
@@ -238,7 +242,7 @@ namespace Armada.DemoSeed
                 captainIds.Add(captain.Id);
                 await _Db.UsageMemberships.CreateAsync(new UsageAccountMembership
                 {
-                    TenantId = _Tenant, CaptainId = captain.Id, HostId = _Harbor.Id, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
+                    TenantId = _Tenant, CaptainId = captain.Id, HostId = _AdmiralHostId, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
                     EffectiveFromUtc = _Now.AddDays(-12)
                 }).ConfigureAwait(false);
             }
@@ -395,7 +399,7 @@ namespace Armada.DemoSeed
                 CaptainSelectionCandidateRecord candidate = new CaptainSelectionCandidateRecord
                 {
                     TenantId = _Tenant, UserId = _User, DecisionId = decision.Id, CaptainId = captain.Id, CaptainName = captain.Name,
-                    ConfiguredModel = captain.Model, Provider = ProviderOf(captain), Runtime = captain.Runtime.ToString(), HostId = _Harbor!.Id,
+                    ConfiguredModel = captain.Model, Provider = ProviderOf(captain), Runtime = captain.Runtime.ToString(), HostId = _AdmiralHostId,
                     AccountKey = percent.HasValue ? "demo-" + login.Id : null, LoginId = login.Id, Rank = chosen ? 1 : rank++, Capacity = 1,
                     Eligible = true, Band = Band(percent), AvailablePercent = percent, EvidenceCapturedUtc = percent.HasValue ? evaluated.AddMinutes(-4) : (DateTime?)null,
                     PrimaryReasonCode = login.Mode == RuntimeLoginModeEnum.ApiKey ? UsageSelectionReasonCodes.ApiKeyLogin : UsageSelectionReasonCodes.SufficientHeadroom,

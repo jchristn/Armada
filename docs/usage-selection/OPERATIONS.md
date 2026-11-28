@@ -75,6 +75,7 @@ All settings are in the `UsageSelection` group (`src/Armada.Core/Settings/UsageS
 | `MaximumUnsettledSeconds` | 3600 | 60 to 86400 | Age after which unsettled estimated consumption becomes Uncertain and follows `UnknownUsageBehavior`. It never turns into recovered allowance. |
 | `DecisionRetentionDays` | 90 | 7 to 1825 | Age after which decision history is pruned. Decisions with live reservations or a pending or running mission are kept. |
 | `MaximumCandidates` | 1000 | 1 to 10000 | Largest candidate set evaluated for one mission. Over this, the mission waits with `CandidateLimitExceeded`; selection never picks from a truncated set. |
+| `ApiKeyWindowHours` | 5 | 1 to 168 | Hours of token use counted when API-key logins (which have no plan windows) are ranked by spend. Out-of-range values are clamped; a change applies to the next admission. |
 
 ## Read waits and reasons
 

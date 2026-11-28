@@ -539,7 +539,7 @@ namespace Test.Shared.Suites.E2E
                 login.Name = "iso-login-" + suffix;
                 login.Runtime = AgentRuntimeEnum.ClaudeCode;
                 login.Mode = RuntimeLoginModeEnum.ConfigDirectory;
-                login.ConfigDirectory = "~/.armada/logins/iso-" + suffix;
+                login.ConfigDirectory = TestLoginPaths.For("iso-") + suffix;
                 login.AccountEmail = "personal@example.com";
                 login.Notes = _Marker;
                 login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);

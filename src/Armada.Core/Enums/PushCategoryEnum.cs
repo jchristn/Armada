@@ -74,6 +74,12 @@ namespace Armada.Core.Enums
         /// A failed mission used up its autonomous rescue budget and needs a human.
         /// </summary>
         [EnumMember(Value = "RecoveryExhausted")]
-        RecoveryExhausted
+        RecoveryExhausted,
+
+        /// <summary>
+        /// A runtime login signed out or expired, or its automatic sign-in renewal failed twice in a row (1.6.0).
+        /// </summary>
+        [EnumMember(Value = "RuntimeLogin")]
+        RuntimeLogin
     }
 }

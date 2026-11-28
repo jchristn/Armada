@@ -197,7 +197,7 @@ namespace Armada.Core.Services
 
         internal static bool CaptainVisibleToMission(Captain captain, Mission mission)
         {
-            return captain.TenantId == mission.TenantId && (captain.UserId == null || captain.UserId == mission.UserId);
+            return captain.TenantId == mission.TenantId && (captain.UserId == null || mission.PreviewAnyUser || captain.UserId == mission.UserId);
         }
 
         /// <summary>
@@ -624,7 +624,11 @@ namespace Armada.Core.Services
                 return "login " + login.LoginId + " is cooling down until " + login.CooldownUntilUtc!.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
             if (reason == UsageSelectionReasonCodes.LoginConcurrencyLimit)
                 return "login " + login.LoginId + " already runs " + login.ActiveMissionCount + " of " + login.MaxConcurrentMissions + " concurrent missions";
-            return "login " + login.LoginId + " is " + (login.Active ? login.Status.ToString().ToLowerInvariant() : "inactive") + "; sign in again or verify it";
+            if (reason == UsageSelectionReasonCodes.LoginInactive)
+                return "login " + login.LoginId + " is inactive (drained); reactivate it to run new missions";
+            if (reason == UsageSelectionReasonCodes.HarborLacksRuntimeLogins)
+                return "login " + login.LoginId + " is on Harbor " + (login.HarborId ?? "(unknown)") + ", which does not support runtime logins; update the Harbor";
+            return "login " + login.LoginId + " is " + (login.Exists ? login.Status.ToString().ToLowerInvariant() : "missing") + "; sign in again or verify it";
         }
 
         private async Task<HashSet<string>> ReviewAuthorCaptainIdsAsync(Mission mission, CancellationToken token)

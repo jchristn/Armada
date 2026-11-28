@@ -594,7 +594,9 @@ Broadcast when a voyage state changes.
 
 ### captain.changed
 
-Broadcast when a captain's state changes (e.g., idle to working, working to stalled).
+Broadcast when a captain's state changes (e.g., idle to working, working to stalled). Captain payloads (this event and
+the captain commands) carry the read-only 1.6.0 fields `LaunchHarborId` (the Harbor the captain launches on for runtime
+login purposes, null for the Admiral host) and `LaunchesOnAdmiral`.
 
 ```json
 {
@@ -2306,6 +2308,15 @@ on the next health check cycle.
 |---|---|---|---|
 | `action` | string | Yes | `"create_mission"` |
 | `data` | object | Yes | Mission creation data |
+
+A `data.CaptainTarget` (1.6.0) of kind `Captain` or `Login` must name a captain or runtime login that exists; an
+unknown id is a `command.error` with code `InvalidArgument` naming the field and the id, and no mission is created.
+`create_pipeline` and `update_pipeline` apply the same check to every stage `CaptainTarget`, and `create_persona` and
+`update_persona` to the `CaptainId` and `LoginId` of `CaptainPriorities` and `EscalationLadder` rows.
+
+`update_pipeline` keeps a stage's stored `Description`, `CaptainTarget`, `IsOptional`, `RequiresReview` and
+`ReviewDenyAction` when the sent stage omits them (matched by `Id`, else `Order`, else position, for the same persona);
+an explicit `"CaptainTarget": null` clears the target. See `PUT /api/v1/pipelines/{name}` in REST_API.md.
 
 ---
 

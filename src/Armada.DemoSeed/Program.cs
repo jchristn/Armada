@@ -62,7 +62,9 @@ namespace Armada.DemoSeed
                 {
                     await db.InitializeAsync().ConfigureAwait(false);
                     UserMaster reviewer = await SeedUsersAsync(db, logging, options).ConfigureAwait(false);
-                    ids = await new DemoWorldSeeder(db, reviewer.Id).SeedAsync().ConfigureAwait(false);
+                    // The seeded logins live on the Admiral host, so their usage is keyed by the host id the Admiral will load.
+                    string admiralHostId = UsageIdentityFile.Load(options.DataDirectory, logging).HostId;
+                    ids = await new DemoWorldSeeder(db, reviewer.Id, admiralHostId).SeedAsync().ConfigureAwait(false);
                 }
 
                 string idsPath = Path.Combine(options.DataDirectory, "demo-ids.json");
@@ -116,6 +118,11 @@ namespace Armada.DemoSeed
             settings.SyslogServers = new List<SyslogServer>();
             // No autonomous rescue missions for the seeded failures: the demo should stay as seeded.
             settings.MaxMissionRecoveryAttempts = 0;
+            // The seeded logins sit on the Admiral host with no directory behind them. Keep their seeded state: no scheduled
+            // verification, no renewal, and no usage capture probing the reviewer machine's own CLIs.
+            settings.RuntimeLogins.VerificationEnabled = false;
+            settings.RuntimeLogins.RenewalEnabled = false;
+            settings.UsageCapture.Enabled = false;
             if (!String.IsNullOrWhiteSpace(options.TunnelUrl))
             {
                 settings.RemoteControl.Enabled = true;

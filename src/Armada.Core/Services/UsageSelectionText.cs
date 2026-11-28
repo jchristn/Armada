@@ -62,6 +62,21 @@ namespace Armada.Core.Services
             "WorkerEnvelopeIncompatible" => "usageSelection.reason.envelope",
             "RoutingPreferenceExcluded" => "usageSelection.reason.routing",
             "AuthorizedReserveException" => "usageSelection.reason.exception",
+            "LoginMismatch" => "usageSelection.reason.loginMismatch",
+            "TargetMismatch" => "usageSelection.reason.targetMismatch",
+            "LoginSignedOut" => "usageSelection.reason.loginSignedOut",
+            "LoginInactive" => "usageSelection.reason.loginInactive",
+            "LoginConcurrencyLimit" => "usageSelection.reason.loginConcurrency",
+            "LoginCooldown" => "usageSelection.reason.loginCooldown",
+            "ApiKeyLogin" => "usageSelection.reason.apiKeyLogin",
+            "HarborLacksRuntimeLogins" => "usageSelection.reason.harborLacksLogins",
+            "LessRemainingAllowance" => "usageSelection.reason.lessRemaining",
+            "MoreRemainingAllowance" => "usageSelection.reason.moreRemaining",
+            "UnknownUsageRankedLast" => "usageSelection.reason.unknownRankedLast",
+            "ApiKeyRankedAfterSubscription" => "usageSelection.reason.apiKeyAfterSubscription",
+            "MoreApiKeySpend" => "usageSelection.reason.moreApiKeySpend",
+            "LowerRoutingPreference" => "usageSelection.reason.lowerPreference",
+            "TieBreak" => "usageSelection.reason.tieBreak",
             _ => "usageSelection.reason.routing"
         };
 

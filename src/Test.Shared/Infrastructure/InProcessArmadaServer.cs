@@ -82,6 +82,7 @@ namespace Test.Shared.Infrastructure
             // health loops never read the developer's provider credentials. Capture suites opt in.
             settings.UsageCapture.Enabled = false;
             settings.DataDirectory = dataDirectory;
+            TestLoginPaths.Isolate(settings, dataDirectory);
             settings.SettingsFilePath = Path.Combine(dataDirectory, "settings.json");
             settings.Database = database;
             if (database.Type == Armada.Core.Enums.DatabaseTypeEnum.Sqlite) settings.DatabasePath = database.Filename;

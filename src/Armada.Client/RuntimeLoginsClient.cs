@@ -157,6 +157,20 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// POST /api/v1/runtime-logins/{id}/open-terminal: open a terminal on the login's host desktop that runs its
+        /// sign-in command. Offer it only when <see cref="RuntimeLoginSignIn.CanOpenTerminal"/> is true.
+        /// </summary>
+        /// <param name="id">Login id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Whether a terminal opened, and the command to run by hand when it did not.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null or empty.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 when the host cannot open terminals, 503 when unavailable), timeout, or transport failure.</exception>
+        public Task<RuntimeLoginTerminalResult?> OpenTerminalAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<RuntimeLoginTerminalResult>(Item(id) + "/open-terminal", null, null, token);
+        }
+
+        /// <summary>
         /// GET /api/v1/runtime-logins/{id}/usage: the latest usage snapshot of each account the login's captains report.
         /// </summary>
         /// <param name="id">Login id.</param>
@@ -305,7 +319,8 @@ namespace Armada.Client
                 new KeyValuePair<string, string?>("name", query.Name),
                 new KeyValuePair<string, string?>("accountEmail", query.AccountEmail),
                 new KeyValuePair<string, string?>("active", query.Active.HasValue ? (query.Active.Value ? "true" : "false") : null),
-                new KeyValuePair<string, string?>("sortBy", query.SortBy.ToString())
+                new KeyValuePair<string, string?>("sortBy", query.SortBy.ToString()),
+                new KeyValuePair<string, string?>("includeUsage", query.IncludeUsage ? "true" : null)
             };
             return ArmadaQueryString.FromPairs(pairs);
         }

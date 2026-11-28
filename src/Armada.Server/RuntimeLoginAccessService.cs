@@ -41,6 +41,8 @@ namespace Armada.Server
         private readonly RuntimeLoginService _Logins;
         private readonly ArmadaSettings _Settings;
         private readonly UsageAccessService? _Usage;
+        private const int _UsageBatch = 100;
+        private const int _UsageMaxPages = 50;
 
         #endregion
 
@@ -102,6 +104,7 @@ namespace Armada.Server
             System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
             EnumerationResult<RuntimeLogin> page = await _Logins.EnumerateAsync(tenant, request, filter, token).ConfigureAwait(false);
             foreach (RuntimeLogin login in page.Objects) Render(login);
+            if (request.IncludeUsage) await AttachUsageAsync(caller, page.Objects, token).ConfigureAwait(false);
             page.TotalMs = Math.Round(timer.Elapsed.TotalMilliseconds, 2);
             return page;
         }
@@ -213,7 +216,8 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Drain a login: stop new admissions on it (it becomes inactive) and report the missions still running.
+        /// Drain a login: stop new admissions on it (it becomes inactive, so admission holds new missions on it with
+        /// <c>LoginInactive</c>) and report the missions still running. Idempotent: an inactive login is only reported.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="id">Login id.</param>
@@ -223,15 +227,26 @@ namespace Armada.Server
         public async Task<RuntimeLoginDrainResult> DrainAsync(AuthContext caller, string id, CancellationToken token = default)
         {
             RuntimeLogin existing = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            bool changed = false;
             if (existing.Active)
             {
                 existing.Active = false;
                 existing = await _Logins.UpdateAsync(ScopeOf(caller), existing, token).ConfigureAwait(false);
                 await PublishTelemetryAsync(token).ConfigureAwait(false);
+                changed = true;
             }
             List<Captain> bound = await _Logins.EnumerateCaptainsAsync(existing.TenantId, existing.Id, token).ConfigureAwait(false);
-            List<string> running = bound.SelectMany(c => c.ActiveMissionIds ?? new List<string>()).Distinct(StringComparer.Ordinal).Take(CollectionLimits.MaxLinkedIds).ToList();
-            return new RuntimeLoginDrainResult { LoginId = existing.Id, Active = existing.Active, RunningMissionIds = running, Idle = running.Count == 0 };
+            List<string> running = bound.SelectMany(c => c.ActiveMissionIds ?? new List<string>()).Distinct(StringComparer.Ordinal).ToList();
+            return new RuntimeLoginDrainResult
+            {
+                LoginId = existing.Id,
+                Active = existing.Active,
+                Changed = changed,
+                RunningMissionIds = running.Take(CollectionLimits.MaxLinkedIds).ToList(),
+                RunningMissionCount = running.Count,
+                Idle = running.Count == 0,
+                CheckedUtc = DateTime.UtcNow
+            };
         }
 
         /// <summary>
@@ -279,6 +294,64 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Attach the compact usage summary to each login: one latest-usage read per tenant on the page, matched to each
+        /// login through the captains bound to it. A login with no captains or no captured usage gets an Unknown summary.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="logins">Logins to annotate (already scoped to the caller).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task AttachUsageAsync(AuthContext caller, List<RuntimeLogin> logins, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(logins);
+            RuntimeLoginUsageSummaryBuilder builder = new RuntimeLoginUsageSummaryBuilder { ComfortableHeadroomPercent = _Settings.EffectiveUsageSelection.ComfortableHeadroomPercent };
+            Dictionary<string, List<string>> captainsByLogin = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (RuntimeLogin login in logins)
+            {
+                token.ThrowIfCancellationRequested();
+                List<Captain> bound = await _Logins.EnumerateCaptainsAsync(login.TenantId, login.Id, token).ConfigureAwait(false);
+                captainsByLogin[login.Id] = bound.Select(c => c.Id).ToList();
+            }
+
+            Dictionary<string, List<UsageSnapshotView>> snapshotsByTenant = new Dictionary<string, List<UsageSnapshotView>>(StringComparer.Ordinal);
+            if (_Usage != null)
+            {
+                foreach (IGrouping<string, RuntimeLogin> tenant in logins.Where(l => !String.IsNullOrEmpty(l.TenantId)).GroupBy(l => l.TenantId!, StringComparer.Ordinal))
+                {
+                    List<string> captainIds = tenant.SelectMany(l => captainsByLogin[l.Id]).Distinct(StringComparer.Ordinal).ToList();
+                    if (captainIds.Count == 0) continue;
+                    // The usage read takes at most 100 captain ids and returns at most 100 rows per page.
+                    Dictionary<string, UsageSnapshotView> found = new Dictionary<string, UsageSnapshotView>(StringComparer.Ordinal);
+                    for (int start = 0; start < captainIds.Count; start += _UsageBatch)
+                    {
+                        List<string> batch = captainIds.Skip(start).Take(_UsageBatch).ToList();
+                        for (int pageNumber = 1; pageNumber <= _UsageMaxPages; pageNumber++)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            UsageQuery query = new UsageQuery { TenantId = tenant.Key, CaptainIds = batch, PageNumber = pageNumber, PageSize = _UsageBatch, SortBy = "updated", SortDirection = "descending" };
+                            EnumerationResult<UsageSnapshotView> latest = await _Usage.LatestAsync(caller, query).ConfigureAwait(false);
+                            foreach (UsageSnapshotView view in latest.Objects) found[view.AccountId ?? view.Id ?? Guid.NewGuid().ToString("N")] = view;
+                            if (pageNumber >= latest.TotalPages) break;
+                        }
+                    }
+
+                    snapshotsByTenant[tenant.Key] = found.Values.ToList();
+                }
+            }
+
+            foreach (RuntimeLogin login in logins)
+            {
+                HashSet<string> captains = new HashSet<string>(captainsByLogin[login.Id], StringComparer.Ordinal);
+                List<UsageSnapshotView> mine = new List<UsageSnapshotView>();
+                if (captains.Count > 0 && !String.IsNullOrEmpty(login.TenantId) && snapshotsByTenant.TryGetValue(login.TenantId!, out List<UsageSnapshotView>? tenantSnapshots))
+                    mine = tenantSnapshots.Where(s => s.CaptainIds != null && s.CaptainIds.Any(captains.Contains)).ToList();
+                login.Usage = builder.Build(mine);
+            }
+        }
+
+        /// <summary>
         /// Probe a login on its host now.
         /// </summary>
         /// <param name="caller">Caller.</param>
@@ -320,6 +393,24 @@ namespace Armada.Server
             RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
             IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("sign-in");
             return await operations.GetSignInAsync(ScopeOf(caller), login.Id, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Open a terminal on the login's host desktop that runs its sign-in command.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="id">Login id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Whether a terminal opened, and the command to run by hand when it did not.</returns>
+        /// <exception cref="KeyNotFoundException">Thrown when the login does not exist in the caller's scope.</exception>
+        /// <exception cref="RuntimeLoginOperationsUnavailableException">Thrown when no host-side operations are registered.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the login's host cannot open a sign-in terminal.</exception>
+        /// <exception cref="ArgumentException">Thrown when the login uses an API key and needs no sign-in.</exception>
+        public async Task<RuntimeLoginTerminalResult> OpenTerminalAsync(AuthContext caller, string id, CancellationToken token = default)
+        {
+            RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("open a sign-in terminal");
+            return await operations.OpenTerminalAsync(ScopeOf(caller), login.Id, token).ConfigureAwait(false);
         }
 
         /// <summary>

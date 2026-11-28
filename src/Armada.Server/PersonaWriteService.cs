@@ -19,6 +19,7 @@ namespace Armada.Server
         #region Private-Members
 
         private readonly DatabaseDriver _Database;
+        private readonly CaptainReferenceValidator _References;
 
         #endregion
 
@@ -32,6 +33,7 @@ namespace Armada.Server
         public PersonaWriteService(DatabaseDriver database)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _References = new CaptainReferenceValidator(database);
         }
 
         #endregion
@@ -61,6 +63,8 @@ namespace Armada.Server
             if (captainError != null) return captainError;
             string? routingError = PersonaCaptainPrioritySelector.Validate(persona);
             if (routingError != null) return PersonaWriteResult.Fail(PersonaWriteStatusEnum.Invalid, routingError);
+            string? referenceError = await _References.CheckPersonaAsync(ReferenceTenant(caller), persona, token).ConfigureAwait(false);
+            if (referenceError != null) return PersonaWriteResult.Fail(PersonaWriteStatusEnum.Invalid, referenceError);
 
             persona.IsBuiltIn = false;
             persona.TenantId = String.IsNullOrEmpty(caller.TenantId) ? Armada.Core.Constants.DefaultTenantId : caller.TenantId;
@@ -116,6 +120,8 @@ namespace Armada.Server
             if (update.SelectionStrategy.HasValue || update.SelectionStrategyPresent) existing.SelectionStrategy = update.SelectionStrategy;
             string? routingError = PersonaCaptainPrioritySelector.Validate(existing);
             if (routingError != null) return PersonaWriteResult.Fail(PersonaWriteStatusEnum.Invalid, routingError);
+            string? referenceError = await _References.CheckPersonaAsync(ReferenceTenant(caller), existing, token).ConfigureAwait(false);
+            if (referenceError != null) return PersonaWriteResult.Fail(PersonaWriteStatusEnum.Invalid, referenceError);
 
             existing.LastUpdateUtc = DateTime.UtcNow;
             return PersonaWriteResult.Success(await _Database.Personas.UpdateAsync(existing, token).ConfigureAwait(false));
@@ -146,6 +152,11 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        private static string? ReferenceTenant(AuthContext caller)
+        {
+            return caller.IsAdmin ? null : (String.IsNullOrEmpty(caller.TenantId) ? Armada.Core.Constants.DefaultTenantId : caller.TenantId);
+        }
 
         private async Task<Persona?> ReadVisibleAsync(AuthContext caller, string name, CancellationToken token)
         {

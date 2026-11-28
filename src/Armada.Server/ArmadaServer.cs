@@ -115,6 +115,17 @@ namespace Armada.Server
         public Armada.Server.RuntimeTools.IRuntimeToolDiscoverySource? RuntimeToolDiscoverySource { get; set; } = null;
 
         /// <summary>
+        /// Detects the runtimes installed on the Admiral host for <c>GET /api/v1/runtimes/installed</c>, with the same
+        /// rules a Harbor uses. Tests replace its resolver; set before <see cref="StartAsync"/>. Never null.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
+        public Armada.Core.Harbor.HarborRuntimeDetector AdmiralRuntimeDetector
+        {
+            get => _AdmiralRuntimeDetector;
+            set => _AdmiralRuntimeDetector = value ?? throw new ArgumentNullException(nameof(AdmiralRuntimeDetector));
+        }
+
+        /// <summary>
         /// Transport for push notifications to the mobile apps. Null (the default) uses
         /// <see cref="Armada.Core.Services.Push.ExpoPushTransport"/> (the Expo Push Service). Set before
         /// <see cref="StartAsync"/>; test hosts set a double so tests never call the real service.
@@ -168,6 +179,7 @@ namespace Armada.Server
         private IAdmiralService _Admiral = null!;
         private AgentRuntimeFactory _RuntimeFactory = null!;
         private RuntimeLoginService? _RuntimeLogins = null;
+        private Armada.Core.Harbor.HarborRuntimeDetector _AdmiralRuntimeDetector = new Armada.Core.Harbor.HarborRuntimeDetector();
         private IRuntimeLoginOperations? _RuntimeLoginOperations = null;
         private RuntimeLoginVerificationService? _RuntimeLoginVerification = null;
 
@@ -386,14 +398,34 @@ namespace Armada.Server
             // routing reads each login's status, running missions, MaxConcurrentMissions, cooldown and API key spend.
             Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins);
             _RuntimeFactory.LoginResolver = new DatabaseRuntimeLoginResolver(_Database);
-            missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database);
+            // ML-2.7: a bound captain on a connected Harbor without the runtime-logins capability is held at admission
+            // (HarborLacksRuntimeLogins) instead of failing at launch. The connection manager is created later, so read it lazily.
+            missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database)
+            {
+                HarborSupportsRuntimeLogins = harborId =>
+                {
+                    HarborConnectionManager? connections = _HarborConnectionManager;
+                    if (connections == null || !connections.IsConnected(harborId)) return null;
+                    return connections.Supports(harborId, Armada.Core.Harbor.HarborCapabilityFlags.RuntimeLogins);
+                },
+                ApiKeyWindowHoursSource = () => _Settings.EffectiveUsageSelection.ApiKeyWindowHours
+            };
             _RuntimeLogins = new RuntimeLoginService(_Database, _Logging);
+            // API-key logins for a harness with no key variable (OpenCode, Pi and Mux by default) are refused at create.
+            _RuntimeLogins.LaunchSettings = () => _Settings.RuntimeLogins.Launch;
             _RuntimeLogins.OnLoginChanged = async change =>
             {
                 _WebSocketHub?.BroadcastRuntimeLoginChange(change);
                 if (_RuntimeLoginAccess != null) await _RuntimeLoginAccess.PublishTelemetryAsync().ConfigureAwait(false);
+                // A reactivated, re-verified or reconfigured login can release missions held on it (LoginInactive and the
+                // other login holds): wake the one dispatcher instead of waiting for its next interval.
+                admiralService.RequestDispatch();
             };
-            _RuntimeLogins.OnRenewalFailing = evt => _WebSocketHub?.BroadcastRuntimeLoginRenewalFailed(evt);
+            _RuntimeLogins.OnRenewalFailing = evt =>
+            {
+                _WebSocketHub?.BroadcastRuntimeLoginRenewalFailed(evt);
+                _PushNotifications?.OnRuntimeLoginRenewalFailed(evt);
+            };
             _FleetCategorizationService = new FleetCategorizationService(_Database, _Settings, _JobService, new CaptainPromptRunner(_RuntimeFactory, _Logging) { Settings = _Settings }, _PromptTemplateService, _Logging);
             _VesselImportService = new VesselImportService(_Database, _Settings, new VesselDiscoveryService(_Database, _Settings), _VesselService, _JobService, _Logging, _FleetCategorizationService);
             _Workspace = new WorkspaceService();
@@ -471,6 +503,14 @@ namespace Armada.Server
             Armada.Runtimes.Logins.RuntimeLoginHostOperations loginHostOps = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
             loginHostOps.Prober.DefaultTimeoutSeconds = _Settings.RuntimeLogins.ProbeTimeoutSeconds;
             Armada.Runtimes.Logins.RuntimeLoginOperations loginOperations = new Armada.Runtimes.Logins.RuntimeLoginOperations(_RuntimeLogins, _Database, _Settings.RuntimeLogins, loginHostOps, _HarborConnectionManager, _Logging);
+            // A sign-in terminal for an Admiral-host login opens only when the operator allowed it and this process runs in a
+            // desktop session; by default an Admiral (a service, a container, a remote server) opens none.
+            loginHostOps.TerminalLauncher = new Armada.Runtimes.Logins.RuntimeLoginTerminalLauncher(loginHostOps, Path.Combine(_Settings.DataDirectory, "login-terminals"))
+            {
+                DesktopCheck = () => Armada.Core.Hosting.DesktopShellLauncher.DesktopUnavailableReason("The Admiral")
+            };
+            loginOperations.LocalOpensTerminals = () => _Settings.RuntimeLogins.AdmiralOpensSignInTerminal
+                && Armada.Core.Hosting.DesktopShellLauncher.DesktopUnavailableReason("The Admiral") == null;
             loginOperations.OnCaptainsChanged = (changedLogin, gate) =>
             {
                 admiralService.RequestDispatch();
@@ -479,7 +519,13 @@ namespace Armada.Server
             _RuntimeLoginOperations = loginOperations;
             _RuntimeLoginVerification = new RuntimeLoginVerificationService(loginOperations, _Database, _Settings.RuntimeLogins, _Logging);
             _RuntimeLoginVerification.OnNotification = (notifiedLogin, eventType) =>
-                EmitEventAsync(eventType, "Runtime login " + notifiedLogin.Name + " (" + notifiedLogin.Runtime + "): " + (notifiedLogin.StatusDetail ?? notifiedLogin.Status.ToString()), "runtime_login", notifiedLogin.Id);
+            {
+                // Push RuntimeLogin: a sign-out reaches the owner's and the tenant admins' devices (expiry warnings stay
+                // in the event log and the notification center).
+                if (String.Equals(eventType, RuntimeLoginVerificationService.SignedOutEventType, StringComparison.Ordinal))
+                    _PushNotifications?.OnRuntimeLoginSignedOut(notifiedLogin);
+                return EmitEventAsync(eventType, "Runtime login " + notifiedLogin.Name + " (" + notifiedLogin.Runtime + "): " + (notifiedLogin.StatusDetail ?? notifiedLogin.Status.ToString()), "runtime_login", notifiedLogin.Id);
+            };
             _HarborMetricsRecorder = new HarborMetricsRecorder(_Database, _Logging, _Settings.Harbor);
             _HarborConnectionManager.RestoredJobReconnectGrace = TimeSpan.FromSeconds(_Settings.Harbor.HeartbeatTimeoutSeconds);
             _HarborConnectionManager.Metrics = _HarborMetricsRecorder;
@@ -1875,7 +1921,7 @@ namespace Armada.Server
                 .Register(_App, authenticate, _AuthorizationService);
 
             // Runtime helpers
-            new RuntimeRoutes(_Logging, new MuxHostResolver(_Settings, _Database, () => _HarborConnectionManager, _Logging))
+            new RuntimeRoutes(_Logging, new MuxHostResolver(_Settings, _Database, () => _HarborConnectionManager, _Logging), AdmiralRuntimeDetector)
                 .Register(_App, authenticate, _AuthorizationService);
 
             // Planning sessions

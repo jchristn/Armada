@@ -62,5 +62,20 @@ namespace Armada.Core.Services
         /// <exception cref="KeyNotFoundException">The login does not exist in the tenant.</exception>
         /// <exception cref="RuntimeLoginBusyException">A mission on the login is running.</exception>
         Task<RuntimeLogin> ImportAsync(string? tenantId, string loginId, RuntimeLoginImportRequest request, CancellationToken token = default);
+
+        /// <summary>
+        /// Open a terminal on the login's host that runs its sign-in command, creating its directory when needed. The
+        /// default implementation refuses, for implementations that cannot open terminals.
+        /// </summary>
+        /// <param name="tenantId">Caller's tenant, or null for an administrator.</param>
+        /// <param name="loginId">Runtime login identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Whether a terminal opened, and the command to run by hand when it did not.</returns>
+        /// <exception cref="KeyNotFoundException">The login does not exist in the tenant.</exception>
+        /// <exception cref="System.NotSupportedException">The login's host cannot open a sign-in terminal.</exception>
+        Task<RuntimeLoginTerminalResult> OpenTerminalAsync(string? tenantId, string loginId, CancellationToken token = default)
+        {
+            return Task.FromException<RuntimeLoginTerminalResult>(new System.NotSupportedException("This Admiral cannot open sign-in terminals for runtime logins."));
+        }
     }
 }

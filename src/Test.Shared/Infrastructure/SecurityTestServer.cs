@@ -95,6 +95,7 @@ namespace Test.Shared.Infrastructure
 
             ArmadaSettings settings = new ArmadaSettings();
             settings.DataDirectory = server.TempDir;
+            TestLoginPaths.Isolate(settings, server.TempDir);
             settings.DatabasePath = sqlitePath;
             settings.Database = dbSettings;
             settings.LogDirectory = server.LogDirectory;

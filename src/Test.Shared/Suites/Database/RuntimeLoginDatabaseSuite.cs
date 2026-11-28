@@ -46,7 +46,7 @@ namespace Test.Shared.Suites.Database
                 login.UserId = "usr_rl_a";
                 login.HostPlatform = HostPlatformEnum.MacOs;
                 login.Mode = RuntimeLoginModeEnum.ApiKey;
-                login.ConfigDirectory = "~/.armada/logins/personal";
+                login.ConfigDirectory = TestLoginPaths.HostForm("personal");
                 login.HasApiKey = true;
                 login.ApiKeyPreview = "sk-example-9f2c";
                 login.ApiKeyUpdatedUtc = at;
@@ -79,7 +79,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual("hbr_rl_1", read.HarborId);
                 AssertEqual(HostPlatformEnum.MacOs, read.HostPlatform);
                 AssertEqual(RuntimeLoginModeEnum.ApiKey, read.Mode);
-                AssertEqual("~/.armada/logins/personal", read.ConfigDirectory);
+                AssertEqual(TestLoginPaths.HostForm("personal"), read.ConfigDirectory);
                 AssertTrue(read.HasApiKey, "has api key");
                 AssertEqual("9f2c", read.ApiKeyPreview);
                 AssertClose(at, read.ApiKeyUpdatedUtc, "api key updated");

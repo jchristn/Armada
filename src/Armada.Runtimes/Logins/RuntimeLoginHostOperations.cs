@@ -46,6 +46,12 @@ namespace Armada.Runtimes.Logins
         /// </summary>
         public RuntimeLoginImporter Importer { get; }
 
+        /// <summary>
+        /// Opens sign-in terminals on this host's desktop for <c>runtimeLoginOpenTerminal</c> requests, or null (the
+        /// default) when this host does not open terminals; such requests are then answered Unsupported.
+        /// </summary>
+        public RuntimeLoginTerminalLauncher? TerminalLauncher { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -125,6 +131,9 @@ namespace Armada.Runtimes.Logins
                         break;
                     case HarborRuntimeLoginImportRequest import:
                         await ImportAsync(import, (HarborRuntimeLoginImportResult)reply, token).ConfigureAwait(false);
+                        break;
+                    case HarborRuntimeLoginOpenTerminalRequest terminal:
+                        OpenTerminal(terminal, (HarborRuntimeLoginOpenTerminalResult)reply);
                         break;
                     default:
                         reply.Fail(RuntimeLoginHostErrorEnum.Unsupported, "This host does not know the runtime login request " + request.GetType().Name + "; update it.");
@@ -213,6 +222,23 @@ namespace Armada.Runtimes.Logins
             reply.ConfigDirectory = directory;
             reply.Commands = guidance.Commands;
             reply.Notes = guidance.Notes;
+        }
+
+        private void OpenTerminal(HarborRuntimeLoginOpenTerminalRequest request, HarborRuntimeLoginOpenTerminalResult reply)
+        {
+            RuntimeLoginTerminalLauncher? launcher = TerminalLauncher;
+            if (launcher == null)
+            {
+                reply.Fail(RuntimeLoginHostErrorEnum.Unsupported, "This host does not open sign-in terminals. Run the sign-in command in a terminal on it instead.");
+                return;
+            }
+
+            RuntimeLoginTerminalOutcome outcome = launcher.OpenSignIn(request.Runtime, request.Name, request.Mode, request.ConfigDirectory);
+            reply.Success = true;
+            reply.Opened = outcome.Opened;
+            reply.Message = outcome.Opened ? null : outcome.Error;
+            reply.Command = outcome.Command;
+            reply.WorkingDirectory = outcome.WorkingDirectory;
         }
 
         private async Task ImportAsync(HarborRuntimeLoginImportRequest request, HarborRuntimeLoginImportResult reply, CancellationToken token)

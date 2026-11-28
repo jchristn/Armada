@@ -50,6 +50,9 @@ namespace Armada.Server
         /// <summary>Candidate bound, when sent.</summary>
         public int? MaximumCandidates { get; set; }
 
+        /// <summary>API-key spend window in hours, when sent.</summary>
+        public int? ApiKeyWindowHours { get; set; }
+
         #endregion
 
         #region Public-Methods
@@ -76,6 +79,7 @@ namespace Armada.Server
             if (MaximumUnsettledSeconds.HasValue) merged.MaximumUnsettledSeconds = MaximumUnsettledSeconds.Value;
             if (DecisionRetentionDays.HasValue) merged.DecisionRetentionDays = DecisionRetentionDays.Value;
             if (MaximumCandidates.HasValue) merged.MaximumCandidates = MaximumCandidates.Value;
+            if (ApiKeyWindowHours.HasValue) merged.ApiKeyWindowHours = ApiKeyWindowHours.Value;
             return merged;
         }
 

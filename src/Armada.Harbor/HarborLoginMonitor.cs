@@ -101,11 +101,13 @@ namespace Armada.Harbor
         #region Public-Methods
 
         /// <summary>
-        /// Start the periodic scan: once shortly after startup, then every RuntimeLogins.VerifyIntervalMinutes.
+        /// Start the periodic scan: once shortly after startup, then every RuntimeLogins.VerifyIntervalMinutes. Nothing is
+        /// scheduled when RuntimeLogins.VerificationEnabled is false; the tab still scans when shown or refreshed.
         /// </summary>
         public void Start()
         {
             if (_Timer != null) return;
+            if (!_Session.Settings.RuntimeLogins.VerificationEnabled) return;
             _Timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(_Session.Settings.RuntimeLogins.VerifyIntervalMinutes) };
             _Timer.Tick += (sender, args) => _ = RefreshAsync();
             _Timer.Start();

@@ -89,6 +89,15 @@ signed in as `work@example.net` from the previous login, sign out there first or
 
 Repeat for the other two logins. Each command differs only in the directory and the email.
 
+When the sign-in guidance reports `CanOpenTerminal: true`, Armada can open that terminal for you on the login's host
+instead (`POST /api/v1/runtime-logins/{id}/open-terminal`, MCP `open_runtime_login_terminal`): a terminal window starts
+on that computer's desktop with the command ready, and you finish the sign-in there. This works for a login on a Harbor
+whose tray app runs in a desktop session (it advertises `runtime-login-terminal`). For a login on the Admiral host it is
+off by default, because an Admiral usually runs as a service, in a container or on a remote server where a terminal would
+open on nobody's screen. If your Admiral runs in your own desktop session, set `RuntimeLogins.AdmiralOpensSignInTerminal`
+to `true`; Armada still checks for a desktop session before it offers the button. When no terminal can be opened the
+answer says why and carries the command to run by hand. API-key logins have nothing to sign in and never offer it.
+
 ### 3. Verify
 
 ```bash
@@ -229,8 +238,15 @@ exactly one variable in the child process environment, never on the command line
 | Antigravity | `GEMINI_API_KEY`, with `--settings {"modelProvider":"gemini"}` |
 | Cursor | `CURSOR_API_KEY` |
 
-OpenCode, Pi and Mux have no key variable configured by default, so an API-key login for them fails at launch with a
-message saying so. You can add one under `RuntimeLogins.Launch.ApiKeyVariables`.
+OpenCode, Pi and Mux have no key variable configured by default: each of them reads a different variable for each
+model provider (OpenCode and Pi read `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` and
+many more, one per provider; Mux takes the key from the endpoint in its `endpoints.json`, falling back to the provider's
+standard variable), so Armada cannot pick one for the runtime. Creating an API-key login for one of them, switching a
+login of theirs to `ApiKey`, or sending it a key is refused with `400` (MCP `InvalidArgument`) and a message naming
+`RuntimeLogins.Launch.ApiKeyVariables`, rather than failing later at launch. To use one, add the provider's variable for
+that runtime under `RuntimeLogins.Launch.ApiKeyVariables` on the Admiral and on the login's host (for example
+`"OpenCode": "ANTHROPIC_API_KEY"` for an OpenCode captain that runs Anthropic models). A `ConfigDirectory` login for
+these runtimes needs no entry.
 
 An offline Harbor means its API-key logins are unavailable. Armada never falls back to a different key. Rotating a key
 needs the login to be idle: the write takes the login's exclusive lease, refuses with `409` while a mission runs, and
@@ -266,6 +282,22 @@ all; Antigravity logins report token totals only.
 One limit to know about: renewal rides on usage capture, and usage capture is scheduled per bound captain. A login with
 no captains bound to it is verified on schedule but not refreshed.
 
+Set `RuntimeLogins.RenewalEnabled` to `false` to stop renewal on a host; sign-ins are then left exactly as the CLI wrote
+them, and the CLI renews its own token when a captain runs. Setting `RuntimeLogins.VerificationEnabled` to `false` stops
+the scheduled verification pass (and a Harbor's background rescan); Verify on any surface still probes on demand. Neither
+probing, verification, usage refresh nor renewal ever creates a login directory: a directory that is missing is reported
+as `SignedOut` (verification) or `AuthMissing` with "directory not found" (usage), and only sign-in, an API key write or
+an import creates one.
+
+## Which host a captain and a login are on
+
+A login lives on one host: the Admiral (`HarborId` null) or a Harbor. A captain launches on its credential Harbor
+(`UsageCaptureHarborId`), or on the Admiral host when it has none, and captain responses say so in the read-only
+`LaunchHarborId` and `LaunchesOnAdmiral` fields. A captain can bind only a login on the same host, so a login picker
+filters logins by `HarborId == LaunchHarborId`. To see which harnesses a host can run: a Harbor advertises them in
+`Harbor.Capabilities`, and `GET /api/v1/runtimes/installed` reports the Admiral host's in the same shape (Claude Code,
+Codex, Gemini, Cursor, Mux, OpenCode, Pi and Antigravity, checked on the Admiral's PATH with the Harbor's rules).
+
 ## What happens when a login signs out or runs out
 
 **Signed out or expired.** Scheduled verification re-probes every active login every `RuntimeLogins.VerifyIntervalMinutes`
@@ -290,8 +322,14 @@ share the hold, which is the point: they share the quota.
 that login with the blocker `LoginConcurrencyLimit` until a mission finishes.
 
 **Drain.** `POST /api/v1/runtime-logins/{id}/drain` makes the login inactive so it takes no new missions, and reports
-the missions still running. When the response says `Idle`, sign-in, import, key rotation and delete can proceed.
-`PUT` with `"Active": true` brings it back.
+the missions still running (`RunningMissionIds`, `RunningMissionCount`, `Idle`, `Changed`). While it is inactive,
+admission holds new missions whose captains are all on it with the blocker `LoginInactive`, which lists the missions
+still running on the login. Drain is idempotent: call it again (or read the login) until `Idle` is true, then sign in,
+import, rotate the key or delete. `PUT` with `"Active": true` brings it back and wakes dispatch.
+
+**Harbor too old.** A captain bound to a login on a connected Harbor that does not advertise `runtime-logins` (a
+Harbor older than 1.6.0) is held at admission with the blocker `HarborLacksRuntimeLogins` and the advice to update the
+Harbor. A host default login still runs there as in 1.5.0.
 
 **Delete.** Deleting a login with captains bound needs either `replacementLoginId` (same runtime and host) or
 `unbind=true`; without one the request is `409` and lists the captains. Deleting a Claude Code login also removes its

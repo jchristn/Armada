@@ -490,7 +490,7 @@ which schemas are sent, not what the token may do. CLI runtimes load MCP schemas
 | Kind | Tools |
 |---|---|
 | Captain (called by a mission's captain with its scoped token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the persona scope above (`PersonaToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
-| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and persona writers, and the runtime login tools (`get_runtime_login`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
+| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and persona writers, and the runtime login tools (`get_runtime_login`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
 
 A captain token carries its mission owner's permissions, so it can technically call an operator tool the owner may
 call; the scope only decides which schemas a captain sees first. `get_mission_attempts`, found through `armada_discover_mcp_tools`, reads
@@ -854,7 +854,8 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "harborId": { "type": "string", "description": "Return only runtime logins on this Harbor (runtime_logins only)" },
     "name": { "type": "string", "description": "Return only runtime logins whose name contains this text (runtime_logins only)" },
     "active": { "type": "boolean", "description": "Return only active (true) or inactive (false) runtime logins (runtime_logins only)" },
-    "includeNotes": { "type": "boolean", "description": "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" }
+    "includeNotes": { "type": "boolean", "description": "Include Notes on runtime_logins rows (default false; returns notesLength hint when false)" },
+    "includeUsage": { "type": "boolean", "description": "Include each runtime_logins row's compact usage summary (usage: five-hour and weekly percent used, reset times, remaining percent, band, observedUtc, stale); default false" }
   },
   "required": ["entityType"]
 }
@@ -869,7 +870,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `fleets` | `createdAfter`, `createdBefore` |
 | `vessels` | `fleetId`, `createdAfter`, `createdBefore` |
 | `captains` | `status` (Idle/Working/Planning/Refining/Stalled/Stopping/Quarantined/Analyzing), `loginId` (captains bound to that runtime login), `createdAfter`, `createdBefore`. Rows carry `LoginId` |
-| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key |
+| `runtime_logins` (aliases `runtime-logins`, `runtime_login`, `logins`) | `status` (Unverified/SignedIn/SignedOut/Expired/Unreachable/Error), `runtime`, `harborId`, `name` (contains), `active`, `createdAfter`, `createdBefore`. Tenant scoped. Rows omit `Notes` unless `includeNotes` is true (`NotesLength` hint); never an API key. `includeUsage` true adds `Usage`, the compact usage summary (`FiveHourUsedPercent`, `FiveHourResetsUtc`, `WeeklyUsedPercent`, `WeeklyResetsUtc`, `RemainingPercent`, `Band`, `ObservedUtc`, `Stale`, `Status`, `SnapshotCount`; see REST_API.md RuntimeLoginUsageSummary), null otherwise |
 | `missions` | `status`, `vesselId`, `captainId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `voyages` | `status` (Building/Open/InProgress/Complete/Failed/Cancelled), `createdAfter`, `createdBefore` |
 | `docks` | `vesselId`, `createdAfter`, `createdBefore` |
@@ -1137,7 +1138,7 @@ internal account keys are never accepted or returned.
 | `get_captain_selection` | `missionId` | Current admitted attempt, latest retained decision, recovery permissions and `CanManageRecovery` |
 | `get_captain_selection_history` | `missionId`, optional `query` (`pageNumber`, `pageSize`, `trigger`, `outcome`, `fromUtc`, `toUtc`) | Paged retained decisions; filters apply before counts |
 | `get_captain_selection_decision` | `decisionId`, optional `tenantId` (global administrators), `pageNumber`, `pageSize` | Immutable decision, recorded policy, candidate page and runtime model evidence |
-| `preview_captain_selection` | `missionId`, optional `pageNumber`, `pageSize`; or, without `missionId` (1.6.0), `target` (a [captain target](#captain-targets)), `persona`, `vesselId`, `tier`, `pageSize` | Read-only evaluation of a Pending mission, or of who would run work for a target now and the runner-up (`MissionId` empty, `SelectedLoginId`, `SelectedBand`, `SelectedAvailablePercent`); no capture, write, claim or launch. A captain, login or vessel outside the caller's scope is not found |
+| `preview_captain_selection` | `missionId`, optional `pageNumber`, `pageSize`; or, without `missionId` (1.6.0), `target` (a [captain target](#captain-targets)), `persona`, `vesselId`, `tier`, `pageSize` | Read-only evaluation of a Pending mission, or of who would run work for a target now and the runner-up (`MissionId` empty, `SelectedLoginId`, `SelectedBand`, `SelectedAvailablePercent`), with `CandidateCount` (every candidate considered) and `EligibleCount` (how many could be picked now) counted across all pages; no capture, write, claim or launch. A captain, login or vessel outside the caller's scope is not found |
 | `authorize_captain_selection_recovery` | `missionId`, `recovery` (`expectedRevision`, `allowFallback`, `reserveException`, `reason`) | Audited recovery permissions; tenant or system administrator; stale revision is a conflict |
 | `get_usage_selection_settings` | none | Effective server-wide policy, live revision and override metadata (global administrator) |
 | `update_usage_selection_settings` | `settings`, optional `expectedRevision` | Replace the live policy (global administrator); environment overrides stay read-only |
@@ -1165,6 +1166,7 @@ All of these are operator tools (see [Captain tools and operator tools](#captain
 | `delete_runtime_login` | Operator | `loginId`, optional `replacementLoginId` or `unbind` | Delete; bound captains move to the replacement (same runtime and host) or return to the host default login |
 | `verify_runtime_login` | Operator | `loginId` | Probe the login on its host now and record the observed status |
 | `get_runtime_login_sign_in` | Operator | `loginId` | The sign-in command per shell (POSIX, PowerShell) and notes; the operator runs it, then verifies |
+| `open_runtime_login_terminal` | Operator | `loginId` | Open a terminal running the sign-in command on the login's host desktop (only when the sign-in guidance reports `CanOpenTerminal`); returns `Opened`, and `Message` with the `Command` to run by hand when no terminal started. `Conflict` (`RuntimeLoginUnsupportedOnHost`) when the host cannot open terminals, `InvalidArgument` for an API-key login |
 | `discover_runtime_logins` | Operator | optional `harborId` | Untracked login locations on the Admiral host or a Harbor, ready to adopt (read-only) |
 
 Errors carry a stable `Code`: `RuntimeLoginMismatch` (`InvalidArgument`: runtime or host change while captains are bound,
@@ -1180,8 +1182,8 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 
 ### Captain targets
 
-`dispatch` (per mission and voyage-wide), `create_mission`, pipeline stages and `preview_captain_selection` take a
-`captainTarget` object:
+`dispatch` (per mission and voyage-wide), `create_mission`, pipeline stages, `dispatch_backlog_planning_session` and
+`preview_captain_selection` take a `captainTarget` object:
 
 | Field | Description |
 |---|---|
@@ -1193,6 +1195,12 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 ```json
 { "kind": "Runtime", "runtime": "ClaudeCode", "strategy": "MostRemainingAllowance" }
 ```
+
+A `Captain` or `Login` target whose id does not name a captain or runtime login in the caller's tenant is
+`InvalidArgument` with a message naming the field and the id (for example `captainTarget.LoginId: runtime login
+'rlg_x' was not found in this tenant.`), and nothing is stored. The same check applies on create and update to
+persona `captainPriorities` and `escalationLadder` matchers (`captainId`, `loginId`), pipeline stage targets and
+`dispatch` `captainAssignments` rows.
 
 ## Memory
 
@@ -5028,7 +5036,9 @@ host is `InvalidArgument` with `Code` `RuntimeLoginMismatch`.
 
 ### get_captain
 
-Get details of a specific captain (AI agent).
+Get details of a specific captain (AI agent). Since 1.6.0 the captain also carries the read-only `LaunchHarborId` (the
+Harbor it launches on for runtime login purposes, null for the Admiral host) and `LaunchesOnAdmiral`, so a client can
+offer only logins on the captain's host. `enumerate` captain rows carry the same fields.
 
 **Input Schema:**
 
@@ -6333,7 +6343,7 @@ Planning handoff tools:
 | `create_backlog_planning_session` | TenantAdmin | `objectiveId`*, `captainId`*, `vesselId`*, `fleetId`, `pipelineId`, `title`, `selectedPlaybooks` | Start a repository-aware planning session from one backlog item |
 | `get_backlog_planning_session` | Authenticated | `sessionId`* (`psn_`) | Returns `PlanningSessionDetail`: session, captain, vessel, `messageCount`, and `linkedObjectiveCount` (no transcript or linked items; list the items with `list_backlog` filtered by `planningSessionId`) |
 | `list_backlog_planning_session_messages` | Authenticated | `sessionId`* (`psn_`), `pageNumber`, `pageSize` (1 to 1000, default 10), `order` | One page of the transcript, newest first by default |
-| `dispatch_backlog_planning_session` | TenantAdmin | `sessionId`*, `messageId`, `title`, `description` | Dispatch a voyage from the planning session and link it to every linked backlog item. Returns `PlanningSessionDispatchResult { voyage, linkedObjectiveCount }` |
+| `dispatch_backlog_planning_session` | TenantAdmin | `sessionId`*, `messageId`, `title`, `description`, `captainTarget` | Dispatch a voyage from the planning session and link it to every linked backlog item. An optional `captainTarget` (1.6.0, see [Captain targets](#captain-targets)) applies to every dispatched mission. Returns `PlanningSessionDispatchResult { voyage, linkedObjectiveCount }` |
 
 Shared input notes:
 
@@ -7052,7 +7062,9 @@ Get a pipeline by name.
 
 ### update_pipeline
 
-Update pipeline properties and stages. If `stages` is provided, it replaces all existing stages.
+Update pipeline properties and stages. If `stages` is provided, it replaces all existing stages, but a stage argument
+left out (`description`, `captainTarget`, `isOptional`, `requiresReview`, `reviewDenyAction`) keeps the stored value of
+the stage at the same position when its persona is the same. Send `description: ""` to clear a description.
 
 **Input Schema:**
 

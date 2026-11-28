@@ -132,5 +132,20 @@
   "usageSelection.omittedHint": "History lists the captains that explain a decision and counts the rest by reason. Preview shows every captain now.",
   "usageSelection.missionWaiting": "Mission created but not assigned to a captain yet. Armada retries automatically; the mission's Captain selection section explains any selection wait.",
   "usageSelection.redispatch": "Automatic retry",
-  "usageSelection.redispatchHint": "Armada dispatched this mission again by itself after an attempt that produced no work or was interrupted."
+  "usageSelection.redispatchHint": "Armada dispatched this mission again by itself after an attempt that produced no work or was interrupted.",
+  "usageSelection.reason.loginMismatch": "The captain is not bound to the runtime login the target names. Bind it to that login, or change the target.",
+  "usageSelection.reason.targetMismatch": "The captain is not the captain, or not of the runtime and model, that the target names.",
+  "usageSelection.reason.loginSignedOut": "The captain's runtime login is signed out, expired, unreachable or missing. Sign in again on its host, then verify it.",
+  "usageSelection.reason.loginInactive": "The captain's runtime login is inactive (drained). Reactivate the login, or bind the captain to another login.",
+  "usageSelection.reason.loginConcurrency": "The captain's runtime login already runs its maximum concurrent missions. Wait for one to finish, or raise the login's limit.",
+  "usageSelection.reason.loginCooldown": "The captain's runtime login is cooling down after a provider usage limit. Wait for the reset, or target another login.",
+  "usageSelection.reason.apiKeyLogin": "The login uses an API key: it has no plan windows and ranks after subscription logins with known headroom.",
+  "usageSelection.reason.harborLacksLogins": "The captain's login is on a Harbor that does not support runtime logins. Update the Harbor, or bind the captain to another login.",
+  "usageSelection.reason.lessRemaining": "Another login has more remaining allowance.",
+  "usageSelection.reason.moreRemaining": "Another login has less remaining allowance and is used up first.",
+  "usageSelection.reason.unknownRankedLast": "This login's usage is unknown, so logins with known headroom rank first.",
+  "usageSelection.reason.apiKeyAfterSubscription": "This is an API-key login, so subscription logins with known headroom rank first.",
+  "usageSelection.reason.moreApiKeySpend": "This login's API key spent more tokens in the API-key window than the chosen one.",
+  "usageSelection.reason.lowerPreference": "This captain is in a lower routing preference than the chosen one.",
+  "usageSelection.reason.tieBreak": "This captain lost a tie break (login load, outcome score, last assignment, then id order)."
 }

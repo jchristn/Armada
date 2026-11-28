@@ -639,18 +639,24 @@ knowing are `UsageRefreshMinutes`, which sets how fresh the numbers behind "lowe
 for a screen-shared Admiral where account emails should not be read off the dashboard.
 
 They live under `RuntimeLogins` in `settings.json` and in the runtime settings API (`GET` and `PUT /api/v1/settings`).
-`RuntimeLogins` is one object: a `PUT` that includes it replaces the whole tree, so send every value you want to keep.
-Out-of-range numbers are clamped; an `AntigravityMinimumVersion` that is not a numeric version is rejected. Changes
+A `PUT` that includes `RuntimeLogins` changes only the members it sends, and `Launch` likewise member by member; omitted
+members keep their current values. A sent list (`AntigravityKnownGoodVersions`, `Launch.InheritedCredentialVariables`)
+or `Launch.ApiKeyVariables` map replaces the current one. `ApiKeyVariables` keys are runtime names (`ClaudeCode`,
+`Codex`, ...); GET returns them exactly so, and PUT accepts them in any letter case, so a GET then PUT round trip loses
+nothing. Out-of-range numbers are clamped; an `AntigravityMinimumVersion` that is not a numeric version is rejected. Changes
 apply to the Admiral host at once. A Harbor reads its own copy at startup, because its logins and directories are its
 own.
 
 | Setting | Default | Range | Effect |
 |---|---|---|---|
 | `ManagedRoot` | `~/.armada/logins` | | Directory under which Armada creates new login directories (`<ManagedRoot>/<login id>`) and looks for untracked ones during discovery. `~`, `$HOME` and `%USERPROFILE%` expand on the login's host, so on Windows the default is `%USERPROFILE%\.armada\logins`. Blank restores the default |
+| `VerificationEnabled` | true | | Whether the Admiral re-verifies active logins on its own every `VerifyIntervalMinutes` (and a Harbor rescans its Logins tab in the background). `false` stops only the schedule: Verify on any surface still probes on demand and launches are unchanged. Turn it off on a demo or test Admiral whose logins point at directories that do not exist, so their recorded state is kept |
+| `RenewalEnabled` | true | | Whether a host renews an idle subscription sign-in within `RenewalLeadMinutes` of expiry during its usage refresh. `false` leaves every sign-in as the CLI wrote it; the CLI still renews it when a captain runs |
 | `VerifyIntervalMinutes` | 60 | 5 to 1440 | Minutes between scheduled verifications of each active login. The first pass after an Admiral start verifies every login. A login that turns `SignedOut` or `Expired` quarantines its idle captains until it verifies again |
 | `ProbeTimeoutSeconds` | 20 | 5 to 120 | Deadline for one verification probe (the harness's status command) on the login's host |
 | `ExpiryWarningDays` | 7 | 1 to 90 | Days before a reported sign-in expiry at which the health check, `armada doctor` and the event log warn |
 | `IdentityDisplay` | `Full` | `Full`, `Masked` | How every surface shows a login's account email. `Masked` shows `p***@example.com`. Telemetry and the black box never carry the email either way |
+| `AdmiralOpensSignInTerminal` | `false` | `true`, `false` | Whether the Admiral may open a sign-in terminal on its own desktop for a login hosted on the Admiral (`POST /api/v1/runtime-logins/{id}/open-terminal`). Leave it off for an Admiral that runs as a service, in a container or on a remote server; even when on, the terminal opens only in a detected desktop session. Harbor logins follow the Harbor's `runtime-login-terminal` capability instead |
 | `RenewalLeadMinutes` | 30 | 5 to 240 | Minutes before access-token expiry at which an idle Claude Code subscription sign-in is renewed on its host. Renewal never runs while a mission holds the login |
 | `UsageRefreshMinutes` | 15 | 5 to 120 | Longest gap between usage refreshes of each active subscription login, whether or not it has missions, so per-login lowest usage always ranks on recent numbers. A shorter captain-level capture interval still applies |
 | `AntigravityMinimumVersion` | `1.5.7` | numeric version | Oldest `agy` allowed for Antigravity Google-account logins. A launch below it is refused with a message naming the minimum |
@@ -659,11 +665,11 @@ own.
 | `Launch.InheritedCredentialVariables` | the verified list | up to 256 names | Variables removed from a bound captain's inherited environment before its login's own are set, so a key or token in the Admiral's or Harbor's environment never reaches a login. The default covers the Anthropic, Claude Code, OpenAI, Codex, Gemini, Google, Cursor, Pi, Mux and Antigravity credential and selector variables. Host default captains are not stripped |
 | `Launch.ApiKeyFileName` | `armada-api-key` | plain file name | Owner-only file inside an API-key login's directory that holds the key on the login's host |
 | `Launch.MaxApiKeyFileBytes` | 65536 | 64 to 1048576 | Largest key file read at launch |
-| `Launch.ApiKeyVariables` | see effect | one per harness | Variable that carries an API-key login's key: `ANTHROPIC_API_KEY` for Claude Code, `OPENAI_API_KEY` for Codex (which also gets an `auth.json` in API-key form), `GEMINI_API_KEY` for Gemini and Antigravity, `CURSOR_API_KEY` for Cursor. A harness missing from the map cannot use an API-key login, and such a launch fails with a message saying so |
+| `Launch.ApiKeyVariables` | see effect | one per harness | Variable that carries an API-key login's key: `ANTHROPIC_API_KEY` for Claude Code, `OPENAI_API_KEY` for Codex (which also gets an `auth.json` in API-key form), `GEMINI_API_KEY` for Gemini and Antigravity, `CURSOR_API_KEY` for Cursor. OpenCode, Pi and Mux have no default because each reads a different variable per model provider. A harness missing from the map cannot use an API-key login: creating one (or switching a login to `ApiKey`) is `400` with a message naming this setting |
 | `Launch.GeminiForceFileStorage` | true | | Sets `GEMINI_FORCE_FILE_STORAGE=true` for Gemini logins, so a keychain-backed Gemini store falls back to a file inside the login directory instead of the one keychain item every login would share |
 
-API-key logins have no plan windows, so lowest usage ranks them by the tokens their captains spent over the last five
-hours. That window is fixed at five hours in 1.6.0 (1 to 168 in code) and is not yet exposed as a setting.
+API-key logins have no plan windows, so lowest usage ranks them by the tokens their captains spent over the last
+`UsageSelection.ApiKeyWindowHours` hours (default 5, 1 to 168; see [usage selection operations](usage-selection/OPERATIONS.md)).
 
 ## Troubleshooting
 

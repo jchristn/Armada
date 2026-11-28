@@ -198,6 +198,42 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("test_logins_stay_out_of_home", "No test login directory or managed root is under ~, $HOME, %USERPROFILE% or the real home directory; TestLoginPaths.HostForm is the one text-only exception", () =>
+            {
+                List<string> offenders = new List<string>();
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                bool checkHome = !String.IsNullOrWhiteSpace(home) && home.Length > 3;
+                foreach (SourceFile file in Sources(new[] { "Test.Shared" }))
+                {
+                    if (file.Relative.EndsWith("/TestLoginPaths.cs", StringComparison.Ordinal)) continue;
+                    if (file.Relative.EndsWith("/SourceGuardsSuite.cs", StringComparison.Ordinal)) continue;
+                    for (int i = 0; i < file.Code.Length; i++)
+                    {
+                        string code = file.Code[i];
+                        if (IsHomeLoginPath(code)) offenders.Add(file.Location(i));
+                        else if (checkHome && code.Contains("\"" + home, StringComparison.Ordinal)) offenders.Add(file.Location(i));
+                    }
+                }
+
+                // Host-side login directories in E2E and client contract suites always point at a temp directory.
+                foreach (SourceFile file in Sources(new[] { "Test.Shared" }))
+                {
+                    if (!file.Relative.Contains("/Suites/E2E/", StringComparison.Ordinal) && !file.Relative.Contains("/Suites/Client/", StringComparison.Ordinal)) continue;
+                    for (int i = 0; i < file.Code.Length; i++)
+                        if (file.Code[i].Contains("TestLoginPaths.HostForm(", StringComparison.Ordinal)) offenders.Add(file.Location(i) + " (HostForm in a live-server suite: use TestLoginPaths.For)");
+                }
+
+                AssertEqual(0, offenders.Count, "test logins under the real home (use TestLoginPaths.For, or TestLoginPaths.HostForm for path text only):\n" + String.Join("\n", offenders));
+                AssertTrue(IsHomeLoginPath("                login.ConfigDirectory = \"~/.armada/logins/iso-\" + suffix;"), "the scan recognizes a ~ directory");
+                AssertTrue(IsHomeLoginPath("                settings.RuntimeLogins.ManagedRoot = \"$HOME/.armada/logins\";"), "the scan recognizes a $HOME root");
+                AssertTrue(IsHomeLoginPath("                new { Name = \"x\", ConfigDirectory = \"%USERPROFILE%\\\\logins\" }"), "the scan recognizes %USERPROFILE%");
+                AssertTrue(IsHomeLoginPath("            string json = \"{\\\"ConfigDirectory\\\":\\\"~/.armada/logins/work\\\"}\";"), "the scan recognizes a directory inside JSON text");
+                AssertTrue(IsHomeLoginPath("                HelmCliRun run = await Run(stub, \"--config-dir\", \"~/.armada/logins/a\");"), "the scan recognizes a CLI argument");
+                AssertTrue(IsHomeLoginPath("                login.ConfigDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), \"x\");"), "the scan recognizes the profile folder");
+                AssertFalse(IsHomeLoginPath("                login.ConfigDirectory = TestLoginPaths.For(\"iso-\" + suffix);"), "a temp directory passes");
+                return Task.CompletedTask;
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Services.SourceGuards",
                 displayName: "Source Guards",
@@ -235,6 +271,8 @@ namespace Test.Shared.Suites.Services
         private static readonly Regex _TryAssignCall = new Regex(@"\bTryAssignAsync\s*\(", RegexOptions.Compiled);
         private static readonly Regex _RuntimeStartCall = new Regex(@"\b\w*[Rr]untime\w*\.StartAsync\s*\(", RegexOptions.Compiled);
         private static readonly Regex _LoginBindCall = new Regex(@"\bRuntimeLoginBinding\.(BindAsync|Bind|BindHarborRequest)\s*\(", RegexOptions.Compiled);
+        private static readonly Regex _LoginPathLine = new Regex(@"ConfigDirectory|ManagedRoot|configDirectory|managedRoot|--config-dir|--managed-root", RegexOptions.Compiled);
+        private static readonly Regex _HomeLiteral = new Regex(@"(""|\\"")\s*(~|\$HOME|%USERPROFILE%)", RegexOptions.Compiled);
         private static readonly Regex _MethodDeclaration = new Regex(@"^\s*(public|internal|private|protected)?\s*(static\s+)?(async\s+)?(Task|IDisposable|bool)\S*\s+\w+\s*\(", RegexOptions.Compiled);
 
         // Description reads that stay: the "Touch only <files>" scope line is the operator's own instruction in the brief,
@@ -258,6 +296,12 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        private static bool IsHomeLoginPath(string code)
+        {
+            if (!_LoginPathLine.IsMatch(code)) return false;
+            return _HomeLiteral.IsMatch(code) || code.Contains("SpecialFolder.UserProfile", StringComparison.Ordinal) || code.Contains("SpecialFolder.Personal", StringComparison.Ordinal);
+        }
 
         private static bool IsLegacyMarker(string code)
         {

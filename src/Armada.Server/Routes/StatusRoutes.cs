@@ -298,8 +298,8 @@ namespace Armada.Server.Routes
                 }
 
                 // 7. Agent Runtimes
-                string[] runtimeCommands = new string[] { "claude", "codex", "gemini", "cursor-agent", "mux" };
-                string[] runtimeNames = new string[] { "Claude Code", "Codex", "Gemini CLI", "Cursor", "Mux" };
+                string[] runtimeCommands = new string[] { "claude", "codex", "gemini", "cursor-agent", "mux", "opencode", "pi", "agy" };
+                string[] runtimeNames = new string[] { "Claude Code", "Codex", "Gemini CLI", "Cursor", "Mux", "OpenCode", "Pi", "Antigravity" };
                 bool isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
                 for (int i = 0; i < runtimeCommands.Length; i++)
                 {
@@ -367,7 +367,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Status")
                 .WithSummary("Run system health diagnostics")
-                .WithDescription("Runs 13 system health checks (settings, git, database, server, stalled captains, failed missions, the five agent runtimes, black box storage and the migration ledger) and returns results as a JSON array.")
+                .WithDescription("Runs 16 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage and the migration ledger) and returns results as a JSON array.")
                 .WithSecurity("ApiKey"));
 
             app.Post("/api/v1/server/stop", async (ApiRequest req) =>
@@ -572,6 +572,21 @@ namespace Armada.Server.Routes
                         {
                             req.Http.Response.StatusCode = 400;
                             return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid.Message, Data = new { Code = "InvalidUsageSelection", Field = "UsageSelection." + invalid.ParamName } };
+                        }
+                    }
+                }
+
+                // A sent RuntimeLogins group likewise changes only the members it contains (Launch included).
+                if (body.RuntimeLogins != null)
+                {
+                    RuntimeLoginSettingsPatch? loginPatch = JsonSerializer.Deserialize<RuntimeLoginSettingsPatchRequest>(req.Http.Request.DataAsString, _jsonOptions)?.RuntimeLogins;
+                    if (loginPatch != null)
+                    {
+                        try { body.RuntimeLogins = loginPatch.ApplyTo(_settings.RuntimeLogins); }
+                        catch (ArgumentException invalid)
+                        {
+                            req.Http.Response.StatusCode = 400;
+                            return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid.Message, Data = new { Code = "InvalidRuntimeLogins", Field = "RuntimeLogins." + invalid.ParamName } };
                         }
                     }
                 }

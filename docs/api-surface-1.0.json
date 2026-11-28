@@ -7241,6 +7241,28 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/runtime-logins/{id}/open-terminal",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLoginTerminalResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse",
+        "503": "ApiStatusErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Open a sign-in terminal for a runtime login",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/runtime-logins/{id}/sign-in",
       "auth": "TenantAdmin",
@@ -7304,6 +7326,22 @@
         "Runtime Logins"
       ],
       "summary": "Verify a runtime login",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/runtimes/installed",
+      "auth": "Authenticated",
+      "resource": "Runtime:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "AdmiralRuntimeInventory"
+      },
+      "tags": [
+        "Runtimes"
+      ],
+      "summary": "List the runtimes installed on the Admiral host",
       "experimental": false
     },
     {
@@ -12683,6 +12721,11 @@
       "resource": "PlanningSession:Execute",
       "arguments": [
         {
+          "name": "captainTarget",
+          "type": "object",
+          "required": false
+        },
+        {
           "name": "description",
           "type": "string",
           "required": false
@@ -12865,6 +12908,11 @@
         },
         {
           "name": "includeTestOutput",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "includeUsage",
           "type": "boolean",
           "required": false
         },
@@ -15682,6 +15730,20 @@
         }
       ],
       "description": "Get status of a specific mission. LastBlackBoxEntryId names its current black box entry when it failed (read it with get_blackbox). A Pending mission carries AssignmentBlocker; includeWaits adds Waits, its recorded scheduling waits (gate, start, end and detail).",
+      "experimental": false
+    },
+    {
+      "name": "open_runtime_login_terminal",
+      "auth": "TenantAdmin",
+      "resource": "RuntimeLogin:Execute",
+      "arguments": [
+        {
+          "name": "loginId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Open a terminal on the login's host desktop that runs its sign-in command, so the operator can finish the sign-in there, then call verify_runtime_login. Only when get_runtime_login_sign_in reports CanOpenTerminal (the login's Harbor has a desktop session and advertises runtime-login-terminal; an Admiral-host login only with RuntimeLogins.AdmiralOpensSignInTerminal). Returns Opened, and Message with the Command to run by hand when no terminal started. Conflict (RuntimeLoginUnsupportedOnHost) when the host cannot open terminals.",
       "experimental": false
     },
     {
@@ -32921,8 +32983,8 @@
     },
     {
       "key": "push.categories",
-      "type": "array<enum PushCategoryEnum (AskProposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionEscalated|RecoveryExhausted)>",
-      "default": "[\"AskProposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionEscalated\",\"RecoveryExhausted\"]",
+      "type": "array<enum PushCategoryEnum (AskProposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionEscalated|RecoveryExhausted|RuntimeLogin)>",
+      "default": "[\"AskProposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionEscalated\",\"RecoveryExhausted\",\"RuntimeLogin\"]",
       "experimental": false
     },
     {
@@ -33280,6 +33342,12 @@
       "experimental": false
     },
     {
+      "key": "runtimeLogins.admiralOpensSignInTerminal",
+      "type": "bool",
+      "default": "false",
+      "experimental": false
+    },
+    {
       "key": "runtimeLogins.antigravityKnownGoodVersions",
       "type": "array<string>",
       "default": "[\"1.5.7\",\"1.5.18\"]",
@@ -33363,6 +33431,12 @@
       "experimental": false
     },
     {
+      "key": "runtimeLogins.renewalEnabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
       "key": "runtimeLogins.renewalLeadMinutes",
       "type": "int",
       "default": "30",
@@ -33372,6 +33446,12 @@
       "key": "runtimeLogins.usageRefreshMinutes",
       "type": "int",
       "default": "15",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.verificationEnabled",
+      "type": "bool",
+      "default": "true",
       "experimental": false
     },
     {
@@ -33612,6 +33692,12 @@
       "key": "usageSelection",
       "type": "object",
       "default": null,
+      "experimental": false
+    },
+    {
+      "key": "usageSelection.apiKeyWindowHours",
+      "type": "int",
+      "default": "5",
       "experimental": false
     },
     {

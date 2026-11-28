@@ -226,7 +226,7 @@ namespace Test.Shared.Suites.Services
                 settings.UsageRefreshMinutes = 1000; AssertEqual(120, settings.UsageRefreshMinutes);
                 settings.VerifyIntervalMinutes = 1; AssertEqual(5, settings.VerifyIntervalMinutes);
                 settings.ProbeTimeoutSeconds = 1000; AssertEqual(120, settings.ProbeTimeoutSeconds);
-                settings.ManagedRoot = " "; AssertEqual("~/.armada/logins", settings.ManagedRoot);
+                settings.ManagedRoot = " "; AssertEqual(TestLoginPaths.DefaultManagedRoot, settings.ManagedRoot);
                 return Task.CompletedTask;
             });
 

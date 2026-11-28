@@ -42,6 +42,16 @@ namespace Armada.Core.Models
         public double? SelectedAvailablePercent { get; set; }
         /// <summary>Routing bucket (matcher) the pick came from, for example RequestedTarget or PersonaPriority1.</summary>
         public string? SelectedRoutingBucket { get; set; }
+        /// <summary>
+        /// Every candidate the evaluation considered (all pages), the same number as <c>Candidates.TotalRecords</c>
+        /// (1.6.0). Zero when a readiness gate stopped the evaluation before routing.
+        /// </summary>
+        public int CandidateCount { get; set; } = 0;
+        /// <summary>
+        /// How many of those candidates could be picked right now (<c>CanSelect</c>), counted across all pages, so a
+        /// surface can show exactly how many captains match a target or persona priority now (1.6.0).
+        /// </summary>
+        public int EligibleCount { get; set; } = 0;
         /// <summary>One page of caller-visible candidate explanations.</summary>
         public EnumerationResult<CaptainSelectionCandidateView> Candidates { get; set; } = new EnumerationResult<CaptainSelectionCandidateView>();
     }

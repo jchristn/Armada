@@ -575,7 +575,8 @@ namespace Armada.Core.Services
                 LoginId = group.LoginId,
                 LoginMode = group.LoginMode,
                 ConfigDirectory = group.ConfigDirectory,
-                RenewalLeadMinutes = _Settings.RuntimeLogins.RenewalLeadMinutes
+                RenewalLeadMinutes = _Settings.RuntimeLogins.RenewalLeadMinutes,
+                RenewalEnabled = _Settings.RuntimeLogins.RenewalEnabled
             };
 
             HostCommandRequest request = new HostCommandRequest

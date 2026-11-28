@@ -166,6 +166,8 @@ namespace Armada.Server.Mcp.Tools
                     {
                         try { request.CaptainTarget.Validate(); }
                         catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(ex.Message); }
+                        string? targetReferenceError = await new CaptainReferenceValidator(database).CheckTargetAsync(caller.IsAdmin ? null : caller.TenantId, request.CaptainTarget, "captainTarget").ConfigureAwait(false);
+                        if (targetReferenceError != null) return (object)McpToolError.InvalidArgument(targetReferenceError);
                         mission.CaptainTarget = request.CaptainTarget;
                     }
                     if (!String.IsNullOrWhiteSpace(request.ParentMissionId))

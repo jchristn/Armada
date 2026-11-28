@@ -232,7 +232,7 @@ namespace Test.Shared.Suites.Tui
                     stub.Json("POST", "/api/v1/captain-selection/preview", ArmadaJson.Serialize(waiting));
                     selector.SelectMode(CaptainTargetModeEnum.Runtime);
                     AssertTrue(host.PumpUntil(() => selector.PreviewCount == 2), "second preview ran");
-                    TuiCase.Contains(selector.PreviewLine.Text, "Would wait: The captain's login is signed out", "wait reason with the fix");
+                    TuiCase.Contains(selector.PreviewLine.Text, "Would wait: The captain's runtime login is signed out", "wait reason with the fix");
                     selector.Dispose();
                 }
             }));
@@ -339,7 +339,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "foundation (foundation@example.org)", "login name and account");
                     TuiCase.Contains(frame, "62% left", "remaining percent");
                     TuiCase.Contains(frame, "Comfortable", "band");
-                    TuiCase.Contains(frame, "cooling down after a provider limit", "login reason text");
+                    TuiCase.Contains(frame, "cooling down after a provider usage limit", "login reason text");
                 }
             }));
 
@@ -348,7 +348,8 @@ namespace Test.Shared.Suites.Tui
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/missions", TuiFixtures.SignedInServer()))
                 {
                     foreach (string code in new[] { UsageSelectionReasonCodes.LoginSignedOut, UsageSelectionReasonCodes.LoginConcurrencyLimit, UsageSelectionReasonCodes.LoginCooldown,
-                        UsageSelectionReasonCodes.LoginMismatch, CaptainTargetText.HarborLacksRuntimeLogins })
+                        UsageSelectionReasonCodes.LoginMismatch, CaptainTargetText.HarborLacksRuntimeLogins, UsageSelectionReasonCodes.LoginInactive,
+                        UsageSelectionReasonCodes.TieBreak, UsageSelectionReasonCodes.MoreApiKeySpend })
                     {
                         string text = CaptainTargetText.Reason(host.Tui.Context.Loc, code);
                         AssertNotNull(CaptainTargetText.LoginReason(code), code + " has text");
