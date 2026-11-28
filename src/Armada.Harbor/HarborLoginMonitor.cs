@@ -63,6 +63,12 @@ namespace Armada.Harbor
         /// </summary>
         public bool AdmiralAvailable => LastScanUtc.HasValue && AdmiralNote == null;
 
+        /// <summary>
+        /// The 5-hour and weekly usage the Admiral reported for the logins it tracks on this Harbor, by login ID, from the
+        /// last scan. Replace-only: read it, do not edit it.
+        /// </summary>
+        public Dictionary<string, RuntimeLoginUsageSummary> Usage { get; private set; } = new Dictionary<string, RuntimeLoginUsageSummary>(StringComparer.Ordinal);
+
         #endregion
 
         #region Private-Members
@@ -142,6 +148,7 @@ namespace Armada.Harbor
                 }
 
                 AdmiralNote = admiral.Note;
+                Usage = UsageOf(admiral.Logins);
                 LastScanUtc = DateTime.UtcNow;
                 Warning = RuntimeLoginLocalInventory.SignedOutWarning(Entries);
             }
@@ -254,9 +261,44 @@ namespace Armada.Harbor
             return result;
         }
 
+        /// <summary>
+        /// Show a fixed state instead of scanning: the entries, the Admiral's usage by login ID, when the last scan
+        /// finished, why the Admiral's view is missing, why the scan failed, and whether a scan is running. For
+        /// screenshots (scripts/harbor/logins-capture) and tests; nothing on this computer is probed.
+        /// </summary>
+        /// <param name="entries">Entries, ordered by harness.</param>
+        /// <param name="usage">Usage by login ID, or null for none.</param>
+        /// <param name="lastScanUtc">When the shown scan finished, or null before the first.</param>
+        /// <param name="admiralNote">Why the Admiral's view is missing, or null when included.</param>
+        /// <param name="scanError">Why the scan failed, or null.</param>
+        /// <param name="scanning">True to show a scan in progress.</param>
+        /// <exception cref="ArgumentNullException">entries is null.</exception>
+        public void ShowState(List<RuntimeLoginLocalEntry> entries, Dictionary<string, RuntimeLoginUsageSummary>? usage, DateTime? lastScanUtc, string? admiralNote, string? scanError, bool scanning)
+        {
+            Entries = entries ?? throw new ArgumentNullException(nameof(entries));
+            Usage = usage ?? new Dictionary<string, RuntimeLoginUsageSummary>(StringComparer.Ordinal);
+            LastScanUtc = lastScanUtc;
+            AdmiralNote = admiralNote;
+            ScanError = scanError;
+            Scanning = scanning;
+            Warning = RuntimeLoginLocalInventory.SignedOutWarning(Entries);
+            RaiseChanged();
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private static Dictionary<string, RuntimeLoginUsageSummary> UsageOf(List<RuntimeLogin>? logins)
+        {
+            Dictionary<string, RuntimeLoginUsageSummary> usage = new Dictionary<string, RuntimeLoginUsageSummary>(StringComparer.Ordinal);
+            foreach (RuntimeLogin login in logins ?? new List<RuntimeLogin>())
+            {
+                if (login.Usage != null && login.Usage.SnapshotCount > 0) usage[login.Id] = login.Usage;
+            }
+
+            return usage;
+        }
 
         private async Task<HarborAdmiralLogins> ReadAdmiralAsync(CancellationToken token)
         {
@@ -274,7 +316,7 @@ namespace Armada.Harbor
                 {
                     for (int page = 1; page <= _AdmiralMaxPages; page++)
                     {
-                        RuntimeLoginQuery query = new RuntimeLoginQuery { HarborId = _Session.Settings.HarborId, PageNumber = page, PageSize = _AdmiralPageSize };
+                        RuntimeLoginQuery query = new RuntimeLoginQuery { HarborId = _Session.Settings.HarborId, PageNumber = page, PageSize = _AdmiralPageSize, IncludeUsage = true };
                         EnumerationResult<RuntimeLogin>? found = await client.RuntimeLogins.EnumerateAsync(query, token).ConfigureAwait(true);
                         if (found == null) break;
                         logins.AddRange(found.Objects);

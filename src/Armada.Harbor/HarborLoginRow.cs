@@ -3,6 +3,7 @@ namespace Armada.Harbor
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
     using Armada.Runtimes.Logins;
     using Avalonia;
     using Avalonia.Automation;
@@ -13,8 +14,9 @@ namespace Armada.Harbor
 
     /// <summary>
     /// One row of the Logins tab: a status dot, the account (the most prominent text), the status in words, the Admiral's
-    /// name for the login or that it is untracked, the mode and plan, the directory, the last detail, and the actions that
-    /// apply (Sign in, Verify, Adopt or Adopt default).
+    /// name for the login or that it is untracked, the mode and plan, what is left of the 5-hour and weekly limits, the
+    /// directory, the last detail, and the actions that apply (Sign in, Verify, Adopt or Adopt default). Below
+    /// <see cref="NarrowWidth"/> the actions move under the text so the details keep the full width.
     /// </summary>
     public class HarborLoginRow : Border
     {
@@ -40,12 +42,23 @@ namespace Armada.Harbor
         /// </summary>
         public event Action<HarborLoginRow>? Adopt;
 
+        /// <summary>
+        /// Row width in pixels below which the actions sit under the text instead of beside it.
+        /// </summary>
+        public const double NarrowWidth = 640;
+
+        /// <summary>
+        /// True while the actions sit under the text (the row is narrower than <see cref="NarrowWidth"/>).
+        /// </summary>
+        public bool ActionsBelow { get; private set; } = false;
+
         #endregion
 
         #region Private-Members
 
         private readonly List<Button> _Buttons = new List<Button>();
         private readonly TextBlock _Note = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        private readonly StackPanel _Actions;
 
         #endregion
 
@@ -57,7 +70,18 @@ namespace Armada.Harbor
         /// <param name="entry">The login.</param>
         /// <param name="canAdopt">Whether the Admiral can be asked to track it.</param>
         /// <exception cref="ArgumentNullException">entry is null.</exception>
-        public HarborLoginRow(RuntimeLoginLocalEntry entry, bool canAdopt)
+        public HarborLoginRow(RuntimeLoginLocalEntry entry, bool canAdopt) : this(entry, canAdopt, null)
+        {
+        }
+
+        /// <summary>
+        /// Instantiate with the usage the Admiral reported for the login.
+        /// </summary>
+        /// <param name="entry">The login.</param>
+        /// <param name="canAdopt">Whether the Admiral can be asked to track it.</param>
+        /// <param name="usage">The Admiral's 5-hour and weekly usage for a tracked login, or null when none.</param>
+        /// <exception cref="ArgumentNullException">entry is null.</exception>
+        public HarborLoginRow(RuntimeLoginLocalEntry entry, bool canAdopt, RuntimeLoginUsageSummary? usage)
         {
             Entry = entry ?? throw new ArgumentNullException(nameof(entry));
             Padding = new Thickness(0, 8, 0, 10);
@@ -73,7 +97,7 @@ namespace Armada.Harbor
 
             TextBlock account = new TextBlock
             {
-                Text = String.IsNullOrWhiteSpace(entry.AccountEmail) ? "No account reported" : entry.AccountEmail,
+                Text = !String.IsNullOrWhiteSpace(entry.AccountEmail) ? entry.AccountEmail : entry.IsTracked && !String.IsNullOrWhiteSpace(entry.Name) ? entry.Name : "No account reported",
                 FontWeight = FontWeight.SemiBold,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
@@ -96,6 +120,13 @@ namespace Armada.Harbor
             StackPanel text = new StackPanel { Spacing = 3 };
             text.Children.Add(title);
             text.Children.Add(factLine);
+            string? usageText = HarborLoginText.Usage(entry, usage);
+            if (usageText != null)
+            {
+                TextBlock usageLine = new TextBlock { Text = usageText, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+                usageLine.Bind(TextBlock.ForegroundProperty, usageLine.GetResourceObservable(HarborLoginText.UsageBrush(usage)));
+                text.Children.Add(usageLine);
+            }
 
             string where = HarborLoginText.Location(entry);
             SelectableTextBlock directory = HarborUi.Secondary(new SelectableTextBlock
@@ -111,9 +142,12 @@ namespace Armada.Harbor
                 text.Children.Add(HarborUi.Help(entry.StatusDetail!));
             text.Children.Add(_Note);
 
+            if (!canAdopt && !entry.IsTracked)
+                text.Children.Add(HarborUi.Help("Adopt needs the Admiral: once Harbor can reach it, choose Adopt to let captains run as this login."));
             StackPanel actions = HarborUi.ButtonRow();
             actions.VerticalAlignment = VerticalAlignment.Top;
             actions.Margin = new Thickness(12, 0, 0, 0);
+            _Actions = actions;
             if (CanSignIn(entry))
             {
                 Button signIn = Action("Sign in", "Open a terminal in this login's directory with its sign-in command", () => SignIn?.Invoke(this));
@@ -133,7 +167,7 @@ namespace Armada.Harbor
                     () => Adopt?.Invoke(this)));
             }
 
-            Grid grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+            Grid grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto") };
             grid.Children.Add(dot);
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
@@ -141,6 +175,7 @@ namespace Armada.Harbor
             grid.Children.Add(actions);
             Child = grid;
             AutomationProperties.SetName(this, LoginRowName(entry, status));
+            SizeChanged += (sender, args) => PlaceActions(args.NewSize.Width < NarrowWidth);
         }
 
         #endregion
@@ -182,6 +217,16 @@ namespace Armada.Harbor
         #endregion
 
         #region Private-Methods
+
+        private void PlaceActions(bool below)
+        {
+            if (below == ActionsBelow) return;
+            ActionsBelow = below;
+            Grid.SetRow(_Actions, below ? 1 : 0);
+            Grid.SetColumn(_Actions, below ? 1 : 2);
+            _Actions.Margin = below ? new Thickness(0, 8, 0, 0) : new Thickness(12, 0, 0, 0);
+            _Actions.HorizontalAlignment = below ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+        }
 
         private Button Action(string text, string tip, Action onClick)
         {

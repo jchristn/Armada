@@ -1,12 +1,16 @@
 namespace Armada.Harbor
 {
     using System;
+    using System.Collections.Generic;
+    using System.Globalization;
     using Armada.Client;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
     using Armada.Runtimes.Logins;
 
     /// <summary>
-    /// Operator wording for the Logins tab: status names, Admiral errors, and the name an adopted login gets.
+    /// Operator wording for the Logins tab: status names, what is left of a login's limits, Admiral errors, and the name
+    /// an adopted login gets.
     /// </summary>
     public static class HarborLoginText
     {
@@ -72,6 +76,40 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// What is left of a tracked login's limits, in the plan's words ("19% of the 5-hour limit left, 36% of the weekly
+        /// limit left"), or a short reason when nothing is known; null for a login the Admiral does not track (it has no
+        /// usage to show).
+        /// </summary>
+        /// <param name="entry">The login.</param>
+        /// <param name="usage">The Admiral's usage for it, or null.</param>
+        /// <returns>The sentence, or null.</returns>
+        /// <exception cref="ArgumentNullException">entry is null.</exception>
+        public static string? Usage(RuntimeLoginLocalEntry entry, RuntimeLoginUsageSummary? usage)
+        {
+            if (entry == null) throw new ArgumentNullException(nameof(entry));
+            if (!entry.IsTracked) return null;
+            if (usage == null || (!usage.FiveHourUsedPercent.HasValue && !usage.WeeklyUsedPercent.HasValue))
+                return entry.Mode == RuntimeLoginModeEnum.ApiKey ? "API key: no plan limits" : "No usage reported yet";
+            List<string> parts = new List<string>();
+            if (usage.FiveHourUsedPercent.HasValue) parts.Add(Left(usage.FiveHourUsedPercent.Value) + " of the 5-hour limit left");
+            if (usage.WeeklyUsedPercent.HasValue) parts.Add(Left(usage.WeeklyUsedPercent.Value) + " of the weekly limit left");
+            return String.Join(", ", parts) + (usage.Stale ? " (stale)" : "");
+        }
+
+        /// <summary>
+        /// The brush for the usage line: the warning color when either window has less than 20 percent left, otherwise
+        /// the secondary text color.
+        /// </summary>
+        /// <param name="usage">Usage, or null.</param>
+        /// <returns>Resource key.</returns>
+        public static string UsageBrush(RuntimeLoginUsageSummary? usage)
+        {
+            if (usage == null) return "HarborSecondaryTextBrush";
+            double used = Math.Max(usage.FiveHourUsedPercent ?? 0, usage.WeeklyUsedPercent ?? 0);
+            return used > 80 ? "HarborWarningBrush" : "HarborSecondaryTextBrush";
+        }
+
+        /// <summary>
         /// Where a login keeps its sign-in: its directory, the harness's default location for a host default login, or,
         /// for an API-key login with no directory, that it runs with a key instead of a sign-in.
         /// </summary>
@@ -117,6 +155,15 @@ namespace Armada.Harbor
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             string name = entry.Mode == RuntimeLoginModeEnum.HostDefault ? "Host default" : entry.Label;
             return name.Length > 64 ? name.Substring(0, 64) : name;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static string Left(double usedPercent)
+        {
+            return Math.Round(100 - Math.Max(0, Math.Min(100, usedPercent))).ToString("0", CultureInfo.InvariantCulture) + "%";
         }
 
         #endregion

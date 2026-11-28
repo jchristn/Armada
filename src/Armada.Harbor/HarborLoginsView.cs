@@ -2,8 +2,11 @@ namespace Armada.Harbor
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
+    using System.Linq;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
     using Armada.Runtimes.Logins;
     using Avalonia;
     using Avalonia.Controls;
@@ -109,17 +112,12 @@ namespace Armada.Harbor
                 {
                     current = entry.Runtime;
                     group = new StackPanel();
-                    TextBlock heading = new TextBlock
-                    {
-                        Text = RuntimeLoginLocalInventory.RuntimeName(entry.Runtime),
-                        FontWeight = FontWeight.SemiBold,
-                        Margin = new Thickness(0, 0, 0, 2)
-                    };
-                    group.Children.Add(heading);
+                    group.Children.Add(GroupHeading(entry.Runtime, entries));
                     _Groups.Children.Add(group);
                 }
 
-                HarborLoginRow row = new HarborLoginRow(entry, _Monitor.AdmiralAvailable);
+                RuntimeLoginUsageSummary? usage = entry.LoginId != null && _Monitor.Usage.TryGetValue(entry.LoginId, out RuntimeLoginUsageSummary? found) ? found : null;
+                HarborLoginRow row = new HarborLoginRow(entry, _Monitor.AdmiralAvailable, usage);
                 row.SignIn += r => _ = SignInAsync(r);
                 row.Verify += r => _ = RunAsync(r.Entry, "Checking this login with " + RuntimeLoginLocalInventory.RuntimeName(r.Entry.Runtime)
                     + "'s status command (up to " + _Session.Settings.RuntimeLogins.ProbeTimeoutSeconds + " seconds)...", () => _Monitor.VerifyAsync(r.Entry));
@@ -129,6 +127,23 @@ namespace Armada.Harbor
                 _Rows.Add(row);
                 group.Children.Add(row);
             }
+        }
+
+        private static Control GroupHeading(AgentRuntimeEnum runtime, List<RuntimeLoginLocalEntry> entries)
+        {
+            // A small capitalized label with the count, in the secondary color, so a harness heading never reads as one
+            // more account line.
+            int count = entries.Count(e => e.Runtime == runtime);
+            TextBlock heading = new TextBlock
+            {
+                Text = RuntimeLoginLocalInventory.RuntimeName(runtime).ToUpperInvariant() + "  " + count.ToString(CultureInfo.InvariantCulture) + (count == 1 ? " login" : " logins"),
+                FontSize = 11,
+                FontWeight = FontWeight.SemiBold,
+                LetterSpacing = 0.6,
+                Margin = new Thickness(0, 4, 0, 2)
+            };
+            heading.Bind(TextBlock.ForegroundProperty, heading.GetResourceObservable("HarborSecondaryTextBrush"));
+            return heading;
         }
 
         private string Summary()
