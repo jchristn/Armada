@@ -116,6 +116,19 @@ namespace Armada.Core.Services
         /// </summary>
         public string? ExistingPiProjectMcpJson { get; set; } = null;
 
+        /// <summary>
+        /// Contents of a <c>.cursor/mcp.json</c> that already exists in the working directory, or null. A full-isolation
+        /// launch restores it after the process exits.
+        /// </summary>
+        public string? ExistingCursorProjectMcpJson { get; set; } = null;
+
+        /// <summary>
+        /// The resolved config directory of the runtime login the launch runs as on this host, or null for the host default
+        /// login. Runtimes read the host client configuration from it (for example the login's Codex <c>config.toml</c>), and
+        /// no plan ever redirects it.
+        /// </summary>
+        public string? LoginConfigDirectory { get; set; } = null;
+
         #endregion
 
         #region Private-Members

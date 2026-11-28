@@ -1334,7 +1334,7 @@ namespace Armada.Core.Services
                     await Metrics.OnLaunchFailedAsync(error.JobId!, token).ConfigureAwait(false);
                 if (!String.IsNullOrEmpty(error.JobId)) ForgetJob(error.JobId!);
                 if (!String.IsNullOrEmpty(error.JobId) && _JobListeners.TryRemove(error.JobId!, out IHarborJobListener? failedListener))
-                    failedListener.OnFailed(String.IsNullOrEmpty(error.Message) ? "The Harbor could not run the job." : error.Message);
+                    failedListener.OnFailed(String.IsNullOrEmpty(error.Message) ? "The Harbor could not run the job." : error.Message, error.Code);
                 return;
             }
 

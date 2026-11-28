@@ -274,6 +274,7 @@ namespace Armada.Server
             int processId;
             try
             {
+                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, token).ConfigureAwait(false);
                 processId = await runtime.StartAsync(
                     workingDirectory,
                     prompt,

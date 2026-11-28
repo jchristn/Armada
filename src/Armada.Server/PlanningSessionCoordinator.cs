@@ -885,6 +885,7 @@ namespace Armada.Server
                     return;
 
                 Armada.Core.Services.CaptainEligibility.RequireActive(await RequireSessionCaptainAsync(captain.Id, session.Id, CancellationToken.None).ConfigureAwait(false));
+                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, CancellationToken.None).ConfigureAwait(false);
                 int processId = await runtime.StartAsync(
                     dock.WorktreePath ?? vessel.WorkingDirectory ?? vessel.LocalPath ?? Directory.GetCurrentDirectory(),
                     prompt,
@@ -1301,6 +1302,7 @@ namespace Armada.Server
             try
             {
                 Armada.Core.Services.CaptainEligibility.RequireActive(await RequireSessionCaptainAsync(captain.Id, session.Id, CancellationToken.None).ConfigureAwait(false));
+                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, token).ConfigureAwait(false);
                 processId = await runtime.StartAsync(
                     session.DockId != null
                         ? (await RequireDockAsync(session.DockId, token).ConfigureAwait(false)).WorktreePath ?? vessel.WorkingDirectory ?? vessel.LocalPath ?? Directory.GetCurrentDirectory()

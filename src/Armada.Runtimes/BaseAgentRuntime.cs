@@ -4,13 +4,14 @@ namespace Armada.Runtimes
     using System.Text;
     using Armada.Core.Models;
     using Armada.Core.Services;
-    using SyslogLogging;
     using Armada.Runtimes.Interfaces;
+    using Armada.Runtimes.Logins;
+    using SyslogLogging;
 
     /// <summary>
     /// Base implementation for agent runtimes with common process management.
     /// </summary>
-    public abstract class BaseAgentRuntime : IAgentRuntime, IRawStdoutSource
+    public abstract class BaseAgentRuntime : IAgentRuntime, IRawStdoutSource, IRuntimeLoginAware
     {
         #region Public-Members
 
@@ -155,11 +156,55 @@ namespace Armada.Runtimes
             set => _McpHost = String.IsNullOrWhiteSpace(value) ? Armada.Core.Services.ArmadaMcpConfigBuilder.DefaultHost : value;
         }
 
+        /// <summary>
+        /// The runtime login the next launch runs as, set by <see cref="RuntimeLoginBinding"/> before
+        /// <see cref="StartAsync"/>. Null (default) or a host default login launches exactly as in 1.5.0. A bound login points
+        /// the harness at its config directory (or API key) through <see cref="LoginPlanner"/>, strips inherited credential
+        /// variables first, applies the login's variables last (so they win over caller, runtime and isolation values), and
+        /// holds a shared lease on the login in <see cref="LoginLeases"/> until the process exits.
+        /// </summary>
+        public Armada.Core.Models.RuntimeLogin? Login { get; set; } = null;
+
+        /// <summary>
+        /// Planner that turns <see cref="Login"/> into the launch's environment and arguments. Default
+        /// <see cref="RuntimeLoginHost.Planner"/>.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public RuntimeLoginEnvironmentPlanner LoginPlanner
+        {
+            get => _LoginPlanner ?? RuntimeLoginHost.Planner;
+            set => _LoginPlanner = value ?? throw new ArgumentNullException(nameof(LoginPlanner));
+        }
+
+        /// <summary>
+        /// Per-login leases of this host. Default <see cref="RuntimeLoginHost.Leases"/>.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public RuntimeLoginLeases LoginLeases
+        {
+            get => _LoginLeases ?? RuntimeLoginHost.Leases;
+            set => _LoginLeases = value ?? throw new ArgumentNullException(nameof(LoginLeases));
+        }
+
+        /// <summary>
+        /// Resolves the CLI for a direct launch (npm Windows shims to node and the JavaScript entry). Default
+        /// <see cref="CliExecutableResolver.Default"/>.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public CliExecutableResolver ExecutableResolver
+        {
+            get => _ExecutableResolver;
+            set => _ExecutableResolver = value ?? throw new ArgumentNullException(nameof(ExecutableResolver));
+        }
+
         #endregion
 
         #region Private-Members
 
         private string _McpHost = Armada.Core.Services.ArmadaMcpConfigBuilder.DefaultHost;
+        private RuntimeLoginEnvironmentPlanner? _LoginPlanner = null;
+        private RuntimeLoginLeases? _LoginLeases = null;
+        private CliExecutableResolver _ExecutableResolver = CliExecutableResolver.Default;
 
         private string _Header = "[BaseAgentRuntime] ";
         private LoggingModule _Logging;
@@ -228,7 +273,18 @@ namespace Armada.Runtimes
             ShowThinking = showThinking;
             BeginLaunch(finalMessageFilePath);
             string command = GetCommand();
+
+            // Runtime login (ML-2.1, ML-2.2, ML-2.14): resolve and check the login's directory (and API key) on this host
+            // before anything is written. A missing directory fails the launch instead of silently using the host default
+            // login. Arguments that would replace the login's directory or credential store are refused.
+            RuntimeLoginLaunchPlan loginPlan = LoginPlanner.Plan(RuntimeType, Login);
+            ActiveLoginPlan = loginPlan;
             List<string> args = BuildArguments(workingDirectory, prompt, model, finalMessageFilePath, captain);
+            if (loginPlan.IsBound)
+            {
+                LoginPlanner.ValidateArguments(RuntimeType, args);
+                if (loginPlan.AccessWarning != null) _Logging.Warn(_Header + loginPlan.AccessWarning);
+            }
 
             // Plan captain launch isolation (opt-in). An empty plan leaves the launch unchanged, so when
             // isolation is disabled the behavior below is identical to a non-isolated launch.
@@ -261,14 +317,29 @@ namespace Armada.Runtimes
                         ScopedConfigDirectory = scopedConfigDirectory,
                         WorkingDirectory = workingDirectory,
                         SessionToken = McpSessionToken!,
-                        AllowWorkingDirectoryFiles = McpAllowWorkingDirectoryFiles
+                        AllowWorkingDirectoryFiles = McpAllowWorkingDirectoryFiles,
+                        LoginConfigDirectory = loginPlan.ConfigDirectory
                     };
                     PopulateHostMcpConfiguration(planRequest);
                     isolationPlan = Armada.Core.Services.CaptainThreadMcpPlanner.Plan(planRequest);
                 }
                 else
                 {
-                    isolationPlan = Armada.Core.Services.CaptainLaunchIsolationPlanner.Plan(RuntimeType, mcpPort, scopedConfigDirectory, McpSessionToken, McpHost);
+                    // Full isolation keeps the credential location (the login's directory or the host default) visible: it
+                    // scopes only the MCP configuration (ML-2.4).
+                    Armada.Core.Services.CaptainThreadMcpPlanRequest isolationRequest = new Armada.Core.Services.CaptainThreadMcpPlanRequest
+                    {
+                        Runtime = RuntimeType,
+                        McpPort = mcpPort,
+                        McpHost = McpHost,
+                        ScopedConfigDirectory = scopedConfigDirectory,
+                        WorkingDirectory = workingDirectory,
+                        SessionToken = McpSessionToken ?? String.Empty,
+                        AllowWorkingDirectoryFiles = true,
+                        LoginConfigDirectory = loginPlan.ConfigDirectory
+                    };
+                    PopulateHostMcpConfiguration(isolationRequest);
+                    isolationPlan = Armada.Core.Services.CaptainLaunchIsolationPlanner.Plan(isolationRequest);
                 }
 
                 if (!isolationPlan.IsEmpty)
@@ -288,9 +359,16 @@ namespace Armada.Runtimes
                 }
             }
 
+            // The login's own arguments (Codex: the file credential store) go after the launch plan's.
+            if (loginPlan.ExtraArguments.Count > 0) AppendLaunchArguments(args, loginPlan.ExtraArguments);
+
+            // Windows: an npm .cmd shim runs as node plus its JavaScript entry, so arguments never pass through cmd.exe.
+            ResolvedCliCommand resolvedCommand = _ExecutableResolver.ResolveForLaunch(command);
+            if (resolvedCommand.PrefixArguments.Count > 0) args.InsertRange(0, resolvedCommand.PrefixArguments);
+
             ProcessStartInfo startInfo = new ProcessStartInfo
             {
-                FileName = command,
+                FileName = resolvedCommand.FileName,
                 WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
                 RedirectStandardInput = true,
@@ -303,6 +381,9 @@ namespace Armada.Runtimes
             };
 
             startInfo.Environment.Remove(DefaultCredentialService.InitialAdminPasswordEnvironmentVariable);
+
+            // A bound login never inherits the host's credentials: strip them before anything else is applied.
+            loginPlan.StripInherited(startInfo.Environment);
 
             // Cross-runtime hardening: captains frequently shell out to `dotnet`, and MSBuild node reuse
             // leaves orphaned build-server processes behind after a mission; disable it at launch. Opt out
@@ -333,6 +414,8 @@ namespace Armada.Runtimes
                 startInfo.Environment[kvp.Key] = kvp.Value;
             }
 
+            // The login's variables are applied last, so the login always wins for credential locations.
+            loginPlan.ApplyOverrides(startInfo.Environment);
             // Credential preparation for the login this launch runs as (the macOS Keychain bridge for a Claude Code login).
             // A failure stops the launch before anything starts.
             Armada.Runtimes.Interfaces.IRuntimeCredentialSession? credentialSession;
@@ -377,6 +460,10 @@ namespace Armada.Runtimes
             }
 
             Process process = new Process { StartInfo = startInfo };
+
+            // A bound launch holds a shared lease on its login for the life of the process, so exclusive login operations
+            // (sign-in, rotation, renewal, delete) wait until no mission runs on it (ML-3.12, ML-2.19).
+            IDisposable? loginLease = null;
 
             // Mission progress: decode structured stdout into the readable output text mode prints plus activities.
             // A passthrough launch keeps the structured lines raw for a consumer that decodes them itself.
@@ -522,6 +609,14 @@ namespace Armada.Runtimes
                         catch { }
                     }
 
+                    // Login hook (for example saving a refreshed credential), then release the login's shared lease.
+                    if (loginPlan.IsBound)
+                    {
+                        try { await CompleteLoginLaunchAsync(loginPlan, CancellationToken.None).ConfigureAwait(false); }
+                        catch (Exception ex) { _Logging.Warn(_Header + "login exit hook failed for process " + processId + ": " + ex.Message); }
+                    }
+                    loginLease?.Dispose();
+
                     // Dispose the Process object to release the working directory handle.
                     // On Windows, undisposed Process objects hold handles on the WorkingDirectory
                     // which prevents dock worktree directories from being deleted.
@@ -535,6 +630,23 @@ namespace Armada.Runtimes
             };
             process.EnableRaisingEvents = true;
 
+            if (loginPlan.IsBound && loginPlan.LoginId != null)
+            {
+                try
+                {
+                    loginLease = await LoginLeases.AcquireSharedAsync(loginPlan.LoginId, token).ConfigureAwait(false);
+                    await PrepareLoginLaunchAsync(loginPlan, token).ConfigureAwait(false);
+                }
+                catch
+                {
+                    loginLease?.Dispose();
+                    logWriter?.Dispose();
+                    RemoveLaunchFiles(workingDirectory, removeAfterExit);
+                    throw;
+                }
+                _Logging.Debug(_Header + RuntimeType + " launch runs as " + loginPlan);
+            }
+
             bool started;
             try
             {
@@ -544,6 +656,7 @@ namespace Armada.Runtimes
             {
                 // "File not found" is reported for a missing executable and for a missing working directory alike; tell
                 // them apart so the caller can say which one (the CLI not installed on this host, or a bad directory).
+                loginLease?.Dispose();
                 logWriter?.Dispose();
                 RemoveLaunchFiles(workingDirectory, removeAfterExit);
                 await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
@@ -552,8 +665,15 @@ namespace Armada.Runtimes
                 throw new Armada.Core.Services.AgentRuntimeNotInstalledException(RuntimeType, command, startFailure);
             }
 
+            catch
+            {
+                loginLease?.Dispose();
+                throw;
+            }
+
             if (!started)
             {
+                loginLease?.Dispose();
                 RemoveLaunchFiles(workingDirectory, removeAfterExit);
                 await EndCredentialSessionAsync(credentialSession, 0).ConfigureAwait(false);
                 throw new InvalidOperationException("Failed to start agent process: " + command);
@@ -711,6 +831,12 @@ namespace Armada.Runtimes
         protected abstract Armada.Core.Enums.AgentRuntimeEnum RuntimeType { get; }
 
         /// <summary>
+        /// The runtime login plan of the launch in progress, set at the start of <see cref="StartAsync"/> before the arguments
+        /// are built, so a runtime can point its own arguments at the login's directory. Empty for no login.
+        /// </summary>
+        protected RuntimeLoginLaunchPlan ActiveLoginPlan { get; private set; } = new RuntimeLoginLaunchPlan();
+
+        /// <summary>
         /// Whether the current launch requested the model's reasoning ("thinking") be surfaced. Set at the
         /// start of <see cref="StartAsync"/> and read by runtimes that support a thinking channel.
         /// </summary>
@@ -855,6 +981,31 @@ namespace Armada.Runtimes
         protected virtual Task<Armada.Runtimes.Interfaces.IRuntimeCredentialSession?> BeginCredentialSessionAsync(ProcessStartInfo startInfo, Captain? captain, CancellationToken token)
         {
             return Task.FromResult<Armada.Runtimes.Interfaces.IRuntimeCredentialSession?>(null);
+        }
+
+        /// <summary>
+        /// Hook run before a launch bound to a runtime login starts its process, after the login's shared lease is taken. A
+        /// runtime overrides it to prepare the login's credential on this host (for example the macOS Claude Code Keychain
+        /// bridge, ML-2.16). Throwing fails the launch. The default does nothing.
+        /// </summary>
+        /// <param name="loginPlan">The launch's login plan (bound).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A task.</returns>
+        protected virtual Task PrepareLoginLaunchAsync(RuntimeLoginLaunchPlan loginPlan, CancellationToken token)
+        {
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Hook run after a launch bound to a runtime login exits, before its shared lease is released (for example saving a
+        /// refreshed credential back, ML-2.16). Failures are logged, never thrown. The default does nothing.
+        /// </summary>
+        /// <param name="loginPlan">The launch's login plan (bound).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A task.</returns>
+        protected virtual Task CompleteLoginLaunchAsync(RuntimeLoginLaunchPlan loginPlan, CancellationToken token)
+        {
+            return Task.CompletedTask;
         }
 
         /// <summary>
@@ -1043,28 +1194,16 @@ namespace Armada.Runtimes
         }
 
         /// <summary>
-        /// Resolve a PATH-based executable name to a concrete Windows-friendly launcher when needed.
-        /// npm-installed CLIs on Windows often expose .cmd wrappers that must be launched directly
-        /// when UseShellExecute=false.
+        /// The command a runtime launches. Resolution happens at launch through <see cref="ExecutableResolver"/> (on Windows:
+        /// .exe, .cmd and .bat probing in the process, user and machine PATH and the npm global folder, and npm shims run as
+        /// node plus their JavaScript entry), so this returns the command unchanged.
         /// </summary>
+        /// <param name="command">Command name or path.</param>
+        /// <returns>The command.</returns>
+        /// <exception cref="ArgumentNullException">command is null or empty.</exception>
         protected string ResolveExecutable(string command)
         {
             if (String.IsNullOrEmpty(command)) throw new ArgumentNullException(nameof(command));
-
-            if (!OperatingSystem.IsWindows())
-                return command;
-
-            if (command.Contains(Path.DirectorySeparatorChar) || command.Contains(Path.AltDirectorySeparatorChar))
-                return command;
-
-            string appDataNpm = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "npm",
-                command + ".cmd");
-
-            if (File.Exists(appDataNpm))
-                return appDataNpm;
-
             return command;
         }
 

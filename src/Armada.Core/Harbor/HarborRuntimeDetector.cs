@@ -43,7 +43,7 @@ namespace Armada.Core.Harbor
 
         #region Private-Members
 
-        private Func<string, string?> _Resolver = command => ResolveOnPath(command, Environment.GetEnvironmentVariable("PATH"), OperatingSystem.IsWindows());
+        private Func<string, string?> _Resolver = command => CliExecutableResolver.Default.Find(command);
         private Func<AgentRuntimeEnum, string, bool> _Verifier = DefaultVerify;
 
         #endregion
@@ -132,8 +132,10 @@ namespace Armada.Core.Harbor
         }
 
         /// <summary>
-        /// Find a command on a PATH: a name with a directory part is checked as given; otherwise each PATH entry is tried,
-        /// with the PATHEXT extensions on Windows (and the npm global folder in %APPDATA%, where npm installs CLIs).
+        /// Find a command on a PATH with the shared <see cref="CliExecutableResolver"/> rules: a name with a directory part is
+        /// checked as given; otherwise each PATH entry is tried. Under Windows rules the extensions .exe, .cmd and .bat are
+        /// probed before the extensionless npm sh script, and the npm global folder in %APPDATA% is searched too; elsewhere
+        /// only a file with an execute bit matches.
         /// </summary>
         /// <param name="command">Command name or path.</param>
         /// <param name="path">The PATH to search, or null.</param>
@@ -142,35 +144,23 @@ namespace Armada.Core.Harbor
         public static string? ResolveOnPath(string command, string? path, bool isWindows)
         {
             if (String.IsNullOrWhiteSpace(command)) return null;
-
-            List<string> extensions = new List<string> { String.Empty };
-            if (isWindows)
+            CliExecutableResolver resolver = new CliExecutableResolver
             {
-                string pathExt = Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD";
-                foreach (string extension in pathExt.Split(';'))
-                    if (!String.IsNullOrWhiteSpace(extension)) extensions.Add(extension.Trim());
-            }
+                WindowsRules = isWindows,
+                SearchPath = path ?? String.Empty,
+                IncludePersistedPath = false
+            };
+            string? found = resolver.Find(command);
+            if (found != null || !isWindows) return found;
 
-            if (command.Contains(Path.DirectorySeparatorChar) || command.Contains(Path.AltDirectorySeparatorChar))
-                return FindWithExtensions(command, extensions, isWindows);
-
-            List<string> directories = new List<string>();
-            if (!String.IsNullOrEmpty(path))
+            // The npm global folder is where npm installs CLIs on Windows; it is searched after the given PATH.
+            CliExecutableResolver npm = new CliExecutableResolver
             {
-                foreach (string entry in path.Split(Path.PathSeparator))
-                    if (!String.IsNullOrWhiteSpace(entry)) directories.Add(entry.Trim().Trim('"'));
-            }
-
-            if (isWindows)
-                directories.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm"));
-
-            foreach (string directory in directories)
-            {
-                string? found = FindWithExtensions(Path.Combine(directory, command), extensions, isWindows);
-                if (found != null) return found;
-            }
-
-            return null;
+                WindowsRules = true,
+                SearchPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm"),
+                IncludePersistedPath = false
+            };
+            return npm.Find(command);
         }
 
         #endregion
@@ -181,26 +171,6 @@ namespace Armada.Core.Harbor
         {
             if (runtime == AgentRuntimeEnum.Pi) return RuntimeDetectionService.IsPiCommand(resolvedPath);
             return true;
-        }
-
-        private static string? FindWithExtensions(string candidate, List<string> extensions, bool isWindows)
-        {
-            foreach (string extension in extensions)
-            {
-                string full = candidate + extension;
-                try
-                {
-                    if (!File.Exists(full) || Directory.Exists(full)) continue;
-                    if (isWindows || OperatingSystem.IsWindows()) return full;
-                    UnixFileMode mode = File.GetUnixFileMode(full);
-                    if ((mode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0) return full;
-                }
-                catch
-                {
-                }
-            }
-
-            return null;
         }
 
         #endregion

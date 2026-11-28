@@ -185,6 +185,35 @@ namespace Armada.Core.Harbor
         /// </summary>
         public HarborLaunchDisplay? Display { get; set; } = null;
 
+        /// <summary>
+        /// The runtime login (rlg_ prefix) the captain runs as on this Harbor, or null to use the Harbor user's default login
+        /// (1.5.0 behavior). Sent only to a Harbor that advertises <see cref="HarborCapabilityFlags.RuntimeLogins"/>; added in
+        /// 1.6.0 additively, protocol 1.0. Never carries a token or key.
+        /// </summary>
+        public string? LoginId { get; set; } = null;
+
+        /// <summary>
+        /// The login's mode: a <see cref="RuntimeLoginModeEnum"/> member name ("HostDefault", "ConfigDirectory", "ApiKey"),
+        /// kept as a string on the wire; read it through <see cref="LoginModeType"/>. Null when <see cref="LoginId"/> is null.
+        /// </summary>
+        public string? LoginMode { get; set; } = null;
+
+        /// <summary>
+        /// <see cref="LoginMode"/> as a defined <see cref="RuntimeLoginModeEnum"/> name (case-insensitive), or null when it is
+        /// empty or unknown. Not serialized.
+        /// </summary>
+        [JsonIgnore]
+        public RuntimeLoginModeEnum? LoginModeType
+        {
+            get { return EnumNames.ParseOrNull<RuntimeLoginModeEnum>(LoginMode, true); }
+        }
+
+        /// <summary>
+        /// The login's config directory as the Harbor host wrote it (it may start with ~ or carry %VAR% or $VAR), resolved and
+        /// validated only on the Harbor. Null for a host default login.
+        /// </summary>
+        public string? LoginConfigDirectory { get; set; } = null;
+
         #endregion
     }
 }

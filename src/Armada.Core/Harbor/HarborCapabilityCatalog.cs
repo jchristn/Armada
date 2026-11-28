@@ -25,7 +25,8 @@ namespace Armada.Core.Harbor
             { HarborCapabilityFlags.EditEncodingPreserve, "keeping file encodings and line endings on edits" },
             { HarborCapabilityFlags.EditLinePrefixGuard, "rejecting edits that carry line-number prefixes" },
             { HarborCapabilityFlags.ContextDiscovery, "discovering a local model's context window" },
-            { HarborCapabilityFlags.ModelWarmup, "warming the model before the first turn" }
+            { HarborCapabilityFlags.ModelWarmup, "warming the model before the first turn" },
+            { HarborCapabilityFlags.RuntimeLogins, "running captains as their own runtime logins" }
         };
 
         #endregion

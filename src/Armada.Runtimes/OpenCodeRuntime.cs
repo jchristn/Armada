@@ -180,7 +180,10 @@ namespace Armada.Runtimes
         protected override void PopulateHostMcpConfiguration(CaptainThreadMcpPlanRequest request)
         {
             List<string> documents = new List<string>();
-            string? xdgConfig = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+            // A bound login's XDG_CONFIG_HOME is <dir>/config.
+            string? xdgConfig = !String.IsNullOrWhiteSpace(request.LoginConfigDirectory)
+                ? Path.Combine(request.LoginConfigDirectory!, "config")
+                : Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
             string globalDirectory = !String.IsNullOrWhiteSpace(xdgConfig)
                 ? Path.Combine(xdgConfig, "opencode")
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "opencode");

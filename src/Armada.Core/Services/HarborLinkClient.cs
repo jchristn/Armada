@@ -938,7 +938,13 @@ namespace Armada.Core.Services
             {
                 EndActivity(jobs, jobId, activityToAdmiral);
                 jobs.RemoveLiveJob(launch.JobId);
-                jobs.Outbox.Add(new HarborError { CorrelationId = launch.CorrelationId, JobId = launch.JobId, Message = e.Message });
+                jobs.Outbox.Add(new HarborError
+                {
+                    CorrelationId = launch.CorrelationId,
+                    JobId = launch.JobId,
+                    Message = e.Message,
+                    Code = e is RuntimeLoginUnavailableException ? HarborError.RuntimeLoginUnavailableCode : null
+                });
                 LogEntry(_LogClassifier.LaunchFailed(launch, e.Message));
             }
         }

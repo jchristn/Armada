@@ -16,9 +16,17 @@ namespace Armada.Runtimes
     /// exactly as it does a local process. Liveness and termination route to the Harbor by the reported
     /// process id.
     /// </summary>
-    public class RemoteAgentRuntime : IAgentRuntime, IHarborJobListener, IRawStdoutSource
+    public class RemoteAgentRuntime : IAgentRuntime, IHarborJobListener, IRawStdoutSource, IRuntimeLoginAware
     {
         #region Public-Members
+
+        /// <summary>
+        /// The runtime login the next launch runs as on the Harbor, or null for the Harbor user's default login. A login other
+        /// than a host default one is sent only to a Harbor that advertises <see cref="HarborCapabilityFlags.RuntimeLogins"/>;
+        /// otherwise the launch is refused with <see cref="RuntimeLoginUnavailableException"/> instead of running as the
+        /// Harbor's default login.
+        /// </summary>
+        public RuntimeLogin? Login { get; set; } = null;
 
         /// <inheritdoc />
         public string Name => _RuntimeType.ToString();
@@ -216,6 +224,12 @@ namespace Armada.Runtimes
             CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(workingDirectory) && !UseScratchWorkingDirectory) throw new ArgumentNullException(nameof(workingDirectory));
+
+            // A bound login needs a Harbor that applies logins; an older Harbor would silently run the default login.
+            RuntimeLogin? login = Login;
+            if (login != null && login.Mode != RuntimeLoginModeEnum.HostDefault && !_Manager.Supports(_HarborId, HarborCapabilityFlags.RuntimeLogins))
+                throw new RuntimeLoginUnavailableException(_RuntimeType, login.Id, "Harbor " + _HarborId + " does not support runtime logins (capability '" + HarborCapabilityFlags.RuntimeLogins + "'). Update the Harbor to run captains bound to login " + login.Id + ".");
+
             _JobId = Guid.NewGuid().ToString("N");
             _StartedTcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
             _FinalMessageFilePath = String.IsNullOrEmpty(finalMessageFilePath) ? null : finalMessageFilePath;
@@ -266,7 +280,10 @@ namespace Armada.Runtimes
                 MissionId = String.IsNullOrWhiteSpace(MissionId) ? null : MissionId,
                 CaptainId = captain != null && !String.IsNullOrWhiteSpace(captain.Id) ? captain.Id : null,
                 StructuredProgress = decodeHere,
-                Display = Display != null && !Display.IsEmpty() ? Display.Clone() : null
+                Display = Display != null && !Display.IsEmpty() ? Display.Clone() : null,
+                LoginId = login != null && login.Mode != RuntimeLoginModeEnum.HostDefault ? login.Id : null,
+                LoginMode = login != null && login.Mode != RuntimeLoginModeEnum.HostDefault ? login.Mode.ToString() : null,
+                LoginConfigDirectory = login != null && login.Mode != RuntimeLoginModeEnum.HostDefault ? login.ConfigDirectory : null
             };
 
             // API-endpoint captains have no CLI on the Harbor; ship the resolved endpoint so the Harbor can
@@ -461,7 +478,16 @@ namespace Armada.Runtimes
         /// <inheritdoc />
         public void OnFailed(string message)
         {
-            HarborJobFailedException failure = new HarborJobFailedException(_HarborId, _JobId, message);
+            OnFailed(message, null);
+        }
+
+        /// <inheritdoc />
+        public void OnFailed(string message, string? code)
+        {
+            HarborJobFailedException harborFailure = new HarborJobFailedException(_HarborId, _JobId, message);
+            Exception failure = String.Equals(code, HarborError.RuntimeLoginUnavailableCode, StringComparison.Ordinal)
+                ? new RuntimeLoginUnavailableException(_RuntimeType, Login?.Id, "Harbor " + _HarborId + ": " + message, harborFailure)
+                : harborFailure;
             WriteLog("Harbor " + _HarborId + " reported a failure: " + message);
             if (_StartedTcs != null && _StartedTcs.TrySetException(failure))
             {

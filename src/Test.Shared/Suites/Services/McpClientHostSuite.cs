@@ -112,13 +112,21 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(claude.FilesToWrite[0].Contents).McpServers!["armada"].Url);
 
                 CaptainLaunchIsolationPlan gemini = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Gemini, _Port, scoped, null, _Loopback);
-                AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(gemini.FilesToWrite[0].Contents).McpServers!["armada"].Url);
+                AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(gemini.FilesToWrite[0].Contents).McpServers!["armada"].HttpUrl);
 
-                CaptainLaunchIsolationPlan cursor = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Cursor, _Port, scoped, null, _Loopback);
+                // Cursor's isolation file is a project file, so its plan needs the launch's working directory.
+                CaptainLaunchIsolationPlan cursor = CaptainLaunchIsolationPlanner.Plan(new CaptainThreadMcpPlanRequest
+                {
+                    Runtime = AgentRuntimeEnum.Cursor,
+                    McpPort = _Port,
+                    McpHost = _Loopback,
+                    ScopedConfigDirectory = scoped,
+                    WorkingDirectory = Path.Combine(scoped, "work")
+                });
                 AssertEqual("http://127.0.0.1:7891/mcp", JsonHelper.Deserialize<KeyedMcpServersDocument>(cursor.FilesToWrite[0].Contents).McpServers!["armada"].Url);
 
                 CaptainLaunchIsolationPlan codex = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Codex, _Port, scoped, null, _Loopback);
-                AssertTrue(codex.FilesToWrite[0].Contents.Replace("\r\n", "\n").Split('\n').Contains("url = \"http://127.0.0.1:7891/mcp\""), "codex url line");
+                AssertTrue(codex.ExtraArguments.Any(a => a.Contains("url = \"http://127.0.0.1:7891/mcp\"")), "codex -c url");
 
                 CaptainLaunchIsolationPlan mux = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Mux, _Port, scoped, null, _Loopback);
                 AssertEqual("http://127.0.0.1:7891", JsonHelper.Deserialize<MuxServersDocument>(mux.FilesToWrite[0].Contents).Servers![0].Url);

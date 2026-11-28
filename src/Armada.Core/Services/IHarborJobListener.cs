@@ -41,5 +41,17 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="message">The Harbor's error message.</param>
         void OnFailed(string message);
+
+        /// <summary>
+        /// The Harbor reported that it could not carry out the job, with the error's machine-readable code (for example
+        /// <see cref="Armada.Core.Harbor.HarborError.RuntimeLoginUnavailableCode"/>), or null from a Harbor that sends none.
+        /// The default ignores the code.
+        /// </summary>
+        /// <param name="message">The Harbor's error message.</param>
+        /// <param name="code">The error code, or null.</param>
+        void OnFailed(string message, string? code)
+        {
+            OnFailed(message);
+        }
     }
 }

@@ -797,6 +797,7 @@ namespace Armada.Server
                 if (!remoteValidation)
                     await InitializeValidationWorkspaceAsync(runtimeType, validationDirectory, token).ConfigureAwait(false);
 
+                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, token).ConfigureAwait(false);
                 processId = await runtime.StartAsync(
                     remoteValidation ? String.Empty : validationDirectory,
                     "Respond with the single word OK.",
@@ -1228,6 +1229,7 @@ namespace Armada.Server
                         : Armada.Core.PersonaCatalog.NormalizeName(mission.Persona);
                 }
 
+                await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, CancellationToken.None).ConfigureAwait(false);
                 processId = await runtime.StartAsync(
                     dock.WorktreePath ?? throw new InvalidOperationException("Dock worktree path is null"),
                     prompt,

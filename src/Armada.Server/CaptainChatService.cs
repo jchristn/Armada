@@ -735,6 +735,7 @@ namespace Armada.Server
                 try
                 {
                     Armada.Core.Services.CaptainEligibility.RequireActive(await _Database.Captains.ReadAsync(captain.Id).ConfigureAwait(false) ?? captain);
+                    await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, token).ConfigureAwait(false);
                     processId = await runtime.StartAsync(
                         remoteRuntime != null ? (requestedDirectory ?? String.Empty) : localDirectory,
                         prompt,

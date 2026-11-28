@@ -344,6 +344,10 @@ namespace Armada.Runtimes
 
             try
             {
+                // The runtime login the Admiral named (ML-2.7): its directory is resolved and validated here, on this host,
+                // when the runtime starts; a missing directory fails the launch with a typed runtime-login error.
+                Armada.Core.Models.RuntimeLogin? login = Armada.Runtimes.Logins.RuntimeLoginBinding.BindHarborRequest(runtime, request, runtimeType);
+                if (login != null) jobLog?.WriteNote("runs as runtime login " + login.Id + " (" + login.Mode + ")");
                 await runtime.StartAsync(
                     workingDirectory,
                     request.Prompt ?? string.Empty,

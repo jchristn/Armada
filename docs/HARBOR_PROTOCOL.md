@@ -59,6 +59,7 @@ Server to Harbor:
 | `file` | `HarborFileRequest` | stat, read, or write a file in one of the Harbor's docks, or add a git exclude entry; with a `root`, list, read, save, create, rename, delete, or search in a vessel's checkout |
 | `deferredLaunch` | `HarborDeferredLaunchRequest` | arm a one-shot cutover: after the Admiral exits, launch a new slot, health-check it, and roll back on failure |
 | `heartbeatAck` | `HarborHeartbeatAck` | acknowledge a heartbeat that carries a `sequence`, so the Harbor can time the link's round trip |
+| `runtimeLoginSetSecret` | `HarborRuntimeLoginSetSecretRequest` | store (or, with a null `apiKey`, remove) an API-key runtime login's key in the login directory on the Harbor host, owner-only (1.6.0, only to a Harbor that advertises `runtime-logins`) |
 
 Harbor to server:
 
@@ -72,6 +73,7 @@ Harbor to server:
 | `gitResult` | `HarborGitResult` | the result of a git/gh request |
 | `dockResult` | `HarborDockResult` | the result of a dock request |
 | `fileResult` | `HarborFileResult` | the result of a file request |
+| `runtimeLoginSetSecretResult` | `HarborRuntimeLoginSetSecretResult` | the result of a set-secret request: `success`, the key's four-character `apiKeyPreview`, `resolvedDirectory`, an access `warning`, or an `error`; never the key |
 | `deferredLaunchAck` | `HarborDeferredLaunchAck` | confirm a deferred-launch instruction is armed |
 | `heartbeat` | `HarborHeartbeat` | liveness, the set of jobs still running, and the Harbor's view of link health (round trip and reconnects) |
 | `error` | `HarborError` | a command could not be carried out, or a job failed abnormally |
@@ -162,6 +164,9 @@ label the job on the Harbor.
 | `display` | What the launch is about, for the Harbor's Running now list: an optional object whose fields are all optional strings or numbers. Informational only; a Harbor that predates it ignores it. See the table below. |
 | `cliPermissionPolicy` | `Bypass`, `Refuse`, or `ApproveInArmada`, matching the Admiral's resolved policy. API Endpoint workers enforce this field for `run_process`; absent policy fails closed as Refuse. CLI workers also receive the corresponding `autoApprove` value. The Admiral selects `ApproveInArmada` only for a Harbor that advertised the `cli-permission-prompt` capability with the captain's runtime in its detail (comma-separated runtime names; the Harbor lists `ClaudeCode`, and `Mux` when its `mux` is 1.5.0 or later). The Harbor then points the CLI at Armada's `cli_permission_prompt` tool on the scoped server it binds `mcpSessionToken` to (Claude Code `--permission-prompt-tool mcp__armada__cli_permission_prompt`; Mux `--approval-policy ask --permission-prompt-tool armada.cli_permission_prompt` with the workspace-write sandbox). Without a bound token it runs the launch as `autoApprove` says (Refuse), and it writes which way it went in the job log. A Harbor that predates it ignores it and runs Refuse. |
 | `permissionPromptTimeoutSeconds` | With `cliPermissionPolicy: ApproveInArmada`: the seconds Armada waits for a decision. The Harbor sets the CLI's own wait two minutes longer, so Armada expires (and denies) a request first. Absent means 600. |
+| `loginId` | The runtime login (`rlg_` id) the captain runs as on this Harbor (1.6.0). Absent or null runs the Harbor user's default login exactly as before. Sent only to a Harbor that advertises `runtime-logins`, and only for a login other than a host default one. See [Runtime logins](#runtime-logins). |
+| `loginMode` | The login's mode as a string: `ConfigDirectory` (a subscription sign-in in its own directory) or `ApiKey`. A value the Harbor does not know fails the launch with the `runtime-login-unavailable` error code. |
+| `loginConfigDirectory` | The login's config directory as the Harbor host wrote it (it may start with `~` or carry `%VAR%` or `$VAR`). The Harbor expands, normalizes and validates it on its own host; the Admiral never combines it with its own paths. |
 
 `display` fields (the Admiral fills the ones that apply; null ones are omitted):
 
@@ -195,7 +200,30 @@ existing one keeps its capacity. The Admiral does not watch heartbeat timing for
 disconnected when its link closes. `kill.gracefulTimeoutMs` defaults to 10000. A
 Harbor that cannot launch (for example a build without a job runner, a CLI that is not installed on the Harbor host, or
 a working directory that does not exist there) answers with `error { jobId, message }`; the Admiral fails that launch at
-once with the Harbor's message instead of waiting for `started`.
+once with the Harbor's message instead of waiting for `started`. Since 1.6.0 an `error` may also carry an optional
+machine-readable `code`; `runtime-login-unavailable` means the launch's runtime login cannot be used on the Harbor host
+(its directory or API key is missing, or the runtime cannot run as a login), and the Admiral reports it as the typed
+`RuntimeLoginUnavailable` failure, which makes the captain unavailable instead of retrying it. An older Admiral ignores
+`code`.
+
+### Runtime logins
+
+A runtime login points a harness (Claude Code, Codex, Gemini, Cursor, OpenCode, Pi, Mux) at its own config directory on
+one host, so several accounts of one harness can run side by side. A login on a Harbor lives entirely on that Harbor:
+the Admiral sends only `loginId`, `loginMode` and `loginConfigDirectory` (never a token or key), and the Harbor resolves
+the directory on its own host, refuses a missing one with `runtime-login-unavailable`, strips the Harbor process's own
+credential variables (for example `ANTHROPIC_API_KEY`, `CODEX_HOME`, `GEMINI_API_KEY`) from the child, and applies the
+harness's login variables last (Claude Code `CLAUDE_CONFIG_DIR`, `CLAUDE_SECURESTORAGE_CONFIG_DIR` and
+`ANTHROPIC_CONFIG_DIR`; Codex `CODEX_HOME` with `-c cli_auth_credentials_store="file"`; Gemini `GEMINI_CLI_HOME` and
+`GEMINI_FORCE_FILE_STORAGE=true`; Cursor `HOME`, and `USERPROFILE` on Windows; OpenCode `XDG_DATA_HOME` and
+`XDG_CONFIG_HOME`; Pi `PI_CODING_AGENT_DIR`; Mux `MUX_CONFIG_DIR`). An API-key login reads its key from the owner-only
+key file in the login directory at launch and passes it only in the harness's key variable. The key reaches the Harbor
+once, in a `runtimeLoginSetSecret` request, and the Harbor answers with the preview only.
+
+A Harbor advertises `runtime-logins` when it applies logins. The Admiral never sends a bound captain to a Harbor without
+it: the launch fails on the Admiral with `RuntimeLoginUnavailable` ("update the Harbor"), not as the Harbor's default
+login. A 1.5.0 Harbor ignores the fields it does not know, so the Admiral does not send them to one; a 1.5.0 Admiral never
+sends them, so a 1.6.0 Harbor runs its default login for every launch from it.
 
 ### API captain capability flags
 
@@ -219,6 +247,7 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 | `api-edit-line-prefix-guard-v1` | rejects edits and writes whose text carries `read_file` line-number prefixes | 1.5.0 |
 | `api-context-discovery-v1` | discovers a model's served context window on the Harbor | 1.5.0 |
 | `api-model-warmup-v1` | loads an Ollama model with `keep_alive` before the first turn | 1.5.0 |
+| `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
 
 Reserved flags are declared but not advertised until their behavior ships. The Admiral expects every flag its own
 Harbor build advertises. For a Harbor that lacks one, `handshakeAck.missingCapabilities` lists the missing names (null

@@ -19,10 +19,24 @@ namespace Armada.Runtimes
         /// </summary>
         public Func<ModelEndpoint, string?, System.Threading.CancellationToken, System.Threading.Tasks.Task>? ContextDiscovery { get; set; } = null;
 
+        /// <summary>
+        /// Resolves the runtime login each captain launches as. Every launch site passes it to
+        /// <see cref="Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync"/> before starting a runtime this factory (or a
+        /// launch router) created. Default <see cref="Armada.Core.Services.NullRuntimeLoginResolver.Instance"/>: no captain
+        /// has a login, exactly as in 1.5.0.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public Armada.Core.Services.IRuntimeLoginResolver LoginResolver
+        {
+            get => _LoginResolver;
+            set => _LoginResolver = value ?? throw new ArgumentNullException(nameof(LoginResolver));
+        }
+
         #endregion
 
         #region Private-Members
 
+        private Armada.Core.Services.IRuntimeLoginResolver _LoginResolver = Armada.Core.Services.NullRuntimeLoginResolver.Instance;
         private string _Header = "[AgentRuntimeFactory] ";
         private LoggingModule _Logging;
         private Func<string, ModelEndpoint?>? _EndpointResolver;

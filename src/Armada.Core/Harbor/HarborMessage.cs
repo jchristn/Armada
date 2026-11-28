@@ -29,6 +29,8 @@ namespace Armada.Core.Harbor
     [JsonDerivedType(typeof(HarborDockResult), "dockResult")]
     [JsonDerivedType(typeof(HarborFileRequest), "file")]
     [JsonDerivedType(typeof(HarborFileResult), "fileResult")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginSetSecretRequest), "runtimeLoginSetSecret")]
+    [JsonDerivedType(typeof(HarborRuntimeLoginSetSecretResult), "runtimeLoginSetSecretResult")]
     public abstract class HarborMessage
     {
         #region Public-Members
