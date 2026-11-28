@@ -78,6 +78,8 @@ const K = {
   hostDefault: loginKey('Host default login'),
   admiralHost: loginKey('Admiral host'),
   drained: loginKey('Drained'),
+  apiKeyMode: loginKey('API key'),
+  hostDefaultMode: loginKey('Host default'),
   stale: loginKey('stale'),
   fiveHourLeft: loginKey('{{percent}}% of the 5-hour limit left'),
   weeklyLeft: loginKey('{{percent}}% of the weekly limit left'),
@@ -239,11 +241,12 @@ export function loginOptionLabel(login: Pick<RuntimeLogin, 'name' | 'accountEmai
   return tf(K.loginOption, { name, runtime: runtimeLabel(login.runtime), host: loginHostText(login), status: statusText(login.status) });
 }
 
-/** The tree description of a login record: account, runtime, host, status, usage left (when listed with usage) and whether it is drained. */
+/** The tree description of a login record: account, runtime, API key or host default mode, host, status, usage left (when listed with usage) and whether it is drained. */
 export function runtimeLoginDescription(record: Record<string, unknown>): string {
   const text = (key: string): string => (typeof record[key] === 'string' ? (record[key] as string) : '');
   const account = text('accountEmail') && text('accountEmail') !== text('name') ? text('accountEmail') : '';
-  return [account, runtimeLabel(text('runtime')), loginHostText({ harborId: text('harborId'), hostName: text('hostName') }), statusText(text('status') || null), usageText(record.usage), record.active === false ? t(K.drained) : ''].filter(Boolean).join(' · ');
+  const mode = text('mode') === 'ApiKey' ? t(K.apiKeyMode) : text('mode') === 'HostDefault' ? t(K.hostDefaultMode) : '';
+  return [account, runtimeLabel(text('runtime')), mode, loginHostText({ harborId: text('harborId'), hostName: text('hostName') }), statusText(text('status') || null), usageText(record.usage), record.active === false ? t(K.drained) : ''].filter(Boolean).join(' · ');
 }
 
 /**

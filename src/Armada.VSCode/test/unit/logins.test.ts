@@ -151,6 +151,7 @@ describe('runtime logins host client', () => {
     assert.strictEqual(usageText({ remainingPercent: 38, fiveHourUsedPercent: 12, weeklyUsedPercent: 62 }), '38% of the weekly limit left', 'names the limit that binds');
     assert.strictEqual(usageText({ remainingPercent: 29, fiveHourUsedPercent: 71, weeklyUsedPercent: 40 }), '29% of the 5-hour limit left');
     assert.strictEqual(usageText(undefined), '');
+    assert.strictEqual(runtimeLoginDescription({ name: 'Codex API key', runtime: 'Codex', mode: 'ApiKey', status: 'SignedIn', active: true }), 'Codex · API key · Admiral host · Signed in', 'an API-key login says so');
     const terminal = await openRuntimeLoginTerminal('rlg_1');
     assert.strictEqual(terminal.opened, false);
     assert.match(terminalResultText('Personal', terminal), /No terminal opened for Personal: No desktop session\. Copy the sign-in command/);
