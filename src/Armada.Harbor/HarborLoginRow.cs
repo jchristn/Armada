@@ -77,6 +77,7 @@ namespace Armada.Harbor
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            ToolTip.SetTip(account, account.Text);
             TextBlock statusText = new TextBlock { Text = status, FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             statusText.Bind(TextBlock.ForegroundProperty, statusText.GetResourceObservable(brush));
             WrapPanel title = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 10 };
