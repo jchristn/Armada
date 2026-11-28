@@ -8,14 +8,14 @@
 #                          Describe what you need done. Armada will dispat...  #
 #                                                                              #
 #                                                                              #
-#                                                                              #
-#                                                                              #
 #Playbooks                 None  (Enter to add)                              > #
 #                          Enter to add, remove, or change delivery modes      #
 #Captain Target                                                                #
 #                                                                              #
 #Target                    Lowest usage of runtime                           v #
-#                          Who runs every mission of this voyage. A target ... #
+#                          Who runs every mission of this voyage. A target     #
+#                          wins over the step assignments below; Default       #
+#                          routing keeps them.                                 #
 #Preview                   Will run on: claude-1, personal -                   #
 #                          personal@example.com (62% left). 2 of 3 matching    #
 #                          captains can run it now                             #

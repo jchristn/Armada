@@ -114,6 +114,13 @@ namespace Armada.Tui.Widgets
         public Func<T, string>? CompactValue { get; set; } = null;
 
         /// <summary>
+        /// Cell text for the width the column was laid out at, or null to keep <see cref="Value"/>. The grid passes the
+        /// cell width in cells, so a cell can say more when the column has room; <see cref="Value"/> still sizes the
+        /// column and sorts, and the compact form, when active, wins.
+        /// </summary>
+        public Func<T, int, string>? FitValue { get; set; } = null;
+
+        /// <summary>
         /// True when this is an identifier column (explicit or detected).
         /// </summary>
         public bool IsIdentifier

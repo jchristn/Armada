@@ -191,6 +191,63 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "inactive_keeps_sign_in_status", "UX2-T23: an inactive login reads \"Not verified, inactive\" when the Status column has room and \"Inactive\" when it does not; its page says both", () =>
+            {
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                using (TuiTestHost host = TuiCase.SignedIn(200, 40, "/captains?tab=logins", stub))
+                {
+                    AssertTrue(host.WaitForText("codex-a@example.com"), "rows\n" + host.Screen());
+                    AssertTrue(host.WaitForText("! Not verified, inactive"), "both facts when the column has room\n" + host.Screen());
+                }
+
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/captains?tab=logins", stub))
+                {
+                    AssertTrue(host.WaitForText("codex-a@example.com"), "rows\n" + host.Screen());
+                    TuiCase.Contains(host.Screen(), "! Inactive", "the short word when the column has no room");
+                    TuiCase.NotContains(host.Screen(), "inactive...", "never cut mid-phrase");
+                }
+
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_drained", RuntimeLoginFixtures.Login("rlg_drained", "drained", "ClaudeCode", "drained@example.com", "SignedOut", null, false));
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_drained/usage", "{\"LoginId\":\"rlg_drained\",\"CaptainIds\":[],\"Snapshots\":[]}");
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_drained/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_drained", stub))
+                {
+                    AssertTrue(host.WaitForText("Signed out, inactive"), "login page says both\n" + host.Screen());
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "no_usage_words", "UX2-T24: the login page says \"No usage yet\" or \"API key: no plan limits\" where the grid shows -", () =>
+            {
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_work", stub))
+                {
+                    AssertTrue(host.WaitForText("work@example.net"), "detail\n" + host.Screen());
+                    RuntimeLoginScreen screen = (RuntimeLoginScreen)host.Tui.Shell.Screen!;
+                    screen.ShowPanel("usage");
+                    AssertTrue(host.WaitForText("No usage yet"), "the dashboard's words\n" + host.Screen());
+                    TuiCase.NotContains(host.Screen(), "Unknown", "no Unknown rows when nothing was observed");
+                }
+
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_key", RuntimeLoginFixtures.Login("rlg_key", "codex-key", "Codex", null, "SignedIn", mode: "ApiKey"));
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_key/usage", "{\"LoginId\":\"rlg_key\",\"CaptainIds\":[],\"Snapshots\":[]}");
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_key/captains", "{\"Success\":true,\"PageNumber\":1,\"PageSize\":100,\"TotalPages\":0,\"TotalRecords\":0,\"Objects\":[]}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_key", stub))
+                {
+                    AssertTrue(host.WaitForText("codex-key"), "detail\n" + host.Screen());
+                    RuntimeLoginScreen screen = (RuntimeLoginScreen)host.Tui.Shell.Screen!;
+                    screen.ShowPanel("usage");
+                    AssertTrue(host.WaitForText("API key: no plan limits"), "API-key words\n" + host.Screen());
+                    TuiCase.NotContains(host.Screen(), "No usage observed yet", "no captain-usage hint for an API key");
+                }
+
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains?tab=logins", stub))
+                {
+                    AssertTrue(host.WaitForText("work@example.net"), "rows\n" + host.Screen());
+                    RuntimeLoginsScreen list = Screen(host);
+                    AssertEqual("-", list.Grid.Columns.First(c => c.Key == "fiveHour").Value(list.Grid.Rows.First(r => r.Id == "rlg_work")).Trim(), "the grid keeps -");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "signed_out_names_waiting_captains", "UX2: a signed-out login's page names the captains that wait for its sign-in", () =>
             {
                 StubHttpHandler stub = RuntimeLoginFixtures.Stub();

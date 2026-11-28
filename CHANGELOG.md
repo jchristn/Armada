@@ -80,6 +80,17 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   Dispatch, Create Voyage, Ask and Planning, and a Runtime Logins section in Server settings; the Harbor app's Logins
   tab; and the VS Code Logins tab, commands and live dispatch preview. Login status reads the same everywhere: Signed
   in, Not verified, Signed out, Expired, Host unreachable, Check failed (ML-8, ML-10, UX pass 1).
+- **Terminal and desktop polish (UX pass 2).** The TUI mission page's Captain Selection tab comes right after
+  Description, so it shows in the tab strip at 120x40 (UX2-T16). An inactive login reads "Signed out, inactive" (its
+  sign-in status and the Inactive word) in the Logins grid when the Status column has room and on its page, and
+  "Inactive" when the column is narrow (UX2-T23). A login page with nothing to show says the dashboard's "No usage yet"
+  or "API key: no plan limits"; the grid keeps "-" (UX2-T24). The Target hint of the captain target selector and the
+  captain form's Credential Harbor hint wrap instead of ending in "..." at 80 columns (UX2-T22). `armada persona
+  priorities`, `persona ladder` and `persona show` print the login's account, dim, after each copyable `login=rlg_...`
+  spec (UX2-T21). The VS Code README says that by default the Logins view and login and mission pages are the
+  dashboard's pages inside VS Code, and that `armada.pages.openRecords: "details"` shows the extension's native pages
+  (UX2-T71); those native pages translate their generic field labels, form titles ("New Runtime Login"), Open in
+  Browser and Yes/No in every locale (UX2-T72).
 
 ### Antigravity runtime
 

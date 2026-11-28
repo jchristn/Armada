@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            PersonaRendering.Write(persona);
+            PersonaRendering.Write(persona, await PersonaLoginAccountsAsync(persona).ConfigureAwait(false));
             return 0;
         }
     }

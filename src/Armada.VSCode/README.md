@@ -67,7 +67,18 @@ and actions as the browser, following the VS Code theme.
 ### Runtime logins
 
 On an Admiral with 1.6.0 or later, a captain can run as one of several vendor accounts (a runtime login) for its harness
-on its host. The extension shows and uses them without ever handling a credential:
+on its host. The extension shows and uses them without ever handling a credential.
+
+By default (`armada.pages.openRecords` is `dashboardPage`), the Logins view and every login and mission page are the
+dashboard's own pages inside a VS Code editor tab, so they read and behave exactly as the dashboard does. The
+extension's native pages (the Logins record kind, its login page and its compact mission view) appear only when
+`armada.pages.openRecords` is set to `details`:
+
+```json
+"armada.pages.openRecords": "details"
+```
+
+Where logins appear:
 
 - **Captains view and captain pickers**: each captain shows the account it runs as (for example
   `personal@example.com`), or nothing when it uses the host default login. A captain whose login is signed out or

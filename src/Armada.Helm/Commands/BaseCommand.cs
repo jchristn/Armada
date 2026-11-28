@@ -17,6 +17,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Services;
     using Armada.Core.Settings;
     using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// Base command providing typed API client to the Admiral API.
@@ -692,6 +693,35 @@ namespace Armada.Helm.Commands
                 throw await FailAsync(response, "DELETE " + path).ConfigureAwait(false);
             string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             return String.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<T>(json, _JsonOptions);
+        }
+
+        /// <summary>
+        /// The account each login named in a persona's captain priorities and escalation ladder runs as (the login name
+        /// when no account was observed), by login ID. A login the caller cannot read, or that was deleted, is left out.
+        /// </summary>
+        /// <param name="persona">Persona.</param>
+        /// <returns>Accounts by login ID; empty when no row names a login.</returns>
+        /// <exception cref="ArgumentNullException">When persona is null.</exception>
+        protected async Task<Dictionary<string, string>> PersonaLoginAccountsAsync(Persona persona)
+        {
+            if (persona == null) throw new ArgumentNullException(nameof(persona));
+            Dictionary<string, string> accounts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            IEnumerable<PersonaCaptainPriority> rows = persona.CaptainPriorities.Concat(persona.EscalationLadder);
+            foreach (PersonaCaptainPriority row in rows)
+            {
+                if (String.IsNullOrEmpty(row.LoginId) || accounts.ContainsKey(row.LoginId)) continue;
+                try
+                {
+                    RuntimeLogin? login = await GetAsync<RuntimeLogin>("/api/v1/runtime-logins/" + Uri.EscapeDataString(row.LoginId)).ConfigureAwait(false);
+                    if (login != null) accounts[row.LoginId] = RuntimeLoginRendering.Identity(login);
+                }
+                catch (HttpRequestException)
+                {
+                    // The list still shows the copyable login ID.
+                }
+            }
+
+            return accounts;
         }
 
         /// <summary>

@@ -175,6 +175,25 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(closed && !drawer.IsOpen, "closed");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "form_hint_rows", "A form hint with HintRows wraps to the field width and takes only the rows it needs; a one-row hint is cut (UX2-T22)", () =>
+            {
+                FormView form = new FormView();
+                form.ShowButtons = false;
+                form.AddField("Target", new InputField(), "Who runs every mission of this voyage. A target wins over the step assignments below.");
+                form.Rows[form.Rows.Count - 1].HintRows = 3;
+                form.AddField("Short", new InputField(), "Fits on one row.");
+                form.Rows[form.Rows.Count - 1].HintRows = 3;
+                form.AddField("Cut", new InputField(), "Who runs every mission of this voyage. A target wins over the step assignments below.");
+                form.AddField("After", new InputField());
+                string frame = Snapshot.RenderWidget(form, 60, 12);
+                AssertTrue(frame.Contains("step assignments below."), "wrapped hint ends whole\n" + frame);
+                string[] lines = frame.Split('\n');
+                int shortRow = Array.FindIndex(lines, l => l.Contains("Short", StringComparison.Ordinal));
+                AssertTrue(shortRow > 0 && lines[shortRow + 1].Contains("Fits on one row.", StringComparison.Ordinal), "a short hint takes one row\n" + frame);
+                AssertTrue(lines[shortRow + 2].Contains("Cut", StringComparison.Ordinal), "no blank rows after a short hint\n" + frame);
+                AssertTrue(lines[shortRow + 3].Contains("...", StringComparison.Ordinal), "a one-row hint is cut\n" + frame);
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "focus_scope_nested", "Focus scopes route keys to the focused child and bubble Tab at the ends", () =>
             {
                 FormView inner = new FormView();

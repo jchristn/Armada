@@ -42,6 +42,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("]");
                     AssertTrue(host.WaitForText("Heading one"), "description markdown");
                     host.Press("]");
+                    host.Press("]");
                     AssertTrue(host.WaitForText("Lint"), "linked check\n" + host.Screen());
                     TuiCase.Contains(host.Screen(), "Staging deploy", "linked deployment");
                     host.Press("]");

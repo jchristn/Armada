@@ -7,7 +7,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { t } from '../../i18n';
+import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { DetailAction, DetailPage, DetailSection, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from '../ops/detailHtml';
 import { statusTone } from '../ops/detailPages';
@@ -175,6 +175,16 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
   }
 }
 
+/** The create form's title in the display language ("New Runtime Login"). Pure, for tests. */
+export function createFormTitle(spec: ResourceSpec): string {
+  return tf('New {{kind}}', { kind: t(spec.label) });
+}
+
+/** The edit form's title in the display language ("Edit Runtime Login: personal"). Pure, for tests. */
+export function editFormTitle(spec: ResourceSpec, record: ResourceRecord): string {
+  return tf('Edit {{kind}}: {{name}}', { kind: t(spec.label), name: recordTitle(record) });
+}
+
 /** Builds a record's page. isAdmin false hides the admin-only actions, edit and delete. Pure, for tests. */
 export function resourcePage(spec: ResourceSpec, record: ResourceRecord, isAdmin = true): DetailPage {
   const id = recordId(spec, record);
@@ -195,7 +205,7 @@ export function resourcePage(spec: ResourceSpec, record: ResourceRecord, isAdmin
       if (isLongText(key, value)) sections.push({ kind: 'pre', title: fieldLabel(key), text: value });
       else rows.push({ label: fieldLabel(key), value: /Utc$/.test(key) ? new Date(value).toLocaleString() : value, code: /Id$|^id$|Hash$|Branch|Name$/.test(key) && !/displayName/i.test(key) });
     } else if (typeof value === 'number' || typeof value === 'boolean') {
-      rows.push({ label: fieldLabel(key), value: typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value) });
+      rows.push({ label: fieldLabel(key), value: typeof value === 'boolean' ? t(value ? 'Yes' : 'No') : String(value) });
     } else if (Array.isArray(value) && value.every((v) => typeof v === 'string' || typeof v === 'number')) {
       if (value.length) rows.push({ label: fieldLabel(key), value: value.join(', ') });
     } else if (typeof value === 'object' && (!Array.isArray(value) || value.length)) {
@@ -387,7 +397,7 @@ export class ResourceController implements vscode.Disposable {
     let entry = this._Pages.get(key);
     if (entry) entry.panel.reveal(undefined, false);
     else {
-      const panel = vscode.window.createWebviewPanel('armada.resource', `${spec.label}`, vscode.ViewColumn.Active, { enableScripts: true, enableFindWidget: true });
+      const panel = vscode.window.createWebviewPanel('armada.resource', t(spec.label), vscode.ViewColumn.Active, { enableScripts: true, enableFindWidget: true });
       panel.webview.onDidReceiveMessage((message: unknown) => {
         if (isDetailMessage(message)) void vscode.commands.executeCommand(message.command, ...message.args);
       });
@@ -449,7 +459,7 @@ export class ResourceController implements vscode.Disposable {
         fields = spec.createFields;
       }
     }
-    const created = await showForm<unknown>({ title: `New ${spec.label}`, submitLabel: 'Create', fields }, async (values) => {
+    const created = await showForm<unknown>({ title: createFormTitle(spec), submitLabel: 'Create', fields }, async (values) => {
       try {
         return { result: await spec.create?.(createValues(fields, values)) };
       } catch (err) {
@@ -475,7 +485,7 @@ export class ResourceController implements vscode.Disposable {
         fields = editFields(spec, record);
       }
     }
-    const saved = await showForm<boolean>({ title: `Edit ${spec.label}: ${recordTitle(record)}`, submitLabel: 'Save', fields }, async (values) => {
+    const saved = await showForm<boolean>({ title: editFormTitle(spec, record), submitLabel: 'Save', fields }, async (values) => {
       try {
         await spec.update?.(id, applyEdits(record, fields, values));
         return { result: true };

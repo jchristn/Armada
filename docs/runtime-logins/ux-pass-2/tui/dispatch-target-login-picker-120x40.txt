@@ -26,7 +26,8 @@
 |                      ||Captain Target                                                                                |
 |                      ||                                                                                              |
 |                      ||Target                        Any on login                                                  v |
-|                      ||                              Who runs every mission of this voyage. A target wins over th... |
+|                      ||                              Who runs every mission of this voyage. A target wins over the   |
+|                      ||                              step assignments below; Default routing keeps them.             |
 |                      ||Preview                       Choose a login to see who would run the work.                   |
 |                      ||                                                                                              |
 |                      ||                                                                                              |
@@ -35,6 +36,5 @@
 |                      ||                              [x] Strict: wait for a match instead of running elsewhere       |
 |                      ||Captain Assignments                                                                           |
 |                      ||                                                                                              |
-|                      ||All steps: Preferred Captain  Auto (default routing)                                        v |
 +----------------------++----------------------------------------------------------------------------------------------+
  Enter Choose  Tab Next field  Ctrl+S Save  Ctrl+E Editor  Alt+P Preview overlaps  ? Help  Ctrl+K Palette        paused

@@ -17,16 +17,18 @@ namespace Armada.Helm.Commands
         /// Write the persona's name, captain priorities and escalation ladder.
         /// </summary>
         /// <param name="persona">Persona to render.</param>
+        /// <param name="loginAccounts">Accounts by login ID, shown dim after a row's copyable <c>login=</c> spec; null
+        /// shows the spec alone.</param>
         /// <exception cref="ArgumentNullException">When persona is null.</exception>
-        public static void Write(Persona persona)
+        public static void Write(Persona persona, IReadOnlyDictionary<string, string>? loginAccounts = null)
         {
             if (persona == null) throw new ArgumentNullException(nameof(persona));
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(persona.Name)}[/]" + (String.IsNullOrEmpty(persona.Description) ? "" : " " + Markup.Escape(persona.Description!)));
             AnsiConsole.MarkupLine("When a priority is unavailable: " + Markup.Escape(persona.PriorityAvailability == PersonaPriorityAvailabilityEnum.FallThrough ? "try lower priorities" : "wait for the first priority")
                 + "; when all are unavailable: " + Markup.Escape(persona.PriorityExhaustion == PersonaPriorityExhaustionEnum.Wait ? "wait" : "use any eligible captain"));
             AnsiConsole.MarkupLine("Selection strategy: " + Markup.Escape(persona.SelectionStrategy.HasValue ? CaptainTargetText.StrategyLabel(persona.SelectionStrategy.Value) : "server setting"));
-            WriteList("Captain priorities", persona.CaptainPriorities, "none (default captain order)");
-            WriteList("Escalation ladder", persona.EscalationLadder, "none (escalation uses the next tier up)");
+            WriteList("Captain priorities", persona.CaptainPriorities, "none (default captain order)", loginAccounts);
+            WriteList("Escalation ladder", persona.EscalationLadder, "none (escalation uses the next tier up)", loginAccounts);
         }
 
         /// <summary>
@@ -72,11 +74,17 @@ namespace Armada.Helm.Commands
             }
         }
 
-        private static void WriteList(string heading, List<PersonaCaptainPriority> rungs, string empty)
+        private static void WriteList(string heading, List<PersonaCaptainPriority> rungs, string empty, IReadOnlyDictionary<string, string>? loginAccounts)
         {
             AnsiConsole.MarkupLine($"[dodgerblue1]{Markup.Escape(heading)}:[/]" + (rungs.Count == 0 ? " " + Markup.Escape(empty) : ""));
             for (int i = 0; i < rungs.Count; i++)
-                AnsiConsole.MarkupLine("  " + (i + 1).ToString(CultureInfo.InvariantCulture) + ". " + Markup.Escape(PersonaRungParser.Describe(rungs[i])));
+            {
+                // The spec stays copyable as a --priority or --rung value; the account follows it, dim.
+                string account = "";
+                if (loginAccounts != null && !String.IsNullOrEmpty(rungs[i].LoginId) && loginAccounts.TryGetValue(rungs[i].LoginId!, out string? found) && !String.IsNullOrEmpty(found))
+                    account = " [dim]" + Markup.Escape(found) + "[/]";
+                AnsiConsole.MarkupLine("  " + (i + 1).ToString(CultureInfo.InvariantCulture) + ". " + Markup.Escape(PersonaRungParser.Describe(rungs[i])) + account);
+            }
         }
     }
 }

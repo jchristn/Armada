@@ -51,6 +51,19 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "tab_visible_at_120x40", "At 120x40 the Captain Selection tab shows in the tab strip, two ] presses from Overview (UX2-T16)", () =>
+            {
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/missions/" + MissionId, Stub(canManage: false)))
+                {
+                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is MissionScreen m && m.Mission != null), "mission loaded\n" + host.Screen());
+                    MissionScreen screen = (MissionScreen)host.Tui.Shell.Screen!;
+                    TuiCase.Contains(host.Screen(), "Captain Selection", "tab label on screen without scrolling the tab strip");
+                    host.Press("]");
+                    host.Press("]");
+                    AssertTrue(ReferenceEquals(screen.CurrentPanel, screen.Selection), "third tab is Captain Selection\n" + host.Screen());
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "keys_only_while_focused_and_recovery_needs_admin", "Selection keys appear only on the tab; a viewer gets no recovery key", () =>
             {
                 using (TuiTestHost host = TuiCase.SignedIn(220, 60, "/missions/" + MissionId, Stub(canManage: false)))

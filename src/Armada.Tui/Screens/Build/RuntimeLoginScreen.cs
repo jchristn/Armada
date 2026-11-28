@@ -176,7 +176,7 @@ namespace Armada.Tui.Screens.Build
             if (!CanManage()) Overview.Row("Note", T("You can view this login; only tenant administrators can verify or change it."), t => t.Warning);
             Overview.Section("Login");
             Overview.Row("Account", RuntimeLoginText.Account(login));
-            Overview.Row("Status", RuntimeLoginText.Status(login, T), t => StatusBadge.Style(RuntimeLoginText.Severity(login.Status), t));
+            Overview.Row("Status", RuntimeLoginText.StatusLong(login, T, s => EntityUi.T(Context, "{{status}}, inactive", "status", s)), t => StatusBadge.Style(RuntimeLoginText.StatusSeverity(login), t));
             if (!String.IsNullOrEmpty(login.StatusDetail)) Overview.Row("Detail", login.StatusDetail);
             if (login.Status == RuntimeLoginStatusEnum.SignedOut || login.Status == RuntimeLoginStatusEnum.Expired || login.Status == RuntimeLoginStatusEnum.Unverified)
             {
@@ -201,7 +201,7 @@ namespace Armada.Tui.Screens.Build
             Overview.Row("ID", login.Id, t => t.Code);
             Overview.Row("Created", EntityUi.Date(Context, login.CreatedUtc));
 
-            PopulateUsage();
+            PopulateUsage(login);
             PopulateCaptains();
             PopulateSignIn(login);
         }
@@ -215,15 +215,27 @@ namespace Armada.Tui.Screens.Build
             return Context.Session.IsTenantAdmin;
         }
 
-        private void PopulateUsage()
+        private void PopulateUsage(RuntimeLogin login)
         {
             UsagePanel.Reset();
             UsagePanel.Section("Limits");
-            UsagePanel.Row("5-hour", UsageText(RuntimeLoginText.FiveHour(_Usage)));
-            UsagePanel.Row("Weekly", UsageText(RuntimeLoginText.Weekly(_Usage)));
+            double? fiveHour = RuntimeLoginText.FiveHour(_Usage);
+            double? weekly = RuntimeLoginText.Weekly(_Usage);
+            if (!fiveHour.HasValue && !weekly.HasValue)
+            {
+                // The dashboard's words for a login without plan limits to show; the grid keeps "-".
+                UsagePanel.Row("Limits", T(RuntimeLoginText.NoLimitsWords(login)), t => t.Muted);
+            }
+            else
+            {
+                UsagePanel.Row("5-hour", UsageText(fiveHour));
+                UsagePanel.Row("Weekly", UsageText(weekly));
+            }
+
             if (_Usage == null || _Usage.Snapshots.Count == 0)
             {
-                UsagePanel.Row("Usage", T("No usage observed yet. Usage appears after a captain on this login runs or captures."), t => t.Muted);
+                if (login.Mode != RuntimeLoginModeEnum.ApiKey)
+                    UsagePanel.Row("Usage", T("No usage observed yet. Usage appears after a captain on this login runs or captures."), t => t.Muted);
                 return;
             }
 

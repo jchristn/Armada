@@ -42,7 +42,7 @@ namespace Armada.Helm.Commands
                     return 1;
                 }
 
-                PersonaRendering.Write(current);
+                PersonaRendering.Write(current, await PersonaLoginAccountsAsync(current).ConfigureAwait(false));
                 return 0;
             }
 
@@ -65,7 +65,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine(ladder.Count == 0
                 ? $"[green]Escalation ladder cleared for[/] [bold]{Markup.Escape(settings.Name)}[/]."
                 : $"[green]Escalation ladder saved for[/] [bold]{Markup.Escape(settings.Name)}[/] ({ladder.Count} rungs).");
-            if (updated != null) PersonaRendering.Write(updated);
+            if (updated != null) PersonaRendering.Write(updated, await PersonaLoginAccountsAsync(updated).ConfigureAwait(false));
             return 0;
         }
     }
