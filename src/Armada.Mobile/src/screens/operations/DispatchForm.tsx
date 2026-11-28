@@ -7,6 +7,7 @@ import {
   pipelineStepPersonas, seedStepAssignments, type DispatchPrefillState, type StepAssignment,
 } from '@dashboard/lib/dispatchRequest';
 import { sortByName } from '@dashboard/lib/sortByName';
+import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
 import type { Captain, Persona, Pipeline, SelectedPlaybook, Vessel, VesselReadinessResult } from '@dashboard/types/models';
 import { AppText, Banner, Button, Screen, Section, SelectField, TextField } from '../../components/ui';
 import { errorMessage } from '../../data/errors';
@@ -17,6 +18,7 @@ import { DEFAULT_RUN_APPROVALS, RunApprovalFields, validRunApprovalOptions } fro
 import { SwitchField } from '../../components/ui/SwitchField';
 import { CaptainPickerField, FallbackTierField } from './w24/CaptainFields';
 import { PlaybookPicker } from '../../components/app/PlaybookPicker';
+import { CaptainTargetPicker } from '../../components/app/CaptainTargetPicker';
 import { ReadinessCard } from './w24/ReadinessCard';
 import { DispatchWarningsSheet, OverlapPreviewPanel, useOverlapPreview } from '../blackbox/DispatchWarnings';
 import { dispatchWarningsOf, warningCount, type DispatchWarnings } from '../blackbox/insightModel';
@@ -26,7 +28,8 @@ export const DISPATCH_NAVIGATE_DELAY_MS = 1500;
 
 /**
  * The Dispatch tab (the dashboard's Dispatch page): vessel with its readiness, pipeline, priority, optional voyage
- * title, the description, playbooks, and a captain per pipeline step (or one for every step). Dispatching creates a
+ * title, the description, playbooks, who runs it (1.6.0 captain target with its live preview: this captain, any captain
+ * on a login, any captain of a runtime, or lowest usage of a runtime), and a captain per pipeline step (or one for every step). Dispatching creates a
  * voyage and opens it. `prefill` is the draft a link carried (from a vessel, planning session, workspace, incident,
  * or backlog item). The form is its own scrolling screen (`header` scrolls above it, for the hub's tab bar) with the
  * Dispatch button and its result in a footer that stays reachable.
@@ -56,6 +59,8 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
   const [objectiveId] = useState(prefill?.objectiveId ?? '');
   const [selectedPlaybooks, setSelectedPlaybooks] = useState<SelectedPlaybook[]>(prefill?.selectedPlaybooks ?? []);
   const [assignments, setAssignments] = useState<Record<string, StepAssignment>>({});
+  const [targetDraft, setTargetDraft] = useState<CaptainTargetDraft>(() => emptyTargetDraft());
+  const [targetTried, setTargetTried] = useState(false);
   const [readiness, setReadiness] = useState<VesselReadinessResult | null>(null);
   const [readinessFor, setReadinessFor] = useState('');
   const [approvalOptions, setApprovalOptions] = useState({ ...DEFAULT_RUN_APPROVALS });
@@ -106,6 +111,12 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
       setResult({ ok: false, message: t('Please select a vessel.') });
       return;
     }
+    const targetError = targetDraftError(targetDraft);
+    if (targetError) {
+      setTargetTried(true);
+      setResult({ ok: false, message: t(targetError) });
+      return;
+    }
     const multiStage = pipeline != null && pipeline.stages.length > 1;
     setDispatching(true);
     setResult(null);
@@ -113,6 +124,7 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
       const request = buildDispatchVoyageRequest({
         vesselId, prompt, priority, voyageTitle, objectiveId, pipeline: selectedPipeline, selectedPlaybooks,
         stepAssignments: effectiveAssignments, multiTaskTitle: t('Multi-task voyage'),
+        captainTarget: buildCaptainTarget(targetDraft),
       });
       const voyage = await createVoyage({ ...request, approvalOptions });
       const missionCount = multiStage
@@ -217,6 +229,24 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
           <PlaybookPicker value={selectedPlaybooks} onChange={setSelectedPlaybooks} disabled={dispatching} testID="dispatch-playbooks" />
           <Button label={t('Manage playbooks')} variant="ghost" icon="book-outline" onPress={() => router.push('/playbooks' as Href)} testID="dispatch-manage-playbooks" />
         </View>
+        <Section
+          title={t('Who runs it')}
+          footer={targetDraft.mode !== 'auto' ? t('This choice runs the first step. Later steps use their captain below, their stage target or the usual routing.') : undefined}
+        >
+          <View style={styles.step}>
+            <CaptainTargetPicker
+              value={targetDraft}
+              onChange={setTargetDraft}
+              captains={captains}
+              persona={stepPersonas[0]}
+              vesselId={vesselId || undefined}
+              disabled={dispatching}
+              showValidation={targetTried}
+              testID="dispatch-target"
+            />
+            <Button label={t('Manage logins')} variant="ghost" icon="key-outline" onPress={() => router.push('/captains?tab=logins' as Href)} testID="dispatch-manage-logins" />
+          </View>
+        </Section>
         <Section
           title={t('Captain Assignments')}
           footer={stepPersonas.length > 0

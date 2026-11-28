@@ -24,6 +24,8 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { pattern: "/workspace/:vesselId", dashboard: "/workspace/:vesselId", tab: "work", title: "Workspace", workstream: "W3.1", redirect: null, file: "(app)/(work)/workspace/[vesselId]/index.tsx" },
   { pattern: "/workspace/:vesselId/:panel", dashboard: "/workspace/:vesselId/:panel", tab: "work", title: "Workspace", workstream: "W3.1", redirect: null, file: "(app)/(work)/workspace/[vesselId]/[panel].tsx" },
   { pattern: "/captains", dashboard: "/captains", tab: "work", title: "Captains", workstream: "W3.2", redirect: null, file: "(app)/(work)/captains/index.tsx" },
+  { pattern: "/captains/logins", dashboard: "/captains/logins", tab: "work", title: "Logins", workstream: "W0.5", redirect: "/captains?tab=logins", file: "(app)/(work)/captains/logins/index.tsx" },
+  { pattern: "/captains/logins/:id", dashboard: "/captains/logins/:id", tab: "work", title: "Login", workstream: "W3.2", redirect: null, file: "(app)/(work)/captains/logins/[id].tsx" },
   { pattern: "/captains/:id", dashboard: "/captains/:id", tab: "work", title: "Captain", workstream: "W3.2", redirect: null, file: "(app)/(work)/captains/[id].tsx" },
   { pattern: "/model-profiles", dashboard: "/model-profiles", tab: "work", title: "Model Profiles", workstream: "W0.5", redirect: "/captains?tab=profiles", file: "(app)/(work)/model-profiles/index.tsx" },
   { pattern: "/model-profiles/:id", dashboard: "/model-profiles/:id", tab: "work", title: "Model Profile", workstream: "W3.2", redirect: null, file: "(app)/(work)/model-profiles/[id].tsx" },

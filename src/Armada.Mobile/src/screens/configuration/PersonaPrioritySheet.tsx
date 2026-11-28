@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CAPTAIN_TIERS } from '@dashboard/lib/captainForm';
-import { personaRoutingForm, validatePersonaPriorities, personaPriorityTargets, priorityTarget, priorityTargetPatch, type PersonaRoutingForm } from '@dashboard/lib/personaPriorities';
-import { enumerateModelEndpoints } from '@dashboard/api/client';
+import { countPriorityMatches, PERSONA_STRATEGIES, personaRoutingForm, personaStrategyPayload, validatePersonaPriorities, personaPriorityTargets, priorityTarget, priorityTargetPatch, type PersonaRoutingForm } from '@dashboard/lib/personaPriorities';
+import { STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
+import { loginIdentity, runtimeLabel } from '@dashboard/lib/runtimeLogins';
+import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
+import { enumerateModelEndpoints, listCaptains } from '@dashboard/api/client';
 import { listAll } from '@dashboard/api/paging';
-import type { ModelEndpoint, Persona, PersonaCaptainPriority } from '@dashboard/types/models';
+import type { Captain, ModelEndpoint, Persona, PersonaCaptainPriority } from '@dashboard/types/models';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { FormActions } from '../../components/ui/StickyFooter';
 import { AppText } from '../../components/ui/AppText';
@@ -24,7 +27,11 @@ interface Props {
   list?: 'captainPriorities' | 'escalationLadder';
 }
 
-/** Structured ordered matcher editor; state is discarded when the sheet is closed. */
+/**
+ * Structured ordered matcher editor; state is discarded when the sheet is closed. Each entry matches on runtime, model,
+ * endpoint and minimum tier, and (1.6.0) one captain and one runtime login, all ANDed, with how many active captains
+ * match it today. The captain priorities also carry the persona's selection strategy (Server setting by default).
+ */
 export function PersonaPrioritySheet({ persona, onClose, onSave, list = 'captainPriorities' }: Props) {
   const { t } = useLocale();
   const ladder = list === 'escalationLadder';
@@ -39,6 +46,14 @@ export function PersonaPrioritySheet({ persona, onClose, onSave, list = 'captain
       .catch(err => { if (active) setError(errorText(err, t('Failed to load endpoints.'))); });
     return () => { active = false; };
   }, [t]);
+  // Captains and logins feed the Captain and Login matchers and the "matches now" count (1.6.0).
+  const [captains, setCaptains] = useState<Captain[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => listAll(listCaptains)).then(page => { if (active) setCaptains(page?.objects ?? []); }).catch(() => { if (active) setCaptains(null); });
+    return () => { active = false; };
+  }, []);
+  const loginOptions = useRuntimeLoginOptions();
   const targets = personaPriorityTargets(endpoints);
   function choices(priority: PersonaCaptainPriority) {
     const selected = priorityTarget(priority);
@@ -79,6 +94,22 @@ export function PersonaPrioritySheet({ persona, onClose, onSave, list = 'captain
           onChange={endpoint => update(index, { endpoint: endpoint || null })} />
         : <TextField label={t('Endpoint')} value={priority.endpoint ?? ''} editable={priority.runtime === 'Mux'} onChangeText={endpoint => update(index, { endpoint: endpoint || null })} autoCapitalize="none" />}
       <SelectField label={t('Minimum tier')} value={priority.minimumTier ?? ''} closeLabel={t('Close')} options={[...any, ...CAPTAIN_TIERS.map(tier => ({ value: tier, label: t(tier) }))]} onChange={minimumTier => update(index, { minimumTier: minimumTier || null })} />
+      <SelectField label={t('Captain')} value={priority.captainId ?? ''} closeLabel={t('Close')}
+        hint={t('Match only this one captain (1.6.0). Combined with the other fields, which must also match. Any matches every captain.')}
+        options={[...any, ...(captains ?? []).filter(c => !priority.runtime || c.runtime === priority.runtime || c.id === priority.captainId).map(c => ({ value: c.id, label: `${c.name} (${runtimeLabel(c.runtime)})` })),
+          ...(priority.captainId && !(captains ?? []).some(c => c.id === priority.captainId) ? [{ value: priority.captainId, label: priority.captainId }] : [])]}
+        onChange={captainId => update(index, { captainId: captainId || null })} testID={`priority-captain-${index}`} />
+      <SelectField label={t('Login')} value={priority.loginId ?? ''} closeLabel={t('Close')}
+        hint={t('Match only captains bound to this runtime login (1.6.0), so this priority uses that account. Any matches every login, including the host default.')}
+        options={[...any, ...loginOptions.logins.filter(l => !priority.runtime || l.runtime === priority.runtime || l.id === priority.loginId).map(l => ({ value: l.id, label: `${loginIdentity(l)} (${runtimeLabel(l.runtime)})` })),
+          ...(priority.loginId && !loginOptions.logins.some(l => l.id === priority.loginId) ? [{ value: priority.loginId, label: priority.loginId }] : [])]}
+        onChange={loginId => update(index, { loginId: loginId || null })} testID={`priority-login-${index}`} />
+      {captains ? (() => {
+        const matches = countPriorityMatches(captains, priority);
+        return <AppText variant="caption" color={matches === 0 ? 'warning' : undefined} muted={matches !== 0} accessibilityRole={matches === 0 ? 'alert' : undefined} style={styles.matches} testID={`priority-matches-${index}`}>
+          {matches === 0 ? t('Matches no captain today') : t('Captains matching now: {{count}}', { count: matches })}
+        </AppText>;
+      })() : null}
       <View style={styles.actions}>
         <Button label={t('Move up')} icon="arrow-up" onPress={() => move(index, -1)} disabled={index === 0} variant="secondary" style={styles.button} />
         <Button label={t('Move down')} icon="arrow-down" onPress={() => move(index, 1)} disabled={index === routing[list].length - 1} variant="secondary" style={styles.button} />
@@ -90,7 +121,11 @@ export function PersonaPrioritySheet({ persona, onClose, onSave, list = 'captain
     <SelectField label={t(ladder ? 'Add rung' : 'Add priority')} value="" placeholder={t('Choose a runtime to add')} closeLabel={t('Close')} options={targets}
       onChange={(target) => { if (target) setRouting(r => ({ ...r, [list]: [...r[list], priorityTargetPatch(target)] })); }} />
     {ladder ? null : <><SelectField label={t('When a priority is unavailable')} closeLabel={t('Close')} value={routing.priorityAvailability} options={[{ value: 'FallThrough', label: t('Try lower priorities') }, { value: 'WaitForFirstPriority', label: t('Wait for the first priority') }]} onChange={priorityAvailability => setRouting(r => ({ ...r, priorityAvailability }))} />
-    <SelectField label={t('When all priorities are unavailable')} closeLabel={t('Close')} value={routing.priorityExhaustion} disabled={routing.priorityAvailability === 'WaitForFirstPriority'} options={[{ value: 'Wait', label: t('Wait') }, { value: 'UseEligibleCaptain', label: t('Use any eligible captain') }]} onChange={priorityExhaustion => setRouting(r => ({ ...r, priorityExhaustion }))} /></>}
+    <SelectField label={t('When all priorities are unavailable')} closeLabel={t('Close')} value={routing.priorityExhaustion} disabled={routing.priorityAvailability === 'WaitForFirstPriority'} options={[{ value: 'Wait', label: t('Wait') }, { value: 'UseEligibleCaptain', label: t('Use any eligible captain') }]} onChange={priorityExhaustion => setRouting(r => ({ ...r, priorityExhaustion }))} />
+    <SelectField label={t('Selection strategy')} closeLabel={t('Close')} value={routing.selectionStrategy ?? ''}
+      hint={t('How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Use one login up first drains one login before the next. Server setting uses Settings > Usage selection.')}
+      options={[{ value: '', label: t('Server setting') }, ...PERSONA_STRATEGIES.map(strategy => ({ value: strategy, label: t(STRATEGY_TEXT[strategy]) }))]}
+      onChange={value => setRouting(r => ({ ...r, selectionStrategy: personaStrategyPayload(value) }))} testID="persona-strategy" /></>}
     {error ? <AppText accessibilityRole="alert" color="danger">{error}</AppText> : null}
   </BottomSheet>;
 }
@@ -100,5 +135,6 @@ const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
   cardTitle: { textTransform: 'uppercase', marginBottom: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  matches: { marginBottom: spacing.md },
   button: { marginBottom: 0 },
 });

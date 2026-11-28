@@ -11,6 +11,9 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { spacing } from '../../../theme/typography';
 import { useSocket } from '../../../socket/SocketContext';
 import { SelectionRecoverySheet } from './SelectionRecoverySheet';
+import { SelectionExplanationView, hasExplanation } from './SelectionExplanationView';
+import { useLoginLookup } from '../../../data/useLoginLookup';
+import { loginIdentity } from '@dashboard/lib/runtimeLogins';
 
 type ViewMode = 'comparison' | 'history' | 'preview';
 /** Mission-owned inspection with shared native controls; retained names never create dead captain links. */
@@ -94,6 +97,10 @@ function CaptainSelectionBody({ missionId, status, revision, onOpen }: Selection
   useEffect(() => { void load(); return () => abort.current?.abort(); }, [load, revision]);
   const choose = (value: ViewMode) => { setView(value); setPage(1); setRecord(null); setExpanded(true); };
   const rows = view === 'history' ? history : candidates;
+  const previewEvidence = view === 'preview' && evidence && 'reasonCode' in evidence ? evidence : null;
+  // Runtime logins named by the decision, the preview and the candidate rows (1.6.0), read once each for their names.
+  const logins = useLoginLookup([latest?.selectedLoginId, previewEvidence?.selectedLoginId, ...(candidates?.objects ?? []).map((row) => row.loginId)]);
+  const loginText = (id?: string | null) => { if (!id) return t('Host default login'); const l = logins.get(id); return l ? loginIdentity(l) : id; };
   const omitted = view === 'comparison' && evidence && 'omittedCandidates' in evidence ? evidence.omittedCandidates ?? [] : [];
   return <Section title={t('usageSelection.title')}>
     <View style={styles.content}>
@@ -113,6 +120,7 @@ function CaptainSelectionBody({ missionId, status, revision, onOpen }: Selection
           onPress={latest.selectedCaptainAvailable && latest.selectedCaptainId ? () => onOpen(`/captains/${encodeURIComponent(latest.selectedCaptainId!)}`) : undefined} />
         <KeyValueRow label={t('usageSelection.intendedModel')} value={latest.intendedModel ?? t('Unknown')} />
         <KeyValueRow label={t('usageSelection.reportedModel')} value={latest.reportedModel ?? t('Unknown')} />
+        {hasExplanation(latest) ? <SelectionExplanationView fields={latest} logins={logins} onOpen={onOpen} /> : null}
         <AppText>{t(latest.mode === 'Observe' && latest.outcome === 'Admitted' ? 'usageSelection.observeChoice' : selectionReasonKey(latest.reasonCode))}</AppText>
         <AppText variant="caption" muted>{formatDateTime(latest.evaluatedUtc)}</AppText>
       </> : null}
@@ -127,7 +135,13 @@ function CaptainSelectionBody({ missionId, status, revision, onOpen }: Selection
           { value: 'comparison', label: t('usageSelection.comparison') }, { value: 'history', label: t('History') },
           ...(status === 'Pending' ? [{ value: 'preview' as const, label: t('usageSelection.preview') }] : []),
         ]} />
-        {view === 'preview' && evidence && 'reasonCode' in evidence ? <AppText>{t(selectionReasonKey(evidence.reasonCode))}</AppText> : null}
+        {previewEvidence ? <AppText>{t(selectionReasonKey(previewEvidence.reasonCode))}</AppText> : null}
+        {previewEvidence && hasExplanation(previewEvidence) ? (
+          <SelectionExplanationView fields={{ ...previewEvidence, selectedCaptainId: previewEvidence.actualCaptainId ?? previewEvidence.hypotheticalCaptainId }} logins={logins} onOpen={onOpen} testID="selection-preview-explanation" />
+        ) : null}
+        {previewEvidence?.runnerUpCaptainId ? (
+          <AppText variant="caption" muted>{t('Runner-up: {{captain}}', { captain: candidates?.objects.find((row) => row.captainId === previewEvidence.runnerUpCaptainId)?.captainName || previewEvidence.runnerUpCaptainId })}</AppText>
+        ) : null}
         {view === 'comparison' && evidence && 'policy' in evidence ? <AppText variant="caption" muted>{t('usageSelection.policyBudget', { reserve: percent(evidence.policy.reservePercent), estimate: percent(evidence.policy.perAttemptReservationPercent) })}</AppText> : null}
         {view === 'history' ? <>
           <SegmentedControl label={t('usageSelection.historyFilter')} value={outcome} onChange={value => { setOutcome(value); setPage(1); }} options={[
@@ -143,8 +157,10 @@ function CaptainSelectionBody({ missionId, status, revision, onOpen }: Selection
           <KeyValueRow label={t('Captain')} value={row.captainName || row.captainId}
             onPress={row.captainAvailable ? () => onOpen(`/captains/${encodeURIComponent(row.captainId)}`) : undefined} />
           <AppText selectable variant="caption" muted>{row.model || t('Unknown')}</AppText>
+          {row.loginId !== undefined ? <AppText variant="caption" muted testID={`selection-candidate-login-${row.captainId}`}>{t('Runs as {{account}}', { account: loginText(row.loginId) })}</AppText> : null}
           <AppText variant="label">{t(selectionOutcomeKey(row, view === 'preview'))}</AppText>
           <AppText>{t(selectionReasonKey(row.reasonCode))}</AppText>
+          {row.lossReasonCode && row.lossReasonCode !== row.reasonCode ? <AppText variant="caption">{t('Lost because: {{reason}}', { reason: t(selectionReasonKey(row.lossReasonCode)) })}</AppText> : null}
           <AppText variant="caption" muted>{t('usageSelection.headroomValue', { value: percent(row.availablePercent) })}</AppText>
           {row.capturedUtc ? <AppText variant="caption" muted>{t('usageSelection.observedAt', { time: formatDateTime(row.capturedUtc) })}</AppText> : null}
           {row.nextReconsiderUtc ? <AppText variant="caption" muted>{t('usageSelection.reconsiderAt', { time: formatDateTime(row.nextReconsiderUtc) })}</AppText> : null}

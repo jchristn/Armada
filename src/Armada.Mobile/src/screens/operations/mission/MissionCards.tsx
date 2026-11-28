@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { assignmentAdviceTarget } from '@dashboard/lib/assignmentAdvice';
+import { assignmentAdviceTarget, loginBlockerActions } from '@dashboard/lib/assignmentAdvice';
+import { selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { assignmentBlockerTitle, type MissionLandingState } from '@dashboard/lib/missionActions';
 import type { LandingPreviewResult, MissionAssignmentBlocker } from '@dashboard/types/models';
 import { shownOfTotal, type PullRequestEvidence } from '@dashboard/lib/pullRequestEvidence';
@@ -10,9 +11,14 @@ import { openExternalUrl } from '../../../lib/externalLinks';
 
 const pad = { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm };
 
-/** Why a Pending mission is waiting (the dashboard's AssignmentBlockerCard), with links to what holds it. */
+/**
+ * Why a Pending mission is waiting (the dashboard's AssignmentBlockerCard), with links to what holds it. A runtime
+ * login reason (1.6.0: signed out, at its concurrency limit, cooling down, no captain bound, Harbor too old, login
+ * unusable on its host) adds a Runtime login part with the step that clears it and a button to it.
+ */
 export function AssignmentBlockerCard({ blocker, onOpen }: { blocker: MissionAssignmentBlocker; onOpen: (path: string) => void }) {
   const { t, formatDateTime } = useLocale();
+  const loginActions = loginBlockerActions(blocker);
   return (
     <Section title={t('Why This Mission Is Waiting')}>
       <View style={[pad, styles.gap]} testID="mission-assignment-blocker">
@@ -20,9 +26,21 @@ export function AssignmentBlockerCard({ blocker, onOpen }: { blocker: MissionAss
           <AppText variant="label" style={styles.flex}>{t(assignmentBlockerTitle(blocker.reason))}</AppText>
           <StatusBadge label={t('Pending')} tone={blocker.reason === 'AwaitingDispatch' ? 'success' : 'warning'} />
         </View>
-        <AppText selectable>{blocker.summary}</AppText>
+        <AppText selectable>{blocker.selectionReasonCode ? t(selectionReasonKey(blocker.selectionReasonCode)) : blocker.summary}</AppText>
         {blocker.untilUtc ? <AppText muted>{t('Expected to clear at {{time}}', { time: formatDateTime(blocker.untilUtc) })}</AppText> : null}
       </View>
+      {loginActions.length > 0 ? (
+        <View style={[pad, styles.gap]} testID="mission-blocker-login">
+          <AppText variant="label" accessibilityRole="header">{t('Runtime login')}</AppText>
+          {loginActions.map((action) => (
+            <View key={action.code} style={styles.gap} testID={`mission-blocker-login-${action.code}`}>
+              <AppText>{t(action.text)}</AppText>
+              {action.untilUtc ? <AppText muted>{t('Cooldown ends {{time}}', { time: formatDateTime(action.untilUtc) })}</AppText> : null}
+              <Button label={t(action.label)} variant="secondary" onPress={() => onOpen(action.path)} />
+            </View>
+          ))}
+        </View>
+      ) : null}
       {(blocker.advice ?? []).map((advice, index) => {
         const target = assignmentAdviceTarget(advice, false);
         return <View key={index} style={[pad, styles.gap]}>

@@ -41,7 +41,7 @@ AREA_WORKSTREAMS = {
     "Merge Queue": "W2.4", "Docks": "W2.4", "Signals": "W2.4", "Events": "W2.4",
     "Vessels": "W3.1", "Vessel Health": "W3.1", "Vessel Import": "W3.1", "Vessel History": "W3.1", "Workspace": "W3.1",
     "Workspace terminal": "W3.1", "Workspace diff (review)": "W3.1",
-    "Fleets": "W3.2", "Captains": "W3.2", "Fleet Actions": "W3.2",
+    "Fleets": "W3.2", "Captains": "W3.2", "Fleet Actions": "W3.2", "Runtime logins (1.6.0)": "W3.2",
     "Objectives": "W3.3", "Planning Sessions": "W3.3",
     "Deployments": "W4.1", "Environments": "W4.1", "Releases": "W4.1", "Incidents": "W4.1", "Runbooks": "W4.1",
     "Check Runs": "W4.1",

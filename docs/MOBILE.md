@@ -10,6 +10,7 @@ Developer setup, the code layout, and the test tooling are in
 - [Connecting to an Admiral](#connecting-to-an-admiral)
 - [Face ID, Touch ID, and fingerprint](#face-id-touch-id-and-fingerprint)
 - [Push notifications](#push-notifications)
+- [Runtime logins](#runtime-logins)
 - [Security](#security)
 - [Building and store submission](#building-and-store-submission)
 - [Troubleshooting](#troubleshooting)
@@ -291,14 +292,60 @@ notifications are not available.
 | An Ask reply says the CLI "is not installed on the Admiral host" | The Admiral (for example a Docker image) has no agent CLI. Connect a Harbor on a machine where the CLI and its login live: Ask turns then run there (see [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run)) |
 | An Ask reply says "No Harbor is connected to run this captain" | `requireHarborForLaunch` is on and none of your Harbors that advertises the captain's runtime is connected. Start your Harbor, or check that its `AccessKey` is one of your credentials |
 
-## Runtime logins (planned)
+## Runtime logins
 
-A Logins tab for the Captains hub is planned for the mobile app and is not in it yet. When it lands it will list each
-runtime login with its harness, host, account and status, open a login to verify it or copy its sign-in command, and
-add a Login field to the captain sheet and a target choice ("any Claude Code", "lowest usage Codex") to the dispatch
-forms. The phone will not create login directories; signing in to a vendor account happens in a terminal on the
-login's host. Until then, logins are managed from the REST API or MCP, and the app shows captains as before. See
-[RUNTIME_LOGINS.md](RUNTIME_LOGINS.md).
+A runtime login is one vendor account for one harness on one host (see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md)). The
+app shows them, checks them, and lets you choose which one runs your work. It does not create them: signing in to a
+vendor account happens in a terminal on the login's host, and logins are added from the dashboard's Logins tab, with
+`armada runtime-login add`, or in Harbor. A login appears in the app as soon as it exists.
+
+- **Captains > Logins** lists every login you can see. The account email (or the login name) is the most prominent
+  text of a row, then the harness, the host (Admiral host or the Harbor's name), and how many captains run as it.
+  The status is a badge with a word (Signed in, Not verified, Signed out, Expired, Host unreachable, Check failed,
+  and Inactive for a drained login), never color alone. Two bars show how much of the five-hour and weekly limits is
+  left, each with its reset time, and when usage was last checked; an API key login says it has no plan limits. Search
+  by name and filter by harness, host, and status (the filters run on the server). With no logins the tab says where
+  to add one; when loading fails it shows the error and **Retry**. On a tablet the login opens beside the list.
+- **A login's page** (`/captains/logins/:id`) shows the account, harness and host, status, plan, and what to do when
+  it needs attention (signed out, expired, unreachable, a sign-in expiring soon, automatic renewal failing). Tenant
+  administrators get **Verify** (checks the login on its host now; it can take up to a minute), **Drain** or
+  **Activate**, and the **Sign-in command**: the exact command for the host, one choice per shell with the host's own
+  shell first, with **Copy command** and **Copy directory**. Armada never runs it; paste it into a terminal on that
+  host, finish the vendor's sign-in, then Verify. The section opens by itself while the login is not signed in.
+  An API key login shows only the key's last four characters; **Set API key** takes a new key in a hidden field,
+  sends it once to the login's host, and shows only the new preview afterward. The page also lists the usage, every
+  field of the record, the captains that run as it, and **View JSON** (which never contains a credential). Other
+  users see the same page without the actions, with a note to ask a tenant administrator.
+- **The captain form** has a **Login** field for harness runtimes: **Host default login** (whatever the host user is
+  signed into, as before 1.6.0) or a login of the captain's runtime, each with its host and status. A login that keeps
+  captains from running shows a warning and **Fix the login**. The captain's page shows the login it runs as.
+- **Who runs it.** Dispatch, Create Voyage (for every mission, and optionally per mission), and Ask Armada's
+  `/dispatch` form choose a captain target: **Automatic** (the usual routing), **This captain**, **Any captain on a
+  login**, **Any captain of a runtime** (optionally one model), or **Lowest usage of a runtime** (the captain whose
+  login has the most allowance left). **Strict** starts on for the login and runtime choices, so "any Claude Code"
+  waits for a Claude Code captain instead of running elsewhere. A live preview under the choice says who would run
+  the work now, as which account, how much of the limit is left, and the runner-up; or why it would wait, with a
+  button to the screen that fixes it.
+- **Persona priorities** can match one **Captain** and one **Login** (with runtime, model, endpoint, and tier, all of
+  which must match), show how many active captains each entry matches today, and set the persona's **Selection
+  strategy** (Server setting, First available, Lowest usage, or Use one login up first).
+- **Mission detail** explains a captain choice: what the work asked for and where that came from (the mission,
+  voyage, stage, persona, or server), the strategy, the login it runs as with its band and remaining allowance (tap
+  to open the login), and the routing step that matched. Candidates show the login each runs as and why it lost. A
+  Pending mission held by a login (signed out, at its concurrency limit, cooling down, no captain bound, a Harbor too
+  old, the login unusable on its host) says so with the step that clears it.
+- **Voyage detail** shows the voyage's captain assignments (any captain on a login, any or lowest usage of a runtime,
+  a captain) and its default target, reading the assignment rows first and the older JSON field only when a voyage
+  has none.
+- **Settings > Server > Runtime Logins** (administrators) edits how often logins are verified and their usage read,
+  the check timeout, the expiry warning, idle renewal, how account emails are shown (full or masked), the managed
+  login directory, API keys at launch, and the Antigravity version gate.
+
+A login that signs out or expires, or whose automatic renewal fails twice in a row, adds an entry to the notification
+center and a toast while the app is connected (the `login.changed` and `login.renewal_failed` events); the entry opens
+the login. The Admiral does not send a push notification for logins yet (there is no runtime login push category), so
+nothing arrives while the app is closed. The app already accepts and opens a login push (`login_signed_out`,
+`login_renewal_failed`) for when the server adds one.
 
 ## Persona routing configuration
 
