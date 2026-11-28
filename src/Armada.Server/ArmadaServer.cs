@@ -168,6 +168,8 @@ namespace Armada.Server
         private IAdmiralService _Admiral = null!;
         private AgentRuntimeFactory _RuntimeFactory = null!;
         private RuntimeLoginService? _RuntimeLogins = null;
+        private IRuntimeLoginOperations? _RuntimeLoginOperations = null;
+        private RuntimeLoginVerificationService? _RuntimeLoginVerification = null;
 
         private Webserver _App = null!;
         private McpHttpServer _McpServer = null!;
@@ -386,15 +388,12 @@ namespace Armada.Server
             _RuntimeFactory.LoginResolver = new DatabaseRuntimeLoginResolver(_Database);
             missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database);
             _RuntimeLogins = new RuntimeLoginService(_Database, _Logging);
-            _RuntimeLogins.OnLoginChanged = change =>
+            _RuntimeLogins.OnLoginChanged = async change =>
             {
                 _WebSocketHub?.BroadcastRuntimeLoginChange(change);
-                return Task.CompletedTask;
+                if (_RuntimeLoginAccess != null) await _RuntimeLoginAccess.PublishTelemetryAsync().ConfigureAwait(false);
             };
             _RuntimeLogins.OnRenewalFailing = evt => _WebSocketHub?.BroadcastRuntimeLoginRenewalFailed(evt);
-            // COMPOSITION (ML-3.x, agent B): the IRuntimeLoginOperations implementation (verify, sign-in, discover, adopt,
-            // import, and the Harbor runtime-login.probe) is constructed here from _RuntimeLogins, _HarborConnectionManager
-            // and Armada.Runtimes.Logins.RuntimeLoginHost.Leases, and exposed to the routes below.
             _FleetCategorizationService = new FleetCategorizationService(_Database, _Settings, _JobService, new CaptainPromptRunner(_RuntimeFactory, _Logging) { Settings = _Settings }, _PromptTemplateService, _Logging);
             _VesselImportService = new VesselImportService(_Database, _Settings, new VesselDiscoveryService(_Database, _Settings), _VesselService, _JobService, _Logging, _FleetCategorizationService);
             _Workspace = new WorkspaceService();
@@ -467,6 +466,20 @@ namespace Armada.Server
             RuntimeLoginHostChannel loginHosts = new RuntimeLoginHostChannel(_HarborConnectionManager, _Logging);
             _RuntimeLogins.ApiKeyWriter = loginHosts.WriteApiKeyAsync;
             _RuntimeLogins.HostCredentialRemover = loginHosts.RemoveHostCredentialsAsync;
+            // Host-side login operations (verify, sign-in, discover, adopt, import) run locally on this host or on the login's
+            // Harbor; scheduled verification quarantines and releases captains of logins that sign out or back in.
+            Armada.Runtimes.Logins.RuntimeLoginHostOperations loginHostOps = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
+            loginHostOps.Prober.DefaultTimeoutSeconds = _Settings.RuntimeLogins.ProbeTimeoutSeconds;
+            Armada.Runtimes.Logins.RuntimeLoginOperations loginOperations = new Armada.Runtimes.Logins.RuntimeLoginOperations(_RuntimeLogins, _Database, _Settings.RuntimeLogins, loginHostOps, _HarborConnectionManager, _Logging);
+            loginOperations.OnCaptainsChanged = (changedLogin, gate) =>
+            {
+                admiralService.RequestDispatch();
+                return Task.CompletedTask;
+            };
+            _RuntimeLoginOperations = loginOperations;
+            _RuntimeLoginVerification = new RuntimeLoginVerificationService(loginOperations, _Database, _Settings.RuntimeLogins, _Logging);
+            _RuntimeLoginVerification.OnNotification = (notifiedLogin, eventType) =>
+                EmitEventAsync(eventType, "Runtime login " + notifiedLogin.Name + " (" + notifiedLogin.Runtime + "): " + (notifiedLogin.StatusDetail ?? notifiedLogin.Status.ToString()), "runtime_login", notifiedLogin.Id);
             _HarborMetricsRecorder = new HarborMetricsRecorder(_Database, _Logging, _Settings.Harbor);
             _HarborConnectionManager.RestoredJobReconnectGrace = TimeSpan.FromSeconds(_Settings.Harbor.HeartbeatTimeoutSeconds);
             _HarborConnectionManager.Metrics = _HarborMetricsRecorder;
@@ -560,7 +573,7 @@ namespace Armada.Server
                 _HarborConnectionManager,
                 _Logging);
             _UsageAccess = new UsageAccessService(_Database, _UsageCapture, _UsageCaptureScheduler, _Settings.UsageCapture, _HarborConnectionManager);
-            _RuntimeLoginAccess = new RuntimeLoginAccessService(_Database, new RuntimeLoginService(_Database, _Logging), _Settings, null, _UsageAccess);
+            _RuntimeLoginAccess = new RuntimeLoginAccessService(_Database, _RuntimeLogins!, _Settings, _RuntimeLoginOperations, _UsageAccess);
             _UsageCapture.SnapshotCommitted += (snapshot, captainIds) => _WebSocketHub?.BroadcastToTenant(snapshot.TenantId, "usage.snapshot", new { tenantId = snapshot.TenantId, snapshotId = snapshot.Id, hostId = snapshot.HostId, runtime = snapshot.Runtime, provider = snapshot.Provider, captainIds, capturedUtc = snapshot.CapturedUtc, status = snapshot.Status });
             _FleetActionService = new FleetActionService(_Database, _Settings, _FleetActionRunner, fleetActionSeeder, _Logging);
             try
@@ -1127,6 +1140,7 @@ namespace Armada.Server
             _BlackBox?.Background.Start();
             _BlackBox?.Insights.Background.Start();
             _ModelAlertService.Start();
+            _RuntimeLoginVerification?.Start();
 
             // Rebuild the default-on capture groups now so the
             // scheduler starts from a complete picture (with randomized initial due times).
@@ -1187,6 +1201,15 @@ namespace Armada.Server
             catch (Exception ex)
             {
                 _Logging.Warn(_Header + "error writing Harbor link samples on shutdown: " + ex.Message);
+            }
+
+            try
+            {
+                _RuntimeLoginVerification?.StopAsync().GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "error stopping runtime login verification: " + ex.Message);
             }
 
             _VesselHealthService?.Dispose();
@@ -1680,9 +1703,6 @@ namespace Armada.Server
                 .Register(_App, authenticate, _AuthorizationService);
 
             new StorageRoutes(_StorageInventory, _JsonOptions).Register(_App, authenticate, _AuthorizationService);
-
-            // COMPOSITION (Phase 6, agent C): register the runtime login REST routes here with _RuntimeLogins (and agent B's
-            // IRuntimeLoginOperations); the MCP tools take the same service through McpToolRegistrar.
 
             // Fleets
             new FleetRoutes(_Database, EmitEventAsync, _JsonOptions)

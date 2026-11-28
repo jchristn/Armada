@@ -67,6 +67,7 @@ namespace Armada.Harbor
         #region Private-Members
 
         private readonly HarborAppSettings _Settings;
+        private readonly Armada.Runtimes.Logins.RuntimeLoginHostOperations _RuntimeLoginHandler = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
         private readonly LoggingModule _Logging;
         private readonly HarborRuntimeDetector _RuntimeDetector = new HarborRuntimeDetector();
         private LocalHostCommandExecutor? _Executor = null;
@@ -177,7 +178,8 @@ namespace Armada.Harbor
                     // Claude Keychain item is removed here. The writer is built per request so it uses the current planner.
                     client.RuntimeLoginSecrets = request => new Armada.Runtimes.Logins.RuntimeLoginSecretWriter().Handle(request);
                     client.RuntimeLoginCleanup = (request, cleanupToken) => new Armada.Runtimes.Logins.RuntimeLoginHostCleanup().HandleAsync(request, cleanupToken);
-                    // COMPOSITION (ML-3.2, agent B): the Harbor runtime-login.probe handler is set on the client here.
+                    // Probe, discovery, sign-in and import requests for this Harbor's logins run here.
+                    client.RuntimeLoginHandler = _RuntimeLoginHandler;
                     client.StorageCollector = async storageToken =>
                     {
                         HarborDockSettings storageDocks = _Settings.BuildDockSettings();
