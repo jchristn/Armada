@@ -10,6 +10,18 @@ Personas can define `captainPriorities`, an ordered list of runtime/model/endpoi
 
 A nonempty hierarchy replaces the persona default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding a persona role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
+Since 1.6.0 a priority entry (and an escalation rung) can also name a `captainId` or a `loginId`. Those AND with the
+runtime, model, endpoint and tier fields like the others, so `{ "loginId": "rlg_work", "model": "claude-opus-5-5" }`
+matches only Opus captains bound to that [runtime login](RUNTIME_LOGINS.md). Saving checks only the shape of an entry
+(a blank or oversized id is rejected); an id that matches no captain in the tenant is stored and simply never
+matches, so check the routing explanation after deleting a login. A persona also gained
+`selectionStrategy`: `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or
+`MostUsedAllowance` (drain one login before the next). Null keeps the server-wide usage selection strategy, and a
+strategy on the mission, the voyage assignment or the pipeline stage wins over the persona's. Migration 147 added the
+columns on all four database providers; existing personas keep empty matchers and a null strategy, so they route as
+before. A priority list such as `[login personal, login foundation, runtime ClaudeCode]` is the usual way to say
+"spend the personal subscription first"; the selection decision names the priority that won.
+
 
 ## Table of Contents
 
@@ -74,6 +86,7 @@ Key design decisions:
 | `Description` | string? | What this stage does |
 | `RequiresReview` | bool | When true, the stage's mission stops in `Review` and waits for an explicit approve/deny before the pipeline continues (default false) |
 | `ReviewDenyAction` | `ReviewDenyActionEnum` | What a denied review does: `RetryStage` (default; send the same stage back for rework) or `FailPipeline` (fail the stage and cancel downstream stages) |
+| `CaptainTarget` | `CaptainTarget?` | Optional (1.6.0): who runs this stage, as a captain, any captain on a runtime login, or any captain of a runtime (optionally one model), with an optional strategy and `Strict` flag. Stored in `pipeline_stage_captain_targets` (migration 148) and copied onto each stage mission when a voyage is created. Null routes the stage by its persona as before. See [Stage targets](#stage-targets) |
 
 **Source:** `src/Armada.Core/Models/PipelineStage.cs`
 
@@ -88,7 +101,8 @@ Key design decisions:
 | `IsBuiltIn` | bool | True for system-shipped personas |
 | `Active` | bool | Whether the persona is active |
 | `Scope` | `ScopeEnum` | `TenantWide` (default) or `UserSpecific` |
-| `CaptainPriorities` | ordered matchers | Runtime, model, Mux endpoint, and minimum tier classes, evaluated in list order |
+| `CaptainPriorities` | ordered matchers | Runtime, model, Mux endpoint, minimum tier, and (1.6.0) captain and runtime login classes, evaluated in list order |
+| `SelectionStrategy` | `CaptainSelectionStrategyEnum?` | Strategy for this persona's missions (1.6.0); null keeps the server setting. A mission, voyage assignment or stage strategy wins |
 | `PriorityAvailability` | enum | FallThrough (default) or WaitForFirstPriority |
 | `PriorityExhaustion` | enum | Wait (default) or UseEligibleCaptain |
 | `DefaultCaptainId` | string? | Optional preferred captain for missions of this persona (see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md)) |
@@ -319,6 +333,26 @@ that refused it is recorded as one typed blocker; the gates and their order are 
 The preferred captain comes from the dispatch payload, the voyage's per-persona override, or the persona's `DefaultCaptainId`. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) and [SCHEDULING.md](SCHEDULING.md#why-a-mission-is-waiting).
 
 **Source:** `src/Armada.Core/Services/MissionCaptainRouter.cs` (eligibility, tier, context fit, Judge strength and ranking)
+
+### Stage targets
+
+A stage can ask for who runs it without inventing a persona for the purpose. The common case is a Judge that should
+review on whichever Codex login has the most headroom while the Workers stay on Claude Code:
+
+```json
+{ "order": 3, "personaName": "Judge", "captainTarget": { "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" } }
+```
+
+The stage target sits third in the precedence order that `CaptainTargetResolver` enforces: a target on the mission
+itself, then the voyage's assignment for the stage's persona, then the stage target, then the persona's captain
+priorities, its default captain, and the general buckets. The target is copied onto each stage mission at voyage
+creation with source `Stage`, so editing the pipeline later changes new voyages only, and the mission's selection
+decision reports `TargetSource` `Stage`. Judge rules still apply on top of it: review authors are excluded or ranked
+last, and the Judge strength rule ranks strong enough captains first. A non-strict stage target falls back to the
+persona's routing when none of its captains is free; a strict one waits. A target with the wrong fields for its kind
+is rejected when the pipeline is saved (`400` over REST, `InvalidArgument` over MCP); a target whose captain or login
+no longer exists stays stored and matches nothing, so a strict one waits. See
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160) for strategies and worked examples.
 
 ---
 
