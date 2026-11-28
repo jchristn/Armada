@@ -6,7 +6,7 @@ Screenshots are in `benchmarks/results/1.6.0/ux-pass-2/` (git-ignored): `before/
 
 ## Summary
 
-No S1 findings. 8 S2, 13 S3 and 6 S4. Every S2 is fixed. 10 of the 13 S3 are fixed (the three left need the backend or a change to existing catalog keys); 1 of the 6 S4 is fixed and 1 partly. The pass 1 leftovers that are UI (UX1-25 to UX1-31, UX1-M18 to UX1-M20) are fixed; UX1-23 and UX1-24 still wait on the backend work running in parallel (see "Consumption follow-ups").
+No S1 findings. 8 S2, 13 S3 and 6 S4. Every S2 is fixed. 11 of the 13 S3 are fixed (UX2-16 needs a change to existing catalog keys; UX2-21 needs a backend aggregate); 1 of the 6 S4 is fixed and 1 partly. The pass 1 leftovers that are UI (UX1-25 to UX1-31, UX1-M18 to UX1-M20) are fixed, and after merging the backend support (feature/v1.6.0 at 25786c86a) so are UX1-23, UX1-24 and UX1-M17 (see "Backend support consumed").
 
 | Task (ML-15.1) | Target | Before | After |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Seconds are estimated at about 2.5 s a click, 4 s a typed field and 3 to 8 s for
 ## How it was checked
 
 - Dashboard: the production build served by `vite preview`, every `/api/v1` call answered by a Playwright route mock (pass 1's capture script, extended in a scratch folder, not committed). It adds a planning session (for the Dispatch From Session card), the drain dialog, the wizard's verified and bind steps, the login page's inline verify, the status filter from the URL, and a stage target dialog path that works at 390 px (through Edit stages).
-- Before: 34 screens at 1280 and 390 px in light and dark, English (136 captures). After: the 15 login screens in English, German and Japanese, light and dark, at 1280 and 390 px (180 captures), plus the changed screens at 1280 and 390 px in English. Each capture checks page overflow, clipped labels, modal overflow, unnamed buttons and console errors.
+- Before: 34 screens at 1280 and 390 px in light and dark, English (136 captures). After: the 15 login screens in English, German and Japanese, light and dark, at 1280 and 390 px (180 captures), plus the changed screens at 1280 and 390 px in English. Each capture checks page overflow, clipped labels, modal overflow, unnamed buttons and console errors. The after matrix flagged nothing in the UI: no page overflow, clipped label, modal overflow, unnamed button or console error. Its only 4 flags are the capture script failing to open the row menu for the drain dialog at 390 px in German and Japanese (a selector limitation; the same dialog is captured at 1280 px in every locale and at 390 px in English).
 - Pass 1 gaps closed: the stage target dialog at 390 px (`matrix/stage-target-dialog_*_390.png`; focus lands on the stage's current mode) and the planning dispatch card with a mocked planning session (`matrix/planning-dispatch-card_*`).
 - Mobile: Jest and React Native Testing Library (new `loginsPass2.test.tsx` and the updated login suites). No screenshots: the store screenshot script needs a Release native build and a demo Admiral, and Maestro needs a Java runtime, which this machine does not have (`java -version` finds none).
 - Copy: a scan of the 503 catalog keys the login, target and selection surfaces render, in all nine locales, for em-dashes, implementation names, mixed terms and German formality.
@@ -59,8 +59,8 @@ Reference: Hydra's capacity and quota views (`admin-dashboard/src/components/Ove
 | UX2-18 | S4 | Some failures fall back to "Save failed." when the server sends no message | Login edit or drain against a server error without a message | What to do next | "Save failed." | n/a | Not fixed |
 | UX2-19 | S2 | Mobile had no way to see the login closest to a limit without scrolling every row (task c on mobile) | Mobile, Captains, Logins | The same answer as the dashboard | Rows only; no usage sort | n/a (no mobile screenshots) | Fixed: KPI summary from the shared helper |
 | UX2-20 | S4 | Drain dialog's confirm button uses the primary accent, not a warning tone | Drain dialog | A warning tone | Primary blue | after/logins-drain-dialog_en_light_1280.png | Not fixed |
-| UX2-21 | S3 | The Logins summary reads every login (pages of 1000) when the table pages on the server | Logins tab with a server sort | One aggregate request | One extra unfiltered read on open and refresh | n/a | Not fixed: needs a backend aggregate or the usage sort keys (see follow-ups) |
-| UX2-22 | S3 | Persona priority "matches now" still counted in the browser (UX1-24, UX1-M17) | Persona priorities | The router's preview | Configured captains counted | n/a | Not fixed (backend endpoint in progress) |
+| UX2-21 | S3 | The Logins summary reads every login (pages of 1000) while the table pages on the server | Logins tab | One aggregate request | One extra unfiltered read on open and refresh (not on filter, sort or page changes) | n/a | Not fixed: needs a summary or aggregate route |
+| UX2-22 | S3 | Persona priority "matches now" counted in the browser (UX1-24, UX1-M17) | Persona priorities | The router's preview | Configured captains counted, whether or not free or eligible | n/a | Fixed: `persona-priorities/preview` for the unsaved list; each row shows matched, can take work and free (dashboard and mobile) |
 | UX2-23 | S4 | Dashboard keeps "{{count}} captain(s)" style plurals in the bind button and toasts | Bind captains | "Bind 1 captain" | "Bind 1 captain(s)" | after/wizard-bind-after-verify_en_light_1280.png | Not fixed (mobile now uses an ICU plural) |
 | UX2-24 | S3 | Stage target dialog could not be reached at 390 px by the capture (pass 1 gap) | Pipeline, stage menu at 390 px | Captured | Not captured | matrix/stage-target-dialog_en_light_390.png | Fixed in the capture (through Edit stages); the dialog fits and focuses the current mode |
 | UX2-25 | S3 | Planning dispatch card never captured (pass 1 gap) | Dispatch, Planning, a session with a reply | Captured with the target picker | Not captured | matrix/planning-dispatch-card_en_light_1280.png | Fixed in the capture (mocked session); the picker and preview match Dispatch |
@@ -88,19 +88,22 @@ Reference: Hydra's capacity and quota views (`admin-dashboard/src/components/Ove
 - Spanish, German and Japanese were reviewed by the agent with a fluent-level reading; no native speaker was available in this session, so a native check is still recommended before release. German additions use "Sie", like 352 of the 390 German strings that address the reader. The German shared reason keys use "du" and "Laufzeit-Anmeldung" (UX2-16). Japanese keeps vendor plan names untranslated. Spanish keeps "runtime" in the new strings (UX2-17).
 - French, Italian and the three Chinese locales follow the conventions already in the login strings (for example "captain" left untranslated in zh, fr and it, as in "Bind captains").
 
-## Consumption follow-ups for the backend additions
+## Backend support consumed
 
-None of the parallel backend work is in this tree. The UI is ready for it as follows:
+The backend support was merged from feature/v1.6.0 (25786c86a) into this branch and is used as follows:
 
-1. Usage and expiry sort keys: when `GET /api/v1/runtime-logins` accepts them, add them to `SERVER_SORTS` in `src/Armada.Dashboard/src/lib/loginsTab.ts` (and drop the fetch-all path in `RuntimeLogins.tsx`); mobile can then add Usage left to `LOGIN_TAB_SORTS`. A count or aggregate route would also let the summary strip stop reading every login (UX2-21).
-2. Per-priority "matches now": wire it into `PersonaPriorityEditor` (dashboard) and `PersonaPrioritySheet` (mobile) in place of the browser count (UX2-22).
-3. `HostName` on login responses: consumed as `RuntimeLogin.hostName` through `loginHostLabel(..., hostName)`; confirm the JSON name is `hostName`. Mobile still passes only the Harbor list.
-4. Write-only `apiKey`: no UI change needed (the UI never reads a key).
-5. Sign-in note keys: consumed as `RuntimeLoginSignIn.noteKeys` (parallel to `notes`, null for a note without a key) and `noteValues` (placeholder values per note); confirm the names and add the keys to `armada.json` in all nine locales.
-6. "Lowest usage" wording: when `UsageSelectionMessages.json` changes, nothing else is needed; the dashboard and mobile already render the shared terms.
+1. `sortBy=Usage` and `sortBy=LoginExpiresUtc`: the Logins tab sorts on the server, one page per request; the client fetch-all sort and its helpers are gone. Mobile gains Usage left and Expires in its sort sheet.
+2. `POST /api/v1/captain-selection/persona-priorities/preview`: the shared `usePersonaPriorityPreview` hook sends the unsaved list (debounced) and both persona editors show the router's MatchCount, EligibleCount and FreeCount per row, plus a note on rows that are not tried while an earlier priority has a free captain. The browser count (`countPriorityMatches`) is removed.
+3. `HostName`: login hosts are labelled from it when the Harbor list does not have the Harbor (dashboard tab, login page, target picker; mobile tab, login page, target picker).
+4. `apiKey` no longer in responses: nothing to change; the UI never read it.
+5. `NoteDetails`: each note's `Template` (a catalog phrase) is translated and filled with `Parameters`; a note without a template shows its `Text`; an older server's `Notes` show as they are.
+6. Strategy labels: `UsageSelectionMessages.json` now matches the terms the UI already uses. The settings panel test expects "Lowest usage" and "Drain one login first". The non-English `usageSelection.mostRemaining`, `usageSelection.mostUsed` and `usageSelection.strategyHint` are left for the coordinator.
+
+Remaining for the backend: a summary or aggregate route for the Logins strip (UX2-21).
 
 ## Recommendations (remaining)
 
+- UX2-21: a summary route (counts by status, the closest login per window) so the strip needs one small request.
 - UX2-16: change the seven German `usageSelection.reason.*` translations to "Runtime-Anmeldung" and "Sie" (owner of the shared reason catalog).
 - UX2-17, UX2-23, UX2-26: small copy items for 1.6.x: one Spanish term for runtime, ICU plurals for the remaining "(s)" strings, and "% left" on the Captains tab usage chip.
 - UX2-18: give login write routes a message on every 4xx, so the fallback is never shown.
