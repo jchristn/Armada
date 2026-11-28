@@ -2,14 +2,18 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
+    using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.ApiSurface;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -192,12 +196,50 @@ namespace Test.Shared.Suites.Services
                 AssertNotNull(PersonaCaptainPrioritySelector.Validate(persona), "invalid strategy rejected");
             }));
 
+            cases.Add(Case("login_reason_codes_have_operator_text", () =>
+            {
+                string[] codes = new[]
+                {
+                    UsageSelectionReasonCodes.LoginMismatch, UsageSelectionReasonCodes.TargetMismatch, UsageSelectionReasonCodes.LoginSignedOut,
+                    UsageSelectionReasonCodes.LoginInactive, UsageSelectionReasonCodes.LoginConcurrencyLimit, UsageSelectionReasonCodes.LoginCooldown,
+                    UsageSelectionReasonCodes.ApiKeyLogin, UsageSelectionReasonCodes.HarborLacksRuntimeLogins, UsageSelectionReasonCodes.LessRemainingAllowance,
+                    UsageSelectionReasonCodes.MoreRemainingAllowance, UsageSelectionReasonCodes.UnknownUsageRankedLast,
+                    UsageSelectionReasonCodes.ApiKeyRankedAfterSubscription, UsageSelectionReasonCodes.MoreApiKeySpend,
+                    UsageSelectionReasonCodes.LowerRoutingPreference, UsageSelectionReasonCodes.TieBreak
+                };
+                string generic = UsageSelectionText.ReasonKey("SomethingUnknown");
+                string root = ApiSurfaceFiles.FindRepositoryRoot();
+                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(Path.Combine(root, "src", "Armada.Server", "wwwroot", "i18n", "armada.json")))
+                    ?? throw new AssertionException("catalog");
+                AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
+                HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);
+                List<string> missing = new List<string>();
+                foreach (string code in codes)
+                {
+                    string key = UsageSelectionText.ReasonKey(code);
+                    AssertFalse(key == generic, code + " has its own key, not the generic routing text");
+                    AssertTrue(keys.Add(key), code + " has a key of its own");
+                    string english = UsageSelectionText.ForReason(code);
+                    AssertFalse(english == key, code + " has English text in the Core catalog");
+                    AssertFalse(english.Contains('\u2014'), code + " text has no em-dash");
+                    foreach (KeyValuePair<string, I18nLocalePack> locale in catalog.Locales)
+                    {
+                        if (locale.Value.Phrases == null || !locale.Value.Phrases.TryGetValue(key, out string? translated) || String.IsNullOrWhiteSpace(translated))
+                            missing.Add(locale.Key + ": " + key);
+                    }
+                }
+
+                AssertTrue(missing.Count == 0, "untranslated reason keys:\n" + String.Join("\n", missing));
+            }));
+
             cases.Add(Case("login_facts_gate_eligibility", () =>
             {
                 DateTime now = DateTime.UtcNow;
                 AssertNull(new RuntimeLoginRoutingFact { LoginId = "rlg_a" }.BlockingReason(now), "default facts impose no constraint");
                 AssertEqual(UsageSelectionReasonCodes.LoginSignedOut, new RuntimeLoginRoutingFact { LoginId = "rlg_a", Status = RuntimeLoginStatusEnum.SignedOut }.BlockingReason(now));
-                AssertEqual(UsageSelectionReasonCodes.LoginSignedOut, new RuntimeLoginRoutingFact { LoginId = "rlg_a", Active = false }.BlockingReason(now));
+                AssertEqual(UsageSelectionReasonCodes.LoginInactive, new RuntimeLoginRoutingFact { LoginId = "rlg_a", Active = false }.BlockingReason(now), "an inactive (drained) login");
+                AssertEqual(UsageSelectionReasonCodes.LoginSignedOut, new RuntimeLoginRoutingFact { LoginId = "rlg_a", Exists = false, Active = false }.BlockingReason(now), "a missing login");
+                AssertEqual(UsageSelectionReasonCodes.HarborLacksRuntimeLogins, new RuntimeLoginRoutingFact { LoginId = "rlg_a", HarborLacksRuntimeLogins = true, Status = RuntimeLoginStatusEnum.Unreachable }.BlockingReason(now), "an old Harbor wins over the unreachable status it causes");
                 AssertEqual(UsageSelectionReasonCodes.LoginCooldown, new RuntimeLoginRoutingFact { LoginId = "rlg_a", CooldownUntilUtc = now.AddMinutes(5) }.BlockingReason(now));
                 AssertNull(new RuntimeLoginRoutingFact { LoginId = "rlg_a", CooldownUntilUtc = now.AddMinutes(-5) }.BlockingReason(now), "an expired cooldown");
                 AssertEqual(UsageSelectionReasonCodes.LoginConcurrencyLimit, new RuntimeLoginRoutingFact { LoginId = "rlg_a", MaxConcurrentMissions = 2, ActiveMissionCount = 2 }.BlockingReason(now));

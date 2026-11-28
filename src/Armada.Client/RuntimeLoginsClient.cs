@@ -319,7 +319,8 @@ namespace Armada.Client
                 new KeyValuePair<string, string?>("name", query.Name),
                 new KeyValuePair<string, string?>("accountEmail", query.AccountEmail),
                 new KeyValuePair<string, string?>("active", query.Active.HasValue ? (query.Active.Value ? "true" : "false") : null),
-                new KeyValuePair<string, string?>("sortBy", query.SortBy.ToString())
+                new KeyValuePair<string, string?>("sortBy", query.SortBy.ToString()),
+                new KeyValuePair<string, string?>("includeUsage", query.IncludeUsage ? "true" : null)
             };
             return ArmadaQueryString.FromPairs(pairs);
         }

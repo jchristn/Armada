@@ -108,6 +108,20 @@ namespace Armada.Core.Enums
         /// Every captain that may take the mission is bound to a runtime login already running its MaxConcurrentMissions
         /// (ML-2.9). The mission waits for a mission on that login to finish; the login's other captains are held too.
         /// </summary>
-        LoginConcurrencyLimit
+        LoginConcurrencyLimit,
+
+        /// <summary>
+        /// Every captain that may take the mission is bound to a runtime login whose Harbor is connected but does not
+        /// advertise the <c>runtime-logins</c> capability (a Harbor older than 1.6.0). The mission is held at admission
+        /// instead of failing at launch; update the Harbor, or bind the captain to a login it can run.
+        /// </summary>
+        HarborLacksRuntimeLogins,
+
+        /// <summary>
+        /// Every captain that may take the mission is bound to a runtime login that is inactive (drained with
+        /// <c>POST /api/v1/runtime-logins/{id}/drain</c>, or set inactive). The mission waits until the login is
+        /// reactivated, or another login's captain can take it.
+        /// </summary>
+        LoginInactive
     }
 }

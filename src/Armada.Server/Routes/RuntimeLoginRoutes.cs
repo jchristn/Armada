@@ -80,7 +80,7 @@ namespace Armada.Server.Routes
                 query.ApplyLoginQuerystring(key => QueryValueReader.Read(req.Query, key));
                 return await _Logins.EnumerateAsync(ctx, query, req.Http.Token).ConfigureAwait(false);
             }), api => Paging(api.WithTag(Tag).WithSummary("List runtime logins")
-                .WithDescription("One page of the vendor accounts Armada can run captains as, in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (login status), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. Account emails follow RuntimeLogins.IdentityDisplay; API keys are never returned, only HasApiKey and ApiKeyPreview.")
+                .WithDescription("One page of the vendor accounts Armada can run captains as, in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (login status), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. includeUsage=true adds Usage to each row: FiveHourUsedPercent, FiveHourResetsUtc, WeeklyUsedPercent, WeeklyResetsUtc, RemainingPercent, Band, ObservedUtc, Stale, Status and SnapshotCount. Account emails follow RuntimeLogins.IdentityDisplay; API keys are never returned, only HasApiKey and ApiKeyPreview.")
                 .WithParameter(OpenApiParameterMetadata.Query("runtime", "Only logins for this runtime", false))
                 .WithParameter(OpenApiParameterMetadata.Query("harborId", "Only logins on this Harbor", false))
                 .WithParameter(OpenApiParameterMetadata.Query("admiralHostOnly", "Only logins on the Admiral host (true or false)", false))
@@ -88,7 +88,8 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("name", "Name contains, without regard to case", false))
                 .WithParameter(OpenApiParameterMetadata.Query("accountEmail", "Account email equals, without regard to case", false))
                 .WithParameter(OpenApiParameterMetadata.Query("active", "Only active (true) or inactive (false) logins", false))
-                .WithParameter(OpenApiParameterMetadata.Query("sortBy", "CreatedUtc (default), Name or LastVerifiedUtc", false)))
+                .WithParameter(OpenApiParameterMetadata.Query("sortBy", "CreatedUtc (default), Name or LastVerifiedUtc", false))
+                .WithParameter(OpenApiParameterMetadata.Query("includeUsage", "true adds each login's compact usage summary (Usage)", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RuntimeLogin>>("One page of logins"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
@@ -99,7 +100,7 @@ namespace Armada.Server.Routes
                 query.ApplyLoginQuerystring(key => QueryValueReader.Read(req.Query, key));
                 return await _Logins.EnumerateAsync(ctx, query, req.Http.Token).ConfigureAwait(false);
             }), api => Paging(api.WithTag(Tag).WithSummary("Enumerate runtime logins")
-                .WithDescription("Paginated, filtered enumeration of runtime logins. The body is the shared EnumerationQuery (PageNumber, PageSize 1 to 1000 default 10, Order, CreatedAfter, CreatedBefore, Status) plus Runtime, HarborId, AdmiralHostOnly, Name, AccountEmail, Active and SortBy. Querystring values override the body.")
+                .WithDescription("Paginated, filtered enumeration of runtime logins. The body is the shared EnumerationQuery (PageNumber, PageSize 1 to 1000 default 10, Order, CreatedAfter, CreatedBefore, Status) plus Runtime, HarborId, AdmiralHostOnly, Name, AccountEmail, Active, SortBy and IncludeUsage (adds each row's compact usage summary, Usage). Querystring values override the body.")
                 .WithRequestBody(OpenApiJson.BodyFor<RuntimeLoginEnumerateRequest>("Paging and filters", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<RuntimeLogin>>("One page of logins"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -225,7 +226,7 @@ namespace Armada.Server.Routes
             app.Post("/api/v1/runtime-logins/{id}/drain", req => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Logins.DrainAsync(ctx, req.Parameters["id"], req.Http.Token).ConfigureAwait(false)),
                 api => Errors(Id(api.WithTag(Tag).WithSummary("Drain a runtime login")
-                .WithDescription("Stop new missions on this login (it becomes inactive) and report the missions still running. When Idle is true, sign-in, import, key rotation and delete can proceed. Reactivate with PUT and Active true.")))
+                .WithDescription("Stop new missions on this login (it becomes inactive; admission holds new missions whose captains are all on it with the blocker LoginInactive) and report the missions still running: RunningMissionIds (at most 1000), RunningMissionCount (the full count), Idle, Changed (false when it was already inactive), HoldReasonCode and CheckedUtc. Idempotent: poll it until Idle is true, then sign-in, import, key rotation and delete can proceed. Reactivate with PUT and Active true, which wakes dispatch.")))
                 .WithResponse(200, OpenApiJson.For<RuntimeLoginDrainResult>("Drain state")));
 
             app.Post("/api/v1/captain-selection/preview", req => HandleAsync(req, authenticate, authz, async ctx =>

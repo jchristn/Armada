@@ -17,17 +17,16 @@ namespace Armada.Tui.Screens.Kit
         #region Public-Members
 
         /// <summary>
-        /// Reason code a Harbor without runtime login support reports (named by the plan; not yet emitted by Core).
+        /// Reason code a Harbor without runtime login support reports (the shared <see cref="UsageSelectionReasonCodes.HarborLacksRuntimeLogins"/>).
         /// </summary>
-        public const string HarborLacksRuntimeLogins = "HarborLacksRuntimeLogins";
+        public const string HarborLacksRuntimeLogins = UsageSelectionReasonCodes.HarborLacksRuntimeLogins;
 
         #endregion
 
         #region Public-Methods
 
         /// <summary>
-        /// Translated text for a reason code: the login reasons that the shared catalog does not cover yet, otherwise
-        /// the shared catalog key.
+        /// Translated text for a reason code, from the shared catalog key (<see cref="UsageSelectionText.ReasonKey"/>).
         /// </summary>
         /// <param name="loc">Localizer.</param>
         /// <param name="code">Reason code, or null.</param>
@@ -36,13 +35,12 @@ namespace Armada.Tui.Screens.Kit
         public static string Reason(ITextLocalizer loc, string? code)
         {
             if (loc == null) throw new ArgumentNullException(nameof(loc));
-            string? login = LoginReason(code);
-            return login != null ? loc.T(login) : loc.T(UsageSelectionText.ReasonKey(code));
+            return loc.T(UsageSelectionText.ReasonKey(code));
         }
 
         /// <summary>
-        /// English text for the login and target reason codes added in 1.6.0, with the action that clears each, or null
-        /// for any other code.
+        /// English text for the login, target and ranking reason codes added in 1.6.0 (from the shared catalog), with the
+        /// action that clears each, or null for any other code.
         /// </summary>
         /// <param name="code">Reason code, or null.</param>
         /// <returns>English text, or null.</returns>
@@ -50,17 +48,24 @@ namespace Armada.Tui.Screens.Kit
         {
             switch (code)
             {
-                case UsageSelectionReasonCodes.LoginSignedOut: return "The captain's login is signed out, expired, unreachable or inactive. Sign it in again and verify it on the Logins tab.";
-                case UsageSelectionReasonCodes.LoginConcurrencyLimit: return "The captain's login already runs its maximum missions. Wait, or raise the login's concurrency limit.";
-                case UsageSelectionReasonCodes.LoginCooldown: return "The captain's login is cooling down after a provider limit. Wait for the cooldown, or target another login.";
-                case UsageSelectionReasonCodes.LoginMismatch: return "The captain is not bound to the login the target names. Bind it to that login, or change the target.";
-                case UsageSelectionReasonCodes.TargetMismatch: return "The captain does not match the target's captain, runtime or model.";
-                case UsageSelectionReasonCodes.ApiKeyLogin: return "The login uses an API key and has no plan windows.";
-                case UsageSelectionReasonCodes.LessRemainingAllowance: return "Another login has more remaining allowance.";
-                case UsageSelectionReasonCodes.MoreRemainingAllowance: return "Another login is being drained first.";
-                case UsageSelectionReasonCodes.UnknownUsageRankedLast: return "Usage for this login is unknown, so logins with known headroom rank first.";
-                case HarborLacksRuntimeLogins: return "The captain's Harbor is too old to run logins. Update the Harbor, or unbind the captain from its login.";
-                default: return null;
+                case UsageSelectionReasonCodes.LoginSignedOut:
+                case UsageSelectionReasonCodes.LoginInactive:
+                case UsageSelectionReasonCodes.LoginConcurrencyLimit:
+                case UsageSelectionReasonCodes.LoginCooldown:
+                case UsageSelectionReasonCodes.LoginMismatch:
+                case UsageSelectionReasonCodes.TargetMismatch:
+                case UsageSelectionReasonCodes.ApiKeyLogin:
+                case UsageSelectionReasonCodes.HarborLacksRuntimeLogins:
+                case UsageSelectionReasonCodes.LessRemainingAllowance:
+                case UsageSelectionReasonCodes.MoreRemainingAllowance:
+                case UsageSelectionReasonCodes.UnknownUsageRankedLast:
+                case UsageSelectionReasonCodes.ApiKeyRankedAfterSubscription:
+                case UsageSelectionReasonCodes.MoreApiKeySpend:
+                case UsageSelectionReasonCodes.LowerRoutingPreference:
+                case UsageSelectionReasonCodes.TieBreak:
+                    return UsageSelectionText.ForReason(code);
+                default:
+                    return null;
             }
         }
 

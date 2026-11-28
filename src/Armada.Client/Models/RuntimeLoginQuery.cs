@@ -48,6 +48,11 @@ namespace Armada.Client.Models
         /// </summary>
         public RuntimeLoginSortEnum SortBy { get; set; } = RuntimeLoginSortEnum.CreatedUtc;
 
+        /// <summary>
+        /// Whether each returned login carries its compact usage summary (<c>RuntimeLogin.Usage</c>). Default false.
+        /// </summary>
+        public bool IncludeUsage { get; set; } = false;
+
         #endregion
 
         #region Constructors-and-Factories

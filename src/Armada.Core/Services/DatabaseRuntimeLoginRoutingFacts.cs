@@ -39,6 +39,13 @@ namespace Armada.Core.Services
         /// </summary>
         public Func<int>? ApiKeyWindowHoursSource { get; set; } = null;
 
+        /// <summary>
+        /// Whether a Harbor supports runtime logins: true or false for a connected Harbor (whether it advertises the
+        /// <c>runtime-logins</c> capability), null when it is not connected or unknown. Null (the default) treats every
+        /// Harbor as unknown, so no login is held for its Harbor's capabilities.
+        /// </summary>
+        public Func<string, bool?>? HarborSupportsRuntimeLogins { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -85,7 +92,7 @@ namespace Armada.Core.Services
                     : await _Database.RuntimeLogins.ReadAsync(tenantId!, loginId, token).ConfigureAwait(false);
                 if (login == null || (String.IsNullOrEmpty(tenantId) && !String.IsNullOrEmpty(login.TenantId)))
                 {
-                    facts[loginId] = new RuntimeLoginRoutingFact { LoginId = loginId, Active = false, Status = RuntimeLoginStatusEnum.Error };
+                    facts[loginId] = new RuntimeLoginRoutingFact { LoginId = loginId, Exists = false, Active = false, Status = RuntimeLoginStatusEnum.Error };
                     continue;
                 }
 
@@ -97,8 +104,14 @@ namespace Armada.Core.Services
                     Active = login.Active,
                     MaxConcurrentMissions = login.MaxConcurrentMissions,
                     ActiveMissionCount = captains.Sum(c => Math.Max(c.ActiveMissionCount, c.ActiveMissionIds.Count)),
-                    IsApiKey = login.Mode == RuntimeLoginModeEnum.ApiKey
+                    IsApiKey = login.Mode == RuntimeLoginModeEnum.ApiKey,
+                    HarborId = login.HarborId
                 };
+
+                // A connected Harbor without the runtime-logins capability cannot launch a login that needs its own directory
+                // or key; a host default login runs there exactly as in 1.5.0.
+                if (!String.IsNullOrEmpty(login.HarborId) && login.Mode != RuntimeLoginModeEnum.HostDefault && HarborSupportsRuntimeLogins != null)
+                    fact.HarborLacksRuntimeLogins = HarborSupportsRuntimeLogins(login.HarborId!) == false;
 
                 if (!String.IsNullOrEmpty(login.TenantId) && captains.Count > 0)
                 {

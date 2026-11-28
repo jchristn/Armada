@@ -249,8 +249,9 @@ different stories about why a mission is waiting.
    rule, ranking), then captain, runtime and endpoint capacity and dock placement: `NoCaptains`, `NoEligibleCaptain`
    (with a `selectionReasonCode` such as `context_too_small` or `judge_strength`), `NoIdleCaptain`,
    `CaptainConcurrencyLimit`, `LoginConcurrencyLimit` (1.6.0: every captain that may take the mission is bound to a
-   runtime login already running its `MaxConcurrentMissions`), `RuntimeMissionLimit`, `EndpointMissionLimit`,
-   `EndpointUnavailable`, `PlacementWaiting`.
+   runtime login already running its `MaxConcurrentMissions`), `HarborLacksRuntimeLogins` (1.6.0: the captains' login
+   is on a connected Harbor without the `runtime-logins` capability), `LoginInactive` (1.6.0: the captains' login is
+   inactive or drained), `RuntimeMissionLimit`, `EndpointMissionLimit`, `EndpointUnavailable`, `PlacementWaiting`.
 
 A mission of a voyage that is still `Building` is never admitted. A mission that nothing blocks shows
 `AwaitingDispatch` until the next pass, or a launch policy such as a required Harbor connection, lets it start. Each blocker carries a summary that names what clears it, and for captain reasons a per-captain
@@ -362,16 +363,21 @@ captains that meet it first. When the only matching captain is the author, a str
 falls back, and the candidate records the reason. Escalation pins its chosen captain on top of any target and records
 both the escalated-from captain and its login (`EscalatedFromCaptainId`, `EscalatedFromLoginId`).
 
-A captain bound to a login is ineligible while that login is signed out, expired, unreachable or inactive
-(`LoginSignedOut`), cooling down after a provider limit (`LoginCooldown`), or already running its maximum number of
-concurrent missions (`LoginConcurrencyLimit`). The facts come from `IRuntimeLoginRoutingFacts`; with no logins
-nothing changes. When every captain a mission may use is held by its login's concurrency limit, the mission's typed
-blocker is `LoginConcurrencyLimit`, and the login's other captains are held with it.
+A captain bound to a login is ineligible while that login is signed out, expired, unreachable or missing
+(`LoginSignedOut`), inactive or drained (`LoginInactive`), on a connected Harbor that cannot run logins
+(`HarborLacksRuntimeLogins`), cooling down after a provider limit (`LoginCooldown`), or already running its maximum
+number of concurrent missions (`LoginConcurrencyLimit`). The facts come from `IRuntimeLoginRoutingFacts`; with no
+logins nothing changes. When no captain can take a mission and some are held only by their login, the mission's typed
+blocker names the hold, checked in this order: `LoginConcurrencyLimit` (the login's other captains are held with it),
+`HarborLacksRuntimeLogins` (advice: update the Harbor), `LoginInactive` (advice: reactivate the login; the blocker
+lists the missions still running on it).
 
-There is no routing reason for a Harbor that cannot run logins. A captain bound to a login on a Harbor without the
-`runtime-logins` capability (a 1.5.0 Harbor) stays eligible, and its launch fails on the Admiral with
-`RuntimeLoginUnavailable` and an "update the Harbor" message, never silently as the Harbor's default login (see
-[HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md#runtime-logins)). Update Harbors before binding their captains.
+A Harbor that cannot run logins is judged only while it is connected. A captain bound to a login (other than a host
+default login) on a connected Harbor without the `runtime-logins` capability (a 1.5.0 Harbor) is held at admission with
+`HarborLacksRuntimeLogins` and the action "update the Harbor", instead of failing at launch. If the Harbor's
+capabilities are unknown (it is not connected), the captain stays eligible and placement decides; a launch that still
+reaches such a Harbor fails on the Admiral with `RuntimeLoginUnavailable` and the same message, never silently as the
+Harbor's default login (see [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md#runtime-logins)).
 
 ### Strict or fallback
 
@@ -382,7 +388,8 @@ asking usually means it ("run this on the work account", "this review must be Co
 The dispatch forms are meant to turn Strict on by default for login and runtime targets; the 1.6.0 dashboard,
 TUI and mobile target pickers are still being built, so until they ship, pass `strict` yourself. A strict mission
 that cannot be served waits Pending with `NoEligibleCaptain`, and its candidates say why (`LoginMismatch`,
-`TargetMismatch`, `LoginSignedOut`, `LoginCooldown`, `LoginConcurrencyLimit`).
+`TargetMismatch`, `LoginSignedOut`, `LoginInactive`, `HarborLacksRuntimeLogins`, `LoginCooldown`,
+`LoginConcurrencyLimit`).
 
 ### Lowest usage per login
 

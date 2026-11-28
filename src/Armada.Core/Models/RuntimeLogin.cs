@@ -220,6 +220,13 @@ namespace Armada.Core.Models
         /// </summary>
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
 
+        /// <summary>
+        /// Compact usage of the login (five-hour and weekly percent used, reset times, band and freshness), set only on
+        /// list and enumerate responses that ask for it with <c>IncludeUsage</c>; omitted otherwise. Never persisted.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public RuntimeLoginUsageSummary? Usage { get; set; } = null;
+
         #endregion
 
         #region Private-Members
