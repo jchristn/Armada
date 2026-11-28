@@ -71,6 +71,10 @@ exclude the vendor's own browser sign-in. Targets: (a) under 2 minutes, (b) and 
 | UX2-T68 | S4 | VS Code | API-key or host-default login row | Says so | Same as an own-directory row | unit tests | Fixed: "Codex · API key · Admiral host · Signed in" |
 | UX2-T69 | S2 | VS Code | Open a runtime login page | Operator words, as the dashboard's page | Raw dump: `ClaudeCode`, `MacOs`, `ConfigDirectory`, `SignedIn`, tenant and user ids, usage as JSON | unit tests; [vscode/offline-dark-admin-en-native-login-page.png](ux-pass-2/vscode/offline-dark-admin-en-native-login-page.png) (after) | Fixed: account first, Claude Code, macOS, Own directory, Signed in, limits left in words, no ids; Inactive pill for a drained login |
 | UX2-T70 | S3 | VS Code | Run the extension (UX1-T54) | Viewed, light and dark, viewer and admin | Reviewed only | integration logs, captures | Fixed: run disconnected and connected; captured light and dark, admin and viewer |
+| UX2-T71 | S3 | VS Code | Default settings, open Logins or a login | The extension's own translated login pages | The Logins tab and login and mission pages are the dashboard's pages inside VS Code; the extension's native pages appear only with `armada.pages.openRecords: "details"` | `pageRouting.ts` | Remaining (by design). For parity, VS Code's default Logins view is the dashboard's; recommend saying so in the extension README |
+| UX2-T72 | S4 | VS Code | German VS Code, native resource page | All labels translated | Generic field labels and form titles ("Account Organization", "Host Platform", "Open in Browser", "New ...") stay English | [vscode/offline-light-viewer-de-native-login-page.png](ux-pass-2/vscode/offline-light-viewer-de-native-login-page.png) | Remaining. Recommend keying the generic labels in a catalog pass |
+| UX2-T73 | S4 | VS Code | Command palette in another language | Titles translated | 136 command titles and 16 setting descriptions have no `package.nls.*.json` | `package.json` | Remaining. Separate VS Code mechanism keyed by VS Code's language; recommend its own task |
+| UX2-T74 | S3 | Dashboard vs VS Code | Strategy label | One label | The dashboard said "Use one login up first" | review | Fixed by the dashboard pass 2 merge (now "Drain one login first" everywhere) |
 | UX2-T23 | S4 | TUI | Inactive login that is also signed out | Both facts | "! Inactive" hides the sign-in status | review | Remaining. Recommend "Signed out, inactive" when the column has room |
 | UX2-T24 | S4 | TUI | Login with no usage | Says why | "-" (dashboard: "No usage yet" or "API key: no plan limits") | review | Remaining. Recommend the dashboard's words on the login page and "-" in the grid |
 
@@ -109,8 +113,8 @@ headings now read as section labels like Overview's, and rows no longer stack th
 |---|---|---|---|
 | S1 | 0 | 0 | 0 |
 | S2 | 10 | 9 | 1 (UX2-T19, backend usage attribution) |
-| S3 | 15 | 13 | 2 (UX2-T16 tab order, UX2-T20 backend directories) |
-| S4 | 10 | 6 | 4 (UX2-T21, T22, T23, T24) |
+| S3 | 17 | 14 | 3 (UX2-T16 tab order, UX2-T20 backend directories, UX2-T71 VS Code default pages) |
+| S4 | 12 | 6 | 6 (UX2-T21, T22, T23, T24, T72, T73) |
 
 Every S1 and S2 in the terminal and desktop surfaces is fixed and re-verified (tests named above, captures
 regenerated after the fixes). UX2-T19 is a backend defect and is left for the backend track.
