@@ -18,6 +18,7 @@ an open model really cannot do the work.
 - [Served context and the prompt](#served-context-and-the-prompt)
 - [Streaming and timeouts](#streaming-and-timeouts)
 - [Concurrency on one server](#concurrency-on-one-server)
+- [Frontier logins next to open endpoints](#frontier-logins-next-to-open-endpoints)
 - [Escalation ladder](#escalation-ladder)
 - [Judge strength](#judge-strength)
 - [Tiers, suggestions and ranking](#tiers-suggestions-and-ranking)
@@ -127,6 +128,23 @@ not per endpoint record: `http://127.0.0.1:11434`, `http://localhost:11434/` and
 server, so two records that spell the URL differently share one budget. Two different models on one server are counted
 separately, and a circuit breaker opened by one does not block the other. A loopback URL means a different machine on
 each Harbor, so each Harbor and the Admiral get their own budget for it.
+
+## Frontier logins next to open endpoints
+
+The two halves of a mixed pipeline count accounts differently. Each open model server is its own `ModelEndpoint`, with
+its own URL, key and concurrency budget, so two Ollama hosts were always two accounts. The frontier half used to have
+only one: every Claude Code captain on a host ran as whoever the host user was signed into. Since 1.6.0 a frontier
+captain can be bound to a [runtime login](RUNTIME_LOGINS.md), so three Claude subscriptions on one Mac are three
+accounts with three quotas, and a five-hour limit on one cools down only the captains on that login.
+
+That changes how the expensive stages are routed. Keep the Worker persona's priorities on the open model, and point
+the stages that need a frontier model at a target rather than a captain: a Judge stage with
+`{ "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" }` reviews on whichever Codex login has
+the most headroom, and the escalation ladder's frontier rungs can name a `loginId` when one account is reserved for
+escalations. The open endpoint's `maxConcurrentMissions` and a login's `maxConcurrentMissions` are separate budgets,
+and neither borrows from the other. An ApiEndpoint captain never has a runtime login, so lowest-usage ranking never
+groups it with a frontier account, and a `Runtime` target for Claude Code or Codex cannot match it. Details of the order and the strategies are in
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160).
 
 ## Escalation ladder
 
