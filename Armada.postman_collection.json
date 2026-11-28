@@ -6103,6 +6103,51 @@
                     }
                 },
                 {
+                    "name": "Summarize Runtime Logins",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Counts and attention are present\", () => { const body = pm.response.json(); pm.expect(body).to.have.property('Total'); pm.expect(body).to.have.property('ByStatus'); pm.expect(body).to.have.property('Attention'); });",
+                                    "pm.test(\"No apiKey property in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/summary",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "summary"
+                            ],
+                            "query": [
+                                {
+                                    "key": "runtime",
+                                    "value": "ClaudeCode",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "active",
+                                    "value": "true",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Every login that matches the filters aggregated in one small read (1.6.0): Total, Active, SignedIn, ByStatus, ByRuntime, ByHost, AttentionCount and Attention (at most 25, most urgent first: SignedOut, Expired, Unreachable, Error, RenewalFailing, Expiring), and ClosestWeekly and ClosestFiveHour (the active login with the least allowance left in that window, with LeftPercent and ResetsUtc). Filters are the list route's; paging and sort are ignored."
+                    }
+                },
+                {
                     "name": "Create Runtime Login (Subscription)",
                     "event": [
                         {

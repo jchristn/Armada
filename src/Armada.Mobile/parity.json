@@ -3305,6 +3305,14 @@
     },
     {
       "kind": "api",
+      "key": "getRuntimeLoginsSummary",
+      "status": "implemented",
+      "mobile": "src/screens/captains/logins/LoginsSummary.tsx",
+      "workstream": "ML-15",
+      "notes": "Logins tab KPI summary (signed in, needs attention, closest to the weekly and 5-hour limit) from one summary request (UX2-21)"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",

@@ -581,6 +581,96 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(harbor.Name, mcpHarbor.HostName, "MCP get names the Harbor");
             }));
 
+            cases.Add(CaseAsync("summary_route_aggregates_every_login", "GET runtime-logins/summary counts by status, runtime and host, lists attention most urgent first and the active login closest to each limit, filters like the list, stays tenant scoped, and matches MCP and the SDK (UX2-21)", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-summary-a", true).ConfigureAwait(false);
+                E2ETenantUser viewer = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-summary-u", false, admin.TenantId).ConfigureAwait(false);
+                E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-summary-b", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                using HttpClient u = viewer.CreateClient(fx.BaseUrl);
+                using HttpClient b = other.CreateClient(fx.BaseUrl);
+                using DatabaseDriver db = await UsageTestData.OpenAsync(fx).ConfigureAwait(false);
+                string tag = Guid.NewGuid().ToString("N").Substring(0, 6);
+                DateTime now = DateTime.UtcNow;
+
+                RuntimeLogin light = await CreateAsync(a, new { Name = "sum-light-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sum-light-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin heavy = await CreateAsync(a, new { Name = "sum-heavy-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sum-heavy-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin drained = await CreateAsync(a, new { Name = "sum-drained-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sum-drained-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin signedOut = await CreateAsync(a, new { Name = "sum-out-" + tag, Runtime = "Codex", ConfigDirectory = TestLoginPaths.For("sum-out-" + tag) }).ConfigureAwait(false);
+                RuntimeLogin expiring = await CreateAsync(a, new { Name = "sum-soon-" + tag, Runtime = "Codex", ConfigDirectory = TestLoginPaths.For("sum-soon-" + tag) }).ConfigureAwait(false);
+                await CreateAsync(b, new { Name = "sum-foreign-" + tag, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("sum-foreign-" + tag) }).ConfigureAwait(false);
+
+                Dictionary<RuntimeLogin, List<UsageWindow>> windows = new Dictionary<RuntimeLogin, List<UsageWindow>>
+                {
+                    [light] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 10 }, new UsageWindow { Name = "seven_day", UsedPercent = 70, ResetsUtc = now.AddDays(3) } },
+                    [heavy] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 85 }, new UsageWindow { Name = "seven_day", UsedPercent = 20 } },
+                    [drained] = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 99 }, new UsageWindow { Name = "seven_day", UsedPercent = 99 } }
+                };
+                foreach (KeyValuePair<RuntimeLogin, List<UsageWindow>> entry in windows)
+                {
+                    HttpResponseMessage bound = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = entry.Key.Name + "-captain", Runtime = "ClaudeCode", LoginId = entry.Key.Id })).ConfigureAwait(false);
+                    string boundText = await bound.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertTrue(bound.IsSuccessStatusCode, "bind a captain: " + boundText);
+                    Captain captain = JsonHelper.Deserialize<Captain>(boundText);
+                    UsageSnapshot snapshot = new UsageSnapshot { TenantId = admin.TenantId, HostId = "admiral", AccountKey = "sum-" + entry.Key.Id, Provider = "anthropic", CapturedUtc = now, ReceivedUtc = now, Status = UsageSnapshotStatusEnum.Ok, WindowsJson = UsageWindowsJson.Serialize(entry.Value) };
+                    UsageLatestState state = new UsageLatestState { TenantId = admin.TenantId, HostId = "admiral", Runtime = snapshot.Runtime, AccountKey = snapshot.AccountKey, Provider = "anthropic", LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = now, LastGoodWindowsJson = snapshot.WindowsJson };
+                    await db.UsageSnapshots.CreateWithLatestStateAsync(snapshot, new List<string> { captain.Id }, state).ConfigureAwait(false);
+                }
+
+                foreach (RuntimeLogin signedIn in new[] { light, heavy, drained })
+                {
+                    RuntimeLogin row = (await db.RuntimeLogins.ReadAsync(signedIn.Id).ConfigureAwait(false))!;
+                    row.Status = RuntimeLoginStatusEnum.SignedIn;
+                    row.AccountEmail = row.Name + "@example.com";
+                    await db.RuntimeLogins.UpdateAsync(row).ConfigureAwait(false);
+                }
+                RuntimeLogin outRow = (await db.RuntimeLogins.ReadAsync(signedOut.Id).ConfigureAwait(false))!;
+                outRow.Status = RuntimeLoginStatusEnum.SignedOut;
+                await db.RuntimeLogins.UpdateAsync(outRow).ConfigureAwait(false);
+                RuntimeLogin soonRow = (await db.RuntimeLogins.ReadAsync(expiring.Id).ConfigureAwait(false))!;
+                soonRow.Status = RuntimeLoginStatusEnum.SignedIn;
+                soonRow.LoginExpiresUtc = now.AddDays(1);
+                await db.RuntimeLogins.UpdateAsync(soonRow).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, await a.PostAsync("/api/v1/runtime-logins/" + drained.Id + "/drain", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false), "drain");
+
+                RuntimeLoginOverview summary = await GetAsync<RuntimeLoginOverview>(u, "/api/v1/runtime-logins/summary?name=" + tag).ConfigureAwait(false);
+                AssertEqual(5, summary.Total, "every login of the tenant that matches, readable by a regular user; the other tenant's login is not counted");
+                AssertEqual(4, summary.Active, "the drained login is inactive");
+                AssertEqual(4, summary.SignedIn, "signed in");
+                AssertEqual("SignedIn:4,SignedOut:1", String.Join(",", summary.ByStatus.Select(s => s.Status + ":" + s.Count)), "by status");
+                AssertEqual("ClaudeCode:3,Codex:2", String.Join(",", summary.ByRuntime.Select(r => r.Runtime + ":" + r.Count)), "by runtime");
+                AssertEqual("Admiral:5", String.Join(",", summary.ByHost.Select(h => h.HostName + ":" + h.Count)), "by host");
+                AssertEqual(2, summary.AttentionCount, "signed out and expiring");
+                AssertEqual(signedOut.Id + ":SignedOut," + expiring.Id + ":Expiring", String.Join(",", summary.Attention.Select(x => x.Login.Id + ":" + x.Reason)), "most urgent first");
+                AssertEqual(light.Id, summary.ClosestWeekly?.Login.Id, "closest weekly (the drained login never counts)");
+                AssertEqual(30.0, summary.ClosestWeekly?.LeftPercent, "weekly left");
+                AssertEqual(light.Name + "@example.com", summary.ClosestWeekly?.Login.AccountEmail, "account email");
+                AssertNotNull(summary.ClosestWeekly?.ResetsUtc, "weekly reset");
+                AssertEqual(heavy.Id, summary.ClosestFiveHour?.Login.Id, "closest five-hour");
+                AssertEqual(15.0, summary.ClosestFiveHour?.LeftPercent, "five-hour left");
+
+                RuntimeLoginOverview codexOnly = await GetAsync<RuntimeLoginOverview>(a, "/api/v1/runtime-logins/summary?name=" + tag + "&runtime=Codex").ConfigureAwait(false);
+                AssertEqual(2, codexOnly.Total, "runtime filter");
+                AssertNull(codexOnly.ClosestWeekly, "no Codex usage");
+                RuntimeLoginOverview foreign = await GetAsync<RuntimeLoginOverview>(b, "/api/v1/runtime-logins/summary?name=" + tag).ConfigureAwait(false);
+                AssertEqual(1, foreign.Total, "the other tenant sees only its own login");
+                AssertEqual(0, foreign.AttentionCount, "and none of tenant A's");
+                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync("/api/v1/runtime-logins/summary?status=Sleeping").ConfigureAwait(false), "bad status");
+                AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.GetAsync("/api/v1/runtime-logins/summary").ConfigureAwait(false), "authentication required");
+
+                using McpToolClient mcp = Mcp(fx, viewer);
+                await mcp.InitializeAsync().ConfigureAwait(false);
+                RuntimeLoginOverview viaMcp = await OkAsync<RuntimeLoginOverview>(mcp, "get_runtime_logins_summary", new { name = tag, runtime = "ClaudeCode" }).ConfigureAwait(false);
+                AssertEqual(3, viaMcp.Total, "MCP filters");
+                AssertEqual(light.Id, viaMcp.ClosestWeekly?.Login.Id, "MCP closest weekly");
+
+                using Armada.Client.ArmadaClient sdk = new Armada.Client.ArmadaClient(new Armada.Client.ArmadaClientOptions(fx.BaseUrl) { BearerToken = admin.BearerToken });
+                RuntimeLoginOverview? viaSdk = await sdk.RuntimeLogins.GetSummaryAsync(new Armada.Client.Models.RuntimeLoginQuery { Name = tag, Active = true }).ConfigureAwait(false);
+                AssertEqual(4, viaSdk?.Total, "SDK with the active filter");
+                AssertEqual(heavy.Id, viaSdk?.ClosestFiveHour?.Login.Id, "SDK closest five-hour");
+            }));
+
             cases.Add(CaseAsync("persona_priority_matches_now", "The persona priority preview counts, per row, matching, eligible and free captains with the router's rules, for a saved or unsaved list, on REST, MCP and the SDK, and stays tenant scoped (UX1-24, UX1-M17)", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);

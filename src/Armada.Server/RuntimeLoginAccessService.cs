@@ -132,6 +132,39 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// The summary of every login in the caller's scope that matches the filters (UX2-21): counts by status, harness
+        /// and host, the logins that need attention (most urgent first, at most <see cref="RuntimeLoginOverview.MaxAttention"/>
+        /// named), and the active login closest to its weekly and to its five-hour limit. Paging and sort fields of the
+        /// request are ignored. Reads at most <see cref="UsageSortLimit"/> logins.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="request">Filters (runtime, harborId, admiralHostOnly, status, name, accountEmail, active), or null for every login.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The summary; account emails per the identity display setting.</returns>
+        /// <exception cref="ArgumentException">Thrown when a filter is invalid or more than <see cref="UsageSortLimit"/> logins match.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not authenticated or has no tenant.</exception>
+        public async Task<RuntimeLoginOverview> SummaryAsync(AuthContext caller, RuntimeLoginEnumerateRequest? request, CancellationToken token = default)
+        {
+            string? tenant = ScopeOf(caller);
+            request ??= new RuntimeLoginEnumerateRequest();
+            RuntimeLoginFilter filter = request.ToFilter();
+            System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
+            List<RuntimeLogin> all = await ReadAllAsync(tenant, request, filter, "The runtime login summary", token).ConfigureAwait(false);
+            await AttachUsageAsync(caller, all, token).ConfigureAwait(false);
+            Dictionary<string, string> hosts = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string harborId in all.Where(l => !String.IsNullOrEmpty(l.HarborId)).Select(l => l.HarborId!).Distinct(StringComparer.Ordinal))
+                hosts[harborId] = await HostNameAsync(harborId, token).ConfigureAwait(false);
+            RuntimeLoginOverviewBuilder builder = new RuntimeLoginOverviewBuilder
+            {
+                IdentityDisplay = _Settings.RuntimeLogins.IdentityDisplay,
+                ExpiryWarningDays = _Settings.RuntimeLogins.ExpiryWarningDays
+            };
+            RuntimeLoginOverview overview = builder.Build(all, hosts, DateTime.UtcNow);
+            overview.TotalMs = Math.Round(timer.Elapsed.TotalMilliseconds, 2);
+            return overview;
+        }
+
+        /// <summary>
         /// Read one login.
         /// </summary>
         /// <param name="caller">Caller.</param>
@@ -614,6 +647,15 @@ namespace Armada.Server
         private async Task<EnumerationResult<RuntimeLogin>> EnumerateByUsageAsync(AuthContext caller, string? tenant, RuntimeLoginEnumerateRequest request, RuntimeLoginFilter filter, CancellationToken token)
         {
             // Usage is not a column: read every matching login in a stable order (name, then id), attach usage, rank, page.
+            List<RuntimeLogin> all = await ReadAllAsync(tenant, request, filter, "sortBy Usage", token).ConfigureAwait(false);
+            await AttachUsageAsync(caller, all, token).ConfigureAwait(false);
+            List<RuntimeLogin> ordered = RuntimeLoginUsageOrder.Sort(all, request.Order != EnumerationOrderEnum.CreatedAscending);
+            List<RuntimeLogin> objects = ordered.Skip(request.Offset).Take(request.PageSize).ToList();
+            return EnumerationResult<RuntimeLogin>.Create(request, objects, ordered.Count);
+        }
+
+        private async Task<List<RuntimeLogin>> ReadAllAsync(string? tenant, RuntimeLoginEnumerateRequest request, RuntimeLoginFilter filter, string operation, CancellationToken token)
+        {
             RuntimeLoginFilter readFilter = new RuntimeLoginFilter
             {
                 Runtime = filter.Runtime, HarborId = filter.HarborId, AdmiralHostOnly = filter.AdmiralHostOnly, Status = filter.Status,
@@ -631,15 +673,11 @@ namespace Armada.Server
                 };
                 EnumerationResult<RuntimeLogin> chunk = await _Logins.EnumerateAsync(tenant, read, readFilter, token).ConfigureAwait(false);
                 if (chunk.TotalRecords > _UsageSortLimit)
-                    throw new ArgumentException("sortBy Usage ranks at most " + _UsageSortLimit + " logins and " + chunk.TotalRecords + " match; narrow the filters (runtime, harborId, status, name, active).");
+                    throw new ArgumentException(operation + " reads at most " + _UsageSortLimit + " logins and " + chunk.TotalRecords + " match; narrow the filters (runtime, harborId, status, name, active).");
                 all.AddRange(chunk.Objects);
                 if (chunk.Objects.Count < _UsageSortReadPage || pageNumber >= chunk.TotalPages) break;
             }
-
-            await AttachUsageAsync(caller, all, token).ConfigureAwait(false);
-            List<RuntimeLogin> ordered = RuntimeLoginUsageOrder.Sort(all, request.Order != EnumerationOrderEnum.CreatedAscending);
-            List<RuntimeLogin> objects = ordered.Skip(request.Offset).Take(request.PageSize).ToList();
-            return EnumerationResult<RuntimeLogin>.Create(request, objects, ordered.Count);
+            return all;
         }
 
         private async Task EnsureHarborVisibleAsync(AuthContext caller, string? harborId, CancellationToken token)

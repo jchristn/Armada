@@ -7087,6 +7087,24 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/runtime-logins/summary",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RuntimeLoginOverview",
+        "400": "",
+        "401": "ApiErrorResponse"
+      },
+      "tags": [
+        "Runtime Logins"
+      ],
+      "summary": "Summarize runtime logins",
+      "experimental": false
+    },
+    {
       "method": "DELETE",
       "route": "/api/v1/runtime-logins/{id}",
       "auth": "TenantAdmin",
@@ -14222,6 +14240,35 @@
         }
       ],
       "description": "Get the exact command to sign a runtime login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; the operator does, then calls verify_runtime_login.",
+      "experimental": false
+    },
+    {
+      "name": "get_runtime_logins_summary",
+      "auth": "Authenticated",
+      "resource": "RuntimeLogin:Read",
+      "arguments": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "runtime",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Summarize every runtime login in the caller's tenant in one small read: total, active and signed-in counts; counts by status, by harness and by host; the logins that need an operator (at most 25, most urgent first: SignedOut, Expired, Unreachable, Error, RenewalFailing, Expiring) with attentionCount; and the active login closest to its weekly and to its five-hour limit (leftPercent, resetsUtc). Optional runtime, harborId, name (contains) and active filters. Same as REST GET /api/v1/runtime-logins/summary. Never a credential.",
       "experimental": false
     },
     {

@@ -3354,6 +3354,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/runtime-logins/summary",
+   "summary": "Summarize runtime logins",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "delete",
    "path": "/api/v1/runtime-logins/{id}",
    "summary": "Delete a runtime login",

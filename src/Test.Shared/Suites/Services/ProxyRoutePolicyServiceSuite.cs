@@ -48,6 +48,7 @@ namespace Test.Shared.Suites.Services
                 {
                     new string[] { "GET", "/api/v1/runtime-logins" },
                     new string[] { "POST", "/api/v1/runtime-logins/enumerate" },
+                    new string[] { "GET", "/api/v1/runtime-logins/summary" },
                     new string[] { "POST", "/api/v1/runtime-logins" },
                     new string[] { "GET", "/api/v1/runtime-logins/discover" },
                     new string[] { "POST", "/api/v1/runtime-logins/adopt" },

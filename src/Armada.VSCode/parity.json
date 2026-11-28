@@ -3241,6 +3241,14 @@
     },
     {
       "kind": "api",
+      "key": "getRuntimeLoginsSummary",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0): the extension's Logins tab has no summary strip; it lists every login with includeUsage (hostClient.listAllRuntimeLogins), so each row shows its status and usage"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "surface": "view:armadaNav",
