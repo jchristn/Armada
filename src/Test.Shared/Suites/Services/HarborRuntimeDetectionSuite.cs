@@ -129,7 +129,8 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(byName["ApiEndpoint"].Available, "no CLI needed");
                 AssertTrue(byName["Custom"].Available, "no CLI known");
                 AssertFalse(byName["Pi"].Available);
-                AssertEqual("claude,codex,gemini,cursor-agent,mux,opencode,pi", String.Join(",", asked), "the command each runtime class launches");
+                AssertFalse(byName["Antigravity"].Available);
+                AssertEqual("claude,codex,gemini,cursor-agent,mux,opencode,pi,agy", String.Join(",", asked), "the command each runtime class launches");
                 AssertEqual(Enum.GetValues<AgentRuntimeEnum>().Length, capabilities.Count, "one capability per runtime");
             }));
 

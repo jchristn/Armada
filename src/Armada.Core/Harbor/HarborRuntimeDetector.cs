@@ -77,6 +77,7 @@ namespace Armada.Core.Harbor
                 case AgentRuntimeEnum.Mux: return "mux";
                 case AgentRuntimeEnum.OpenCode: return "opencode";
                 case AgentRuntimeEnum.Pi: return "pi";
+                case AgentRuntimeEnum.Antigravity: return "agy";
                 default: return null;
             }
         }

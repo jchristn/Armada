@@ -123,6 +123,54 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("runtime_switches_cover_antigravity", "Every switch over AgentRuntimeEnum has an Antigravity arm, so the runtime never falls through to a default by accident", () =>
+            {
+                List<string> offenders = new List<string>();
+                foreach (SourceFile file in Sources(_RuntimeSwitchProjects))
+                    foreach (int line in RuntimeSwitchScanner.FindSwitchesMissing(file.Code, "AgentRuntimeEnum.Antigravity"))
+                        offenders.Add(file.Location(line));
+
+                AssertEqual(0, offenders.Count, "switches over AgentRuntimeEnum without an AgentRuntimeEnum.Antigravity arm (add one, even if it does what the default does):\n" + String.Join("\n", offenders));
+                string[] missing = new[]
+                {
+                    "        switch (runtime)",
+                    "        {",
+                    "            case AgentRuntimeEnum.Pi: return \"pi\";",
+                    "            default: return null;",
+                    "        }"
+                };
+                AssertEqual(1, RuntimeSwitchScanner.FindSwitchesMissing(missing, "AgentRuntimeEnum.Antigravity").Count, "the scan recognizes a switch statement without the arm");
+                string[] expression = new[]
+                {
+                    "        return runtime switch",
+                    "        {",
+                    "            AgentRuntimeEnum.Codex => \"{x}\",",
+                    "            _ => \"y\"",
+                    "        };"
+                };
+                AssertEqual(1, RuntimeSwitchScanner.FindSwitchesMissing(expression, "AgentRuntimeEnum.Antigravity").Count, "the scan recognizes a switch expression without the arm, ignoring braces in strings");
+                string[] covered = new[]
+                {
+                    "        switch (runtime)",
+                    "        {",
+                    "            case AgentRuntimeEnum.Pi:",
+                    "            case AgentRuntimeEnum.Antigravity: return true;",
+                    "            default: return false;",
+                    "        }"
+                };
+                AssertEqual(0, RuntimeSwitchScanner.FindSwitchesMissing(covered, "AgentRuntimeEnum.Antigravity").Count, "a switch with the arm passes");
+                string[] other = new[]
+                {
+                    "        switch (status)",
+                    "        {",
+                    "            case MissionStatusEnum.Pending: return 1;",
+                    "            default: return 0;",
+                    "        }"
+                };
+                AssertEqual(0, RuntimeSwitchScanner.FindSwitchesMissing(other, "AgentRuntimeEnum.Antigravity").Count, "a switch over another enum is ignored");
+                return Task.CompletedTask;
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Services.SourceGuards",
                 displayName: "Source Guards",
@@ -134,6 +182,11 @@ namespace Test.Shared.Suites.Services
         #region Private-Members
 
         private static readonly string[] _ProductProjects = new[] { "Armada.Core", "Armada.Server", "Armada.Runtimes" };
+
+        private static readonly string[] _RuntimeSwitchProjects = new[]
+        {
+            "Armada.Client", "Armada.Core", "Armada.Gate", "Armada.Harbor", "Armada.Helm", "Armada.Runtimes", "Armada.Server", "Armada.Tui"
+        };
 
         private static readonly string[] _AllCSharpProjects = new[]
         {

@@ -358,6 +358,7 @@ namespace Armada.Server
                 bool isMux = captain.Runtime == AgentRuntimeEnum.Mux;
                 bool isOpenCode = captain.Runtime == AgentRuntimeEnum.OpenCode;
                 bool isPi = captain.Runtime == AgentRuntimeEnum.Pi;
+                bool isAntigravity = captain.Runtime == AgentRuntimeEnum.Antigravity;
                 bool isClaude = captain.Runtime == AgentRuntimeEnum.ClaudeCode;
                 bool isCodex = captain.Runtime == AgentRuntimeEnum.Codex;
                 string? reportedModel = null;
@@ -619,6 +620,23 @@ namespace Armada.Server
                                 ElapsedMs = piEvent.DurationMs,
                                 Result = Truncate(PiToolResult.TextOf(piEvent.Result), 16000)
                             });
+                        }
+
+                        return;
+                    }
+
+                    if (isAntigravity && AntigravityRuntime.IsProtocolEventLine(line))
+                    {
+                        // agy stream-json: agent_response text deltas are reply text; init, tool steps and the result
+                        // record (which repeats the reply) are not shown, so the raw JSON envelope never leaks.
+                        string? antigravityText = AntigravityRuntime.TryExtractAssistantText(line);
+                        if (!String.IsNullOrEmpty(antigravityText))
+                        {
+                            lock (outputLock)
+                            {
+                                if (output.Length < _MaxOutputChars) output.Append(antigravityText);
+                            }
+                            emitChunk(antigravityText!);
                         }
 
                         return;

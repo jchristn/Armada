@@ -26,7 +26,8 @@ namespace Armada.Core.Services
             AgentRuntimeEnum.Cursor,
             AgentRuntimeEnum.Mux,
             AgentRuntimeEnum.OpenCode,
-            AgentRuntimeEnum.Pi
+            AgentRuntimeEnum.Pi,
+            AgentRuntimeEnum.Antigravity
         };
 
         /// <summary>
@@ -45,7 +46,8 @@ namespace Armada.Core.Services
             new UsageCaptureCapability(AgentRuntimeEnum.OpenCode, "OpenCode local stats are session accounting; no remaining quota source exists for its configured provider."),
             new UsageCaptureCapability(AgentRuntimeEnum.ApiEndpoint, UsageCaptureKindEnum.Passive),
             new UsageCaptureCapability(AgentRuntimeEnum.Custom, UsageCaptureKindEnum.Active),
-            new UsageCaptureCapability(AgentRuntimeEnum.Pi, "Pi has no usage capture adapter; no verified account limit source exists for it.")
+            new UsageCaptureCapability(AgentRuntimeEnum.Pi, "Pi has no usage capture adapter; no verified account limit source exists for it."),
+            new UsageCaptureCapability(AgentRuntimeEnum.Antigravity, "Antigravity exposes no plan window or quota command; its print mode reports token totals only.")
         };
 
         #endregion

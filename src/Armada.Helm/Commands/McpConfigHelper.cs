@@ -255,6 +255,17 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// The Antigravity CLI (<c>agy</c>) resolved on PATH, or null when it is not installed.
+        /// </summary>
+        /// <returns>The resolved path, or null.</returns>
+        internal static string? ResolveAntigravityCommand()
+        {
+            return ResolveExecutableOnPath(OperatingSystem.IsWindows()
+                ? new[] { "agy.exe", "agy.cmd", "agy" }
+                : new[] { "agy" });
+        }
+
+        /// <summary>
         /// Whether pi is installed, so `armada mcp install` can configure it: a <c>pi</c> executable resolves on PATH and
         /// identifies itself as pi in its <c>--help</c> output (other tools are also named <c>pi</c>).
         /// </summary>
@@ -381,6 +392,22 @@ namespace Armada.Helm.Commands
                         ["url"] = mcpUrl,
                     },
                     Kind: McpClientKindEnum.Pi));
+            }
+
+            // Antigravity keeps MCP servers in ~/.gemini/config/mcp_config.json, written by its own 'agy mcp add'. Only
+            // offered when agy resolves on PATH.
+            string? agyCommand = ResolveAntigravityCommand();
+            if (agyCommand != null)
+            {
+                targets.Add(new(
+                    "Antigravity",
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini", "config", "mcp_config.json"),
+                    CliCommand: agyCommand,
+                    InstallArgs: new[] { "mcp", "add", "--type", "http", "armada", mcpUrl },
+                    RemoveArgs: new[] { "mcp", "remove", "armada" },
+                    ManualInstallCommand: "agy mcp add --type http armada " + mcpUrl,
+                    ManualRemoveCommand: "agy mcp remove armada",
+                    Kind: McpClientKindEnum.Antigravity));
             }
 
             return targets;

@@ -115,6 +115,14 @@ namespace Armada.Server
                         .ConfigureAwait(false);
                 case AgentRuntimeEnum.Mux:
                     return await DescribeMuxAsync(captain, database, token).ConfigureAwait(false);
+                case AgentRuntimeEnum.Antigravity:
+                    return await DescribeConfiguredRuntimeAsync(
+                        "Antigravity",
+                        Path.Combine(_Discovery.GetUserProfileDirectory(), ".gemini", "config", "mcp_config.json"),
+                        null,
+                        token,
+                        "Antigravity built-in tools are not currently enumerated by Armada.")
+                        .ConfigureAwait(false);
                 case AgentRuntimeEnum.ApiEndpoint:
                     return new RuntimeToolCatalogSnapshot
                     {

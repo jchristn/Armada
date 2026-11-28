@@ -529,6 +529,7 @@ export default function Captains() {
                   <option value="Mux">Mux</option>
                   <option value="OpenCode">OpenCode</option>
                   <option value="Pi">pi</option>
+                  <option value="Antigravity">Antigravity</option>
                   <option value="ApiEndpoint">API Endpoint</option>
                 </select>
               </label>

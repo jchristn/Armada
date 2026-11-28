@@ -128,7 +128,7 @@ namespace Test.Shared.Suites.Runtimes
 
                 foreach (string name in Enum.GetNames(typeof(AgentRuntimeEnum)))
                 {
-                    if (name == "Pi") continue;
+                    if (name == "Pi" || name == "Antigravity") continue;
                     if (!RequiredRuntimes.Contains(name)) problems.Add("AgentRuntimeEnum value " + name + " has no phase 0 evidence row");
                 }
 

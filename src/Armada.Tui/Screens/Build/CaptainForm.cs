@@ -29,7 +29,7 @@ namespace Armada.Tui.Screens.Build
         /// <summary>
         /// Runtimes offered by the create and list edit form, in the dashboard's order.
         /// </summary>
-        public static readonly AgentRuntimeEnum[] Runtimes = new AgentRuntimeEnum[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.Cursor, AgentRuntimeEnum.Mux, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi, AgentRuntimeEnum.ApiEndpoint };
+        public static readonly AgentRuntimeEnum[] Runtimes = new AgentRuntimeEnum[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.Cursor, AgentRuntimeEnum.Mux, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi, AgentRuntimeEnum.Antigravity, AgentRuntimeEnum.ApiEndpoint };
 
         #endregion
 
@@ -51,6 +51,7 @@ namespace Armada.Tui.Screens.Build
                 case AgentRuntimeEnum.Mux:
                 case AgentRuntimeEnum.OpenCode:
                 case AgentRuntimeEnum.Pi:
+                case AgentRuntimeEnum.Antigravity:
                     return true;
                 default:
                     return false;

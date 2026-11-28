@@ -109,6 +109,10 @@ namespace Armada.Core.Services
                         plan.EnvironmentOverrides["MUX_CONFIG_DIR"] = scopedConfigDirectory;
                         break;
                     }
+                case AgentRuntimeEnum.Antigravity:
+                    // agy reads MCP servers only from <gemini_dir>/config/mcp_config.json. A scoped --gemini_dir would also
+                    // move the login's profile (and its file token), so isolation is not expressed for agy yet.
+                    break;
                 default:
                     break;
             }
@@ -134,6 +138,8 @@ namespace Armada.Core.Services
                 case AgentRuntimeEnum.Cursor:
                 case AgentRuntimeEnum.Mux:
                     return true;
+                case AgentRuntimeEnum.Antigravity:
+                    return false;
                 default:
                     return false;
             }
