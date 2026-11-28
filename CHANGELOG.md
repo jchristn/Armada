@@ -6,6 +6,179 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
+This release lets one Armada run several vendor accounts per harness. Three Claude subscriptions on one machine used to
+be three Claude Code captains that all ran as whichever account the host was signed into, and a five-hour limit on one
+blocked the other two. A runtime login now names one account for one harness on one host, each captain can be bound
+to one, and dispatch can ask for any captain of a runtime or for the login with the most remaining allowance. The work
+is tracked item by item in `MULTIPLE_HARNESS_LOGINS_PLAN.md` (the `ML-` ids below). A captain with no login, a dispatch
+with no target and a persona with no new matchers behave exactly as in 1.5.0. Setup is in
+[RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md); targets and precedence are in
+[CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md).
+
+### Runtime logins
+
+- **`RuntimeLogin` (`rlg_` ids) is one vendor account on one host.** A login has a name (unique per tenant, host and
+  runtime), a runtime, a host (the Admiral or a Harbor), a mode (`HostDefault` for the CLI's default location,
+  `ConfigDirectory` for a subscription sign-in in its own directory, `ApiKey`), a config directory written in the
+  host's own form, an optional `MaxConcurrentMissions` (1 to 64) shared by every captain on it, and what Armada last
+  observed: account email, organization, plan, status (`Unverified`, `SignedIn`, `SignedOut`, `Expired`,
+  `Unreachable`, `Error`), expiry and last renewal. Logins exist for Claude Code, Codex, Gemini, Antigravity, Cursor,
+  OpenCode, pi and Mux; `ApiEndpoint` accounts stay on model endpoints (ML-1.1, ML-1.3).
+- **Captains have a `LoginId`.** The login's runtime and host must match the captain's, or the request is refused with
+  `RuntimeLoginMismatch` on every surface. Several captains may share one login and then share its quota. A login with
+  bound captains cannot be deleted unless the request names a replacement or unbinds them (`409`); deleting a Harbor
+  marks its logins `Unreachable` instead of deleting them (ML-1.2, ML-1.6).
+- **Every launch runs as the captain's login.** One planner holds each harness's contract: Claude Code
+  `CLAUDE_CONFIG_DIR`, `CLAUDE_SECURESTORAGE_CONFIG_DIR` and `ANTHROPIC_CONFIG_DIR`; Codex `CODEX_HOME` with
+  `-c cli_auth_credentials_store="file"`; Gemini `GEMINI_CLI_HOME` with the file store forced and the shared keychain
+  switch removed; Antigravity `--gemini_dir` with the file token store; Cursor `HOME`; OpenCode the `XDG_*` directories
+  with `--standalone`; pi `PI_CODING_AGENT_DIR`; Mux `MUX_CONFIG_DIR`. Missions, chat, planning, refinement, prompt
+  runs, vessel context and model probes all bind the login, and a source guard fails the tests if a new launch site
+  skips it. A missing login directory fails the launch as `RuntimeLoginUnavailable`; Armada never falls back to the
+  host default account (ML-2.1 to ML-2.5).
+- **Bound captains get a clean environment.** Inherited credential and selector variables (`ANTHROPIC_*`,
+  `CLAUDE_CODE_OAUTH_TOKEN*`, `OPENAI_API_KEY`, `CODEX_*`, `GEMINI_*`, `GOOGLE_*`, `AGY_*`, `ANTIGRAVITY_*`,
+  `MUX_CONFIG_DIR` and others, configurable) are removed before the login's own are set, and captain arguments that
+  would replace the login directory or credential store are refused (ML-2.14).
+- **API-key logins.** The key is accepted once, on create or `PUT /api/v1/runtime-logins/{id}/api-key`, written on the
+  login's host into an owner-only `armada-api-key` file (and for Codex an API-key `auth.json`), and passed to the child
+  only in the harness's key variable. The Admiral keeps `HasApiKey` and a four-character preview; the key never
+  appears in arguments, logs, events, request history or the black box. A new key applies at the next launch, and
+  changing it is refused while a mission runs on the login (ML-2.17 to ML-2.19).
+- **macOS Claude Code Keychain bridge.** Claude Code keeps a relocated login in a Keychain item named after a hash of
+  the directory. At launch and exit Armada keeps that item and the login's `.credentials.json` in step by expiry,
+  under a per-login lock, and passes secrets to `security` on stdin only. Deleting a login removes its scoped item and
+  leaves the default login alone (ML-2.16).
+- **One platform layer per OS.** `~`, `$HOME` and `%USERPROFILE%` are expanded on the login's host, comparisons follow
+  the host's case rules, Windows long paths work, UNC paths and links are rejected, and new directories are `0700`
+  (macOS and Linux) or carry a current-user-only ACL (Windows). A directory other users can read is a warning on the
+  login, not a silent fix (ML-2.11 to ML-2.13).
+- **Verify, discover, sign in, adopt and import.** Verification runs the harness's own status check on the login's host
+  (`claude auth status`, `codex login status`, the Gemini account file, `agy models`, `cursor-agent status`, Mux's
+  endpoints file) and never reads a token; API-key logins verify without spending a request. Discovery lists each
+  installed harness's host default and untracked directories under `RuntimeLogins.ManagedRoot`. Sign-in guidance
+  returns the exact command for sh, PowerShell and cmd, quoted for paths with spaces and non-ASCII characters, with
+  notes per harness (`--email` as a browser hint for Claude, `--device-auth` over SSH for Codex, the pasted code for
+  Antigravity); Armada runs none of it. Import copies only the authentication artifact into the login and never moves
+  or edits the original. Verify warns when the account differs from an email-shaped login name, and when two logins on
+  one host are the same account ("quotas are shared") (ML-3.1 to ML-3.13).
+- **Scheduled verification.** Every active login is verified after an Admiral start and then every
+  `RuntimeLogins.VerifyIntervalMinutes`. A login that turns `SignedOut` or `Expired` quarantines its idle captains
+  until it verifies again and writes `runtime_login.signed_out` to the event log; a sign-in close to expiry writes
+  `runtime_login.expiring` (ML-3.3).
+- **Launch records name the login.** A bound captain's launch record and black box entry carry the login id, its
+  account as observed at launch (masked per `IdentityDisplay`) and the harness version (ML-2.8).
+- **Per-login concurrency.** Admission counts active missions across every captain on a login and holds new work with
+  the blocker `LoginConcurrencyLimit` when `MaxConcurrentMissions` is reached (ML-2.9).
+- **Split mode.** A 1.6.0 Harbor advertises `runtime-logins`, resolves and validates login directories locally, and
+  answers additive probe, discover, sign-in, import, set-secret and cleanup messages (the protocol stays 1.0). The
+  Admiral never sends a bound captain to a Harbor without the capability, and an offline Harbor's logins are
+  unavailable rather than replaced by another account (ML-2.7, ML-3.2).
+
+### Antigravity runtime
+
+- **`AgentRuntimeEnum.Antigravity` drives the `agy` CLI** in print mode with `stream-json` output, its model and effort
+  flags, `--dangerously-skip-permissions` for autonomous levels, and MCP configuration in the profile directory. Final
+  messages and quota, auth and model errors are read from structured output or whole lines only. `--runtime agy` (or
+  `antigravity`) works wherever a runtime is accepted, and `armada mcp install` configures `agy` when it is on `PATH`
+  (ML-2.20, ML-2.23, ML-2.24, ML-2.26).
+- **Google-account and API-key logins.** Google-account logins set `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` (needed on
+  1.5.18) and `SSH_CONNECTION` (for 1.5.7) so the token stays in the profile instead of the shared OS keyring, and turn
+  the updater off. API-key logins pass `GEMINI_API_KEY` with the `gemini` model provider (ML-2.22).
+- **Version handling checks capabilities, not exact versions.** Before a Google-account session Armada runs a free
+  isolation probe, cached per executable and version, and refuses a launch only when a required capability is missing
+  or the version is below `RuntimeLogins.AntigravityMinimumVersion` (default 1.5.7). A version outside
+  `AntigravityKnownGoodVersions` (default 1.5.7 and 1.5.18) launches with a one-time "not yet verified with Armada"
+  warning (ML-2.21).
+- **No plan windows.** `agy` exposes no quota command, so Antigravity logins report token totals only.
+
+### Usage and selection per login
+
+- **Usage is captured per login.** The usage probe runs with the login's environment: Claude reads the fresher of the
+  scoped Keychain item and the login's `.credentials.json`; Codex starts `codex app-server` from the login directory
+  with the file store and falls back to the login's session logs; Gemini reads the login's files. Three logins produce
+  three account keys, captured once per login however many captains share it. Captains with no login keep their 1.5.0
+  account keys, so their history stays joined (ML-4.1 to ML-4.3).
+- **A limit cools down only its login.** A usage limit on a bound captain records the cooldown under that login's
+  account and holds the login's idle captains with the same reset time; the other logins keep working (ML-4.4).
+- **Idle Claude sign-ins are renewed.** Claude access tokens last about eight hours. Within
+  `RuntimeLogins.RenewalLeadMinutes` of expiry, or after a `401` on a usage check, an idle login is renewed on its host
+  under an exclusive lease, never while a mission runs on it, writing the file and then the Keychain item.
+  `invalid_grant` moves the login to `SignedOut`. Every subscription login's usage is refreshed at least every
+  `RuntimeLogins.UsageRefreshMinutes`, whether or not it has missions. The outcome is on the login, in
+  `armada_runtime_login_renewals_total`, and in a `login.renewal_failed` event after two failures in a row (ML-4.7 to
+  ML-4.9).
+- **Captain targets.** A mission, a voyage assignment, a persona priority or a pipeline stage can ask for one captain
+  (`Kind=Captain`), any captain on a login (`Login`), or any captain of a runtime, optionally one model (`Runtime`),
+  with a strategy and `Strict` (wait for a match instead of falling back). `RequestedCaptainId` and `Tier` keep working
+  as before; when both they and a target are sent, the target wins. One resolver applies the precedence: mission
+  target, voyage assignment, stage target, persona priorities, persona default captain, general buckets (ML-5.1 to
+  ML-5.6).
+- **Lowest usage is measured per login.** `MostRemainingAllowance` ranks candidates by their login's binding window
+  (the highest percent used across five-hour, weekly and model windows), counts captains that share a login once,
+  breaks ties by active missions and then outcome score, and places logins with unknown usage last. API-key logins
+  rank after subscription logins with known headroom, or by token spend over the last five hours when the target names
+  only API-key logins. `MostUsedAllowance` (drain one login first) works the same way. An explicit strategy now ranks
+  in `Observe` mode too; reserve and cooldown gates still apply only in `Enforce` (ML-5.7).
+- **Personas gain captain and login matchers and a `SelectionStrategy`,** on priorities and escalation rungs alike
+  (ML-5.4).
+- **Decisions explain the target.** Each captain selection decision records the target, the strategy and where each
+  came from (mission, voyage, stage, persona or server), the chosen login with its band and remaining percent, and why
+  each rejected login lost. New eligibility reasons: `LoginMismatch`, `LoginSignedOut`, `LoginConcurrencyLimit` and
+  `LoginCooldown`. Escalation and Judge rules still apply on top of a target, and escalations record the login they
+  came from (ML-5.8, ML-5.10).
+
+### API, SDK and telemetry
+
+- **REST.** New `/api/v1/runtime-logins` routes: list and enumerate, create, get, update, delete, verify, sign-in,
+  usage, captains, discover, adopt, import, api-key and drain. `POST /api/v1/captain-selection/preview` shows who would
+  run a target now and the runner-up, without a mission. Captains carry `LoginId` and a `Login` summary and enumerate
+  takes `loginId`; mission, voyage and dispatch requests take `CaptainTarget` and the extended assignments; persona and
+  pipeline requests take the new matcher, strategy and stage target fields (ML-6.1, ML-6.2).
+- **MCP.** New tools `get_runtime_login`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`,
+  `verify_runtime_login`, `get_runtime_login_sign_in`, `discover_runtime_logins` and `preview_captain_selection`, and
+  `runtime_logins` in `enumerate`. `dispatch` and `create_mission` take `captainTarget`; `dispatch` assignments now
+  carry `strictCaptain`, `loginId`, `runtime`, `model` and `strategy`; captain, persona and pipeline tools take the new
+  fields (ML-6.3).
+- **WebSocket.** `login.changed` and `login.renewal_failed` events with the same visibility as captains, `loginId` on
+  `captain.changed`, and login commands (ML-6.4).
+- **Settings.** One `RuntimeLogins` tree in `settings.json` and the settings API, with its `Launch` subtree and the
+  Antigravity values; defaults and ranges are in [OPERATIONS.md](docs/OPERATIONS.md#runtime-logins) (ML-6.5).
+- **Health and doctor.** `/api/v1/status/health` reports signed-out, expired, expiring and unreachable logins as a
+  warning, never a failure. `armada doctor` lists logins per host and harness and fails for captains on signed-out
+  logins (ML-6.7, ML-3.7).
+- **Telemetry.** `armada_runtime_logins`, `armada_runtime_login_verifications_total`, `armada_login_cooldowns_total`
+  and `armada_runtime_login_renewals_total`; selection decisions gain `target_kind` and `strategy` labels; a Grafana
+  "Armada Runtime Logins" dashboard. No label carries an account email (ML-6.6).
+- **SDK.** `client.RuntimeLogins`, `client.CaptainSelection.PreviewAsync`, `CaptainTarget` on dispatch and voyage
+  requests, and `RequestedCaptainId` and `Tier` on `DispatchRequest`, which 1.5.0 lacked. Nothing is removed; see
+  `docs/SDK_MIGRATION_1.6.md` (ML-7.1 to ML-7.3).
+- **Postman.** A "Runtime Logins" folder with example accounts, plus "Dispatch to lowest usage Claude Code" and "Any
+  Codex" examples (ML-7.4).
+
+### Upgrade notes and behavior changes
+
+- **Migrations 144 to 149** add the login table and `captains.login_id` (144), fold Mux config directories into
+  logins (145), store mission targets and explained decisions as typed columns (146), add persona login matchers and
+  strategy (147) and pipeline stage targets (148), and move voyage assignments into `voyage_captain_assignments` with a
+  backfill from `CaptainOverridesJson` (149). Routing reads the new rows first and new voyages write only the rows. The
+  JSON column will be deprecated once the dashboard and mobile voyage pages read `captainAssignments`. See
+  [UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-160).
+- **Usage quota holds are applied.** `ApplyUsageQuotaAsync` had no live caller in 1.5.0. An account observed at 100%
+  of a window now holds its idle captains until the window resets; working captains are not interrupted (ML-4.4).
+- **Launch isolation no longer moves credential locations.** `IsolateCaptainLaunch` isolates only MCP configuration:
+  Codex gets `-c` overrides, Gemini a scoped system settings file, and Cursor a git-excluded project
+  `.cursor/mcp.json` in the dock, removed or restored on exit. In 1.5.0 it pointed `CODEX_HOME`, and `HOME` for Gemini
+  and Cursor, at an empty directory, which hid the sign-in (ML-2.4, ML-2.13).
+- **Windows CLI resolution.** Harness CLIs are found through the process, user and machine `PATH` and the npm global
+  folder. An npm `.cmd` shim runs as `node` plus its entry script, so arguments never pass through `cmd.exe`, and other
+  batch files are refused (ML-2.15).
+- **Update Harbors with the Admiral.** A 1.5.0 Harbor keeps running unbound captains but cannot host logins. A 1.6.0
+  Harbor behind a 1.5.0 Admiral runs every launch on its default sign-in.
+- **Not in this build yet.** The dashboard Logins tab and wizard, the Helm `runtime-login` commands, the TUI Logins
+  screen, the Harbor app's Logins view and the mobile Logins tab are planned; logins are managed through REST, MCP and
+  WebSocket until they land.
+
 ### Deprecated
 
 - **`configDirectory` in Mux captain runtime options (D-028).** The Mux config directory folds into runtime logins: migration 145 creates one Mux
