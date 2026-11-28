@@ -15,8 +15,7 @@ runtime, strict versus fallback) is described in [CAPTAIN_ROUTING.md](CAPTAIN_RO
 Before 1.6.0 you could create three Claude Code captains, but all three ran as whatever account the host user was
 signed into. Armada had no way to tell them apart. Usage capture saw one account, so the "most remaining allowance"
 strategy had nothing to compare. Worse, when one captain hit its five-hour limit, the cooldown landed on the shared
-account key and stopped the other two captains, even though their subscriptions (in your head, at least) were
-untouched.
+account key and stopped the other two captains, even though the other two subscriptions had plenty left.
 
 Open models never had this problem, because every model endpoint already carries its own URL and key. Logins give the
 vendor CLIs the same property. Each login points the harness at its own config directory, Armada observes who is
