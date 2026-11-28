@@ -3367,6 +3367,7 @@
             "TaskFailure",
             "Transient",
             "Unclassified",
+            "RuntimeLoginUnavailable",
             null
           ]
         },
