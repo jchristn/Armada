@@ -51,15 +51,16 @@ namespace Armada.Core.Database
             if (!adopting && account != null && account.HostId == row.HostId && account.Runtime.ToString() == row.Runtime)
             {
                 string? fingerprint;
-                using (DbCommand config = Command(connection, transaction, "SELECT usage_capture_mode,usage_capture_command FROM captains WHERE tenant_id=@tenant AND id=@captain;"))
+                using (DbCommand config = Command(connection, transaction, "SELECT usage_capture_mode,usage_capture_command,login_id FROM captains WHERE tenant_id=@tenant AND id=@captain;"))
                 {
                     Add(config, "@tenant", row.TenantId); Add(config, "@captain", row.CaptainId);
                     using DbDataReader reader = await config.ExecuteReaderAsync(token).ConfigureAwait(false);
                     if (!await reader.ReadAsync(token).ConfigureAwait(false)) return;
-                    // The captain's login joins this read once captains persist it; until then a bound captain is matched as
-                    // unbound here, so its execution stays unattributed rather than being charged to another login's account.
+                    // The captain's runtime login is part of the capture discriminator, so a bound captain's execution is
+                    // attributed to its own login's account group and never to another login's (or the host default's).
                     fingerprint = UsageAccountResolver.CaptureFingerprint(reader["usage_capture_mode"].ToString() == "Custom" ? UsageCaptureModeEnum.Custom : UsageCaptureModeEnum.Auto,
-                        reader["usage_capture_command"] == DBNull.Value ? null : reader["usage_capture_command"].ToString(), null);
+                        reader["usage_capture_command"] == DBNull.Value ? null : reader["usage_capture_command"].ToString(),
+                        reader["login_id"] == DBNull.Value ? null : reader["login_id"].ToString());
                 }
                 string revision = UsageAccountResolver.ConfigurationRevision(account.HostId, account.Runtime, fingerprint);
                 string group = UsageAccountResolver.GroupKey(row.TenantId, account.HostId, account.Runtime, fingerprint);
