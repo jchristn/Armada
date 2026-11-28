@@ -1,0 +1,24 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]     o Offline  [bell 0]
+ F+-----------------------------  Edit Captain  -----------------------------+u
++-|                                                                          |-+
+|[| Name                    claude-1                                         | |
++-| Runtime                 Claude Code                                   v  |-+
+|C| Credential Harbor       Automatic (current dock or standalone Admi... v  |.|
++-|                         Credential Harbors could not be loaded.          |-+
+|[| Runtime l#=================  Runtime login  ==================#       v  |h|
++-|          #                                                    #          |-+
+|U| Model    # Filter:                                            #          | |
+|S| Reasoning#                                                    #       v  | |
++-| Capabilit#   Host default login                               #       v  |-+
+|[| Maximum C#   foundation (foundation@example.org)    Signed in #          | |
+|[|          # > personal (personal@example.com)        Signed in #to 4....  | |
+| | Active   #                                                    #          | |
+| | Auto-appr#                                                    #he CL...  | |
+| | CLI tool #===== Type to filter  Enter Select  Esc Cancel =====#       v  | |
+| |                         How this captain handles shell commands, fil...  | |
+| | Capture account usage   Inherit (enabled)                             v  | |
+| | Capture mode            Auto                                          v  | |
+| | Requested interval      300                                              | |
+|S|                                                                          |s|
++-+---------------- Tab Next field  Ctrl+S Save  Esc Cancel -----------------+-+
+ Enter Open  . Actions  / Filter  X Stop All  n + Captain  ? Help        paused

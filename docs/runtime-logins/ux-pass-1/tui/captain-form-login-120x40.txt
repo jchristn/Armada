@@ -1,0 +1,40 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                            F10 Menu
++----------------------++----------------------------------------------------------------------------------------------+
+|  Dashboard           ||[Captains]  Logins   Model Profiles   Reliability   Docks   Battery Runs                      |
+|  Ask Armada          |+----------------------------------------------------------------------------------------------+
+|- OPERATI#=========================================  Edit Captain  =========================================#ssion,...|
+|   Needs #                                                                                                  #---------+
+|   Dispat# Name                         claude-1                                                            #5 Refresh|
+|   Fleet # Runtime                      Claude Code                                                      v  #---------+
+|   Missio# Credential Harbor            Automatic (current dock or standalone Admiral)                   v  #         |
+|   Activi#                              Credential Harbors could not be loaded.                             #         |
+|- BUILD  # Runtime login                personal (personal@example.com)                                  v  #---------+
+|   Vessel#                              + Signed in  personal@example.com                                   #         |
+|>  Captai# Model                        e.g., gpt-5.4-mini                                                  #         |
+|   Delive# Reasoning effort             Runtime default                                                  v  #         |
+|- CONFIGU# Capability tier              Auto (classify from model)                                       v  #         |
+|   Config# Maximum Concurrent Missions  1                                                                   #         |
+|- SYSTEM #                              CLI defaults to 1; ApiEndpoint and Mux to 4. Lowering capacity ...  #         |
+|   API Ex# Active                       [x] Active                                                          #         |
+|   Settin# Auto-approve                 [x] Auto-approve agent tool use (runs the CLI with its permissi...  #         |
+|         # CLI tool permissions         Inherit                                                          v  #         |
+|         #                              How this captain handles shell commands, file edits, and fetche...  #         |
+|         # Capture account usage        Inherit (enabled)                                                v  #         |
+|         # Capture mode                 Auto                                                             v  #         |
+|         # Requested interval           300                                                                 #         |
+|         # Custom command JSON                                                                              #         |
+|         # System Instructions          e.g., You are a testing specialist. Always run tests before co...   #         |
+|         #                                                                                                  #         |
+|         #                                                                                                  #         |
+|         #                                                                                                  #         |
+|         #                                                                                                  #         |
+|         #                                                                                                  #         |
+|         #                              [ Save Ctrl+S ]  [ Cancel ]                                         #         |
+|         #                                                                                                  #         |
+|         #============================ Tab Next field  Ctrl+S Save  Esc Cancel =============================#         |
+|                      ||                                                                                              |
+|                      ||                                                                                              |
+|                      ||Showing 1-1 of 1. Page 1 of 1.           z/Z Page size: 25 (10/25/50/100)  < > Page  c Columns|
++----------------------++----------------------------------------------------------------------------------------------+
+ Enter Open  . Actions  / Filter  X Stop All  n + Captain  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane       paused
