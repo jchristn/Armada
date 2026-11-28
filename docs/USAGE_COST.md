@@ -172,3 +172,24 @@ request and returns the `Disabled` status.
 - **Activity, Captain Usage**, mission drilldown: the Cost column shows the displayed cost, tagged **Reported** or
   **API-equivalent**, with the page total.
 - **Server** settings: the **Usage Cost (Weathertop)** section with the status readout and **Test connection**.
+
+## Other clients
+
+All clients read the same fields and use the same labels and catalog strings. None of them prices anything itself.
+
+- **TUI** (`armada tui`): Activity, **Token Usage** adds an **API-equivalent cost** totals card (flagged **Partial**)
+  and a cost panel with "Prices from Weathertop ... refreshed ..." (flagged **[Stale]**), the basis and partial notes
+  with the unpriced models, and cost by provider and by model. While off, a one-line note points administrators to
+  Server settings. **Server settings** has the **Usage Cost (Weathertop)** section (show usage cost, URL, refresh
+  interval, timeout, status, **Test connection**). Administrators can edit it; it is read-only through Armada.Proxy.
+  The TUI has no mission usage list, so it has no per-mission cost column.
+- **Mobile**: Activity, **Token Usage** shows the same cost tile and card. While off, it shows the one-line hint, with
+  a link to Server settings for administrators. **Server settings** has the **Usage Cost (Weathertop)** section for
+  global administrators. The app has no mission usage drilldown.
+- **VS Code extension**: embedded dashboard pages (Token Usage, the Captain Usage drilldown, Server settings) render
+  the dashboard views above. With native pages, **Activity Charts** shows the window cost, attribution, notes and cost
+  by provider and by model, and the 7-day **Token Usage** list shows each model's cost. **Server Settings** has the
+  **Usage Cost (Weathertop)** form and **Test connection** (administrators) and **Weathertop status**, which Captain
+  Usage also offers.
+- **SDK** (`Armada.Client`): the cost fields on the usage results, `SettingsData.Weathertop`, and
+  `client.Usage.GetPricingStatusAsync()` / `RefreshPricingAsync()`.

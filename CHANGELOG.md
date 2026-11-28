@@ -243,6 +243,13 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 - **Dashboard.** Activity, Token Usage shows an API-equivalent cost tile, cost by provider and by model, a partial note
   and the Weathertop attribution; the Captain Usage mission drilldown shows the displayed cost per mission; Server
   settings has a Usage Cost (Weathertop) section with a status readout. Translated in every locale.
+- **TUI, mobile and VS Code.** The TUI (`armada tui`) Token Usage screen shows the API-equivalent cost card, cost by
+  provider and by model, the partial note and the Weathertop attribution, and its Server settings screen has the Usage
+  Cost (Weathertop) section with status and Test connection; the SDK's `SettingsData` carries `Weathertop`. The mobile
+  app shows the same on Token Usage and in Server settings. The VS Code extension renders the dashboard's cost views in
+  its embedded pages, and its native Activity Charts and Token Usage pages show the cost, with Usage Cost (Weathertop),
+  Weathertop status and Test connection actions on its Server Settings page. While pricing is off each client shows
+  only a one-line hint for administrators.
 - **Docker.** `docker/armada/compose.yaml` and `compose.split.yaml` gain an opt-in `weathertop` compose profile for a
   local Weathertop; the bundled `armada.json` files carry the `weathertop` block, disabled (`docs/DOCKER.md`).
 
