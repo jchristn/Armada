@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../context/LocaleContext';
 import type { Captain, CaptainTarget, RuntimeLogin } from '../../types/models';
 import { buildCaptainTarget, targetDraftError, targetDraftFromTarget, type CaptainTargetDraft } from '../../lib/captainTarget';
@@ -25,6 +25,13 @@ export default function StageTargetDialog({ stageLabel, persona, initial, captai
   const [draft, setDraft] = useState<CaptainTargetDraft>(() => targetDraftFromTarget(initial));
   const [tried, setTried] = useState(false);
   const [matchesNothing, setMatchesNothing] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  // Focus starts on the mode the stage already uses, not on the first option (Automatic).
+  useEffect(() => {
+    const timer = setTimeout(() => formRef.current?.querySelector<HTMLInputElement>('.target-picker-modes input[type=radio]:checked')?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -35,7 +42,7 @@ export default function StageTargetDialog({ stageLabel, persona, initial, captai
 
   return (
     <div className="modal-overlay" onClick={onCancel}>
-      <form className="modal stage-target-dialog" role="dialog" aria-modal="true" aria-label={t('Stage target')} onClick={(e) => e.stopPropagation()} onSubmit={submit} style={{ maxWidth: '760px', width: '92%' }}>
+      <form ref={formRef} className="modal stage-target-dialog" role="dialog" aria-modal="true" aria-label={t('Stage target')} onClick={(e) => e.stopPropagation()} onSubmit={submit} style={{ maxWidth: '760px', width: '92%' }}>
         <h3>{t('Who runs this stage')}</h3>
         <p className="text-dim" style={{ marginTop: 0 }}>
           {stageLabel}. {t('A target set on the mission, or a voyage assignment for this persona, still wins over the stage target.')}
