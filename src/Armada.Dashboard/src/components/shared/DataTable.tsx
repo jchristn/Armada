@@ -285,7 +285,7 @@ export default function DataTable<T>(props: DataTableProps<T>) {
               {hasFilters && (
                 <tr className="column-filter-row">
                   {selection && <td />}
-                  {visible.map((column) => <td key={column.key} data-col={column.key}>{column.filter}</td>)}
+                  {visible.map((column) => <td key={column.key} data-col={column.key} data-label={column.filter ? column.label : undefined}>{column.filter}</td>)}
                 </tr>
               )}
             </thead>
@@ -313,6 +313,7 @@ export default function DataTable<T>(props: DataTableProps<T>) {
                         <td
                           key={column.key}
                           data-col={column.key}
+                          data-label={column.label || undefined}
                           className={cellClass(column, row)}
                           title={column.cellTitle?.(row)}
                           onClick={column.interactive ? (e) => e.stopPropagation() : undefined}

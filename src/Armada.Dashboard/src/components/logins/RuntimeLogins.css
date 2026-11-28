@@ -1,9 +1,10 @@
 /* Runtime logins (1.6.0): status badges, identity, and the shared-scale usage bars. Theme tokens only. */
 
 .login-status-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+/* Same shape as the shared .tag badges of the Captains tab (4px radius, 0.75rem), so the two tabs match. */
 .login-status {
-  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.12rem 0.5rem; border-radius: 999px;
-  font-size: 0.78rem; font-weight: 600; line-height: 1.35; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem; border-radius: 4px;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.35; white-space: nowrap;
 }
 .login-status-icon { font-size: 0.7rem; line-height: 1; }
 .login-status-ok { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
@@ -14,7 +15,11 @@
 /* Identity: the account is the most prominent text in a row; the login name sits under it. */
 .login-identity { display: flex; flex-direction: column; min-width: min(13rem, 60vw); gap: 0.1rem; }
 .login-identity-main { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; }
-.login-identity-account { font-weight: 650; font-size: 0.95rem; color: var(--text); overflow-wrap: break-word; word-break: normal; min-width: 0; }
+/* An email never breaks at its hyphen: it stays on one line (tables scroll; phone cards wrap it whole). */
+.login-identity-account {
+  font-weight: 650; font-size: 0.95rem; color: var(--text); white-space: nowrap; min-width: 0;
+  max-width: 17rem; overflow: hidden; text-overflow: ellipsis;
+}
 .login-identity-sub { font-size: 0.8rem; color: var(--text-dim); overflow-wrap: break-word; }
 
 /* Usage: both bars share one 0 to 100 scale and one column width so rows line up. */
@@ -41,6 +46,7 @@
 .login-usage-fresh { font-size: 0.75rem; }
 
 @media (max-width: 640px) {
+  .login-identity-account { white-space: normal; overflow-wrap: anywhere; }
   .login-usage { min-width: 0; max-width: none; }
   .login-usage-row { grid-template-columns: minmax(3.2rem, auto) minmax(3rem, 1fr) auto; }
 }
