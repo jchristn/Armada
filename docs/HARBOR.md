@@ -201,7 +201,7 @@ The Settings window:
 The Logins tab (Status window, View > Logins, or the tray warning) lists the runtime logins on this computer (see
 [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) and the Runtime Logins section of [REST_API.md](REST_API.md#runtime-logins)).
 Rows are grouped by harness. In each row the account email is the most prominent text, followed by the status
-(**Signed in**, **Signed out**, **Expired**, **Unreachable**, **Error**, or **Not verified**). The row also shows the
+(**Signed in**, **Signed out**, **Expired**, **Host unreachable**, **Check failed**, or **Not verified**). The row also shows the
 Admiral's name for the login (or "Not tracked by the Admiral"), the mode (host default, own directory, or API key), the
 plan, when it was last checked, the directory, and the last detail.
 
