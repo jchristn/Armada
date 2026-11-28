@@ -4258,10 +4258,10 @@
     {
       "kind": "api",
       "key": "previewPersonaPriorities",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the persona priority editor on the Personas page (Configuration hub dashboard page) shows matches now through the page bridge"
     },
     {
       "kind": "api",
