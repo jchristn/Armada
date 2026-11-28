@@ -23,11 +23,14 @@ namespace Armada.Harbor
         private readonly HarborSession _Session;
         private readonly HarborLoginMonitor _Monitor;
         private readonly TextBlock _Summary;
-        private readonly TextBlock _Message;
+        private readonly TextBlock _Error;
         private readonly StackPanel _Groups = new StackPanel { Spacing = 14 };
         private readonly Button _Refresh;
         private readonly List<HarborLoginRow> _Rows = new List<HarborLoginRow>();
         private bool _Busy = false;
+        private RuntimeLoginLocalEntry? _NoteEntry = null;
+        private string? _NoteText = null;
+        private bool _NoteIsError = false;
 
         #endregion
 
@@ -44,13 +47,13 @@ namespace Armada.Harbor
             _Monitor = session.Logins;
 
             _Summary = HarborUi.Note("");
-            _Message = HarborUi.Note("");
-            _Message.IsVisible = false;
+            _Error = HarborUi.Note("");
+            _Error.IsVisible = false;
             _Refresh = HarborUi.RefreshButton(() => _ = _Monitor.RefreshAsync(), "Find and check this computer's logins again");
 
             StackPanel body = new StackPanel { Spacing = 10 };
             body.Children.Add(_Summary);
-            body.Children.Add(_Message);
+            body.Children.Add(_Error);
             body.Children.Add(_Groups);
 
             TextBlock about = new TextBlock
@@ -86,6 +89,7 @@ namespace Armada.Harbor
         {
             _Refresh.IsEnabled = !_Monitor.Scanning;
             _Summary.Text = Summary();
+            HarborUi.SetMessage(_Error, _Monitor.ScanError, true);
 
             _Groups.Children.Clear();
             _Rows.Clear();
@@ -117,9 +121,11 @@ namespace Armada.Harbor
 
                 HarborLoginRow row = new HarborLoginRow(entry, _Monitor.AdmiralAvailable);
                 row.SignIn += r => _ = SignInAsync(r);
-                row.Verify += r => _ = RunAsync(() => _Monitor.VerifyAsync(r.Entry));
-                row.Adopt += r => _ = RunAsync(() => _Monitor.AdoptAsync(r.Entry));
+                row.Verify += r => _ = RunAsync(r.Entry, "Checking this login with " + RuntimeLoginLocalInventory.RuntimeName(r.Entry.Runtime)
+                    + "'s status command (up to " + _Session.Settings.RuntimeLogins.ProbeTimeoutSeconds + " seconds)...", () => _Monitor.VerifyAsync(r.Entry));
+                row.Adopt += r => _ = RunAsync(r.Entry, "Asking the Admiral to track this login...", () => _Monitor.AdoptAsync(r.Entry));
                 row.SetBusy(!_Busy);
+                if (_NoteEntry != null && SameLogin(entry, _NoteEntry)) row.ShowNote(_NoteText, _NoteIsError);
                 _Rows.Add(row);
                 group.Children.Add(row);
             }
@@ -131,25 +137,25 @@ namespace Armada.Harbor
             List<string> parts = new List<string>();
             if (_Monitor.Scanning) parts.Add("Checking again...");
             else if (_Monitor.LastScanUtc.HasValue) parts.Add("Checked " + HarborUi.LocalTime(_Monitor.LastScanUtc.Value) + ".");
-            if (_Monitor.ScanError != null) parts.Add(_Monitor.ScanError);
             if (_Monitor.AdmiralNote != null) parts.Add(_Monitor.AdmiralNote);
             else if (_Monitor.LastScanUtc.HasValue) parts.Add("Includes the logins the Admiral tracks on this Harbor.");
             return String.Join(" ", parts);
         }
 
-        private async Task RunAsync(Func<Task<string>> action)
+        private async Task RunAsync(RuntimeLoginLocalEntry entry, string progress, Func<Task<string>> action)
         {
             if (_Busy) return;
             SetBusy(true);
+            Note(entry, progress, false);
             try
             {
                 string message = await action().ConfigureAwait(true);
-                HarborUi.SetMessage(_Message, message, false);
+                Note(entry, message, false);
                 _Session.Window.ReportActivity(message);
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is OperationCanceledException)
             {
-                HarborUi.SetMessage(_Message, ex.Message, true);
+                Note(entry, ex.Message, true);
             }
             finally
             {
@@ -179,7 +185,7 @@ namespace Armada.Harbor
             if (outcome.Opened)
             {
                 string message = "A terminal opened in " + outcome.WorkingDirectory + ". Finish the sign-in there, then choose Verify.";
-                HarborUi.SetMessage(_Message, message, false);
+                Note(entry, message, false);
                 _Session.Window.ReportActivity("Sign-in terminal opened for " + RuntimeLoginLocalInventory.RuntimeName(entry.Runtime) + " login " + entry.Label);
                 return;
             }
@@ -187,7 +193,7 @@ namespace Armada.Harbor
             string error = outcome.Error ?? "No terminal could be opened.";
             if (outcome.Command != null && await CopyAsync(outcome.Command).ConfigureAwait(true))
                 error += " The sign-in command was copied to the clipboard.";
-            HarborUi.SetMessage(_Message, error, true);
+            Note(entry, error, true);
         }
 
         private async Task<bool> CopyAsync(string text)
@@ -203,6 +209,25 @@ namespace Armada.Harbor
             {
                 return false;
             }
+        }
+
+        private void Note(RuntimeLoginLocalEntry entry, string? text, bool isError)
+        {
+            _NoteEntry = entry;
+            _NoteText = text;
+            _NoteIsError = isError;
+            foreach (HarborLoginRow row in _Rows)
+            {
+                if (SameLogin(row.Entry, entry)) row.ShowNote(text, isError);
+                else row.ShowNote(null, false);
+            }
+        }
+
+        private static bool SameLogin(RuntimeLoginLocalEntry a, RuntimeLoginLocalEntry b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (!String.IsNullOrEmpty(a.LoginId) && String.Equals(a.LoginId, b.LoginId, StringComparison.Ordinal)) return true;
+            return a.Runtime == b.Runtime && a.Mode == b.Mode && String.Equals(a.ConfigDirectory, b.ConfigDirectory, StringComparison.Ordinal);
         }
 
         private void SetBusy(bool busy)

@@ -5,6 +5,7 @@
 
 import type { Captain, MergeEntry, Mission, MissionSummary, VoyageProgress } from '@dashboard/types/models';
 import type { MissionAttempt, MissionAttemptHistory } from '../../transport/hostClient';
+import { isLoginReason } from './captainTargets';
 import { formatAge } from '../../util/format';
 import { DetailAction, DetailListItem, DetailPage, DetailSection, Tone } from './detailHtml';
 import { ACTIVE_MISSION_STATUSES, FINISHED_MISSION_STATUSES, OpsStore, QUEUED_MISSION_STATUSES } from './opsStore';
@@ -135,6 +136,9 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
   ];
   const blocker = blockerSection(mission);
   if (blocker) sections.push(blocker);
+  const blockerReason = blocker ? (mission.assignmentBlocker?.reason as string | undefined) : undefined;
+  if (blockerReason === 'HarborLacksRuntimeLogins') actions.splice(actions.length - 2, 0, { label: 'Open Harbors', command: 'armada.page.open', args: ['/configuration?tab=harbors'] });
+  else if (isLoginReason(blockerReason)) actions.splice(actions.length - 2, 0, { label: 'Open Logins', command: 'armada.page.open', args: ['/captains?tab=logins'] });
   if (mission.failureReason) sections.push({ kind: 'text', title: humanize(mission.failureKind) || 'Failure', text: mission.failureReason, tone: 'error' });
   sections.push(...attemptSections(history));
   if (mission.status === 'Review' && mission.reviewComment) sections.push({ kind: 'text', title: 'Review', text: mission.reviewComment });

@@ -74,6 +74,12 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   answers additive probe, discover, sign-in, import, set-secret and cleanup messages (the protocol stays 1.0). The
   Admiral never sends a bound captain to a Harbor without the capability, and an offline Harbor's logins are
   unavailable rather than replaced by another account (ML-2.7, ML-3.2).
+- **Terminal and desktop.** `armada runtime-login` (list with usage, show, add, update, remove, verify, sign-in,
+  open-terminal, discover, adopt, import, set-key, drain) and `armada pipeline stage-target` for a stage's captain
+  target; the TUI Logins tab and login page (discover and adopt, open sign-in terminal), the target selector on
+  Dispatch, Create Voyage, Ask and Planning, and a Runtime Logins section in Server settings; the Harbor app's Logins
+  tab; and the VS Code Logins tab, commands and live dispatch preview. Login status reads the same everywhere: Signed
+  in, Not verified, Signed out, Expired, Host unreachable, Check failed (ML-8, ML-10, UX pass 1).
 
 ### Antigravity runtime
 
@@ -180,9 +186,8 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   batch files are refused (ML-2.15).
 - **Update Harbors with the Admiral.** A 1.5.0 Harbor keeps running unbound captains but cannot host logins. A 1.6.0
   Harbor behind a 1.5.0 Admiral runs every launch on its default sign-in.
-- **Not in this build yet.** The dashboard Logins tab and wizard, the Helm `runtime-login` commands, the TUI Logins
-  screen, the Harbor app's Logins view and the mobile Logins tab are planned; logins are managed through REST, MCP and
-  WebSocket until they land.
+- **Surfaces.** Logins are managed on every surface (dashboard, mobile, TUI, Helm, Harbor, VS Code) as well as REST,
+  MCP and WebSocket.
 
 ### Deprecated
 

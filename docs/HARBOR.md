@@ -177,7 +177,7 @@ connection too, with the link status at the top, so nothing needs a window open.
 | **View** | Status (Cmd/Ctrl+I), Activity, Logs (Cmd/Ctrl+L), Logins, Appearance (System, Light, or Dark; saved like the Settings color scheme), and on macOS Enter Full Screen |
 | **Window** (macOS) | Minimize (Cmd+M), Zoom, Armada Harbor, Bring All to Front |
 | **Help** | Armada Documentation, Report an Issue..., Copy Diagnostics (versions, paths, link state, recent activity; credentials are reported only as configured or not), and About on Windows and Linux |
-| Tray | Link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab), Open Armada Harbor, Status, Logs, Settings..., Connect, Disconnect, Open Dashboard, Quit Armada Harbor |
+| Tray | Link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Settings..., Connect, Disconnect, Open Dashboard, Quit Armada Harbor |
 
 The Status window:
 
@@ -201,7 +201,7 @@ The Settings window:
 The Logins tab (Status window, View > Logins, or the tray warning) lists the runtime logins on this computer (see
 [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) and the Runtime Logins section of [REST_API.md](REST_API.md#runtime-logins)).
 Rows are grouped by harness. In each row the account email is the most prominent text, followed by the status
-(**Signed in**, **Signed out**, **Expired**, **Unreachable**, **Error**, or **Not verified**). The row also shows the
+(**Signed in**, **Signed out**, **Expired**, **Host unreachable**, **Check failed**, or **Not verified**). The row also shows the
 Admiral's name for the login (or "Not tracked by the Admiral"), the mode (host default, own directory, or API key), the
 plan, when it was last checked, the directory, and the last detail.
 
@@ -228,6 +228,9 @@ Actions on a row:
 | **Sign in** | Opens a terminal on this desktop in the login's directory with the harness's sign-in command running, built by the same code as the dashboard's sign-in instructions (for example `CLAUDE_CONFIG_DIR=<dir> claude auth login`). A missing directory is created owner-only first. macOS: Terminal, through a launcher script in `~/.armada-harbor/launchers/` (owner-only; it holds the directory variables and the command, never a token or key). Windows: Windows Terminal (`wt.exe`), else a PowerShell window; the command is passed as `-EncodedCommand`, so nothing is written. Linux: the first of `x-terminal-emulator`, `gnome-terminal`, `konsole`, and `xterm` that starts, running `sh -c`. Every value is quoted for its shell and every program gets its arguments one at a time. Signing in to a host default login asks first, because it changes the account that every captain without its own login uses. API-key and Mux logins have no Sign in. When no terminal can be opened (no desktop session, or no terminal installed), the tab says why and copies the command to the clipboard. |
 | **Verify** | Probes the login here. When the Admiral tracks it, Harbor also asks the Admiral to verify it (`POST /api/v1/runtime-logins/{id}/verify`), so the Admiral records the result. That needs a tenant admin credential. |
 | **Adopt default** / **Adopt** | For an untracked login, while the Admiral's records are shown: asks the Admiral to track it on this Harbor in place (`POST /api/v1/runtime-logins/adopt`, tenant admin). A host default login is named "Host default"; a directory is named after its account or folder. |
+
+What an action is doing (Verify says how long the check can take) and how it ended appear under the row it was used
+on. A failed scan of this computer shows in red under the summary.
 
 Harbor never reads what you type in the terminal or the browser sign-in. Credentials stay where the harness CLI keeps
 them. The link does not push login candidates or status to the Admiral. The Admiral discovers and verifies a Harbor's

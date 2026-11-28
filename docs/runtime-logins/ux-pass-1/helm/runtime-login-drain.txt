@@ -1,0 +1,6 @@
+$ armada runtime-login drain rlg_work
+Draining work: no new missions start on it.
+  2 mission(s) still running: msn_1, msn_2. They finish on this login; run drain
+again to check.
+  Reactivate with armada runtime-login update rlg_work --active true.
+(exit 0)

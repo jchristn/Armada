@@ -90,7 +90,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.MarkupLine("[green]Runtime login added:[/] [bold]" + Markup.Escape(login.Name) + "[/] [dim](" + Markup.Escape(login.Id) + ")[/] for "
-                + Markup.Escape(login.Runtime.ToString()) + " on " + Markup.Escape(RuntimeLoginRendering.HostLabel(login.HarborId)));
+                + Markup.Escape(RuntimeLoginRendering.RuntimeText(login.Runtime)) + " on " + Markup.Escape(RuntimeLoginRendering.HostLabel(login.HarborId)));
 
             if (login.Mode == RuntimeLoginModeEnum.ApiKey)
             {

@@ -146,6 +146,33 @@ export interface RuntimeLogin {
   active: boolean;
   createdUtc: string;
   lastUpdateUtc: string;
+  /** Only on list rows requested with includeUsage. */
+  usage?: RuntimeLoginUsageSummary | null;
+}
+
+/** Compact usage of a login (RuntimeLoginUsageSummary): percentages and reset times only. */
+export interface RuntimeLoginUsageSummary {
+  fiveHourUsedPercent: number | null;
+  fiveHourResetsUtc: string | null;
+  weeklyUsedPercent: number | null;
+  weeklyResetsUtc: string | null;
+  remainingPercent: number | null;
+  band: string;
+  observedUtc: string | null;
+  stale: boolean;
+  status: string | null;
+  snapshotCount: number;
+}
+
+/** POST /api/v1/runtime-logins/{id}/open-terminal result. */
+export interface RuntimeLoginTerminalResult {
+  loginId: string;
+  harborId: string | null;
+  hostPlatform: string;
+  opened: boolean;
+  message: string | null;
+  command: string | null;
+  workingDirectory: string | null;
 }
 
 /** The login summary a captain read carries (Captain.Login). */
@@ -173,6 +200,8 @@ export interface RuntimeLoginQuery {
   accountEmail?: string;
   active?: boolean;
   sortBy?: 'CreatedUtc' | 'Name' | 'LastVerifiedUtc';
+  /** Adds each row's usage summary (one call instead of one usage read per login). */
+  includeUsage?: boolean;
 }
 
 /** Runtime login mode (RuntimeLoginModeEnum). */
@@ -253,8 +282,11 @@ export interface RuntimeLoginDeleteResult {
 export interface RuntimeLoginDrainResult {
   loginId: string;
   active: boolean;
+  changed?: boolean;
   runningMissionIds: string[];
+  runningMissionCount?: number;
   idle: boolean;
+  holdReasonCode?: string | null;
 }
 
 /** PUT /api/v1/runtime-logins/{id}/api-key result. Never the key. */
@@ -303,13 +335,17 @@ export interface CaptainTargetPreview {
   selectedLoginId: string | null;
   selectedBand: string | null;
   selectedAvailablePercent: number | null;
+  /** Every candidate the evaluation considered, across all pages (null on an Admiral that does not report it). */
+  candidateCount: number | null;
+  /** How many candidates could be picked right now, across all pages (null when not reported). */
+  eligibleCount: number | null;
   candidates: EnumerationResult<CaptainSelectionPreviewCandidate>;
 }
 
 const LOGINS = '/api/v1/runtime-logins';
 
 /**
- * One page of runtime logins (GET /api/v1/runtime-logins). The shared client has no runtime login calls yet.
+ * One page of runtime logins (GET /api/v1/runtime-logins).
  * @throws Error when no Admiral is configured; ApiError for a non-2xx response.
  */
 export async function listRuntimeLogins(query: RuntimeLoginQuery = {}): Promise<EnumerationResult<RuntimeLogin>> {
@@ -378,6 +414,24 @@ export async function getRuntimeLoginSignIn(id: string): Promise<RuntimeLoginSig
     commands: Array.isArray(body.commands) ? body.commands : [],
     notes: Array.isArray(body.notes) ? body.notes : [],
     canOpenTerminal: body.canOpenTerminal === true,
+  };
+}
+
+/**
+ * Asks the login's host to open a terminal on its desktop that runs the sign-in command (only when the sign-in guidance
+ * reports canOpenTerminal). A host that could not start one answers with opened false and a message.
+ * @throws Error for an empty id or when no Admiral is configured; ApiError (403 for a viewer, 409 when the host cannot open terminals).
+ */
+export async function openRuntimeLoginTerminal(id: string): Promise<RuntimeLoginTerminalResult> {
+  const body = await hostRequest<Partial<RuntimeLoginTerminalResult>>('POST', `${loginPath(id)}/open-terminal`, {});
+  return {
+    loginId: body.loginId ?? id,
+    harborId: body.harborId ?? null,
+    hostPlatform: body.hostPlatform ?? 'Unknown',
+    opened: body.opened === true,
+    message: body.message ?? null,
+    command: body.command ?? null,
+    workingDirectory: body.workingDirectory ?? null,
   };
 }
 
@@ -456,6 +510,8 @@ export async function previewCaptainTarget(body: CaptainTargetPreviewRequest): P
     selectedLoginId: result.selectedLoginId ?? null,
     selectedBand: result.selectedBand ?? null,
     selectedAvailablePercent: typeof result.selectedAvailablePercent === 'number' ? result.selectedAvailablePercent : null,
+    candidateCount: typeof result.candidateCount === 'number' ? result.candidateCount : null,
+    eligibleCount: typeof result.eligibleCount === 'number' ? result.eligibleCount : null,
     candidates: pageOf(result.candidates ?? {}),
   };
 }

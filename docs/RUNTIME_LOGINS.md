@@ -43,11 +43,11 @@ bound to a Claude Code login on the Admiral host, and the API answers `400` with
 Here is the setup most people want: `personal@example.com`, `foundation@example.org` and `work@example.net`, each a
 Claude subscription, all on the Admiral host, each with its own captain.
 
-On this build the REST API (and the matching MCP tools) is the complete path. The dashboard Logins tab with its Add
-login wizard and the `armada runtime-login` CLI commands are planned for 1.6.0 but are not in this build yet; `armada
-doctor` already reports logins per host and harness and fails when a captain sits on a signed-out login. Once the
-wizard ships it walks the same steps below: pick the runtime and host, name the login, choose how to sign in, copy the
-command, then Verify.
+The steps below use the REST API (the matching MCP tools take the same fields). The same steps exist on every surface:
+the dashboard Logins tab and its Add login wizard, the TUI Logins tab (`armada tui`, Captains > Logins), and the
+`armada runtime-login` CLI (`add`, `sign-in`, `open-terminal`, `verify`, `discover`, `adopt`, `drain` and the rest;
+`armada pipeline stage-target` pins a pipeline stage to a login or runtime). `armada doctor` reports logins per host
+and harness and fails when a captain sits on a signed-out login.
 
 ### 1. Create the logins
 
@@ -90,7 +90,7 @@ signed in as `work@example.net` from the previous login, sign out there first or
 Repeat for the other two logins. Each command differs only in the directory and the email.
 
 When the sign-in guidance reports `CanOpenTerminal: true`, Armada can open that terminal for you on the login's host
-instead (`POST /api/v1/runtime-logins/{id}/open-terminal`, MCP `open_runtime_login_terminal`): a terminal window starts
+instead (`POST /api/v1/runtime-logins/{id}/open-terminal`, MCP `open_runtime_login_terminal`, `armada runtime-login open-terminal <login>`, or `t` on the TUI login page): a terminal window starts
 on that computer's desktop with the command ready, and you finish the sign-in there. This works for a login on a Harbor
 whose tray app runs in a desktop session (it advertises `runtime-login-terminal`). For a login on the Admiral host it is
 off by default, because an Admiral usually runs as a service, in a container or on a remote server where a terminal would

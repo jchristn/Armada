@@ -1,0 +1,40 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                                                            F10 Menu
++----------------------++----------------------------------------------------------------------------------------------+
+|  Dashboard           ||work  ! Signed out                                                                            |
+|  Ask Armada          |+----------------------------------------------------------------------------------------------+
+|- OPERATIONS          ||[ Verify v ] [ Sign-in commands i ] [ Edit e ] [ Drain D ] [ View JSON j ] [ Delete Del ]     |
+|   Needs You          |+----------------------------------------------------------------------------------------------+
+|   Dispatch           ||[Overview]  Usage   Captains   Sign-in                                                        |
+|   Fleet Actions      |#==============================================================================================#
+|   Missions           |#Login                                                                                         #
+|   Activity           |#                                                                                              #
+|- BUILD               |#Account         work@example.net                                                              #
+|   Vessels            |#Status          ! Signed out                                                                  #
+|>  Captains           |#Next step       Run the sign-in command on the login's host (Sign-in tab), then press v to    #
+|   Delivery           |#                verify.                                                                       #
+|- CONFIGURATION       |#Harness         Claude Code                                                                   #
+|   Configuration      |#Host            studio-mac                                                                    #
+|- SYSTEM              |#Mode            Own directory                                                                 #
+|   API Explorer       |#Directory       ~/.armada/logins/work                                                         #
+|   Settings           |#Expires         -                                                                             #
+|                      |#Last verified   1d ago                                                                        #
+|                      |#Max concurrent  Unlimited                                                                     #
+|                      |#Notes           -                                                                             #
+|                      |#ID              rlg_work                                                                      #
+|                      |#Created         11/1/2026 2:00 AM                                                             #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
+|                      |#                                                                                              #
++----------------------+#==============================================================================================#
+ [ ] Panels  . Actions  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh                    auto 15s

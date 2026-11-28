@@ -10,10 +10,27 @@
   captain on a signed-out or expired login shows a warning. The captain create form takes a Login.
 - **Who runs it**: the native Dispatch Mission and Dispatch Voyage forms offer This captain, Any captain on a login,
   Any captain of a runtime and Lowest usage of a runtime, with Strict on by default for login and runtime targets, and
-  the dispatch notification names who would run it and the runner-up from the selection preview.
+  a live line names who would run it and the runner-up from the selection preview.
 - **Logins page**: Manage lists the Captains hub's Logins tab (`/captains/logins`), and `rlg_` ids open their login page
   in an editor tab.
-- `hostClient.ts` has typed calls for every `/api/v1/runtime-logins` route and `POST /api/v1/captain-selection/preview`.
+- `hostClient.ts` has typed calls for every `/api/v1/runtime-logins` route (including `open-terminal`, `includeUsage`
+  on lists and the drain result's `Idle` and `RunningMissionCount`) and `POST /api/v1/captain-selection/preview` (with
+  `CandidateCount` and `EligibleCount`).
+- **Live dispatch preview**: the Dispatch Mission and Dispatch Voyage forms show **Who would run it** while they are
+  filled (debounced, announced politely to screen readers), with the runner-up and how many matching captains are free,
+  instead of a notification after dispatching. The target section shows only the fields the chosen mode needs.
+- **Discover Runtime Logins on a Host...**: a palette command that lists the untracked login locations on the Admiral
+  host or a Harbor and adopts the chosen one in place.
+- **Open Sign-in Terminal on Host** on a login, offered when the sign-in guidance reports `CanOpenTerminal`; Drain
+  reports idle or the running mission count; **Reactivate** brings a drained login back; login rows show the plan
+  usage left.
+- **Roles**: on Logins, a viewer sees the login, its usage and its captains but no Verify, sign-in, import, API key,
+  drain, edit or delete actions; Discover is offered only to tenant and global admins.
+- **Captain form**: the Login field is a picker of the Admiral host's logins (with the host default login first), and
+  the runtime list includes Antigravity.
+- **Blocked missions**: a pending mission held by a login reason (including `LoginInactive`) offers **Open Logins**, and
+  one held by `HarborLacksRuntimeLogins` offers **Open Harbors**; selection previews say login reasons in plain words.
+- Manage lists Logins as the Captains hub tab (`/captains?tab=logins`), in the dashboard's order.
 
 ## 1.5.0 (unreleased)
 

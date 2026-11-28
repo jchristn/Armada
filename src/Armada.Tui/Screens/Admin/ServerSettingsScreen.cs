@@ -351,6 +351,26 @@ namespace Armada.Tui.Screens.Admin
         private readonly InputField _SelectionMaxCandidates = new InputField();
         private readonly TextBlock _SelectionNote = new TextBlock("", t => t.Muted);
         private readonly TextBlock _SelectionCross = new TextBlock("", t => t.Error);
+        private readonly InputField _SelectionApiKeyWindow = new InputField();
+        private readonly SelectField<string> _LoginVerification = new SelectField<string>();
+        private readonly InputField _LoginVerifyInterval = new InputField();
+        private readonly InputField _LoginProbeTimeout = new InputField();
+        private readonly InputField _LoginExpiryWarning = new InputField();
+        private readonly InputField _LoginUsageRefresh = new InputField();
+        private readonly SelectField<string> _LoginRenewal = new SelectField<string>();
+        private readonly InputField _LoginRenewalLead = new InputField();
+        private readonly SelectField<string> _LoginIdentity = new SelectField<string>();
+        private readonly SelectField<string> _LoginAdmiralTerminal = new SelectField<string>();
+        private readonly InputField _LoginManagedRoot = new InputField();
+        private readonly InputField _LoginKeyFile = new InputField();
+        private readonly InputField _LoginKeyBytes = new InputField();
+        private readonly SelectField<string> _LoginGeminiFile = new SelectField<string>();
+        private readonly MultilineField _LoginKeyVariables = new MultilineField();
+        private readonly MultilineField _LoginInherited = new MultilineField();
+        private readonly InputField _LoginAgyMinimum = new InputField();
+        private readonly InputField _LoginAgyTimeout = new InputField();
+        private readonly MultilineField _LoginAgyKnown = new MultilineField();
+        private readonly TextBlock _LoginCross = new TextBlock("", t => t.Error);
         private readonly Dictionary<string, ServerSettingsGroup> _Groups = new Dictionary<string, ServerSettingsGroup>(StringComparer.Ordinal);
         private readonly Dictionary<IWidget, ServerSettingsGroup> _MemberGroups = new Dictionary<IWidget, ServerSettingsGroup>();
         private readonly List<KeyValuePair<FormRow, TextBlock>> _Notes = new List<KeyValuePair<FormRow, TextBlock>>();
@@ -568,6 +588,7 @@ namespace Armada.Tui.Screens.Admin
             _HealthCross.Text = String.Join("\n", cross);
             if (_HealthCrossRow != null) _HealthCrossRow.Height = Math.Max(1, cross.Count);
             _SelectionCross.Text = String.Join("\n", SelectionCrossErrors());
+            _LoginCross.Text = String.Join("\n", RuntimeLoginCrossErrors());
             _HealthNoCriteria.Text = Criteria.Values.Any(c => c.Value) ? "" : "With no scored criteria every vessel is Unknown overall.";
             int noteWidth = Math.Max(20, width * 2 / 3 - 2);
             foreach (KeyValuePair<FormRow, TextBlock> note in _Notes)
@@ -671,6 +692,7 @@ namespace Armada.Tui.Screens.Admin
             BuildCliPermissions();
             BuildUsage();
             BuildSelection();
+            BuildRuntimeLogins();
             BuildRetention();
             BuildBlackBoxRetention();
             BuildAsk();
@@ -905,6 +927,8 @@ namespace Armada.Tui.Screens.Admin
             AddNumber(group, "usageSelection.maximumUnsettledSeconds", _SelectionMaxUnsettled, "60..86400", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 60, 86400));
             AddNumber(group, "usageSelection.decisionRetentionDays", _SelectionRetention, "7..1825", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 7, 1825));
             AddNumber(group, "usageSelection.maximumCandidates", _SelectionMaxCandidates, "1..10000", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 1, 10000));
+            _AdminOnlyEditable.Add(_SelectionApiKeyWindow);
+            AddNumber(group, "API key spend window (hours)", _SelectionApiKeyWindow, RangeHint("Hours of token use counted when ranking API key logins by spend.", 1, 168), v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 1, 168));
             group.CrossErrors = SelectionCrossErrors;
             Form.AddField("", _SelectionCross);
             AddButtons(group);
@@ -941,6 +965,41 @@ namespace Armada.Tui.Screens.Admin
         /// Captain selection cross-field errors (comfortable headroom must exceed the reserve).
         /// </summary>
         public TextBlock SelectionCross => _SelectionCross;
+
+        /// <summary>
+        /// Captain selection API key spend window field (hours, 1 to 168).
+        /// </summary>
+        public InputField SelectionApiKeyWindow => _SelectionApiKeyWindow;
+
+        /// <summary>
+        /// Runtime logins: whether the Admiral verifies logins on its own schedule ("true" or "false").
+        /// </summary>
+        public SelectField<string> LoginVerification => _LoginVerification;
+
+        /// <summary>
+        /// Runtime logins: minutes between scheduled verifications (5 to 1440).
+        /// </summary>
+        public InputField LoginVerifyInterval => _LoginVerifyInterval;
+
+        /// <summary>
+        /// Runtime logins: whether idle sign-ins are renewed ("true" or "false").
+        /// </summary>
+        public SelectField<string> LoginRenewal => _LoginRenewal;
+
+        /// <summary>
+        /// Runtime logins: whether the Admiral may open a sign-in terminal on its own desktop ("true" or "false").
+        /// </summary>
+        public SelectField<string> LoginAdmiralTerminal => _LoginAdmiralTerminal;
+
+        /// <summary>
+        /// Runtime logins: the per-harness API key variables, one <c>Harness=VARIABLE</c> per line.
+        /// </summary>
+        public MultilineField LoginKeyVariables => _LoginKeyVariables;
+
+        /// <summary>
+        /// Runtime logins: cross-field errors (API key variables and verified agy versions).
+        /// </summary>
+        public TextBlock LoginCross => _LoginCross;
 
         private bool SelectionReadOnly
         {
@@ -993,8 +1052,176 @@ namespace Armada.Tui.Screens.Admin
                 selection.MaximumUnsettledSeconds = IntOf(_SelectionMaxUnsettled);
                 selection.DecisionRetentionDays = IntOf(_SelectionRetention);
                 selection.MaximumCandidates = IntOf(_SelectionMaxCandidates);
+                selection.ApiKeyWindowHours = IntOf(_SelectionApiKeyWindow);
                 return new SettingsData { UsageSelection = selection, ExpectedUsageSelectionRevision = Settings?.UsageSelectionRevision };
             }, "usageSelection.saved");
+        }
+
+        private void BuildRuntimeLogins()
+        {
+            Form.AddSection("Runtime Logins");
+            AddNote("How Armada checks, renews and shows the vendor accounts captains run as. Changes apply immediately; no restart is needed.");
+            if (!IsAdmin) AddNote("Only administrators can change these settings.");
+            foreach (IWidget widget in new IWidget[] { _LoginVerification, _LoginVerifyInterval, _LoginProbeTimeout, _LoginExpiryWarning, _LoginUsageRefresh, _LoginRenewal, _LoginRenewalLead,
+                _LoginIdentity, _LoginAdmiralTerminal, _LoginManagedRoot, _LoginKeyFile, _LoginKeyBytes, _LoginGeminiFile, _LoginKeyVariables, _LoginInherited, _LoginAgyMinimum, _LoginAgyTimeout, _LoginAgyKnown })
+                _AdminOnlyEditable.Add(widget);
+            ServerSettingsGroup group = Group("runtimeLogins", "Save Runtime Login Settings", SaveRuntimeLogins, () => DiscardGroup("runtimeLogins"));
+            group.RequireDirty = true;
+            foreach (SelectField<string> field in new[] { _LoginVerification, _LoginRenewal, _LoginAdmiralTerminal, _LoginGeminiFile })
+            {
+                field.ModalHost = Context.Modals;
+                field.Options = new List<SelectOption<string>> { new SelectOption<string>("true", Context.Loc.T("Enabled")), new SelectOption<string>("false", Context.Loc.T("Disabled")) };
+                field.SetValue("true");
+            }
+
+            _LoginAdmiralTerminal.SetValue("false");
+            _LoginIdentity.ModalHost = Context.Modals;
+            _LoginIdentity.Options = new List<SelectOption<string>>
+            {
+                new SelectOption<string>(nameof(RuntimeLoginIdentityDisplayEnum.Full), Context.Loc.T("Full (personal@example.com)")),
+                new SelectOption<string>(nameof(RuntimeLoginIdentityDisplayEnum.Masked), Context.Loc.T("Masked (p***@example.com)"))
+            };
+            _LoginIdentity.SetValue(nameof(RuntimeLoginIdentityDisplayEnum.Full));
+
+            Form.AddSection("Verification and usage");
+            AddTracked(group, "Verify logins automatically", _LoginVerification, "Off stops only the scheduled check; Verify still works on demand and launches are unchanged.");
+            AddNumber(group, "Verify every (minutes)", _LoginVerifyInterval, RangeHint("How often each active login is checked on its host.", 5, 1440), v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 5, 1440));
+            AddNumber(group, "Check timeout (seconds)", _LoginProbeTimeout, RangeHint("How long one sign-in check may run on the host before it counts as failed.", 5, 120), v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 5, 120));
+            AddNumber(group, "Warn before expiry (days)", _LoginExpiryWarning, RangeHint("Home and the Logins tab warn when a sign-in expires within this many days.", 1, 90), v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 1, 90));
+            AddNumber(group, "Refresh usage every (minutes)", _LoginUsageRefresh, RangeHint("How often each subscription login's usage is read, even with no missions.", 5, 120), v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 5, 120));
+            AddTracked(group, "Renew idle sign-ins", _LoginRenewal, "Off leaves each sign-in as the CLI wrote it; the CLI still renews it when a captain runs.");
+            AddNumber(group, "Renew before expiry (minutes)", _LoginRenewalLead, RangeHint("Renewal never runs while a mission uses the login.", 5, 240), v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 5, 240));
+            AddTracked(group, "Account email display", _LoginIdentity, "Masked shows only the first character and the domain, for shared screens and recordings.");
+            AddTracked(group, "Admiral opens sign-in terminals", _LoginAdmiralTerminal, "Turn on only when the Admiral runs in a desktop session you sit at. Harbor logins follow their Harbor.");
+            _LoginManagedRoot.Placeholder = "~/.armada/logins";
+            _LoginManagedRoot.Validator = v => String.IsNullOrWhiteSpace(v) ? Context.Loc.T("Enter a directory, for example ~/.armada/logins.") : null;
+            _LoginManagedRoot.ValueChanged += (s, e) => _LoginManagedRoot.ValidateField();
+            AddTracked(group, "Managed login directory", _LoginManagedRoot, "Where Armada creates a directory for each new signed-in login, on the login's host. Existing logins keep their directory.");
+
+            Form.AddSection("API keys at launch");
+            _LoginKeyFile.Placeholder = "armada-api-key";
+            _LoginKeyFile.Validator = v => PlainFileName(v) ? null : Context.Loc.T("Enter a plain file name with no folder separators.");
+            _LoginKeyFile.ValueChanged += (s, e) => _LoginKeyFile.ValidateField();
+            AddTracked(group, "API key file name", _LoginKeyFile, "The file inside an API key login's directory that holds its key, with owner-only access.");
+            AddNumber(group, "Largest API key file (bytes)", _LoginKeyBytes, RangeHint("A key file larger than this is refused at launch.", 64, 1048576), v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 64, 1048576));
+            AddTracked(group, "Keep Gemini sign-ins in the login directory", _LoginGeminiFile, null);
+            _LoginKeyVariables.Placeholder = "ClaudeCode=ANTHROPIC_API_KEY";
+            _LoginKeyVariables.Dispatcher = Context.Dispatcher;
+            AddTracked(group, "API key variables", _LoginKeyVariables, "One harness per line as Harness=VARIABLE, for example ClaudeCode=ANTHROPIC_API_KEY.", 4);
+            _LoginInherited.Placeholder = "AWS_PROFILE";
+            _LoginInherited.Dispatcher = Context.Dispatcher;
+            AddTracked(group, "Credential variables removed at launch", _LoginInherited, "One per line. Removed from a captain's inherited environment before its login is applied.", 4);
+
+            Form.AddSection("Antigravity");
+            _LoginAgyMinimum.Placeholder = "1.5.7";
+            _LoginAgyMinimum.Validator = v => NumericVersion(v) ? null : Context.Loc.T("Enter a numeric version such as 1.5.7.");
+            _LoginAgyMinimum.ValueChanged += (s, e) => _LoginAgyMinimum.ValidateField();
+            AddTracked(group, "Minimum agy version", _LoginAgyMinimum, "Antigravity captains on an older agy are refused at launch with a message naming the version.");
+            AddNumber(group, "agy version check timeout (seconds)", _LoginAgyTimeout, RangeHint("How long the agy capability check may run before launch.", 1, 120), v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 1, 120));
+            _LoginAgyKnown.Placeholder = "1.5.18";
+            _LoginAgyKnown.Dispatcher = Context.Dispatcher;
+            AddTracked(group, "Verified agy versions", _LoginAgyKnown, "agy versions verified with Armada. A newer version that is not listed still runs, with a warning.", 3);
+            group.CrossErrors = RuntimeLoginCrossErrors;
+            Form.AddField("", _LoginCross);
+            AddButtons(group);
+        }
+
+        private string RangeHint(string help, int min, int max)
+        {
+            return Context.Loc.T(help) + " " + Context.Loc.T("Range {{min}} to {{max}}.", LocalizationArgs.Of("min", Context.Loc.FormatNumber(min), "max", Context.Loc.FormatNumber(max)));
+        }
+
+        private static string Flag(bool value)
+        {
+            return value ? "true" : "false";
+        }
+
+        private static bool PlainFileName(string? value)
+        {
+            string trimmed = (value ?? "").Trim();
+            return trimmed.Length > 0 && trimmed.IndexOf('/') < 0 && trimmed.IndexOf('\\') < 0 && trimmed != "." && trimmed != "..";
+        }
+
+        private static bool NumericVersion(string? value)
+        {
+            string[] parts = (value ?? "").Trim().Split('.');
+            if (parts.Length < 2 || parts.Length > 4) return false;
+            return parts.All(p => p.Length > 0 && p.All(Char.IsAsciiDigit));
+        }
+
+        private static bool VariableName(string value)
+        {
+            if (value.Length == 0 || !(Char.IsAsciiLetter(value[0]) || value[0] == '_')) return false;
+            return value.All(c => Char.IsAsciiLetterOrDigit(c) || c == '_');
+        }
+
+        private Dictionary<AgentRuntimeEnum, string>? ParseKeyVariables(List<string> errors)
+        {
+            Dictionary<AgentRuntimeEnum, string> map = new Dictionary<AgentRuntimeEnum, string>();
+            int before = errors.Count;
+            foreach (string line in LinesOf(_LoginKeyVariables))
+            {
+                int eq = line.IndexOf('=');
+                string name = eq > 0 ? line.Substring(0, eq).Trim() : "";
+                string variable = eq > 0 ? line.Substring(eq + 1).Trim() : "";
+                if (name.Length == 0 || Char.IsDigit(name[0]) || !Enum.TryParse<AgentRuntimeEnum>(name, true, out AgentRuntimeEnum runtime) || !Enum.IsDefined(typeof(AgentRuntimeEnum), runtime))
+                {
+                    errors.Add(Context.Loc.T("API key variables: \"{{line}}\" must start with a harness name such as ClaudeCode.", LocalizationArgs.Of("line", line)));
+                    continue;
+                }
+
+                if (!VariableName(variable))
+                {
+                    errors.Add(Context.Loc.T("Enter an environment variable name such as ANTHROPIC_API_KEY."));
+                    continue;
+                }
+
+                map[runtime] = variable;
+            }
+
+            return errors.Count == before ? map : null;
+        }
+
+        private List<string> RuntimeLoginCrossErrors()
+        {
+            List<string> errors = new List<string>();
+            ParseKeyVariables(errors);
+            List<string> versions = LinesOf(_LoginAgyKnown);
+            if (versions.Any(v => !NumericVersion(v))) errors.Add(Context.Loc.T("Every version must be numeric, such as 1.5.18."));
+            else if (versions.Count > 64) errors.Add(Context.Loc.T("List at most 64 versions."));
+            return errors;
+        }
+
+        private void SaveRuntimeLogins()
+        {
+            if (!IsAdmin) return;
+            SaveWith(_Groups["runtimeLogins"], () =>
+            {
+                List<string> errors = new List<string>();
+                Dictionary<AgentRuntimeEnum, string> variables = ParseKeyVariables(errors) ?? throw new ArgumentException(String.Join(" ", errors));
+                RuntimeLoginSettings logins = new RuntimeLoginSettings();
+                logins.ManagedRoot = _LoginManagedRoot.Value;
+                logins.VerificationEnabled = _LoginVerification.Value == "true";
+                logins.VerifyIntervalMinutes = IntOf(_LoginVerifyInterval);
+                logins.ProbeTimeoutSeconds = IntOf(_LoginProbeTimeout);
+                logins.ExpiryWarningDays = IntOf(_LoginExpiryWarning);
+                logins.UsageRefreshMinutes = IntOf(_LoginUsageRefresh);
+                logins.RenewalEnabled = _LoginRenewal.Value == "true";
+                logins.RenewalLeadMinutes = IntOf(_LoginRenewalLead);
+                logins.IdentityDisplay = Enum.TryParse<RuntimeLoginIdentityDisplayEnum>(_LoginIdentity.Value, out RuntimeLoginIdentityDisplayEnum display) ? display : RuntimeLoginIdentityDisplayEnum.Full;
+                logins.AdmiralOpensSignInTerminal = _LoginAdmiralTerminal.Value == "true";
+                logins.AntigravityMinimumVersion = _LoginAgyMinimum.Value;
+                logins.AntigravityKnownGoodVersions = LinesOf(_LoginAgyKnown);
+                logins.AntigravityProbeTimeoutSeconds = IntOf(_LoginAgyTimeout);
+                RuntimeLoginLaunchSettings launch = new RuntimeLoginLaunchSettings();
+                launch.ApiKeyFileName = _LoginKeyFile.Value;
+                launch.MaxApiKeyFileBytes = IntOf(_LoginKeyBytes);
+                launch.GeminiForceFileStorage = _LoginGeminiFile.Value == "true";
+                launch.ApiKeyVariables = variables;
+                launch.InheritedCredentialVariables = LinesOf(_LoginInherited);
+                logins.Launch = launch;
+                return new SettingsData { RuntimeLogins = logins };
+            }, "Runtime login settings saved and applied.");
         }
 
         private static string Dec(double value)
@@ -1227,6 +1454,7 @@ namespace Armada.Tui.Screens.Admin
             _Groups["repositoryHealth"].Editable = !locked && IsAdmin && Settings != null;
             // CLI tool permissions are global-admin settings; everyone else sees them read-only.
             _Groups["usageCapture"].Editable = !locked && IsAdmin && Settings != null;
+            _Groups["runtimeLogins"].Editable = !locked && IsAdmin && Settings != null;
             // Captain selection is a global-admin policy; an environment override makes it read-only for everyone.
             _Groups["usageSelection"].Editable = !locked && IsAdmin && Settings != null && !SelectionReadOnly;
             _Groups["permissions"].Editable = !locked && IsAdmin && Settings != null;
@@ -1338,7 +1566,32 @@ namespace Armada.Tui.Screens.Admin
                 _SelectionMaxUnsettled.Value = Num(selection.MaximumUnsettledSeconds);
                 _SelectionRetention.Value = Num(selection.DecisionRetentionDays);
                 _SelectionMaxCandidates.Value = Num(selection.MaximumCandidates);
+                _SelectionApiKeyWindow.Value = Num(selection.ApiKeyWindowHours);
                 UpdateSelectionNote();
+            });
+            Apply("runtimeLogins", force, () =>
+            {
+                RuntimeLoginSettings logins = s.RuntimeLogins ?? new RuntimeLoginSettings();
+                RuntimeLoginLaunchSettings launch = logins.Launch ?? new RuntimeLoginLaunchSettings();
+                _LoginVerification.SetValue(Flag(logins.VerificationEnabled));
+                _LoginVerifyInterval.Value = Num(logins.VerifyIntervalMinutes);
+                _LoginProbeTimeout.Value = Num(logins.ProbeTimeoutSeconds);
+                _LoginExpiryWarning.Value = Num(logins.ExpiryWarningDays);
+                _LoginUsageRefresh.Value = Num(logins.UsageRefreshMinutes);
+                _LoginRenewal.SetValue(Flag(logins.RenewalEnabled));
+                _LoginRenewalLead.Value = Num(logins.RenewalLeadMinutes);
+                _LoginIdentity.SetValue(logins.IdentityDisplay.ToString());
+                _LoginAdmiralTerminal.SetValue(Flag(logins.AdmiralOpensSignInTerminal));
+                _LoginManagedRoot.Value = logins.ManagedRoot;
+                _LoginKeyFile.Value = launch.ApiKeyFileName;
+                _LoginKeyBytes.Value = Num(launch.MaxApiKeyFileBytes);
+                _LoginGeminiFile.SetValue(Flag(launch.GeminiForceFileStorage));
+                _LoginKeyVariables.Value = String.Join("\n", (launch.ApiKeyVariables ?? new Dictionary<AgentRuntimeEnum, string>())
+                    .OrderBy(kvp => kvp.Key.ToString(), StringComparer.Ordinal).Select(kvp => kvp.Key + "=" + kvp.Value));
+                _LoginInherited.Value = String.Join("\n", launch.InheritedCredentialVariables ?? new List<string>());
+                _LoginAgyMinimum.Value = logins.AntigravityMinimumVersion;
+                _LoginAgyTimeout.Value = Num(logins.AntigravityProbeTimeoutSeconds);
+                _LoginAgyKnown.Value = String.Join("\n", logins.AntigravityKnownGoodVersions ?? new List<string>());
             });
             Apply("retention", force, () =>
             {

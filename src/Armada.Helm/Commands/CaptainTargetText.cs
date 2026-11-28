@@ -88,7 +88,7 @@ namespace Armada.Helm.Commands
                     subject = "Any captain on login " + (displayName ?? target.LoginId ?? "?");
                     break;
                 default:
-                    subject = "Any " + (target.Runtime.HasValue ? target.Runtime.Value.ToString() : "?") + " captain"
+                    subject = "Any " + (target.Runtime.HasValue ? Armada.Helm.Rendering.RuntimeLoginRendering.RuntimeText(target.Runtime.Value) : "?") + " captain"
                         + (String.IsNullOrEmpty(target.Model) ? "" : " using " + target.Model);
                     break;
             }

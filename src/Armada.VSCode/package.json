@@ -408,6 +408,12 @@
         "icon": "$(rocket)"
       },
       {
+        "command": "armada.runtimeLogin.discover",
+        "title": "Discover Runtime Logins on a Host...",
+        "category": "Armada",
+        "icon": "$(key)"
+      },
+      {
         "command": "armada.mission.open",
         "title": "Open Mission",
         "category": "Armada"
@@ -1220,6 +1226,10 @@
         {
           "command": "armada.dispatchVoyage",
           "when": "armada.connected"
+        },
+        {
+          "command": "armada.runtimeLogin.discover",
+          "when": "armada.connected && armada.role.tenantAdmin"
         },
         {
           "command": "armada.merge.processAll",

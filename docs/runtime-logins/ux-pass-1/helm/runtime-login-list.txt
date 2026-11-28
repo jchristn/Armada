@@ -1,0 +1,17 @@
+$ armada runtime-login list
+Page 1 of 1 · 4 total records
+Runtime logins
+╭───────────────────┬────────────────────────┬──────────────────┬──────────────╮
+│ Name              │ Account / host         │ Status           │ Used 5h / wk │
+├───────────────────┼────────────────────────┼──────────────────┼──────────────┤
+│ personal          │ personal@example.com   │ Signed in        │ 38% / 12%    │
+│ Claude Code       │ on Admiral             │ checked 11-27    │              │
+│ foundation        │ foundation@example.org │ Signed in        │ 81% / 64%    │
+│ Claude Code       │ on Admiral             │ checked 11-27    │ stale        │
+│ work              │ work@example.net       │ Signed out       │ - / -        │
+│ Claude Code       │ on hbr_mac             │ checked 11-27    │              │
+│ codex-a (drained) │ codex-a@example.com    │ Host unreachable │ - / -        │
+│ Codex             │ on Admiral             │ checked 11-27    │              │
+╰───────────────────┴────────────────────────┴──────────────────┴──────────────╯
+Commands take a name or an ID; --json shows the IDs.
+(exit 0)

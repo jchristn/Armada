@@ -13,11 +13,12 @@ namespace Test.Shared.Suites.Tui
         /// <summary>
         /// JSON of one login.
         /// </summary>
-        internal static string Login(string id, string name, string runtime, string? email, string status, string? harborId = null, bool active = true, string mode = "ConfigDirectory")
+        internal static string Login(string id, string name, string runtime, string? email, string status, string? harborId = null, bool active = true, string mode = "ConfigDirectory", string? usage = null)
         {
             return "{\"Id\":\"" + id + "\",\"Name\":\"" + name + "\",\"Runtime\":\"" + runtime + "\",\"Mode\":\"" + mode + "\",\"ConfigDirectory\":\"" + TestLoginPaths.HostForm(name) + "\"," +
                 (harborId != null ? "\"HarborId\":\"" + harborId + "\"," : "") +
                 (email != null ? "\"AccountEmail\":\"" + email + "\"," : "") +
+                (usage != null ? "\"Usage\":" + usage + "," : "") +
                 "\"Status\":\"" + status + "\",\"Active\":" + (active ? "true" : "false") + ",\"LastVerifiedUtc\":\"2026-11-27T10:00:00Z\",\"CreatedUtc\":\"2026-11-01T10:00:00Z\",\"LastUpdateUtc\":\"2026-11-27T10:00:00Z\"}";
         }
 
@@ -33,13 +34,34 @@ namespace Test.Shared.Suites.Tui
         }
 
         /// <summary>
+        /// A compact usage summary as a list row carries it with <c>includeUsage</c>.
+        /// </summary>
+        internal static string Summary(double fiveHour, double weekly)
+        {
+            return "{\"FiveHourUsedPercent\":" + fiveHour.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"WeeklyUsedPercent\":" + weekly.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + ",\"Band\":\"Comfortable\",\"Stale\":false,\"SnapshotCount\":1,\"ObservedUtc\":\"2026-11-27T10:00:00Z\"}";
+        }
+
+        /// <summary>
+        /// The captain list JSON: one captain on personal, two on foundation, one on the host default login.
+        /// </summary>
+        internal static string Captains()
+        {
+            return "{\"Success\":true,\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":4,\"Objects\":[" +
+                "{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_personal\"}," +
+                "{\"Id\":\"cpt_a\",\"Name\":\"claude-a\",\"Runtime\":\"ClaudeCode\",\"State\":\"Working\",\"LoginId\":\"rlg_foundation\"}," +
+                "{\"Id\":\"cpt_b\",\"Name\":\"claude-b\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_foundation\"}," +
+                "{\"Id\":\"cpt_c\",\"Name\":\"codex-1\",\"Runtime\":\"Codex\",\"State\":\"Idle\"}]}";
+        }
+
+        /// <summary>
         /// The login list JSON.
         /// </summary>
         internal static string List()
         {
             return "{\"Success\":true,\"PageNumber\":1,\"PageSize\":1000,\"TotalPages\":1,\"TotalRecords\":4,\"Objects\":[" +
-                Login("rlg_personal", "personal", "ClaudeCode", "personal@example.com", "SignedIn") + "," +
-                Login("rlg_foundation", "foundation", "ClaudeCode", "foundation@example.org", "SignedIn") + "," +
+                Login("rlg_personal", "personal", "ClaudeCode", "personal@example.com", "SignedIn", usage: Summary(38, 12)) + "," +
+                Login("rlg_foundation", "foundation", "ClaudeCode", "foundation@example.org", "SignedIn", usage: Summary(81, 64)) + "," +
                 Login("rlg_work", "work", "ClaudeCode", "work@example.net", "SignedOut", "hbr_mac") + "," +
                 Login("rlg_codexa", "codex-a", "Codex", "codex-a@example.com", "Unverified", null, false) + "]}";
         }
@@ -51,6 +73,7 @@ namespace Test.Shared.Suites.Tui
         {
             StubHttpHandler stub = BuildStubs.Server();
             stub.Json("GET", "/api/v1/runtime-logins", List());
+            stub.Json("GET", "/api/v1/captains", Captains());
             stub.Page("/api/v1/harbors/enumerate", "[{\"Id\":\"hbr_mac\",\"Name\":\"studio-mac\",\"TenantId\":\"ten_default\",\"ConnectionStatus\":\"Connected\",\"Enabled\":true}]");
             stub.Json("GET", "/api/v1/runtime-logins/rlg_personal/usage", Usage("rlg_personal", 38, 12, "cpt_1"));
             stub.Json("GET", "/api/v1/runtime-logins/rlg_foundation/usage", Usage("rlg_foundation", 81, 64, "cpt_a", "cpt_b"));

@@ -60,7 +60,7 @@ and actions as the browser, following the VS Code theme.
   manage what it offers; the backlog form picks its vessel.
 - **Activity**: All Activity over the last hour, day, week or month (or all time), API Requests with its chart,
   Events, Signals, the Token Usage heatmap, Captain Usage and Concurrency.
-- **Captains**: Captains, Logins (`/captains/logins`), Model Profiles (each model as served: tier, recovery policy,
+- **Captains**: Captains, Logins (`/captains?tab=logins`), Model Profiles (each model as served: tier, recovery policy,
   timeouts, discovered context and capabilities), Docks, Battery Packs and Evaluations. A `mdl_` id opens its model
   profile page and an `rlg_` id its login page.
 
@@ -73,20 +73,34 @@ on its host. The extension shows and uses them without ever handling a credentia
   `personal@example.com`), or nothing when it uses the host default login. A captain whose login is signed out or
   expired gets a warning icon and a tooltip that says to sign in again and verify. The captain quick pick (Refine and
   Plan with a Captain) shows the same login text.
-- **Logins** (the Captains hub's Logins page; with `armada.pages.openRecords` set to `details`, the native Logins record
-  kind): every login with its account,
-  runtime, host and status. Actions: **Verify** (probe it on its host now), **Show Sign-in Commands** and **Copy
-  Sign-in Command** (the exact command for the host's shell; run it in a terminal on that host, then Verify), **Import
-  Current Login**, **Set API Key...** for API-key logins (sent once in a password box; only the last four characters
-  come back), **Show Usage**, **Show Captains**, **Drain**, and **Delete and Unbind Captains**. The create form makes a
-  login on the Admiral host or a Harbor; the captain create form takes a Login.
+- **Logins** (the Captains hub's Logins tab; with `armada.pages.openRecords` set to `details`, the native Logins record
+  kind): every login with its account, runtime, host, status and how much of its plan limits is left ("62% left",
+  read with `includeUsage` in the same list call). Actions: **Verify** (probe it on its host now), **Open Sign-in
+  Terminal on Host** (when the host can open one: a connected 1.6.0 Harbor, or the Admiral host with
+  `RuntimeLogins.AdmiralOpensSignInTerminal` on; otherwise it says why and to copy the command), **Show Sign-in
+  Commands** and **Copy Sign-in Command** (the exact command for the host's shell; run it in a terminal on that host,
+  then Verify), **Import Current Login**, **Set API Key...** for API-key logins (sent once in a password box; only the
+  last four characters come back), **Show Usage**, **Show Captains**, **Drain** (says whether the login is idle or how
+  many missions still finish), **Reactivate**, and **Delete and Unbind Captains**. The create form makes a login on the
+  Admiral host or a Harbor; the captain create form picks a Login from the Admiral host's logins.
+- **Discover Runtime Logins on a Host...** (command palette): pick the Admiral host or a Harbor, choose one of the login
+  locations found there that Armada does not track yet, name it, and Armada adopts it in place (never moving or
+  copying it) and verifies it.
+- **Roles**: a viewer (neither a tenant nor a global admin, from `GET /api/v1/whoami`) sees logins, their usage and
+  their captains, but not Verify, sign-in, import, API key, drain, edit or delete, which the Admiral refuses for that
+  role anyway; Discover is hidden from the palette.
 - **Who runs it**: the native Dispatch Mission and Dispatch Voyage forms (with `armada.pages.openRecords` set to
   `details`) offer default routing plus the four target modes: **This captain**, **Any captain on a login**, **Any
   captain of a runtime** and **Lowest usage of a runtime** (an optional exact model narrows a runtime target).
   **Strict** (wait for a matching captain rather than fall back to other routing) defaults on for login and runtime
-  targets and off for a captain. After dispatching, the notification says who the Admiral would pick now and the
-  runner-up (`POST /api/v1/captain-selection/preview`), for example "Will run on: claude-2, foundation@example.org, 62%
-  left". The dashboard's own Dispatch and Create Voyage pages carry the same choice.
+  targets and off for a captain. Only the fields the chosen mode needs are shown. While the form is filled, a **Who
+  would run it** line (announced to screen readers) says who the Admiral would pick now, the runner-up and how many
+  matching captains are free (`POST /api/v1/captain-selection/preview`, 400 ms after the last change), for example
+  "Will run on: claude-2, foundation@example.org, 62% left; runner-up claude-1. 2 of 3 matching captains are free
+  now", or what the target still needs. The dashboard's own Dispatch and Create Voyage pages carry the same choice.
+- **Missions held by a login**: a pending mission waiting on a login reason (signed out, drained, at its concurrency
+  limit, cooling down) gets an **Open Logins** action; one waiting because its Harbor is too old for runtime logins
+  gets **Open Harbors**.
 
 Older Admirals have no logins: the Logins kind shows the server's error and the forms dispatch with default routing.
 - **API Explorer**: every route at once from the built-in catalog, upgraded with the server's request schemas when its
@@ -285,8 +299,8 @@ or expired confirm token (409), a missing black box object (410), and an unavail
 - **Shared client gaps.** `src/transport/hostClient.ts` holds the few things the shared client does not: pointing it at
   an Admiral with the extension's credential, a typed reading of the health response (the shared `getHealth` returns a
   plain record), the mission/voyage/entry id dispatch for black box lookups, the runtime login routes
-  (`/api/v1/runtime-logins*`) and the mission-less selection preview (`POST /api/v1/captain-selection/preview`) until
-  the shared client has them, and dashboard URL builders. `src/surfaces/ops/captainTargets.ts` builds the
+  (`/api/v1/runtime-logins*`, including `open-terminal` and `includeUsage`) and the mission-less selection preview
+  (`POST /api/v1/captain-selection/preview`, with `CandidateCount` and `EligibleCount`), and dashboard URL builders. `src/surfaces/ops/captainTargets.ts` builds the
   `CaptainTarget` each dispatch mode sends.
   `src/transport/errors.ts` turns the shared client's errors into messages.
 - **Dashboard page tabs.** `webview/dashboard/` renders the dashboard's routes (`Armada.Dashboard/src/AppRoutes.tsx`)

@@ -32,7 +32,7 @@ namespace Armada.Tui.Screens.Activity
                 {
                     double? percent = window.UsedPercent;
                     string label = percent >= 90 ? "Near limit" : percent >= 75 ? "Warning" : "Normal";
-                    doc.Field(window.Name, percent.HasValue ? percent.Value.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + "% " + doc.Loc.T(label) : doc.Loc.T("Unknown"), percent >= 90 ? doc.Theme.Error : percent >= 75 ? doc.Theme.Warning : null);
+                    doc.Field(Armada.Tui.Screens.Build.RuntimeLoginText.WindowLabel(window) + (String.IsNullOrEmpty(window.Model) ? "" : " (" + window.Model + ")"), percent.HasValue ? percent.Value.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + "% " + doc.Loc.T(label) : doc.Loc.T("Unknown"), percent >= 90 ? doc.Theme.Error : percent >= 75 ? doc.Theme.Warning : null);
                     if (window.ResetsUtc.HasValue) doc.Field("Resets", doc.Loc.FormatDateTime(window.ResetsUtc.Value));
                     if (window.CoverageNote != null) doc.Field("Estimated", window.CoverageNote);
                     UsageReservationEstimate? estimate = view.ReservationEstimates.FirstOrDefault(e => e.WindowName == window.Name && e.Model == window.Model

@@ -45,6 +45,7 @@ namespace Armada.Harbor
         #region Private-Members
 
         private readonly List<Button> _Buttons = new List<Button>();
+        private readonly TextBlock _Note = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, IsVisible = false };
 
         #endregion
 
@@ -77,6 +78,7 @@ namespace Armada.Harbor
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            ToolTip.SetTip(account, account.Text);
             TextBlock statusText = new TextBlock { Text = status, FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             statusText.Bind(TextBlock.ForegroundProperty, statusText.GetResourceObservable(brush));
             WrapPanel title = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 10 };
@@ -95,9 +97,7 @@ namespace Armada.Harbor
             text.Children.Add(title);
             text.Children.Add(factLine);
 
-            string where = entry.Mode == RuntimeLoginModeEnum.HostDefault || String.IsNullOrWhiteSpace(entry.ConfigDirectory)
-                ? "The harness's default location for this computer's user"
-                : entry.ConfigDirectory!;
+            string where = HarborLoginText.Location(entry);
             SelectableTextBlock directory = HarborUi.Secondary(new SelectableTextBlock
             {
                 Text = where,
@@ -109,6 +109,7 @@ namespace Armada.Harbor
 
             if (!String.IsNullOrWhiteSpace(entry.StatusDetail))
                 text.Children.Add(HarborUi.Help(entry.StatusDetail!));
+            text.Children.Add(_Note);
 
             StackPanel actions = HarborUi.ButtonRow();
             actions.VerticalAlignment = VerticalAlignment.Top;
@@ -156,6 +157,18 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// Show what the last action on this login is doing or did, under the row's details, so the outcome appears where
+        /// the action was clicked.
+        /// </summary>
+        /// <param name="text">The sentence, or null to hide it.</param>
+        /// <param name="isError">True to show it as an error.</param>
+        public void ShowNote(string? text, bool isError)
+        {
+            HarborUi.SetMessage(_Note, text, isError);
+            if (_Note.IsVisible) _Note.BringIntoView();
+        }
+
+        /// <summary>
         /// Whether Sign in applies: not for API-key logins (they need no sign-in) or Mux (it has no account sign-in).
         /// </summary>
         /// <param name="entry">The login.</param>
@@ -173,6 +186,8 @@ namespace Armada.Harbor
         private Button Action(string text, string tip, Action onClick)
         {
             Button button = HarborUi.Button(text, onClick, tip);
+            // Every row has the same buttons, so a screen reader names the login each one acts on.
+            AutomationProperties.SetName(button, text + ": " + RuntimeLoginLocalInventory.RuntimeName(Entry.Runtime) + " login " + Entry.Label);
             _Buttons.Add(button);
             return button;
         }

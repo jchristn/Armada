@@ -5,7 +5,9 @@ namespace Test.Shared.Suites.Tui
     using System.Linq;
     using System.Net;
     using System.Text.Json;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -99,9 +101,15 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => screen.DispatchTitle.Value == "Summarized title"), "draft from summary");
                     host.Tui.Context.Events.Inject(AskFixtures.EventJson("planning-session.summary.created", "{\"sessionId\":\"ps_1\",\"messageId\":\"pm_2\",\"draft\":{\"title\":\"Event title\",\"description\":\"Event body\"}}"));
                     AssertTrue(host.PumpUntil(() => screen.DispatchDescription.Text == "Event body"), "summary event fills the draft");
+                    screen.Target.SelectMode(CaptainTargetModeEnum.Runtime);
+                    screen.Target.Runtime.SetValue(nameof(AgentRuntimeEnum.Codex));
                     host.Press("D");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/planning-sessions/ps_1/dispatch") == 1), "dispatch call");
                     PlanningSessionDispatchRequest dispatch = stub.LastBody<PlanningSessionDispatchRequest>("POST", "/api/v1/planning-sessions/ps_1/dispatch");
+                    AssertNotNull(dispatch.CaptainTarget, "planning dispatch carries the captain target");
+                    AssertEqual(CaptainTargetKindEnum.Runtime, dispatch.CaptainTarget!.Kind, "target kind");
+                    AssertEqual<AgentRuntimeEnum?>(AgentRuntimeEnum.Codex, dispatch.CaptainTarget.Runtime, "target runtime");
+                    AssertNull(dispatch.CaptainTarget.Model, "a blank model is not sent");
                     AssertEqual("Event body", dispatch.Description, "dispatch description from the summary event");
                     AssertEqual("pm_2", dispatch.MessageId, "dispatch message id");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/voyages/vyg_9"), "opened the voyage");

@@ -40,6 +40,51 @@ namespace Armada.Helm.Rendering
         }
 
         /// <summary>
+        /// Display name of a harness runtime ("Claude Code", "Codex").
+        /// </summary>
+        /// <param name="runtime">Runtime.</param>
+        /// <returns>Text.</returns>
+        public static string RuntimeText(AgentRuntimeEnum runtime)
+        {
+            switch (runtime)
+            {
+                case AgentRuntimeEnum.ClaudeCode: return "Claude Code";
+                case AgentRuntimeEnum.ApiEndpoint: return "API Endpoint";
+                case AgentRuntimeEnum.OpenCode: return "OpenCode";
+                case AgentRuntimeEnum.Pi: return "pi";
+                case AgentRuntimeEnum.Antigravity: return "Antigravity";
+                default: return runtime.ToString();
+            }
+        }
+
+        /// <summary>
+        /// A used percent as text ("38%"), or "-" when unknown.
+        /// </summary>
+        /// <param name="usedPercent">Used percent, or null.</param>
+        /// <returns>Text.</returns>
+        public static string PercentText(double? usedPercent)
+        {
+            if (!usedPercent.HasValue) return "-";
+            return Math.Round(Math.Max(0, Math.Min(100, usedPercent.Value))).ToString("0", CultureInfo.InvariantCulture) + "%";
+        }
+
+        /// <summary>
+        /// A host platform in words, or an empty string when unknown.
+        /// </summary>
+        /// <param name="platform">Platform.</param>
+        /// <returns>Text.</returns>
+        public static string PlatformText(HostPlatformEnum platform)
+        {
+            switch (platform)
+            {
+                case HostPlatformEnum.MacOs: return "macOS";
+                case HostPlatformEnum.Windows: return "Windows";
+                case HostPlatformEnum.Linux: return "Linux";
+                default: return "";
+            }
+        }
+
+        /// <summary>
         /// Operator text for a login mode.
         /// </summary>
         /// <param name="mode">Mode.</param>
@@ -67,7 +112,7 @@ namespace Armada.Helm.Rendering
                 case RuntimeLoginStatusEnum.SignedOut: return "Signed out";
                 case RuntimeLoginStatusEnum.Expired: return "Expired";
                 case RuntimeLoginStatusEnum.Unreachable: return "Host unreachable";
-                case RuntimeLoginStatusEnum.Error: return "Error";
+                case RuntimeLoginStatusEnum.Error: return "Check failed";
                 default: return "Not verified";
             }
         }
@@ -101,24 +146,28 @@ namespace Armada.Helm.Rendering
             if (page == null) throw new ArgumentNullException(nameof(page));
             TableRenderer.RenderPaginationHeader(page.PageNumber, page.TotalPages, page.TotalRecords, page.TotalMs);
             Table table = TableRenderer.CreateTable("Runtime logins", null);
-            table.AddColumn("[bold]Name / Id[/]");
-            table.AddColumn("[bold]Runtime[/]");
-            table.AddColumn(new TableColumn("[bold]Account[/]").NoWrap());
-            table.AddColumn("[bold]Host[/]");
+            // Four columns so an 80-column terminal shows every row whole: the harness under the name, the host under the
+            // account, the last check under the status. IDs are in --json; every command accepts the name.
+            table.AddColumn(new TableColumn("[bold]Name[/]").NoWrap());
+            table.AddColumn(new TableColumn("[bold]Account / host[/]").NoWrap());
             table.AddColumn(new TableColumn("[bold]Status[/]").NoWrap());
-            table.AddColumn("[bold]Verified[/]");
+            table.AddColumn(new TableColumn("[bold]Used 5h / wk[/]").NoWrap());
+            bool anyUsage = false;
             foreach (RuntimeLogin login in page.Objects)
             {
+                if (login.Usage != null && login.Usage.SnapshotCount > 0) anyUsage = true;
+                string stale = login.Usage != null && login.Usage.Stale && login.Usage.SnapshotCount > 0 ? "\n[dim]stale[/]" : "";
+                string verified = login.LastVerifiedUtc.HasValue ? "checked " + login.LastVerifiedUtc.Value.ToString("MM-dd", CultureInfo.InvariantCulture) : "never checked";
                 table.AddRow(
-                    "[bold]" + Markup.Escape(login.Name) + "[/]" + (login.Active ? "" : " [dim](drained)[/]") + "\n[dim]" + Markup.Escape(login.Id) + "[/]",
-                    Markup.Escape(login.Runtime.ToString()),
-                    AccountMarkup(login),
-                    Markup.Escape(HostLabel(login.HarborId)),
-                    StatusMarkup(login.Status),
-                    login.LastVerifiedUtc.HasValue ? login.LastVerifiedUtc.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "[dim]never[/]");
+                    "[bold]" + Markup.Escape(login.Name) + "[/]" + (login.Active ? "" : " [dim](drained)[/]") + "\n[dim]" + Markup.Escape(RuntimeText(login.Runtime)) + "[/]",
+                    AccountMarkup(login) + "\n[dim]on " + Markup.Escape(HostLabel(login.HarborId)) + "[/]",
+                    StatusMarkup(login.Status) + "\n[dim]" + verified + "[/]",
+                    PercentText(login.Usage?.FiveHourUsedPercent) + " / " + PercentText(login.Usage?.WeeklyUsedPercent) + stale);
             }
 
             AnsiConsole.Write(table);
+            if (!anyUsage) AnsiConsole.MarkupLine("[dim]No usage captured yet; it appears after a captain on a login runs or captures.[/]");
+            AnsiConsole.MarkupLine("[dim]Commands take a name or an ID; --json shows the IDs.[/]");
         }
 
         /// <summary>
@@ -135,11 +184,11 @@ namespace Armada.Helm.Rendering
             facts.AddColumn("Field");
             facts.AddColumn("Value");
             facts.AddRow("Id", Markup.Escape(login.Id));
-            facts.AddRow("Runtime", Markup.Escape(login.Runtime.ToString()));
+            facts.AddRow("Runtime", Markup.Escape(RuntimeText(login.Runtime)));
             facts.AddRow("Account", AccountMarkup(login));
             if (!String.IsNullOrEmpty(login.AccountOrganization)) facts.AddRow("Organization", Markup.Escape(login.AccountOrganization));
             if (!String.IsNullOrEmpty(login.AccountPlan)) facts.AddRow("Plan", Markup.Escape(login.AccountPlan));
-            facts.AddRow("Host", Markup.Escape(HostLabel(login.HarborId) + (login.HostPlatform == HostPlatformEnum.Unknown ? "" : " (" + login.HostPlatform + ")")));
+            facts.AddRow("Host", Markup.Escape(HostLabel(login.HarborId) + (PlatformText(login.HostPlatform).Length == 0 ? "" : " (" + PlatformText(login.HostPlatform) + ")")));
             facts.AddRow("Mode", Markup.Escape(ModeText(login.Mode)));
             if (!String.IsNullOrEmpty(login.ConfigDirectory)) facts.AddRow("Directory", Markup.Escape(login.ConfigDirectory));
             if (login.Mode == RuntimeLoginModeEnum.ApiKey)
@@ -218,7 +267,7 @@ namespace Armada.Helm.Rendering
             }
             else
             {
-                AnsiConsole.MarkupLine("Run this on the login's host (" + Markup.Escape(signIn.HostPlatform.ToString()) + ") and finish the sign-in in the browser:");
+                AnsiConsole.MarkupLine("Run this on the login's host" + (PlatformText(signIn.HostPlatform).Length == 0 ? "" : " (" + Markup.Escape(PlatformText(signIn.HostPlatform)) + ")") + " and finish the sign-in in the browser:");
                 for (int i = 0; i < signIn.Commands.Count; i++)
                 {
                     RuntimeLoginShellCommand command = signIn.Commands[i];
@@ -229,6 +278,8 @@ namespace Armada.Helm.Rendering
             }
 
             foreach (string note in signIn.Notes) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(note) + "[/]");
+            if (signIn.CanOpenTerminal)
+                AnsiConsole.MarkupLine("Or let the host open a terminal with the command ready: [green]armada runtime-login open-terminal " + Markup.Escape(signIn.LoginId) + "[/]");
         }
 
         #endregion

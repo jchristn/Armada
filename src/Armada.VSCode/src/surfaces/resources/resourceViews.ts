@@ -15,7 +15,7 @@ import { showForm } from '../ops/formPanel';
 import { humanize } from '../ops/presentation';
 import { openAsPage } from '../dashboard/pageRouting';
 import { createRoute, KIND_ROUTES, recordRoute } from '../dashboard/routes';
-import { applyEdits, createValues, editFields, fieldLabel, isLongText, recordId, recordStatus, recordTitle, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
+import { actionOffered, applyEdits, createValues, editFields, fieldLabel, isLongText, recordId, recordStatus, recordTitle, ResourceRecord, ResourceSpec, rowsOf, writesOffered } from './resourceSpec';
 
 /** A node in a resource tree. */
 export type ResourceNode =
@@ -175,15 +175,16 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
   }
 }
 
-/** Builds a record's page. Pure, for tests. */
-export function resourcePage(spec: ResourceSpec, record: ResourceRecord): DetailPage {
+/** Builds a record's page. isAdmin false hides the admin-only actions, edit and delete. Pure, for tests. */
+export function resourcePage(spec: ResourceSpec, record: ResourceRecord, isAdmin = true): DetailPage {
   const id = recordId(spec, record);
   const actions: DetailAction[] = [];
-  if (spec.update) actions.push({ label: 'Edit', command: 'armada.resource.edit', args: [spec.key, id], primary: true });
+  const writes = writesOffered(spec, isAdmin);
+  if (spec.update && writes) actions.push({ label: 'Edit', command: 'armada.resource.edit', args: [spec.key, id], primary: true });
   (spec.actions ?? []).forEach((action, index) => {
-    if (!action.when || action.when(record)) actions.push({ label: action.label, command: 'armada.resource.action', args: [spec.key, id, index] });
+    if (actionOffered(action, record, isAdmin)) actions.push({ label: action.label, command: 'armada.resource.action', args: [spec.key, id, index] });
   });
-  if (spec.remove) actions.push({ label: 'Delete', command: 'armada.resource.delete', args: [spec.key, id] });
+  if (spec.remove && writes) actions.push({ label: 'Delete', command: 'armada.resource.delete', args: [spec.key, id] });
   if (spec.route) actions.push({ label: 'Open in Browser', command: 'armada.openInBrowser', args: [spec.route(record)] });
 
   const rows: Array<{ label: string; value: string; code?: boolean }> = [];
@@ -218,15 +219,24 @@ export class ResourceController implements vscode.Disposable {
   private readonly _Pages = new Map<string, { panel: vscode.WebviewPanel; html: string }>();
   private readonly _Disposables: vscode.Disposable[] = [];
   private readonly _OnChanged: ((key: string) => void) | undefined;
+  private readonly _IsAdmin: () => boolean;
 
   /**
+   * isAdmin tells whether the caller is a tenant or global admin (admin-only actions, edit and delete are hidden
+   * otherwise); it defaults to true.
    * @throws Error when specs or store is missing.
    */
-  public constructor(specs: ResourceSpec[], store: ResourceStore, requireConnected: () => Promise<boolean>, onChanged?: (key: string) => void) {
+  public constructor(specs: ResourceSpec[], store: ResourceStore, requireConnected: () => Promise<boolean>, onChanged?: (key: string) => void, isAdmin?: () => boolean) {
     if (!specs || !store) throw new Error('specs and store are required');
     this._Specs = new Map(specs.map((s) => [s.key, s]));
     this._Store = store;
     this._OnChanged = onChanged;
+    this._IsAdmin = isAdmin ?? (() => true);
+    const refuseWrite = (spec: ResourceSpec): boolean => {
+      if (writesOffered(spec, this._IsAdmin())) return false;
+      void vscode.window.showWarningMessage(`Armada: only a tenant admin can change ${spec.plural.toLowerCase()}. Ask an admin, or connect with an admin's key.`);
+      return true;
+    };
     const register = (command: string, fn: (...args: unknown[]) => Promise<unknown>): void => {
       this._Disposables.push(vscode.commands.registerCommand(command, async (...args: unknown[]) => {
         try {
@@ -251,12 +261,14 @@ export class ResourceController implements vscode.Disposable {
     });
     register('armada.resource.create', async (a) => {
       const spec = this.specOf(a);
+      if (spec && refuseWrite(spec)) return;
       // The dashboard's create form (with its vessel, fleet and captain pickers) when pages are preferred.
       if (spec && openAsPage(createRoute(spec.key))) return;
       if (spec) await this.create(spec);
     });
     register('armada.resource.edit', async (a, b) => {
       const target = this.target(a, b);
+      if (target && refuseWrite(target.spec)) return;
       if (target && openAsPage(this.routeOf(target.spec, target.id))) return;
       if (target) await this.edit(target.spec, target.id);
     });
@@ -280,21 +292,30 @@ export class ResourceController implements vscode.Disposable {
         return;
       }
       const target = this.target(a, b);
+      if (target && refuseWrite(target.spec)) return;
       if (target) await this.remove(target.spec, target.id);
     });
     register('armada.resource.action', async (a, b, c) => {
       const target = this.target(a, b);
       if (!target) return;
       const record = await this.read(target.spec, target.id);
-      const available = (target.spec.actions ?? []).map((action, index) => ({ action, index })).filter(({ action }) => !action.when || action.when(record));
+      const available = (target.spec.actions ?? []).map((action, index) => ({ action, index })).filter(({ action }) => actionOffered(action, record, this._IsAdmin()));
       let index = typeof c === 'number' ? c : undefined;
       if (index === undefined) {
+        if (!available.length) {
+          void vscode.window.showInformationMessage(`Armada: no actions on this ${target.spec.label.toLowerCase()} for your role.`);
+          return;
+        }
         const picked = await vscode.window.showQuickPick(available.map(({ action, index: i }) => ({ label: action.label, index: i })), { title: `${target.spec.label}: ${recordTitle(record)}` });
         if (!picked) return;
         index = picked.index;
       }
       const action = target.spec.actions?.[index];
       if (!action) return;
+      if (action.adminOnly && !this._IsAdmin()) {
+        void vscode.window.showWarningMessage(`Armada: only a tenant admin can ${action.label.replace(/\.\.\.$/, '').toLowerCase()}.`);
+        return;
+      }
       if (action.confirm && (await vscode.window.showWarningMessage(action.confirm(record), { modal: true }, action.label)) !== action.label) return;
       const result = await action.run(record);
       if (action.showResult && result !== undefined) {
@@ -380,7 +401,7 @@ export class ResourceController implements vscode.Disposable {
     const entry = this._Pages.get(`${spec.key}:${id}`);
     if (!entry) return;
     try {
-      const page = resourcePage(spec, await this.read(spec, id));
+      const page = resourcePage(spec, await this.read(spec, id), this._IsAdmin());
       entry.panel.title = page.title.length > 40 ? `${page.title.slice(0, 39)}…` : page.title;
       const body = renderDetailContent(page);
       if (!entry.html) entry.panel.webview.html = renderDetailHtml(page, crypto.randomBytes(16).toString('base64'));
@@ -419,9 +440,17 @@ export class ResourceController implements vscode.Disposable {
       return;
     }
     if (!spec.create || !spec.createFields) return;
-    const created = await showForm<unknown>({ title: `New ${spec.label}`, submitLabel: 'Create', fields: spec.createFields }, async (values) => {
+    let fields = spec.createFields;
+    if (spec.prepareCreateFields) {
       try {
-        return { result: await spec.create?.(createValues(spec.createFields ?? [], values)) };
+        fields = await spec.prepareCreateFields(spec.createFields);
+      } catch {
+        fields = spec.createFields;
+      }
+    }
+    const created = await showForm<unknown>({ title: `New ${spec.label}`, submitLabel: 'Create', fields }, async (values) => {
+      try {
+        return { result: await spec.create?.(createValues(fields, values)) };
       } catch (err) {
         return { error: describeError(err) };
       }

@@ -176,16 +176,17 @@ login with the most allowance left, measured per login) or Drain one login first
 becomes a login or runtime mode, so "any Claude Code" waits for a Claude Code captain instead of running elsewhere;
 turn it off to allow a fallback. It stays off for This captain unless you turn it on.
 
-Under the fields, the Preview line asks the Admiral who would run the work right now (`POST
+Directly under Target, the Preview asks the Admiral who would run the work right now (`POST
 /api/v1/captain-selection/preview`, with the chosen vessel and the first step's persona) shortly after the last change,
-for example "Will run on: claude-2, foundation - foundation@example.org (62% left). Runner-up: claude-1", or "Would
-wait:" and the reason, such as a signed-out login. The line is always one row, so the form does not move as it
-updates. A preview is not a promise: admission checks again when the work is dispatched.
+for example "Will run on: claude-2, foundation - foundation@example.org (62% left). Runner-up: claude-1. 2 of 3
+matching captains can run it now", or "Would wait:" and the reason, such as a signed-out login. The preview is three
+rows tall, so the whole sentence fits at 80 columns, the form does not move as it updates, and it stays on screen at
+80x24 while you change the fields below it. A preview is not a promise: admission checks again when the work is
+dispatched.
 
 On Dispatch the target applies to every mission of the voyage and wins over the per-step Captain Assignments below it;
 choose Default routing to use the assignments. On Create Voyage it applies to every mission. The Planning
-dispatch panel has no target selector, because the planning session dispatch request has no target field; use Open In
-Dispatch to pick a target.
+Dispatch From Session panel has the same selector and sends it as the planning dispatch request's `CaptainTarget`.
 
 ### Fleet Actions
 
@@ -279,17 +280,23 @@ uses whatever the host is signed into, as before 1.6.0. Several captains can sha
 The Logins tab (`/captains?tab=logins`; `/captains/logins` redirects there) lists every login with its name, account,
 harness, status, five-hour and weekly usage, bound captain count, and host, filtered by name, account or ID, harness,
 and status. The account is shown exactly as the server returns it, so it is masked when the server's identity display
-setting says so. Status always carries a text marker (`+` signed in, `!` signed out, expired, or drained, `x`
-unreachable or error, `-` unverified) as well as its color. Usage bars use one `#` per 20 percent used and `-` for the
+setting says so. Status always carries a text marker (`+` Signed in, `!` Signed out, Expired, or Drained, `x` Host
+unreachable or Check failed, `-` Not verified) as well as its color; the words match the dashboard, Helm and Harbor.
+The usage columns come from the list itself (`includeUsage`) and the captain count from one captain list, so the tab
+makes no request per row. Usage bars use one `#` per 20 percent used and `-` for the
 rest, followed by the percent (`####-  81%`), so they read in a monochrome terminal; `-` alone means no usage has been
 observed yet. Name and account never drop off: at 120x40 with the sidebar shown the table keeps name, account,
 harness, status, and both bars, and drops the captain count and host first; at 80x24 it keeps name, account, harness,
 status, and the five-hour bar. Hidden columns come back with `c` (Columns) or a wider terminal.
 
-A text capture of the tab at 120x40 with example accounts is in [tui-screens/logins-120x40.txt](tui-screens/logins-120x40.txt).
+A text capture of the tab at 120x40 with example accounts is in [tui-screens/logins-120x40.txt](tui-screens/logins-120x40.txt);
+the UX pass 1 captures of every login surface at 80x24 and 120x40 are in
+[runtime-logins/ux-pass-1/tui](runtime-logins/ux-pass-1/tui) (regenerate them with `ARMADA_TUI_UX_DIR` set and the
+`Tui.UxCaptures` suite).
 
 Keys on the list: `Enter` opens the login, `v` verifies the login under the cursor on its host, `i` shows its sign-in
-commands, `n` adds a login, `e` edits it, `.` opens the row menu (Verify, Sign-in commands, Edit, Set API key for
+commands, `d` discovers logins already on a host (the Admiral or a Harbor) that Armada does not track and adopts the
+one you pick under a name (adopting verifies it), `n` adds a login, `e` edits it, `.` opens the row menu (Verify, Sign-in commands, Edit, Set API key for
 API-key logins, Drain, View JSON, Copy ID, Copy account, Delete), and `Del` deletes it after asking; deleting a login
 returns its captains to the host default login and does not sign the account out. Adding, verifying, and changing
 logins needs a tenant administrator; everyone else sees the list read-only. The list refreshes on `login.changed`,
@@ -307,11 +314,14 @@ step when the login is signed out, expired, or unverified, the harness, host and
 preview, organization, plan, expiry, last verification and renewal, cap, and notes. Usage repeats the two bars and
 lists every window of the newest snapshots with their reset times. Captains lists the bound captains; `Enter` opens
 one. Sign-in lists one command per shell the host supports, the host's preferred shell first; `y` copies the command
-under the cursor. Actions: Verify (`v`), Sign-in commands (`i`), Edit (`e`), Set API key (`k`), Drain (`D`), View JSON
-(`j`), and Delete.
+under the cursor. Actions: Verify (`v`), Sign-in commands (`i`), Open sign-in terminal (`t`, shown only when the
+login's host says it can open a terminal, which for an Admiral login needs `RuntimeLogins.AdmiralOpensSignInTerminal`),
+Edit (`e`), Set API key (`k`), Drain (`D`, which then says whether the login is idle or how many missions still run),
+View JSON (`j`), and Delete.
 
-In the captain form, Runtime login offers "Host default login" first, then the logins of the chosen runtime on the
-captain's host: its Credential Harbor, or the Admiral when that is Automatic. Changing the runtime or the Credential
+In the captain form, Credential Harbor sits directly above Runtime login, because it picks the host whose logins the
+list offers. Runtime login offers "Host default login" first, then the logins of the chosen runtime on the
+captain's host (`LaunchHarborId`): its Credential Harbor, or the Admiral when that is Automatic. Changing the runtime or the Credential
 Harbor refilters the list, and the hint under the field shows the chosen login's status and account. A login on
 another host or harness is shown as such and the server refuses it. Choosing Host default login on a bound captain
 unbinds it. The field is hidden for API Endpoint and Custom captains, which have no harness login.
@@ -385,7 +395,7 @@ The API Explorer reads the server's live OpenAPI document. Pick a category, type
 
 ### Changing settings
 
-The Server tab of Settings shows the Admiral's health, uptime, connection (Live over the WebSocket or HTTP), and remote tunnel, then the server details and every settings section the dashboard has: Server Configuration, Rebuild Armada, Agent Settings, Planning Session Settings, Repository Health, Vessel Import, Fleet Actions, CLI Tool Permissions, Data Retention, Ask Armada, Remote Control, MCP Configuration, and System Paths. Move through the page with `Tab` and `Shift+Tab`; it scrolls to follow you. Each section saves on its own: press `Ctrl+S` anywhere in a section or use its Save button. Values are checked with the dashboard's messages and a section with an invalid value will not save. Vessel Import, Fleet Actions, Data Retention, and Ask Armada save only after a change and offer Discard changes. The header says "Unsaved changes" while any section has edits, and a refresh never overwrites them. Lists such as allowed roots take one entry per line, and `Ctrl+E` opens them in your editor. Masked secrets in Remote Control are revealed with `Ctrl+R`, and turning on the tunnel asks for confirmation. Repository Health and CLI Tool Permissions are editable only by a global admin; others see them read-only. CLI Tool Permissions holds the Ask conversation and mission default policies, the prompt timeout (10 to 3600 seconds), and whether owners may approve their own requests; choosing Bypass for a default first shows the strong warning, and cancelling keeps the previous value. Data Retention includes how long decided CLI permission requests are kept. Ask Armada holds whether the captain reports the results of finished work, milestone narration, the conversation history length, proposal expiry, the tracking interval, and the narration and turn timeouts, each with the dashboard's range; saving sends the whole group and keeps the server's captain auto-approve value, which is not shown. MCP snippets and system paths copy with `Enter` or `y`. The Server page has no login rate limit or Ask captain auto-approve setting, so the TUI has none either; they stay in `settings.json`.
+The Server tab of Settings shows the Admiral's health, uptime, connection (Live over the WebSocket or HTTP), and remote tunnel, then the server details and every settings section the dashboard has: Server Configuration, Rebuild Armada, Agent Settings, Planning Session Settings, Repository Health, Vessel Import, Fleet Actions, CLI Tool Permissions, Data Retention, Ask Armada, Remote Control, MCP Configuration, and System Paths. Move through the page with `Tab` and `Shift+Tab`; it scrolls to follow you. Each section saves on its own: press `Ctrl+S` anywhere in a section or use its Save button. Values are checked with the dashboard's messages and a section with an invalid value will not save. Vessel Import, Fleet Actions, Data Retention, and Ask Armada save only after a change and offer Discard changes. The header says "Unsaved changes" while any section has edits, and a refresh never overwrites them. Lists such as allowed roots take one entry per line, and `Ctrl+E` opens them in your editor. Masked secrets in Remote Control are revealed with `Ctrl+R`, and turning on the tunnel asks for confirmation. Repository Health and CLI Tool Permissions are editable only by a global admin; others see them read-only. CLI Tool Permissions holds the Ask conversation and mission default policies, the prompt timeout (10 to 3600 seconds), and whether owners may approve their own requests; choosing Bypass for a default first shows the strong warning, and cancelling keeps the previous value. Data Retention includes how long decided CLI permission requests are kept. Ask Armada holds whether the captain reports the results of finished work, milestone narration, the conversation history length, proposal expiry, the tracking interval, and the narration and turn timeouts, each with the dashboard's range; saving sends the whole group and keeps the server's captain auto-approve value, which is not shown. MCP snippets and system paths copy with `Enter` or `y`. The Server page has no login rate limit or Ask captain auto-approve setting, so the TUI has none either; they stay in `settings.json`. Runtime Logins (global admins edit, others read) holds every `RuntimeLogins` setting with the server's ranges: whether the Admiral verifies logins on its own and how often (5 to 1440 minutes), the check timeout (5 to 120 seconds), the expiry warning (1 to 90 days), the usage refresh (5 to 120 minutes), whether idle sign-ins are renewed and how early (5 to 240 minutes), full or masked account emails, whether the Admiral may open a sign-in terminal on its own desktop, the managed login directory, the API key file name and largest size (64 to 1048576 bytes), the per-harness key variables (`Harness=VARIABLE`, one per line), the credential variables removed at launch, Gemini file storage, and the Antigravity minimum version, check timeout and verified versions. Captain selection also holds the API key spend window (1 to 168 hours).
 
 Diagnostics runs the server's health checks when you open it and again with `r`. The header shows the verdict (Healthy, Warnings, or Unhealthy), the cards count passed, warning, and failed checks, and `Enter` on a check shows its full message.
 

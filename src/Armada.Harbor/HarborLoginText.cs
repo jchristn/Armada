@@ -24,8 +24,8 @@ namespace Armada.Harbor
                 case RuntimeLoginStatusEnum.SignedIn: return "Signed in";
                 case RuntimeLoginStatusEnum.SignedOut: return "Signed out";
                 case RuntimeLoginStatusEnum.Expired: return "Expired";
-                case RuntimeLoginStatusEnum.Unreachable: return "Unreachable";
-                case RuntimeLoginStatusEnum.Error: return "Error";
+                case RuntimeLoginStatusEnum.Unreachable: return "Host unreachable";
+                case RuntimeLoginStatusEnum.Error: return "Check failed";
                 case RuntimeLoginStatusEnum.Unverified:
                 default:
                     return "Not verified";
@@ -69,6 +69,21 @@ namespace Armada.Harbor
                 default:
                     return "Own directory";
             }
+        }
+
+        /// <summary>
+        /// Where a login keeps its sign-in: its directory, the harness's default location for a host default login, or,
+        /// for an API-key login with no directory, that it runs with a key instead of a sign-in.
+        /// </summary>
+        /// <param name="entry">The login.</param>
+        /// <returns>The directory or a sentence.</returns>
+        /// <exception cref="ArgumentNullException">entry is null.</exception>
+        public static string Location(RuntimeLoginLocalEntry entry)
+        {
+            if (entry == null) throw new ArgumentNullException(nameof(entry));
+            if (entry.Mode != RuntimeLoginModeEnum.HostDefault && !String.IsNullOrWhiteSpace(entry.ConfigDirectory)) return entry.ConfigDirectory!;
+            if (entry.Mode == RuntimeLoginModeEnum.ApiKey) return "Runs with an API key Armada holds on this computer; no sign-in directory";
+            return "The harness's default location for this computer's user";
         }
 
         /// <summary>

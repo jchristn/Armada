@@ -184,6 +184,8 @@ namespace Test.Shared.Suites.Tui
                 captain.Choose(captain.Options.First(o => o.Value == "cpt_a"));
                 login.Choose(login.Options.First(o => o.Value == "rlg_w"));
                 TuiCase.Contains(String.Join("|", login.Options.Select(o => o.Label)), "work - work@example.net", "login shows its account");
+                host.Pump();
+                TuiUxCaptureSuite.Save(host, "persona-priority-editor-" + host.Width + "x" + host.Height);
                 host.Press("ctrl+s");
                 TuiEntityFixtures.WaitFor(host, () => priorities.Items.Count == 1 && ReferenceEquals(host.App.Modals.Top, form), "priority added");
                 TuiCase.Contains(host.Screen(), "captain claude-1 / login work", "priority row names the captain and login");

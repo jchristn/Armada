@@ -138,18 +138,18 @@
     {
       "kind": "route",
       "key": "/captains/logins",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V1",
-      "notes": "redirect to /captains?tab=logins"
+      "notes": "redirect to /captains?tab=logins; Manage lists the Captains hub Logins tab, which opens in a dashboard page tab"
     },
     {
       "kind": "route",
       "key": "/captains/logins/:id",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V1",
-      "notes": ""
+      "notes": "rlg_ ids and login records open the dashboard login page in an editor tab (routeForId, runtimeLogin route)"
     },
     {
       "kind": "route",
@@ -858,10 +858,10 @@
     {
       "kind": "tab",
       "key": "CaptainsHub:logins",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V1",
-      "notes": "Logins"
+      "notes": "Logins: dashboard Captains hub tab in an editor tab"
     },
     {
       "kind": "tab",
@@ -1194,10 +1194,10 @@
     {
       "kind": "api",
       "key": "adoptRuntimeLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.runtimeLogin.discover",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Discover Runtime Logins on a Host adopts the chosen candidate (hostClient.adoptRuntimeLogin)"
     },
     {
       "kind": "api",
@@ -1626,10 +1626,10 @@
     {
       "kind": "api",
       "key": "createRuntimeLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.create",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the Logins create form in details mode, else the dashboard Logins tab (hostClient.createRuntimeLogin)"
     },
     {
       "kind": "api",
@@ -2002,10 +2002,10 @@
     {
       "kind": "api",
       "key": "deleteRuntimeLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.delete",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Delete and Unbind Captains (hostClient.deleteRuntimeLogin)"
     },
     {
       "kind": "api",
@@ -2114,10 +2114,10 @@
     {
       "kind": "api",
       "key": "discoverRuntimeLogins",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.runtimeLogin.discover",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Discover Runtime Logins on a Host (Admiral host or a Harbor; hostClient.discoverRuntimeLogins)"
     },
     {
       "kind": "api",
@@ -2170,10 +2170,10 @@
     {
       "kind": "api",
       "key": "drainRuntimeLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Drain, reporting idle or the running mission count (hostClient.drainRuntimeLogin)"
     },
     {
       "kind": "api",
@@ -2482,10 +2482,10 @@
     {
       "kind": "api",
       "key": "enumerateRuntimeLogins",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the dashboard Logins tab in an editor tab enumerates; the native surfaces read the same rows with GET (hostClient.listRuntimeLogins)"
     },
     {
       "kind": "api",
@@ -3202,26 +3202,26 @@
     {
       "kind": "api",
       "key": "getRuntimeLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.open",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): a login record page (hostClient.getRuntimeLogin)"
     },
     {
       "kind": "api",
       "key": "getRuntimeLoginSignIn",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Show Sign-in Commands, Copy Sign-in Command, and CanOpenTerminal for Open Sign-in Terminal on Host (hostClient.getRuntimeLoginSignIn, openRuntimeLoginTerminal)"
     },
     {
       "kind": "api",
       "key": "getRuntimeLoginUsage",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Show Usage (hostClient.getRuntimeLoginUsage); list rows carry usage via includeUsage"
     },
     {
       "kind": "api",
@@ -3554,10 +3554,10 @@
     {
       "kind": "api",
       "key": "importRuntimeLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Import Current Login (hostClient.importRuntimeLogin)"
     },
     {
       "kind": "api",
@@ -4010,18 +4010,18 @@
     {
       "kind": "api",
       "key": "listRuntimeLoginCaptains",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Show Captains (hostClient.listRuntimeLoginCaptains)"
     },
     {
       "kind": "api",
       "key": "listRuntimeLogins",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): the Logins tab, the Logins record kind with includeUsage, and the dispatch form login choices (hostClient.listAllRuntimeLogins)"
     },
     {
       "kind": "api",
@@ -4218,10 +4218,10 @@
     {
       "kind": "api",
       "key": "previewCaptainTargetSelection",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.dispatch",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): live Who would run it line while the Dispatch Mission and Dispatch Voyage forms are filled (hostClient.previewCaptainTarget)"
     },
     {
       "kind": "api",
@@ -4626,10 +4626,10 @@
     {
       "kind": "api",
       "key": "setRuntimeLoginApiKey",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Set API Key... in a password box (hostClient.setRuntimeLoginApiKey)"
     },
     {
       "kind": "api",
@@ -4970,10 +4970,10 @@
     {
       "kind": "api",
       "key": "updateRuntimeLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.edit",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Edit and Reactivate on a login (hostClient.updateRuntimeLogin)"
     },
     {
       "kind": "api",
@@ -5074,10 +5074,10 @@
     {
       "kind": "api",
       "key": "verifyRuntimeLogin",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Runtime logins (1.6.0)"
+      "status": "implemented",
+      "surface": "command:armada.resource.action",
+      "milestone": "V1",
+      "notes": "Runtime logins (1.6.0): Verify (hostClient.verifyRuntimeLogin)"
     },
     {
       "kind": "api",
@@ -5922,10 +5922,10 @@
     {
       "kind": "setting",
       "key": "settings.runtimeLogins",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
-      "notes": ""
+      "notes": "The Server page (Runtime logins section) in an editor tab"
     },
     {
       "kind": "setting",

@@ -272,7 +272,7 @@ namespace Test.Shared.Suites.Tui
                     host.Pump();
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "Lowest usage of runtime", "mode visible at 80x24");
-                    TuiCase.Contains(frame, "ClaudeCode", "runtime visible at 80x24");
+                    TuiCase.Contains(frame, "Claude Code", "runtime visible at 80x24 by its display name");
                 }
             }));
 
@@ -334,7 +334,8 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => screen.Selection.Login != null), "login loaded");
                     AssertTrue(host.WaitForText("foundation@example.org"), "login account\n" + host.Screen());
                     string frame = host.Screen();
-                    TuiCase.Contains(frame, "Lowest usage ClaudeCode, strict  (Voyage assignment)", "target and source");
+                    TuiUxCaptureSuite.Save(host, "mission-selection-panel-180x60");
+                    TuiCase.Contains(frame, "Lowest usage Claude Code, strict  (Voyage assignment)", "target and source");
                     TuiCase.Contains(frame, "from Persona", "strategy source");
                     TuiCase.Contains(frame, "foundation (foundation@example.org)", "login name and account");
                     TuiCase.Contains(frame, "62% left", "remaining percent");

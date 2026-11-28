@@ -194,7 +194,7 @@ namespace Armada.Client
         /// <returns>The page; each captain carries its Login summary.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null or empty.</exception>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        [DashboardExport("getRuntimeLoginCaptains")]
+        [DashboardExport("listRuntimeLoginCaptains")]
         public Task<EnumerationResult<Captain>?> GetCaptainsAsync(string id, int pageNumber = 1, int pageSize = 25, CancellationToken token = default)
         {
             string query = "?pageNumber=" + pageNumber.ToString(CultureInfo.InvariantCulture) + "&pageSize=" + pageSize.ToString(CultureInfo.InvariantCulture);

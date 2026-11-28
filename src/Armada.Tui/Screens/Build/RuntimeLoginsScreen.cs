@@ -37,11 +37,11 @@ namespace Armada.Tui.Screens.Build
         }
 
         /// <summary>
-        /// Usage read for each row on the current page, by login ID (tests).
+        /// Captains bound to each login, by login ID, counted from one captain list read (tests).
         /// </summary>
-        public IReadOnlyDictionary<string, RuntimeLoginUsage> Usage
+        public IReadOnlyDictionary<string, int> CaptainCounts
         {
-            get { return _Usage; }
+            get { return _CaptainCounts; }
         }
 
         #endregion
@@ -49,7 +49,8 @@ namespace Armada.Tui.Screens.Build
         #region Private-Members
 
         private const int AccountWidth = 24;
-        private Dictionary<string, RuntimeLoginUsage> _Usage = new Dictionary<string, RuntimeLoginUsage>(StringComparer.Ordinal);
+        private Dictionary<string, int> _CaptainCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        private bool _CaptainsLoaded = false;
         private Dictionary<string, string> _HarborNames = new Dictionary<string, string>(StringComparer.Ordinal);
         private List<Harbor> _Harbors = new List<Harbor>();
 
@@ -87,6 +88,14 @@ namespace Armada.Tui.Screens.Build
         {
             RuntimeLogin? row = Grid.Current;
             if (row != null && CanCreate) RuntimeLoginForms.ShowSignIn(Context, row);
+        }
+
+        /// <summary>
+        /// Find logins already on a host (the Admiral or a Harbor) that Armada does not track, and adopt one.
+        /// </summary>
+        public void DiscoverLogins()
+        {
+            if (CanCreate) RuntimeLoginForms.Discover(Context, _Harbors, l => Reload());
         }
 
         #endregion
@@ -149,16 +158,16 @@ namespace Armada.Tui.Screens.Build
             grid.AddColumn(new GridColumn<RuntimeLogin>("name", "Name", l => l.Name) { Weight = 2, MinWidth = 10, Sortable = true, Pinned = true, Primary = true });
             grid.AddColumn(new GridColumn<RuntimeLogin>("account", "Account", RuntimeLoginText.Account) { Width = AccountWidth, MinWidth = AccountWidth, Sortable = true, Pinned = true, Primary = false });
             grid.AddColumn(new GridColumn<RuntimeLogin>("runtime", "Harness", l => CaptainForm.RuntimeLabel(l.Runtime)) { Width = 11, Sortable = true });
-            grid.AddColumn(new GridColumn<RuntimeLogin>("status", "Status", l => RuntimeLoginText.Status(l, T)) { Width = 13, Sortable = true, Style = (l, t) => StatusBadge.Style(l.Active ? RuntimeLoginText.Severity(l.Status) : StatusSeverityEnum.Warning, t) });
-            grid.AddColumn(new GridColumn<RuntimeLogin>("fiveHour", "5-hour", l => RuntimeLoginText.Bar(RuntimeLoginText.FiveHour(UsageOf(l)))) { Width = 10 });
-            grid.AddColumn(new GridColumn<RuntimeLogin>("weekly", "Weekly", l => RuntimeLoginText.Bar(RuntimeLoginText.Weekly(UsageOf(l)))) { Width = 10 });
+            grid.AddColumn(new GridColumn<RuntimeLogin>("status", "Status", l => RuntimeLoginText.Status(l, T)) { Width = 14, Sortable = true, Style = (l, t) => StatusBadge.Style(l.Active ? RuntimeLoginText.Severity(l.Status) : StatusSeverityEnum.Warning, t) });
+            grid.AddColumn(new GridColumn<RuntimeLogin>("fiveHour", "5-hour", l => RuntimeLoginText.Bar(l.Usage?.FiveHourUsedPercent)) { Width = 10 });
+            grid.AddColumn(new GridColumn<RuntimeLogin>("weekly", "Weekly", l => RuntimeLoginText.Bar(l.Usage?.WeeklyUsedPercent)) { Width = 10 });
             grid.AddColumn(new GridColumn<RuntimeLogin>("captains", "Captains", CaptainsText) { Width = 8, Align = TUIKit.Widgets.CellAlignment.Right });
             grid.AddColumn(new GridColumn<RuntimeLogin>("host", "Host", l => RuntimeLoginText.Host(l.HarborId, _HarborNames)) { Weight = 1, MinWidth = 8, Sortable = true });
             grid.AddColumn(new GridColumn<RuntimeLogin>("verified", "Verified", l => l.LastVerifiedUtc.HasValue ? EntityUi.When(Context, l.LastVerifiedUtc) : T("Never")) { Width = 12, Sortable = true, DefaultVisible = false });
             grid.AddColumn(new GridColumn<RuntimeLogin>("id", "ID", l => l.Id) { Width = 26, DefaultVisible = false });
             // One login at a time: deleting a login moves its captains, so there is no bulk delete (and no mark column).
             grid.MultiSelect = false;
-            grid.EmptyText = "No logins yet. Captains without a login use the host default login; press n to add one.";
+            grid.EmptyText = "No logins yet. Captains without a login use the host default login; press n to add one, or d to find logins already on a host.";
         }
 
         /// <inheritdoc />
@@ -187,6 +196,7 @@ namespace Armada.Tui.Screens.Build
             RuntimeLoginQuery q = new RuntimeLoginQuery();
             q.PageNumber = 1;
             q.PageSize = 1000;
+            q.IncludeUsage = true;
             string runtime = Filter("runtime");
             if (runtime.Length > 0 && Enum.TryParse<AgentRuntimeEnum>(runtime, out AgentRuntimeEnum r)) q.Runtime = r;
             EnumerationResult<RuntimeLogin>? result = await Context.Client.RuntimeLogins.ListAsync(q, token).ConfigureAwait(false);
@@ -200,15 +210,7 @@ namespace Armada.Tui.Screens.Build
             filtered = Sort(filtered, query.SortKey ?? "name", query.SortDescending);
             GridPage<RuntimeLogin> page = Slice(filtered, query);
 
-            Dictionary<string, RuntimeLoginUsage> usage = new Dictionary<string, RuntimeLoginUsage>(StringComparer.Ordinal);
-            List<Task<RuntimeLoginUsage?>> reads = page.Rows.Select(l => ReadUsageAsync(l.Id, token)).ToList();
-            RuntimeLoginUsage?[] read = await Task.WhenAll(reads).ConfigureAwait(false);
-            foreach (RuntimeLoginUsage? u in read)
-            {
-                if (u != null && !String.IsNullOrEmpty(u.LoginId)) usage[u.LoginId] = u;
-            }
-
-            _Usage = usage;
+            await LoadCaptainCountsAsync(token).ConfigureAwait(false);
             return page;
         }
 
@@ -245,7 +247,8 @@ namespace Armada.Tui.Screens.Build
             return new List<ArmadaCommand>
             {
                 Cmd(CommandPrefix + ".verify", "Verify", VerifyCurrent, () => Grid.Current != null && CanCreate, "v"),
-                Cmd(CommandPrefix + ".sign-in", "Sign-in commands", SignInCurrent, () => Grid.Current != null && CanCreate, "i")
+                Cmd(CommandPrefix + ".sign-in", "Sign-in commands", SignInCurrent, () => Grid.Current != null && CanCreate, "i"),
+                Cmd(CommandPrefix + ".discover", "Discover logins on a host", DiscoverLogins, () => CanCreate, "d")
             };
         }
 
@@ -272,7 +275,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override string DeleteMessage(RuntimeLogin row)
         {
-            int? count = RuntimeLoginText.CaptainCount(UsageOf(row));
+            int? count = CaptainCount(row);
             if (count.HasValue && count.Value > 0)
                 return EntityUi.T(Context, "Delete login \"{{name}}\"? Its {{count}} captain(s) return to the host default login. The account itself is not signed out.", "name", row.Name, "count", count.Value);
             return EntityUi.T(Context, "Delete login \"{{name}}\"? Any captains bound to it return to the host default login. The account itself is not signed out.", "name", row.Name);
@@ -288,26 +291,37 @@ namespace Armada.Tui.Screens.Build
 
         #region Private-Methods
 
-        private RuntimeLoginUsage? UsageOf(RuntimeLogin login)
+        private int? CaptainCount(RuntimeLogin login)
         {
-            return _Usage.TryGetValue(login.Id, out RuntimeLoginUsage? usage) ? usage : null;
+            if (!_CaptainsLoaded) return null;
+            return _CaptainCounts.TryGetValue(login.Id, out int count) ? count : 0;
         }
 
         private string CaptainsText(RuntimeLogin login)
         {
-            int? count = RuntimeLoginText.CaptainCount(UsageOf(login));
+            int? count = CaptainCount(login);
             return count.HasValue ? count.Value.ToString(CultureInfo.InvariantCulture) : "-";
         }
 
-        private async Task<RuntimeLoginUsage?> ReadUsageAsync(string id, CancellationToken token)
+        private async Task LoadCaptainCountsAsync(CancellationToken token)
         {
             try
             {
-                return await Context.Client.RuntimeLogins.GetUsageAsync(id, token).ConfigureAwait(false);
+                EnumerationResult<Captain>? captains = await Context.Client.Captains.ListAsync(new ArmadaPageQuery(1, 1000), token).ConfigureAwait(false);
+                Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (Captain captain in captains?.Objects ?? new List<Captain>())
+                {
+                    if (String.IsNullOrEmpty(captain.LoginId)) continue;
+                    counts[captain.LoginId!] = counts.TryGetValue(captain.LoginId!, out int n) ? n + 1 : 1;
+                }
+
+                _CaptainCounts = counts;
+                _CaptainsLoaded = true;
             }
             catch (ArmadaApiException)
             {
-                return null;
+                // A caller who cannot list captains sees "-" in the count column.
+                _CaptainsLoaded = false;
             }
         }
 

@@ -130,6 +130,7 @@ namespace Armada.Tui.Screens.Build
         {
             AddAction("verify", "Verify", () => { if (Entity != null) RuntimeLoginForms.Verify(Context, Entity, l => Reload()); }, () => Entity != null && CanManage(), "v");
             AddAction("sign-in", "Sign-in commands", () => { if (Entity != null) ShowPanel("sign-in"); }, () => Entity != null && CanManage(), "i");
+            AddAction("open-terminal", "Open sign-in terminal", () => { if (Entity != null) RuntimeLoginForms.OpenTerminal(Context, Entity); }, () => Entity != null && CanManage() && _SignIn != null && _SignIn.CanOpenTerminal, "t");
             AddAction("edit", "Edit", () => { if (Entity != null) RuntimeLoginForms.Open(Context, Entity, _Harbors, l => Reload()); }, () => Entity != null && CanManage(), "e");
             AddAction("api-key", "Set API key", () => { if (Entity != null) RuntimeLoginForms.SetApiKey(Context, Entity, Reload); }, () => Entity != null && CanManage() && Entity.Mode == RuntimeLoginModeEnum.ApiKey, "k");
             AddAction("drain", "Drain", () => { if (Entity != null) RuntimeLoginForms.Drain(Context, Entity, Reload); }, () => Entity != null && CanManage() && Entity.Active, "D");
@@ -157,8 +158,8 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         protected override IEnumerable<string> HeaderStatuses(RuntimeLogin entity)
         {
-            List<string> statuses = new List<string> { entity.Status.ToString() };
-            if (!entity.Active) statuses.Add("Inactive");
+            List<string> statuses = new List<string> { RuntimeLoginText.StatusWords(entity.Status) };
+            if (!entity.Active) statuses.Add("Drained");
             return statuses;
         }
 
@@ -180,15 +181,16 @@ namespace Armada.Tui.Screens.Build
             if (login.Status == RuntimeLoginStatusEnum.SignedOut || login.Status == RuntimeLoginStatusEnum.Expired || login.Status == RuntimeLoginStatusEnum.Unverified)
                 Overview.Row("Next step", T("Run the sign-in command on the login's host (Sign-in tab), then press v to verify."), t => t.Warning);
             Overview.Row("Harness", CaptainForm.RuntimeLabel(login.Runtime));
-            Overview.Row("Host", RuntimeLoginText.Host(login.HarborId, _HarborNames) + (login.HostPlatform == HostPlatformEnum.Unknown ? "" : " (" + login.HostPlatform + ")"));
-            Overview.Row("Mode", login.Mode.ToString());
+            string platform = RuntimeLoginText.PlatformWords(login.HostPlatform);
+            Overview.Row("Host", RuntimeLoginText.Host(login.HarborId, _HarborNames) + (platform.Length == 0 ? "" : " (" + platform + ")"));
+            Overview.Row("Mode", T(RuntimeLoginText.ModeWords(login.Mode)));
             if (!String.IsNullOrEmpty(login.ConfigDirectory)) Overview.Row("Directory", login.ConfigDirectory, t => t.Code);
             if (login.Mode == RuntimeLoginModeEnum.ApiKey) Overview.Row("API key", login.HasApiKey ? "..." + (login.ApiKeyPreview ?? "") + "  " + EntityUi.Date(Context, login.ApiKeyUpdatedUtc) : T("Not set"));
             if (!String.IsNullOrEmpty(login.AccountOrganization)) Overview.Row("Organization", login.AccountOrganization);
             if (!String.IsNullOrEmpty(login.AccountPlan)) Overview.Row("Plan", login.AccountPlan);
             Overview.Row("Expires", login.LoginExpiresUtc.HasValue ? EntityUi.Date(Context, login.LoginExpiresUtc) : "-");
             Overview.Row("Last verified", login.LastVerifiedUtc.HasValue ? EntityUi.When(Context, login.LastVerifiedUtc) : T("Never"));
-            if (login.LastRenewalOutcome.HasValue) Overview.Row("Last renewal", login.LastRenewalOutcome.Value + " " + EntityUi.When(Context, login.LastRenewalAttemptUtc));
+            if (login.LastRenewalOutcome.HasValue) Overview.Row("Last renewal", T(RuntimeLoginText.RenewalWords(login.LastRenewalOutcome.Value)) + " " +EntityUi.When(Context, login.LastRenewalAttemptUtc));
             Overview.Row("Max concurrent", login.MaxConcurrentMissions.HasValue ? login.MaxConcurrentMissions.Value.ToString(CultureInfo.InvariantCulture) : T("Unlimited"));
             Overview.Row("Notes", EntityUi.Dash(login.Notes));
             Overview.Row("ID", login.Id, t => t.Code);
@@ -226,7 +228,7 @@ namespace Armada.Tui.Screens.Build
                 UsagePanel.Row("Observed", Context.Loc.FormatRelative(view.ObservedUtc ?? view.CapturedUtc, Context.Clock.UtcNow));
                 foreach (UsageWindow window in view.Windows)
                 {
-                    string label = window.Name + (String.IsNullOrEmpty(window.Model) ? "" : " (" + window.Model + ")");
+                    string label = T(RuntimeLoginText.WindowLabel(window)) + (String.IsNullOrEmpty(window.Model) ? "" : " (" + window.Model + ")");
                     string resets = window.ResetsUtc.HasValue ? "  " + T("resets") + " " + Context.Loc.FormatRelative(window.ResetsUtc.Value, Context.Clock.UtcNow) : "";
                     UsagePanel.Row(label, RuntimeLoginText.Bar(window.UsedPercent) + resets);
                 }

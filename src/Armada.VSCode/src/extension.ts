@@ -23,6 +23,7 @@ import { ResourceController, ResourceStore } from './surfaces/resources/resource
 import { DetailPanelManager } from './surfaces/ops/detailPanels';
 import { registerExtraCommands } from './surfaces/ops/extraCommands';
 import { registerLocalCommands, watchNeedsYou } from './surfaces/ops/localCommands';
+import { registerLoginCommands } from './surfaces/ops/loginCommands';
 import { PLANNING, REFINEMENT, SessionChatManager } from './surfaces/sessions/sessionChat';
 import { registerVesselWorkspace } from './surfaces/workspace/vesselFileSystem';
 import { ARMADA_DOCUMENT_SCHEME, ArmadaDocumentProvider } from './surfaces/ops/opsDocuments';
@@ -152,8 +153,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const resources = new ResourceStore(() => connection.connected);
   const resourceController = new ResourceController(specs, resources, async () => connection.connected || connection.connect({ interactive: true }), (key) => {
     if (key === 'vessel' || key === 'fleet') void ops.refresh('fleet');
-    if (key === 'captain') void ops.refresh('captains');
+    if (key === 'captain' || key === 'runtimeLogin') void ops.refresh('captains');
+  }, () => {
+    // Unknown identity (not connected yet): offer everything and let the Admiral decide.
+    const state = connection.state;
+    return state.phase !== 'connected' || !state.identity || state.identity.tenantAdmin === true;
   });
+  context.subscriptions.push(...registerLoginCommands(async (login) => {
+    void vscode.commands.executeCommand('armada.resource.refresh', 'runtimeLogin');
+    void ops.refresh('captains');
+    await vscode.commands.executeCommand('armada.resource.open', 'runtimeLogin', login.id);
+  }));
   context.subscriptions.push(resourceController, bus.onPoll(() => void resourceController.refreshAll()));
 
   // The Black Box tree (the Explorer's Armada Failures view).

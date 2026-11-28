@@ -20,6 +20,8 @@ export interface ResourceAction {
   run(record: ResourceRecord): Promise<unknown>;
   /** When set, the action's result opens as a page with this title (a status, a history, metrics). */
   showResult?: string;
+  /** Offered only to a tenant or global admin (the server refuses other roles regardless). */
+  adminOnly?: boolean;
 }
 
 /** A field of the create form, with how its text is converted. */
@@ -49,6 +51,8 @@ export interface ResourceSpec {
   idKey?: string;
   /** Fields of the create form (create is offered only with these). */
   createFields?: CreateField[];
+  /** Fills in choices the create form loads when it opens (a login picker); falls back to createFields on error. */
+  prepareCreateFields?(fields: CreateField[]): Promise<CreateField[]>;
   /** Fields never offered in the edit form beyond the common read-only ones. */
   readOnly?: string[];
   /** When set, the only fields the edit form offers. */
@@ -63,6 +67,19 @@ export interface ResourceSpec {
   open?(record: ResourceRecord): Promise<void>;
   /** A command that creates a record its own way (instead of the create form). */
   createCommand?: string;
+  /** Create, edit and delete are offered only to a tenant or global admin (the server refuses other roles regardless). */
+  writeAdminOnly?: boolean;
+}
+
+/** Whether an action is offered to the caller: its when() and, for an admin-only action, the caller's role. */
+export function actionOffered(action: ResourceAction, record: ResourceRecord, isAdmin: boolean): boolean {
+  if (action.adminOnly && !isAdmin) return false;
+  return !action.when || action.when(record);
+}
+
+/** Whether the caller may create, edit and delete records of a kind. */
+export function writesOffered(spec: ResourceSpec, isAdmin: boolean): boolean {
+  return !spec.writeAdminOnly || isAdmin;
 }
 
 /** The group a record kind belonged to before the Armada tree (kept as metadata; placement is HUB_RESOURCES). */

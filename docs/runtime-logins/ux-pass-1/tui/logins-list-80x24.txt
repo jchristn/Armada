@@ -1,0 +1,24 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]     o Offline  [bell 0]
+ File  Go  View  Actions  Ask  Help                                    F10 Menu
++------------------------------------------------------------------------------+
+| Captains  [Logins]  Model Profiles   Reliability   Docks   Battery Runs      |
++------------------------------------------------------------------------------+
+|Search name, account, or ID...  All harnesses  v  All statuses   v            |
+#==============================================================================#
+#Name            Account                  Harness     Status         5-hour    #
+#codex-a         codex-a@example.com      Codex       ! Drained      -         #
+#foundation      foundation@example.org   Claude Code + Signed in    ####-  81%#
+#personal        personal@example.com     Claude Code + Signed in    ##---  38%#
+#work            work@example.net         Claude Code ! Signed out   -         #
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#Showing 1-4 of 4. Page 1 of 1.          z/Z Page size: 25  < > Page  c Columns#
+#==============================================================================#
+ Enter Open  . Actions  / Filter  n New  j JSON  ? Help                auto 15s

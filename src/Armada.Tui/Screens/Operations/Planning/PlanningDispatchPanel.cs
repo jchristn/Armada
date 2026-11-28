@@ -60,6 +60,7 @@ namespace Armada.Tui.Screens.Operations
             Form.AddField("Voyage Title", owner.DispatchTitle);
             Form.AddField("Mission Description", owner.DispatchDescription, null, 10);
             Form.AddField("Draft", extra);
+            owner.Target.AddTo(Form, "Captain Target", "Who runs the dispatched missions. Default routing keeps persona priorities and any idle captain.");
             AddChild(Form);
             Scope.Focus(Form);
         }

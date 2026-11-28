@@ -21,6 +21,13 @@ namespace Armada.Client.Models
         /// <summary>Available modes/strategies and environment source metadata.</summary>
         public Armada.Core.Models.UsageSelectionCapabilities? UsageSelectionCapabilities { get; set; }
 
+        /// <summary>
+        /// Runtime login settings (1.6.0): verification and renewal switches, intervals, identity display, the Admiral
+        /// sign-in terminal switch, launch settings and the Antigravity version gate. Null leaves them unchanged on update;
+        /// on update only the members sent change.
+        /// </summary>
+        public Armada.Core.Settings.RuntimeLoginSettings? RuntimeLogins { get; set; } = null;
+
 
 
         /// <summary>Mission/event/signal retention in days; zero disables expiry. Null leaves it unchanged on update.</summary>

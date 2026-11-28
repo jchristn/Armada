@@ -1,0 +1,3 @@
+$ armada runtime-login verify nobody
+No runtime login named 'nobody'. List them with 'armada runtime-login list'.
+(exit 1)

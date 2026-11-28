@@ -39,7 +39,7 @@ export const KIND_ROUTES: Record<string, string> = {
   vessel: '/vessels',
   fleet: '/vessels?tab=fleets',
   captain: '/captains',
-  runtimeLogin: '/captains/logins',
+  runtimeLogin: '/captains?tab=logins',
   planningSession: '/dispatch?tab=planning',
   backlog: '/dispatch?tab=backlog',
   fleetAction: '/fleet-actions?tab=actions',
