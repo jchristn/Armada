@@ -307,6 +307,54 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(problems.Count == 0, "unbounded arrays in live MCP results:\n" + String.Join("\n", problems));
             }));
 
+            cases.Add(Case("runtime_login_responses_omit_api_key", "No runtime login response on REST, MCP, the WebSocket or SDK serializers carries an apiKey property, not even as null", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                string suffix = Guid.NewGuid().ToString("N").Substring(0, 8);
+                RuntimeLogin login = await CreateAsync<RuntimeLogin>(fx, "/api/v1/runtime-logins", new { Name = "shape-login-" + suffix, Runtime = "ClaudeCode", ConfigDirectory = TestLoginPaths.For("shape-" + suffix) }).ConfigureAwait(false);
+                List<string> bodies = new List<string>();
+                foreach (string path in new[] { "/api/v1/runtime-logins?pageSize=1000", "/api/v1/runtime-logins?includeUsage=true&pageSize=1000", "/api/v1/runtime-logins/" + login.Id })
+                {
+                    using HttpResponseMessage response = await fx.AuthClient.GetAsync(path).ConfigureAwait(false);
+                    string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, response.StatusCode, path + ": " + text);
+                    bodies.Add("GET " + path + "\n" + text);
+                }
+
+                using (HttpResponseMessage enumerated = await fx.AuthClient.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { PageSize = 1000 })).ConfigureAwait(false))
+                    bodies.Add("POST enumerate\n" + await enumerated.Content.ReadAsStringAsync().ConfigureAwait(false));
+                using (HttpResponseMessage updated = await fx.AuthClient.PutAsync("/api/v1/runtime-logins/" + login.Id, JsonHelper.ToJsonContent(new { Notes = "shape" })).ConfigureAwait(false))
+                    bodies.Add("PUT\n" + await updated.Content.ReadAsStringAsync().ConfigureAwait(false));
+                bodies.Add("POST create\n" + JsonHelper.Serialize(login));
+
+                using HttpClient mcp = new HttpClient();
+                mcp.BaseAddress = fx.McpClient.BaseAddress;
+                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                foreach (KeyValuePair<string, object> call in new Dictionary<string, object>
+                {
+                    ["get_runtime_login"] = new { loginId = login.Id },
+                    ["enumerate"] = new { entityType = "runtime_logins", pageSize = 100 }
+                })
+                {
+                    string rpc = await McpTestCalls.CallToolAsync(mcp, call.Key, call.Value).ConfigureAwait(false);
+                    E2eMcpToolEnvelope envelope = JsonHelper.Deserialize<E2eMcpToolEnvelope>(rpc);
+                    string text = envelope.Result?.Content.FirstOrDefault()?.Text ?? "";
+                    AssertContains(login.Id, text, "MCP " + call.Key + " returned the login");
+                    bodies.Add("MCP " + call.Key + "\n" + text);
+                }
+
+                // The WebSocket hub (camelCase) and the SDK (ArmadaJson) serialize the same model; a key set on input never comes back.
+                RuntimeLogin withKey = new RuntimeLogin { Name = "shape-key", Mode = RuntimeLoginModeEnum.ApiKey, ApiKeyInput = "sk-example-shape-key-0000" };
+                bodies.Add("WebSocket\n" + System.Text.Json.JsonSerializer.Serialize(withKey, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }));
+                bodies.Add("SDK\n" + Armada.Client.ArmadaJson.Serialize(withKey));
+
+                foreach (string body in bodies)
+                {
+                    AssertFalse(System.Text.RegularExpressions.Regex.IsMatch(body, "\"apiKey\"\\s*:", System.Text.RegularExpressions.RegexOptions.IgnoreCase), "a runtime login response carries apiKey:\n" + body);
+                    AssertFalse(body.Contains("sk-example-shape-key", StringComparison.Ordinal), "the key never comes back");
+                }
+            }));
+
             cases.Add(Case("oversized_requests_are_typed_errors", "A bulk request one id over the limit is a REST 400 and an MCP InvalidArgument, both with Code CollectionLimitExceeded, and deletes nothing", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);

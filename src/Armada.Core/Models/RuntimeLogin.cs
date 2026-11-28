@@ -116,10 +116,12 @@ namespace Armada.Core.Models
         public DateTime? ApiKeyUpdatedUtc { get; set; } = null;
 
         /// <summary>
-        /// Write-only API key input accepted on create and update. Never serialized in responses and never persisted by
-        /// the Admiral; the server forwards it to the login's host and keeps only <see cref="ApiKeyPreview"/>.
+        /// Write-only API key input accepted on create and update. Never serialized in responses (the property is left
+        /// out of every REST, MCP, WebSocket and SDK body, not written as null) and never persisted by the Admiral; the
+        /// server forwards it to the login's host and keeps only <see cref="ApiKeyPreview"/>.
         /// </summary>
         [JsonPropertyName("apiKey")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? ApiKeyInput
         {
             get => null;
