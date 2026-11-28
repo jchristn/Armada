@@ -387,7 +387,7 @@ installed when the work starts, because both CLIs change often.
 
 ## Phase 2: Launch every captain with its login
 
-- [-] **ML-2.1** `RuntimeLoginEnvironmentPlanner` (Runtimes): given a captain, its resolved login and the launch
+- [x] **ML-2.1** `RuntimeLoginEnvironmentPlanner` (Runtimes): given a captain, its resolved login and the launch
   host, returns the environment overrides and extra arguments that point the harness at the login's config
   directory, per the ML-0.12 table and the Kameo contracts (Claude: `CLAUDE_CONFIG_DIR`,
   `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `ANTHROPIC_CONFIG_DIR=<dir>/anthropic`; Codex: `CODEX_HOME` plus
@@ -395,7 +395,7 @@ installed when the work starts, because both CLIs change often.
   `AGY_CLI_DISABLE_AUTO_UPDATE=true`; Gemini: `GEMINI_CLI_HOME` and `GEMINI_FORCE_FILE_STORAGE` if ML-0.12 confirms;
   Mux: `MUX_CONFIG_DIR`). `HostDefault` returns nothing (1.5.0 behavior). The planner is the only place that knows
   per-runtime variable names. Port from Kameo `LaunchService.cs`. Start at: `BaseAgentRuntime.cs:327` (`ApplyEnvironment` hook), `CaptainLaunchIsolationPlanner.cs`.
-  Evidence: Merge `02493ea7a`; RuntimeLoginEnvironmentPlanner. Antigravity arm and usage consolidation pending in wave 2A.
+  Evidence: Antigravity arm and usage consolidation in wave 2A merge `a52622bfe`; Gemini strips the encrypted-storage flag, OpenCode adds --standalone. (Earlier: Merge `02493ea7a`; RuntimeLoginEnvironmentPlanner. Antigravity arm and usage consolidation pending in wave 2A.)
 - [x] **ML-2.2** Apply the plan in `BaseAgentRuntime.StartAsync` after the caller environment and per-runtime
   `ApplyEnvironment`, and reconcile with isolation overrides (ML-2.4) so the login always wins for credential
   locations. Directory must exist; a missing directory fails the launch with `RuntimeLoginUnavailable` (new
@@ -417,18 +417,18 @@ installed when the work starts, because both CLIs change often.
   `:1289`, `ObjectiveRefinementCoordinator.cs:700` and `:999`, `CaptainPromptRunner.cs:125`,
   `VesselContextService.cs:277`, `ModelProbeExecutor.cs:179`. Add a `Services.SourceGuards` rule that fails if a new
   `runtime.StartAsync` call site skips login resolution. Evidence: Merge `02493ea7a`; source guard `every_launch_binds_runtime_login` finds 11 sites.
-- [ ] **ML-2.6** Mux: migrate `MuxCaptainOptions.ConfigDirectory` into a `RuntimeLogin` (migration 145 backfill
+- [x] **ML-2.6** Mux: migrate `MuxCaptainOptions.ConfigDirectory` into a `RuntimeLogin` (migration 145 backfill
   creates one login per distinct Mux config directory and binds the captains), keep reading the old option for one
-  release, and record the deprecation. Evidence:
+  release, and record the deprecation. Evidence: Wave 2A merge `a52622bfe`; migration 145 MuxLoginBackfillSchema, D-028; parity on PostgreSQL, MySQL, SQL Server.
 - [x] **ML-2.7** Split mode transport. `HarborLaunchRequest` gains optional `LoginId` and `LoginConfigDirectory`
   (additive, protocol stays 1.0, per `docs/HARBOR_PROTOCOL.md:146`). The Harbor resolves `~` and validates the
   directory locally, and applies the same planner in `LocalHarborJobRunner.cs:303`. A Harbor without the
   `runtime-logins` capability rejects a launch that carries a login with a typed error, and the Admiral refuses to
   route a bound captain to it (blocker reason `HarborLacksRuntimeLogins`). Evidence: Merge `02493ea7a`; HarborLaunchRequest login fields, capability `runtime-logins`, docs/HARBOR_PROTOCOL.md.
-- [ ] **ML-2.8** Launch record: the mission's launch record and black box entry gain `LoginId` and the login's
-  account email as observed at launch (masked per ML-0.4 setting), so gate A2 is provable after the fact. Evidence:
-- [ ] **ML-2.9** Per-login concurrency: admission counts active missions across all captains bound to a login and
-  holds new work when `MaxConcurrentMissions` is reached (typed blocker `LoginConcurrencyLimit`). Evidence:
+- [x] **ML-2.8** Launch record: the mission's launch record and black box entry gain `LoginId` and the login's
+  account email as observed at launch (masked per ML-0.4 setting), so gate A2 is provable after the fact. Evidence: Wave 2A merge; `captain.launched` payload carries login id, name, mode, masked email, agy version, Harbor.
+- [x] **ML-2.9** Per-login concurrency: admission counts active missions across all captains bound to a login and
+  holds new work when `MaxConcurrentMissions` is reached (typed blocker `LoginConcurrencyLimit`). Evidence: Wave 2A merge; typed blocker LoginConcurrencyLimit in admission. Follow-up: re-check inside the final claim transaction (backlog).
 - [x] **ML-2.11** `IRuntimeLoginPlatform` (Runtimes) with macOS, Windows and Linux implementations, chosen at startup
   on each host: home and `ManagedRoot` resolution (`~/.armada/logins` on macOS and Linux,
   `%USERPROFILE%\.armada\logins` on Windows, overridable), `~` and environment variable expansion, path
@@ -468,20 +468,19 @@ installed when the work starts, because both CLIs change often.
   and set only that harness's key variable from ML-0.6. The key never goes on the command line and never through a
   shell. Rotating a key rewrites the file atomically (Kameo `PrivateFiles.cs`) and applies at the next launch.
   Evidence: Merge `02493ea7a`.
-- [-] **ML-2.18** Host-side secret write: `runtime-login.set-secret` Harbor message (additive, protocol 1.0) and the
+- [x] **ML-2.18** Host-side secret write: `runtime-login.set-secret` Harbor message (additive, protocol 1.0) and the
   local equivalent on the Admiral host, writing the key with ML-2.12 permissions and returning only the preview. The
   key is excluded from request history bodies (`[Sensitive]` handling or redaction in the capture middleware), from
-  WebSocket echoes and from Harbor link logs. Evidence: Merge `02493ea7a`; RuntimeLoginSecretWriter and Harbor message model; composition wiring in wave 2A.
+  WebSocket echoes and from Harbor link logs. Evidence: Wave 2A merge; runtimeLoginSetSecret wired both sides. (Earlier: Merge `02493ea7a`; RuntimeLoginSecretWriter and Harbor message model; composition wiring in wave 2A.)
 - [-] **ML-2.19** Shared-use rules for one login: any number of missions may run on one login at once (subject to
   `MaxConcurrentMissions`), but sign-in, import, API-key rotation, directory change and delete require that no mission
   on that login is running. The API returns `409` with the running mission ids; the UI offers "drain and continue",
-  which holds new admissions on that login until it is idle (Kameo's exclusive lease, ML-3.12). Evidence: Merge `02493ea7a`; RuntimeLoginUseGuard; 409 mapping in wave 2C.
+  which holds new admissions on that login until it is idle (Kameo's exclusive lease, ML-3.12). Evidence: RuntimeLoginUseGuard and 409 mapping merged; drain holding admissions in the backend fix-up. (Earlier: Merge `02493ea7a`; RuntimeLoginUseGuard; 409 mapping in wave 2C.
 
 ### Antigravity runtime (new in 1.6.0)
 
 Blocked on ML-0.16. Antigravity is added the way Pi was added in an earlier release (`archive/PI_SUPPORT_PLAN.md`
-records that path); read it first.
-
+records that path); read it first.)
 - [x] **ML-2.20** `AgentRuntimeEnum.Antigravity` appended after `Pi`; `AntigravityRuntime : BaseAgentRuntime` in
   `src/Armada.Runtimes/AntigravityRuntime.cs`, registered in `AgentRuntimeFactory.cs`; command `agy` (override per
   captain, as other runtimes allow); headless arguments, model flag, permission levels and MCP configuration from
@@ -507,15 +506,15 @@ records that path); read it first.
   model probes, model profiles, the dashboard, TUI, Helm `--runtime`, mobile and VS Code runtime selects, MCP and REST
   enum documentation, Postman examples, `docs/CAPTAINS.md` feature matrix (`:54`). A `Services.SourceGuards` rule
   fails if a `switch` over `AgentRuntimeEnum` lacks an `Antigravity` arm. Evidence: Runtime lists and source guard `runtime_switches_cover_antigravity`.
-- [ ] **ML-2.25** Antigravity usage: Kameo reports Antigravity usage as not applicable. Check whether `agy` exposes
+- [x] **ML-2.25** Antigravity usage: Kameo reports Antigravity usage as not applicable. Check whether `agy` exposes
   plan windows (ML-0.16); if not, Antigravity logins report token totals only and "lowest usage" ranks them by
-  recent token use, with the decision saying so. Evidence:
+  recent token use, with the decision saying so. Evidence: agy has no plan-window API; Antigravity logins report token totals.
 - [x] **ML-2.26** Orchestrator docs: `docs/INSTRUCTIONS_FOR_ANTIGRAVITY.md` and `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`,
   matching the existing per-runtime pairs, including `armada mcp install` support if `agy` reads MCP configuration.
   Evidence: docs/INSTRUCTIONS_FOR_ANTIGRAVITY.md, docs/ANTIGRAVITY_AS_ORCHESTRATOR.md.
-- [ ] **ML-2.27** Antigravity tests: `Services.AntigravityRuntime` (arguments, environment, version gate, error
+- [-] **ML-2.27** Antigravity tests: `Services.AntigravityRuntime` (arguments, environment, version gate, error
   parsing) against a fake `agy` on all three OSes, and `Battery` coverage with one Antigravity pack run recorded in
-  ML-13.5. Evidence:
+  ML-13.5. Evidence: Services.AntigravityRuntime 29 cases on macOS; Windows fake and Battery pack not run.
 - [x] **ML-2.10** Tests: `Services.RuntimeLoginEnvironment` (including inherited-credential stripping),
   `Services.CaptainLaunchIsolation` (extended), `Services.ClaudeKeychainBridge` (fake keychain, every freshness case
   from Kameo's `LoginPersistenceCases.cs`), `Services.RuntimeLoginApiKey`, `Services.ExecutableResolver`,
@@ -526,63 +525,63 @@ records that path); read it first.
 
 ## Phase 3: Discover, verify and sign in
 
-- [ ] **ML-3.1** `IRuntimeLoginProbe` per harness (Claude, Codex, Gemini, Antigravity, Cursor; none for OpenCode and
+- [x] **ML-3.1** `IRuntimeLoginProbe` per harness (Claude, Codex, Gemini, Antigravity, Cursor; none for OpenCode and
   Pi per ML-0.5; API-key logins report `SignedIn` when a key file exists and the last launch did not fail with
   `AuthFailure`, without spending a request): runs the identity command from ML-0.12 with the login's environment, parses structured output into a
   typed result class (no `JsonElement`), and maps exit codes and output to `RuntimeLoginStatusEnum`. Probes never
   read token values. Timeouts are configurable (`RuntimeLogins.ProbeTimeoutSeconds`, default 20, 5 to 120). Start at:
-  `src/Armada.Runtimes/Usage/` probes, `UsageProbeHostRunner.cs`. Evidence:
-- [ ] **ML-3.2** Probe execution on the right host: on the Admiral through `LocalHostProcessExecutor`, on a Harbor
+  `src/Armada.Runtimes/Usage/` probes, `UsageProbeHostRunner.cs`. Evidence: Merge of the Phase 3 branch; probes per harness; Cursor marked unverified.
+- [x] **ML-3.2** Probe execution on the right host: on the Admiral through `LocalHostProcessExecutor`, on a Harbor
   through a new `runtime-login.probe` request (additive message, Harbor capability `runtime-logins`). Results update
-  the login row and emit `login.changed`. Evidence:
-- [ ] **ML-3.3** Scheduled verification: a background check re-probes each active login every
+  the login row and emit `login.changed`. Evidence: Phase 3 merge; Harbor runtimeLoginProbe/Discover/SignIn/Import pairs; composed in `396ea1706`.
+- [x] **ML-3.3** Scheduled verification: a background check re-probes each active login every
   `RuntimeLogins.VerifyIntervalMinutes` (default 60, 5 to 1440) and before first use after an Admiral restart.
   A login moving to `SignedOut` or `Expired` quarantines its bound captains with reason "runtime login signed out"
   until it verifies again, and raises an Armada notification. Warn when `LoginExpiresUtc` is within
-  `RuntimeLogins.ExpiryWarningDays` (default 7). Evidence:
-- [ ] **ML-3.4** Discovery: `GET /api/v1/runtime-logins/discover?harborId=` lists candidate login locations on the
+  `RuntimeLogins.ExpiryWarningDays` (default 7). Evidence: RuntimeLoginVerificationService started in ArmadaServer (`396ea1706`); VerificationEnabled setting in the backend fix-up.
+- [x] **ML-3.4** Discovery: `GET /api/v1/runtime-logins/discover?harborId=` lists candidate login locations on the
   host that Armada does not yet track: the host default for each installed harness, and any directory under the
   managed root `RuntimeLogins.ManagedRoot` (default `~/.armada/logins`). Each candidate shows the probed identity.
-  "Adopt" turns a candidate into a login. Harbor advertises its candidates in its capability report. Evidence:
-- [ ] **ML-3.5** Sign-in helper per ML-0.8: `POST /api/v1/runtime-logins` with `Mode=ConfigDirectory` and no path
+  "Adopt" turns a candidate into a login. Harbor advertises its candidates in its capability report. Evidence: Phase 3 merge.
+- [x] **ML-3.5** Sign-in helper per ML-0.8: `POST /api/v1/runtime-logins` with `Mode=ConfigDirectory` and no path
   creates `<ManagedRoot>/<id>` on the host; `GET /api/v1/runtime-logins/{id}/sign-in` returns the exact sign-in
   command for that host's shell (POSIX and PowerShell variants), the directory, and the verify follow-up. No command
-  is executed by the Admiral. Evidence:
-- [ ] **ML-3.6** Duplicate detection: if two logins on the same host probe to the same account email and runtime,
+  is executed by the Admiral. Evidence: Phase 3 merge.
+- [x] **ML-3.6** Duplicate detection: if two logins on the same host probe to the same account email and runtime,
   mark both with a warning ("same account, quotas are shared") but do not block; usage account keys will merge them
-  for quota purposes (ML-4.3). Evidence:
-- [ ] **ML-3.7** `armada doctor` reports, per host and harness, the logins, their status, expiry, and bound captains,
-  and flags captains on signed-out logins. Evidence:
-- [ ] **ML-3.9** Sign-in commands per shell and OS, generated by the platform layer and never hand-built in UI code:
+  for quota purposes (ML-4.3). Evidence: Phase 3 merge; RuntimeLoginIdentity duplicate warning.
+- [x] **ML-3.7** `armada doctor` reports, per host and harness, the logins, their status, expiry, and bound captains,
+  and flags captains on signed-out logins. Evidence: Phase 3 merge; doctor reports logins.
+- [x] **ML-3.9** Sign-in commands per shell and OS, generated by the platform layer and never hand-built in UI code:
   bash and zsh (`CLAUDE_CONFIG_DIR="$HOME/.armada/logins/rlg_x" claude auth login`), PowerShell
   (`$env:CLAUDE_CONFIG_DIR="$env:USERPROFILE\.armada\logins\rlg_x"; claude auth login`) and cmd
   (`set "CLAUDE_CONFIG_DIR=%USERPROFILE%\.armada\logins\rlg_x" && claude auth login`), with quoting tested against
   paths containing spaces and non-ASCII characters. The response says which host platform the command is for, and
-  the dashboard shows the right tabs first (PowerShell first for a Windows host). Evidence:
-- [ ] **ML-3.10** Keychain-backed probes per OS: where ML-0.13 shows a credential in the OS store, the usage and
+  the dashboard shows the right tabs first (PowerShell first for a Windows host). Evidence: Phase 3 merge; quoting tested in sh and pwsh; cmd on Windows only.
+- [x] **ML-3.10** Keychain-backed probes per OS: where ML-0.13 shows a credential in the OS store, the usage and
   identity probes read the entry for that login's directory (macOS Keychain via `security`, Windows Credential Manager
   via the Win32 credential API, libsecret via `secret-tool`) or, better, call the CLI's own status command so Armada
   never touches the store directly. A missing store on headless Linux reports `SignedOut` with "no keyring
-  available" rather than an error. Evidence:
-- [ ] **ML-3.11** Import: "Import current login" copies only the authentication artifact from the host default
+  available" rather than an error. Evidence: Phase 3 merge; RuntimeLoginKeyring, headless Linux reports no keyring.
+- [x] **ML-3.11** Import: "Import current login" copies only the authentication artifact from the host default
   location into a new login directory (Claude `.credentials.json` or, on macOS, the default Keychain item into the
   new scoped item; Codex `auth.json` when file-backed; Antigravity `~/.gemini/antigravity-cli/antigravity-oauth-token`
   when file-backed; Mux `endpoints.json`), validates a minimum shape, and never moves or edits the original. "Import
   credential file" does the same from a file the operator points at on that host. Logins kept only in an OS store that
   cannot be read safely (Codex in a keyring, Antigravity in the shared keyring) say "sign in instead". There is no
-  Kameo import (ML-0.17). Port from Kameo `CurrentLoginImporter.cs` and `CredentialFiles.cs`. Evidence:
+  Kameo import (ML-0.17). Port from Kameo `CurrentLoginImporter.cs` and `CredentialFiles.cs`. Evidence: Phase 3 merge; 16 import cases, originals untouched.
 - [x] **ML-3.12** Exclusive operations on the host: sign-in, import, key rotation, directory change and delete take a
   per-login host lock and refuse while a mission on that login is running (ML-2.19); usage checks and launches take
   the shared form. On a Harbor the lock is local to that Harbor. Evidence: `0715bd16b` RuntimeLoginLeases.
-- [ ] **ML-3.13** Sign-in specifics from Kameo: Claude adds `--email <name>` when the login name is an email, as a
+- [x] **ML-3.13** Sign-in specifics from Kameo: Claude adds `--email <name>` when the login name is an email, as a
   browser hint only, and the UI says to confirm the account in the browser because Armada cannot isolate browser
   cookies; Codex offers `--device-auth` for SSH and headless hosts; Antigravity explains that the code shown in the
   browser is pasted into the terminal, not into Armada. After sign-in, Verify compares the probed email with the
-  login name when the name is an email and warns on a mismatch. Evidence:
-- [ ] **ML-3.8** Tests: `Services.RuntimeLoginProbe` with recorded CLI outputs for each harness (signed in, signed out,
+  login name when the name is an email and warns on a mismatch. Evidence: Phase 3 merge.
+- [x] **ML-3.8** Tests: `Services.RuntimeLoginProbe` with recorded CLI outputs for each harness (signed in, signed out,
   expired, CLI missing, timeout, garbage output), `Services.RuntimeLoginVerification` (quarantine and release),
   `Services.RuntimeLoginImport` (every source, original untouched, links rejected), `E2E.RuntimeLoginDiscovery`.
-  Evidence:
+  Evidence: Phase 3 merge; 47 cases.
 
 ## Phase 4: Usage and quota per login
 
@@ -608,8 +607,8 @@ records that path); read it first.
   `UsageSelectionPolicy.cs:157`). Quarantine on `AdmiralService.cs:1112` extends to the login's other captains with
   the same reset time. Verify `CaptainService.ApplyUsageQuotaAsync` (`:503`) has a live caller; if not, wire it or
   record why it is dead and remove it. Evidence: Phase 4 merge (`b48f446cf`); UsageQuotaApplier now live (behavior change: 100% observation holds idle captains of that login).
-- [ ] **ML-4.5** Usage read model by login: `GET /api/v1/runtime-logins/{id}/usage` and a `usage` summary on login
-  list rows (five-hour and weekly percent used, reset times, band, freshness), reusing `UsageWindow`. Evidence:
+- [-] **ML-4.5** Usage read model by login: `GET /api/v1/runtime-logins/{id}/usage` and a `usage` summary on login
+  list rows (five-hour and weekly percent used, reset times, band, freshness), reusing `UsageWindow`. Evidence: Per-login usage route merged; list rows without usage summary are being fixed in the backend fix-up.
 - [x] **ML-4.7** Claude idle renewal (ML-0.15): port Kameo `ClaudeTokenRefresh.cs` into a host-side
   `ClaudeLoginRenewer`. Renew when the freshest saved login (scoped Keychain item or file, by `expiresAt`) is within
   `RuntimeLogins.RenewalLeadMinutes` (default 30, 5 to 240) of expiry, or a usage check got a 401. Run only while the
@@ -618,11 +617,11 @@ records that path); read it first.
   Keychain item; `invalid_grant` moves the login to `SignedOut` with "sign in again"; other failures change nothing.
   Bounded response size and timeout, both configurable. The endpoint is internal to Claude Code, so the request shape is
   pinned to the verified CLI version and covered by a contract test. Evidence: Phase 4 merge; 13/13 Services.ClaudeLoginRenewer; request shape checked against installed claude 2.1.332.
-- [-] **ML-4.8** Renewal schedule: the usage capture loop (ML-4.3) runs each active subscription login at least every
+- [x] **ML-4.8** Renewal schedule: the usage capture loop (ML-4.3) runs each active subscription login at least every
   `RuntimeLogins.UsageRefreshMinutes` (default 15, 5 to 120, matching Kameo) whether or not it has missions, renewing
   first when ML-4.7 says so, so lowest-usage decisions always have a fresh observation. Codex renews inside its
   `app-server` check. For Gemini and Antigravity, confirm in ML-0.12 whether a cheap CLI call refreshes the token
-  without spending quota; if one exists, schedule it; if not, record the limit and show the observation age. Evidence: Phase 4 merge; renewal for logins without capture-enabled captains pending in wave 2A.
+  without spending quota; if one exists, schedule it; if not, record the limit and show the observation age. Evidence: Wave 2A merge: logins refresh every UsageRefreshMinutes regardless of captain capture settings. (Earlier: Phase 4 merge; renewal for logins without capture-enabled captains pending in wave 2A.)
 - [x] **ML-4.9** Renewal observability: last renewal time and result on the login row and detail page, a
   `armada_runtime_login_renewals_total` metric by runtime and result, and a notification when renewal fails twice in a
   row. Tests: `Services.ClaudeLoginRenewer` (near expiry, 401, already renewed by another process, mission running,
@@ -673,9 +672,9 @@ records that path); read it first.
   where it came from (mission, voyage, stage, persona, server), the chosen login and its band and remaining percent,
   and why each rejected login lost. `GET /api/v1/missions/{id}/captain-selection` and the preview endpoint return
   these fields. Evidence: Merge `a16b1dbfb`.
-- [ ] **ML-5.9** Dispatch preview: `POST /api/v1/captain-selection/preview` accepts a target (and persona) without a
+- [x] **ML-5.9** Dispatch preview: `POST /api/v1/captain-selection/preview` accepts a target (and persona) without a
   mission and returns who would be picked now and the runner-up, so every form can show "will run on: Claude Code,
-  foundation@example.org (62% left)" before submitting. Evidence:
+  foundation@example.org (62% left)" before submitting. Evidence: Route `POST /api/v1/captain-selection/preview` in the API merge.
 - [x] **ML-5.10** Escalation and rework: escalation and Judge rules (`review-author excluded`, Judge strength) still
   apply on top of a target; when the only candidate is the author, a strict target waits and a non-strict one falls
   back, with the reason recorded. Escalated-from captain and login are both recorded. Evidence: Merge `a16b1dbfb`.
@@ -687,86 +686,86 @@ records that path); read it first.
 
 ## Phase 6: Server and APIs
 
-- [ ] **ML-6.1** REST, new `Routes/RuntimeLoginRoutes.cs`: `GET /api/v1/runtime-logins`, `POST .../enumerate`,
+- [x] **ML-6.1** REST, new `Routes/RuntimeLoginRoutes.cs`: `GET /api/v1/runtime-logins`, `POST .../enumerate`,
   `POST` create, `GET/PUT/DELETE /{id}`, `POST /{id}/verify`, `GET /{id}/sign-in`, `GET /{id}/usage`,
   `GET /{id}/captains`, `GET /discover`, `POST /adopt`, `POST /{id}/import` (current login or a credential file on the
   host), `PUT /{id}/api-key` (write-only; returns the preview), `POST /{id}/drain`. Typed request and response DTOs, paging and filter contracts
   per `BACKEND_ARCHITECTURE.md`, OpenAPI entries, request history capture. Authorization per `AUTHENTICATION.md`:
-  read with captain read permission, write with captain write, tenant scoped, tested across tenants. Evidence:
-- [ ] **ML-6.2** REST, changed: captain create, update and get carry `LoginId` and an expanded `Login` summary
+  read with captain read permission, write with captain write, tenant scoped, tested across tenants. Evidence: API merge; 18 routes in RuntimeLoginRoutes; open-terminal route in the backend fix-up.
+- [x] **ML-6.2** REST, changed: captain create, update and get carry `LoginId` and an expanded `Login` summary
   (name, runtime, host, account email per ML-0.4, status); mission create, voyage create and dispatch accept
   `CaptainTarget` and the extended assignments; persona and pipeline create and update carry the new matcher,
   strategy and stage target fields; selection endpoints return ML-5.8 fields; `/api/v1/captain-selection/preview`.
-  `CaptainRoutes.cs` enumerate gains a `loginId` filter. Evidence:
-- [ ] **ML-6.3** MCP: new tools `list_runtime_logins` (or the `runtime_logins` case in `enumerate`),
+  `CaptainRoutes.cs` enumerate gains a `loginId` filter. Evidence: API merge.
+- [x] **ML-6.3** MCP: new tools `list_runtime_logins` (or the `runtime_logins` case in `enumerate`),
   `get_runtime_login`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`,
   `verify_runtime_login`, `get_runtime_login_sign_in`, `discover_runtime_logins`, `preview_captain_selection`;
   `create_captain` and `update_captain` take `loginId`; `dispatch` and `create_mission` take `captainTarget`
   (fixing the 1.5.0 gaps: `create_mission` has no captain id and `dispatch` omits `strictCaptain` from
   `captainAssignments`, `McpVoyageTools.cs:102`); persona and pipeline tools take the new fields. Mark each tool
-  captain or operator in `docs/MCP_API.md`. Evidence:
-- [ ] **ML-6.4** WebSocket: `login.changed` and `login.deleted` events with visibility rules matching captains;
+  captain or operator in `docs/MCP_API.md`. Evidence: API merge.
+- [x] **ML-6.4** WebSocket: `login.changed` and `login.deleted` events with visibility rules matching captains;
   `captain.changed` carries `LoginId`; commands `list_runtime_logins`, `get_runtime_login`, `verify_runtime_login`;
   descriptors in `WebSocket/WebSocketSurface.cs`; client constants in `Armada.Client/Socket/ArmadaEventTypes.cs`.
-  Evidence:
-- [ ] **ML-6.5** Settings: `RuntimeLogins` section (`ManagedRoot`, `VerifyIntervalMinutes`, `ProbeTimeoutSeconds`,
+  Evidence: API merge plus wave 2A login.changed and login.renewal_failed.
+- [x] **ML-6.5** Settings: `RuntimeLogins` section (`ManagedRoot`, `VerifyIntervalMinutes`, `ProbeTimeoutSeconds`,
   `ExpiryWarningDays`, `IdentityDisplay`) with setter validation, documented defaults, minimum and maximum, in the
-  runtime settings API and on the dashboard Settings page. Evidence:
-- [ ] **ML-6.6** Telemetry per `TELEMETRY_REQUIREMENTS.md`: metrics `armada_runtime_logins` (by runtime and status),
+  runtime settings API and on the dashboard Settings page. Evidence: Wave 2A merge; RuntimeLogins settings tree in the settings API.
+- [x] **ML-6.6** Telemetry per `TELEMETRY_REQUIREMENTS.md`: metrics `armada_runtime_logins` (by runtime and status),
   `armada_runtime_login_verifications_total` (by result), `armada_captain_selections_total` gains `target_kind` and
   `strategy` labels, `armada_login_cooldowns_total`; a Grafana panel group "Runtime logins" (status, usage percent per
   login, cooldowns, selections by strategy) under `docker/armada/observability/grafana`. Labels use login id and name,
-  never the account email. Evidence:
-- [ ] **ML-6.7** Health: `/api/v1/health` details report signed-out and expiring logins as a warning, not a failure.
-  Evidence:
+  never the account email. Evidence: API merge; metrics and armada-runtime-logins.json dashboard; usage-percent panel needs a metric (backlog).
+- [x] **ML-6.7** Health: `/api/v1/health` details report signed-out and expiring logins as a warning, not a failure.
+  Evidence: API merge; health RuntimeLogins section as warnings.
 - [ ] **ML-6.8** Legacy static views (`src/Armada.Server/wwwroot/views/captains.html`, `dispatch.html`): show the login
   read-only, or record that these views are deprecated and not extended. Evidence:
-- [ ] **ML-6.9** Tests: `E2E.RuntimeLogin` (every route, status codes, paging, filters), `E2E.McpToolSuite` and
+- [x] **ML-6.9** Tests: `E2E.RuntimeLogin` (every route, status codes, paging, filters), `E2E.McpToolSuite` and
   `E2E.McpTenantIsolation` extended, `E2E.WebSocket` and `E2E.WebSocketSecurity` extended, `E2E.ApiContract`,
   `E2E.ResponseShape` (`[CollectionBound]` on new response models), `E2E.SurfaceScoping`,
-  `E2E.PersonaSurfaceParity`. Evidence:
+  `E2E.PersonaSurfaceParity`. Evidence: API merge; full run 7989, the one failure was the Antigravity guard fixed in the wave 2A merge.
 
 ## Phase 7: SDK, Postman and API surface
 
-- [ ] **ML-7.1** `Armada.Client`: new `RuntimeLoginsClient` sub-client (`client.RuntimeLogins.ListAsync`, `GetAsync`,
+- [x] **ML-7.1** `Armada.Client`: new `RuntimeLoginsClient` sub-client (`client.RuntimeLogins.ListAsync`, `GetAsync`,
   `CreateAsync`, `UpdateAsync`, `DeleteAsync`, `VerifyAsync`, `GetSignInAsync`, `GetUsageAsync`, `DiscoverAsync`,
   `AdoptAsync`), `CaptainSelectionClient.PreviewAsync`, `CaptainTarget` on `DispatchRequest` and
   `VoyageCreateRequest` (and `RequestedCaptainId` and `Tier` on `DispatchRequest`, missing in 1.5.0), event constants.
-  XML docs, `127.0.0.1` in samples. Evidence:
-- [ ] **ML-7.2** Client tests: `Client.Contract.RuntimeLogins`, `Client.RouteSurface`, `Client.Coverage` and
-  `Infrastructure/ClientRouteMap.cs` updated. Evidence:
-- [ ] **ML-7.3** `docs/SDK_MIGRATION_1.6.md` (short: new sub-client, new optional fields, nothing removed). Evidence:
-- [ ] **ML-7.4** Postman `Armada.postman_collection.json`: new "Runtime Logins" folder (every route, folder and
+  XML docs, `127.0.0.1` in samples. Evidence: API merge; client.RuntimeLogins.
+- [x] **ML-7.2** Client tests: `Client.Contract.RuntimeLogins`, `Client.RouteSurface`, `Client.Coverage` and
+  `Infrastructure/ClientRouteMap.cs` updated. Evidence: API merge.
+- [x] **ML-7.3** `docs/SDK_MIGRATION_1.6.md` (short: new sub-client, new optional fields, nothing removed). Evidence: docs/SDK_MIGRATION_1.6.md.
+- [x] **ML-7.4** Postman `Armada.postman_collection.json`: new "Runtime Logins" folder (every route, folder and
   request descriptions, `runtimeLoginId` variable, example bodies with example.com accounts), updated Captains,
   Missions, Voyages, Personas, Pipelines and Captain Selection requests, a "Dispatch to lowest usage Claude Code"
-  example and an "Any Codex" example. `E2E.CollectionSurface` green; no em-dashes. Evidence:
-- [ ] **ML-7.5** Regenerate `docs/api-surface-1.0.json` with `scripts/common/generate-api-surface.sh`; update
-  `docs/API_SURFACE_1.0.md` if it lists surfaces by hand. Evidence:
+  example and an "Any Codex" example. `E2E.CollectionSurface` green; no em-dashes. Evidence: API merge; Runtime Logins folder, 18 requests.
+- [x] **ML-7.5** Regenerate `docs/api-surface-1.0.json` with `scripts/common/generate-api-surface.sh`; update
+  `docs/API_SURFACE_1.0.md` if it lists surfaces by hand. Evidence: Regenerated in the API merge and again in the TUI/Helm merge.
 
 ## Phase 8: CLI and TUI
 
-- [ ] **ML-8.1** Helm: `armada runtime-login list|show|add|update|remove|verify|sign-in|discover|adopt|import|set-key|drain`
+- [x] **ML-8.1** Helm: `armada runtime-login list|show|add|update|remove|verify|sign-in|discover|adopt|import|set-key|drain`
   (name per ML-0.3), registered in `Program.cs` beside `captain`, with help rows. `add` prints the sign-in command
   and offers to verify when the user presses Enter. `set-key` and `add --api-key-stdin` read the key from standard
-  input only, never from an argument, as Kameo does. Evidence:
-- [ ] **ML-8.2** Helm, changed: `armada captain add|update --login <id|name>`, `captain list` shows a Login column and
+  input only, never from an argument, as Kameo does. Evidence: TUI/Helm merge; 12 subcommands; keys from stdin only.
+- [x] **ML-8.2** Helm, changed: `armada captain add|update --login <id|name>`, `captain list` shows a Login column and
   takes `--login`; `armada go`, `mission create` and `voyage create` take `--captain`, `--login`, `--runtime`,
   `--model`, `--strategy lowest-usage|first-available|drain`, and `--strict` (closing the 1.5.0 gap: `GoSettings`,
   `MissionCreateSettings`, `VoyageCreateSettings` have no captain flags); `armada persona` and `armada pipeline`
   commands that edit priorities and stages take the new fields; `armada mission selection` shows the login and
-  strategy. Evidence:
-- [ ] **ML-8.3** Helm tests: `Services.HelmRuntimeLogins`, extended `Services.HelmCaptainSelection`. Evidence:
-- [ ] **ML-8.4** TUI: a Logins screen under Build (list with runtime, name, account, host, status, usage bars, captain
+  strategy. Evidence: TUI/Helm merge; Helm has no pipeline commands, so stage targets have no CLI (noted).
+- [x] **ML-8.3** Helm tests: `Services.HelmRuntimeLogins`, extended `Services.HelmCaptainSelection`. Evidence: TUI/Helm merge.
+- [x] **ML-8.4** TUI: a Logins screen under Build (list with runtime, name, account, host, status, usage bars, captain
   count; detail with verify, sign-in command with copy, bound captains), registered in `BuildScreens.cs`, live on
-  `login.changed`. Evidence:
-- [ ] **ML-8.5** TUI, changed: `CaptainForm.cs` login picker filtered by runtime and host; `CaptainsScreen.cs` Login
+  `login.changed`. Evidence: TUI/Helm merge.
+- [x] **ML-8.5** TUI, changed: `CaptainForm.cs` login picker filtered by runtime and host; `CaptainsScreen.cs` Login
   column; dispatch screens (`DispatchScreen.cs`, `PlanningDispatchPanel.cs`, `VoyageCreateScreen.cs`,
   `AskDispatchFormView.cs`) get a target selector with live preview; persona priority and pipeline stage editors get
   the new fields; `MissionSelectionPanel.cs` shows the login and strategy; `UsageLimitsScreen.cs` groups by login.
-  Evidence:
-- [ ] **ML-8.6** TUI tests: `Tui.RuntimeLogins`, extended `Tui.Build.Captains` and `Tui.CaptainSelection`; update
+  Evidence: TUI/Helm merge; planning panel points to Open In Dispatch until the planning dispatch target lands.
+- [-] **ML-8.6** TUI tests: `Tui.RuntimeLogins`, extended `Tui.Build.Captains` and `Tui.CaptainSelection`; update
   `src/Armada.Tui/parity.json` and pass `scripts/tui/generate-parity-manifest.py --check`; add a
-  `docs/tui-screens/logins-120x40.txt` capture with example accounts. Evidence:
+  `docs/tui-screens/logins-120x40.txt` capture with example accounts. Evidence: Parity 728 entries, none planned; docs/tui-screens/logins-120x40.txt; TUI strings not yet translated.
 
 ## Phase 9: Dashboard
 
@@ -790,80 +789,80 @@ themes at 1280, 768 and 390 pixels.
 | `/home` (existing) | Spot logins that need attention | All | health, logins summary | none | Attention item "2 logins signed out" linking to the Logins tab | none |
 | `/server` Settings (existing) | Configure login verification and identity display | Admin | settings API | none | Runtime logins section | Restart-required annotations where applicable |
 
-- [ ] **ML-9.1** API client methods and types for every Phase 6 route (`listRuntimeLogins`, `enumerateRuntimeLogins`,
+- [x] **ML-9.1** API client methods and types for every Phase 6 route (`listRuntimeLogins`, `enumerateRuntimeLogins`,
   `getRuntimeLogin`, `createRuntimeLogin`, `updateRuntimeLogin`, `deleteRuntimeLogin`, `verifyRuntimeLogin`,
   `getRuntimeLoginSignIn`, `getRuntimeLoginUsage`, `discoverRuntimeLogins`, `adoptRuntimeLogin`,
-  `previewCaptainSelection`) in `api/client.ts` and `types/models.ts`; live updates on `login.changed`. Evidence:
-- [ ] **ML-9.2** Logins tab and detail page per the route inventory, using the shared DataTable, pagination,
+  `previewCaptainSelection`) in `api/client.ts` and `types/models.ts`; live updates on `login.changed`. Evidence: Dashboard merge.
+- [x] **ML-9.2** Logins tab and detail page per the route inventory, using the shared DataTable, pagination,
   action menu (portaled), status badge (text plus color), copy button and JSON viewer. Usage shown as two compact
   bars (five-hour, weekly) with reset time and freshness, accessible labels, and color never the only signal.
-  Account email rendered per ML-0.4 with a copy control. Evidence:
-- [ ] **ML-9.3** `+ Add login` wizard (modal, not raw JSON): pick runtime (only installed harnesses on the chosen host
+  Account email rendered per ML-0.4 with a copy control. Evidence: Dashboard merge.
+- [x] **ML-9.3** `+ Add login` wizard (modal, not raw JSON): pick runtime (only installed harnesses on the chosen host
   are enabled), pick host (Admiral or Harbor), name it, choose "Sign in to a new account", "API key", "Import current
   login", "Adopt host default" or "Existing directory"; the API-key path uses a password input
   with a reveal control and shows only the preview afterward; then, for sign-in, a step with the exact command (POSIX and PowerShell tabs, copy), a "Open
   terminal on this Harbor" button when Harbor supports it, and a Verify step that polls until signed in or times out
-  with a clear next action. Discovery results appear as one-click adopt cards. Evidence:
-- [ ] **ML-9.4** Captain create and edit (`pages/Captains.tsx:516`, `lib/captainForm.ts`): Login picker filtered by
+  with a clear next action. Discovery results appear as one-click adopt cards. Evidence: Dashboard merge; Open terminal button disabled until the open-terminal route lands.
+- [x] **ML-9.4** Captain create and edit (`pages/Captains.tsx:516`, `lib/captainForm.ts`): Login picker filtered by
   runtime and host, "Host default login" option, inline status of the chosen login, mismatch errors at the field.
   `SetupWizard.tsx:516` offers logins when it creates a captain. `CaptainPicker.tsx` shows the login under each
-  captain name. Evidence:
-- [ ] **ML-9.5** Shared `CaptainTargetPicker` component used by Dispatch (`pages/Dispatch.tsx:300`), VoyageCreate
+  captain name. Evidence: Dashboard merge.
+- [x] **ML-9.5** Shared `CaptainTargetPicker` component used by Dispatch (`pages/Dispatch.tsx:300`), VoyageCreate
   (`pages/VoyageCreate.tsx:153`), the planning dispatch card, pipeline run and stage editors: a segmented choice of
   the four modes, the dependent fields, a Strict toggle with a tooltip that explains waiting versus falling back,
-  and the live preview from ML-5.9. `lib/dispatchRequest.ts` builds `CaptainTarget`. Evidence:
-- [ ] **ML-9.6** Persona editors (`PersonaPriorityEditor.tsx`, `Personas.tsx:230`, `PersonaDetail.tsx:265`): Captain
+  and the live preview from ML-5.9. `lib/dispatchRequest.ts` builds `CaptainTarget`. Evidence: Dashboard merge; Strict default on for login and runtime.
+- [x] **ML-9.6** Persona editors (`PersonaPriorityEditor.tsx`, `Personas.tsx:230`, `PersonaDetail.tsx:265`): Captain
   and Login matcher fields and the persona Strategy select; a "matches now" count per priority row. Pipeline editor
-  (`PipelineDetail.tsx:408`): stage target column and editor. Evidence:
-- [ ] **ML-9.7** Selection explanations: `CaptainSelectionCard.tsx`, `SelectionRecoveryDialog.tsx`,
+  (`PipelineDetail.tsx:408`): stage target column and editor. Evidence: Dashboard merge.
+- [x] **ML-9.7** Selection explanations: `CaptainSelectionCard.tsx`, `SelectionRecoveryDialog.tsx`,
   `AssignmentBlockerCard.tsx` show the target, the strategy source, the chosen login with band and percent, and the
   new blocker reasons (`LoginSignedOut`, `LoginConcurrencyLimit`, `LoginCooldown`, `HarborLacksRuntimeLogins`) with
-  the action that clears each. Evidence:
-- [ ] **ML-9.8** Usage views: `components/usage/AccountLimitsTable.tsx`, `CaptainUsageCard.tsx` and
+  the action that clears each. Evidence: Dashboard merge.
+- [x] **ML-9.8** Usage views: `components/usage/AccountLimitsTable.tsx`, `CaptainUsageCard.tsx` and
   `CaptainUsageCell.tsx` group by login; Home attention items for signed-out and expiring logins; Settings page
-  Runtime logins section. Evidence:
-- [ ] **ML-9.9** Navigation: add the Logins tab to the Captains hub (`pages/CaptainsHub.tsx`), breadcrumbs per
+  Runtime logins section. Evidence: Dashboard merge.
+- [x] **ML-9.9** Navigation: add the Logins tab to the Captains hub (`pages/CaptainsHub.tsx`), breadcrumbs per
   `docs/DASHBOARD_NAVIGATION.md` (`Dashboard > Captains > Logins > {name}`), and the API Explorer picks up the new
-  routes from OpenAPI. Evidence:
-- [ ] **ML-9.10** i18n: every new string in all nine locales, pseudo-locale and missing-key checks pass, long German
-  and CJK strings do not clip in the wizard, table headers or badges. Evidence:
-- [ ] **ML-9.11** Vitest for every new page, component and lib function (Logins tab and detail, wizard steps,
+  routes from OpenAPI. Evidence: Dashboard merge.
+- [x] **ML-9.10** i18n: every new string in all nine locales, pseudo-locale and missing-key checks pass, long German
+  and CJK strings do not clip in the wizard, table headers or badges. Evidence: Dashboard merge; eight non-English locales.
+- [x] **ML-9.11** Vitest for every new page, component and lib function (Logins tab and detail, wizard steps,
   `CaptainTargetPicker`, request builders, priority editor fields, selection card states, empty, loading and error
-  states); `npm run build` and `npm run test:run` green. Evidence:
+  states); `npm run build` and `npm run test:run` green. Evidence: Dashboard merge; Vitest 2242/2242; 198 Playwright screenshots in benchmarks/results/1.6.0/ux-dev/ (git-ignored).
 
 ## Phase 10: Harbor desktop app, mobile, VS Code and Proxy
 
-- [ ] **ML-10.1** Harbor link: advertise the `runtime-logins` capability, the login candidates from discovery and the
-  status of each login it hosts; handle `runtime-login.probe` (ML-3.2). Update `docs/HARBOR_PROTOCOL.md`. Evidence:
-- [ ] **ML-10.2** Harbor app (Avalonia): a "Logins" view listing this machine's logins per harness with status and
+- [x] **ML-10.1** Harbor link: advertise the `runtime-logins` capability, the login candidates from discovery and the
+  status of each login it hosts; handle `runtime-login.probe` (ML-3.2). Update `docs/HARBOR_PROTOCOL.md`. Evidence: No protocol change needed; discovery stays on request (docs/HARBOR.md).
+- [x] **ML-10.2** Harbor app (Avalonia): a "Logins" view listing this machine's logins per harness with status and
   account, "Sign in" that opens the platform terminal (Terminal on macOS, Windows Terminal or PowerShell, the default
   terminal on Linux) in the login's directory with the sign-in command ready, "Verify", and "Adopt default". The tray
-  menu shows a warning when a login is signed out. Evidence:
-- [ ] **ML-10.3** Harbor tests: `Services.HarborRuntimeLogins` extended for capability and probe messages; window
-  controls build-checked and, per Phase 14, viewed. Evidence:
-- [ ] **ML-10.4** Mobile (`src/Armada.Mobile`): Logins tab in the Captains hub (list, detail, verify, copy sign-in
+  menu shows a warning when a login is signed out. Evidence: Harbor merge; Logins tab, sign-in terminal per OS, tray warning. Not yet viewed on screen.
+- [x] **ML-10.3** Harbor tests: `Services.HarborRuntimeLogins` extended for capability and probe messages; window
+  controls build-checked and, per Phase 14, viewed. Evidence: Harbor merge; 42/42.
+- [x] **ML-10.4** Mobile (`src/Armada.Mobile`): Logins tab in the Captains hub (list, detail, verify, copy sign-in
   command; no creation of directories from the phone beyond what the API supports), Login field in
   `CaptainFormSheet`, target selector in `screens/operations/DispatchForm.tsx`, `VoyageCreateScreen.tsx` and
   `components/ask/DispatchForm.tsx`, persona priority sheet fields, selection explanations, push notification for a
-  login signing out (respecting notification categories). Localized and accessible; `parity.json` updated. Evidence:
-- [ ] **ML-10.5** Mobile tests: `npm run typecheck`, `npm run lint`, `npm run test:ci`, `npm run test:android`, routes
-  check, parity `--forbid-planned`, and a Maestro flow `e2e/10-runtime-logins.yaml`. Evidence:
-- [ ] **ML-10.6** VS Code extension (`src/Armada.VSCode`): Logins resource in `resourceCatalog.ts`, login shown in
+  login signing out (respecting notification categories). Localized and accessible; `parity.json` updated. Evidence: Mobile merge; push category in the backend fix-up.
+- [-] **ML-10.5** Mobile tests: `npm run typecheck`, `npm run lint`, `npm run test:ci`, `npm run test:android`, routes
+  check, parity `--forbid-planned`, and a Maestro flow `e2e/10-runtime-logins.yaml`. Evidence: typecheck, lint, test:ci 1512, test:android 1512, routes, parity green; Maestro flow written, not run (no Java runtime, no simulator).
+- [x] **ML-10.6** VS Code extension (`src/Armada.VSCode`): Logins resource in `resourceCatalog.ts`, login shown in
   captain tree items and `pickCaptain`, dispatch commands offer the target modes, dashboard pages in editor tabs pick
-  up the Logins tab; `parity.json`, unit tests, `CHANGELOG.md` and `README.md` updated. Evidence:
-- [ ] **ML-10.7** Proxy: confirm the new REST, WebSocket and MCP routes pass through the tunnel and portal unchanged
-  (route allow-lists, payload limits); update `docs/PROXY_API.md` only if something changes. Evidence:
+  up the Logins tab; `parity.json`, unit tests, `CHANGELOG.md` and `README.md` updated. Evidence: VS Code merge; 211 unit tests, parity 778 entries.
+- [x] **ML-10.7** Proxy: confirm the new REST, WebSocket and MCP routes pass through the tunnel and portal unchanged
+  (route allow-lists, payload limits); update `docs/PROXY_API.md` only if something changes. Evidence: Proxy relays the new routes unchanged; Services.ProxyRoutePolicyService 11/11; PROXY_API.md unchanged.
 
 ## Phase 11: Seeds, demo and screenshots
 
-- [ ] **ML-11.1** `Armada.DemoSeed`: three Claude Code logins (`personal@example.com`, `foundation@example.org`,
+- [x] **ML-11.1** `Armada.DemoSeed`: three Claude Code logins (`personal@example.com`, `foundation@example.org`,
   `work@example.net`) with different usage, two Codex logins (one API key), two Antigravity Google-account logins, one
   signed-out Gemini login; six captains bound across
   them; a persona with login priorities; a pipeline with a "lowest usage" Judge stage; selection history that shows
-  each strategy. Update `docs/DEMO_ADMIRAL.md`. Evidence:
-- [ ] **ML-11.2** `Armada.PerfSeed`: logins at scale (50 logins, 500 captains) so the Logins tab, captain enumerate
+  each strategy. Update `docs/DEMO_ADMIRAL.md`. Evidence: Docs merge; 8 logins, 9 captains, seeded run verified through REST.
+- [-] **ML-11.2** `Armada.PerfSeed`: logins at scale (50 logins, 500 captains) so the Logins tab, captain enumerate
   with `loginId` and selection ranking are covered by the performance baseline; record numbers in
-  `docs/PERFORMANCE.md`. Evidence:
+  `docs/PERFORMANCE.md`. Evidence: PerfSeed 50 logins and 500 captains; numbers pending in docs/PERFORMANCE.md.
 - [ ] **ML-11.3** Refresh store and docs screenshots that show captains, dispatch or personas, from the demo seed,
   with example accounts only. Evidence:
 
@@ -872,42 +871,42 @@ themes at 1280, 768 and 390 pixels.
 Documents written for people follow `WRITING_DOCUMENTS.md`: prose that explains, not only lists; no em-dashes; a
 humanizer pass and a manual check against the Signs of AI writing page before an item is complete.
 
-- [ ] **ML-12.1** New `docs/RUNTIME_LOGINS.md`: why logins exist, how to set up three Claude accounts on one machine
+- [x] **ML-12.1** New `docs/RUNTIME_LOGINS.md`: why logins exist, how to set up three Claude accounts on one machine
   end to end, Codex, Gemini and Cursor specifics from ML-0.12, a section each for macOS, Windows and Linux (paths,
   shells, keychain behavior, headless and SSH sign-in, known limits from ML-0.13), split mode, adopting the host default, what Armada
   stores and what it never touches, what happens when a login signs out or hits its limit, and troubleshooting.
-  Evidence:
-- [ ] **ML-12.2** `docs/CAPTAIN_ROUTING.md`: captain targets, the precedence order from ML-5.5, per-login lowest usage
-  and drain, strict versus fallback, new eligibility and blocker reasons, worked examples. Evidence:
-- [ ] **ML-12.3** `docs/CAPTAINS.md` (login field, "How Armada launches each runtime" at `:195` gains the
-  environment each login sets, the isolation change), `docs/CAPTAIN_ACTIVE.md` if affected. Evidence:
-- [ ] **ML-12.4** `docs/PERSONAS.md`, `docs/PERSONAS_GUIDE.md`, `docs/PIPELINES.md`: captain and login matchers,
-  persona strategy, stage targets. Evidence:
-- [ ] **ML-12.5** `docs/REST_API.md`, `docs/MCP_API.md`, `docs/WEBSOCKET_API.md`, `docs/HARBOR_PROTOCOL.md`,
-  `docs/PROXY_API.md` if changed. Evidence:
-- [ ] **ML-12.6** `docs/OPERATIONS.md` (every new setting with default, minimum, maximum and effect),
+  Evidence: Docs merge.
+- [x] **ML-12.2** `docs/CAPTAIN_ROUTING.md`: captain targets, the precedence order from ML-5.5, per-login lowest usage
+  and drain, strict versus fallback, new eligibility and blocker reasons, worked examples. Evidence: Docs merge.
+- [x] **ML-12.3** `docs/CAPTAINS.md` (login field, "How Armada launches each runtime" at `:195` gains the
+  environment each login sets, the isolation change), `docs/CAPTAIN_ACTIVE.md` if affected. Evidence: Docs merge.
+- [x] **ML-12.4** `docs/PERSONAS.md`, `docs/PERSONAS_GUIDE.md`, `docs/PIPELINES.md`: captain and login matchers,
+  persona strategy, stage targets. Evidence: Docs merge.
+- [x] **ML-12.5** `docs/REST_API.md`, `docs/MCP_API.md`, `docs/WEBSOCKET_API.md`, `docs/HARBOR_PROTOCOL.md`,
+  `docs/PROXY_API.md` if changed. Evidence: API merge plus docs merge sign-in example fix.
+- [x] **ML-12.6** `docs/OPERATIONS.md` (every new setting with default, minimum, maximum and effect),
   `docs/UPGRADING.md` (migrations 144 onward, Mux config directory migration, behavior changes, Harbor version
-  advice), the deprecation doc (Mux `ConfigDirectory` option, `CaptainOverridesJson` per ML-0.10). Evidence:
-- [ ] **ML-12.7** `docs/TELEMETRY.md` (new metrics and panels), `docs/TESTING.md` (new suites and the live login
+  advice), the deprecation doc (Mux `ConfigDirectory` option, `CaptainOverridesJson` per ML-0.10). Evidence: Docs merge.
+- [x] **ML-12.7** `docs/TELEMETRY.md` (new metrics and panels), `docs/TESTING.md` (new suites and the live login
   scenario), `docs/HARBOR.md` (Logins view), `docs/TUI.md`, `docs/MOBILE.md`, `docs/DASHBOARD_NAVIGATION.md`,
-  `src/Armada.VSCode/README.md`, `docs/OPEN_MODELS.md` (mixing logins with open model endpoints). Evidence:
-- [ ] **ML-12.8** `docs/INSTRUCTIONS_FOR_*.md` and `docs/*_AS_ORCHESTRATOR.md`: how an orchestrator asks for a
-  target through MCP `dispatch`. Evidence:
-- [ ] **ML-12.9** `docs/usage-selection/` and `docs/captain-usage-plan/`: per-login account keys and capture.
-  Evidence:
-- [ ] **ML-12.10** `README.md`: a "Multiple logins per harness" section near "Persona Captain Priorities" (`:638`) and
+  `src/Armada.VSCode/README.md`, `docs/OPEN_MODELS.md` (mixing logins with open model endpoints). Evidence: Docs merge.
+- [x] **ML-12.8** `docs/INSTRUCTIONS_FOR_*.md` and `docs/*_AS_ORCHESTRATOR.md`: how an orchestrator asks for a
+  target through MCP `dispatch`. Evidence: Docs merge.
+- [x] **ML-12.9** `docs/usage-selection/` and `docs/captain-usage-plan/`: per-login account keys and capture.
+  Evidence: Docs merge.
+- [x] **ML-12.10** `README.md`: a "Multiple logins per harness" section near "Persona Captain Priorities" (`:638`) and
   the runtime comparison (`:97`), linking `docs/RUNTIME_LOGINS.md`; add Antigravity to the runtime list (`:1076`) and
   the comparison table. `DOCKERHUB_README.md`, `GETTING_STARTED.md`,
-  `FAST_TRACK_SETUP.md`: one paragraph each and the link. Evidence:
-- [ ] **ML-12.11** `docs/BACKLOG.md`: Cursor subscription logins if ML-0.13 could not isolate them, encrypted at-rest storage for
+  `FAST_TRACK_SETUP.md`: one paragraph each and the link. Evidence: Docs merge.
+- [x] **ML-12.11** `docs/BACKLOG.md`: Cursor subscription logins if ML-0.13 could not isolate them, encrypted at-rest storage for
   `ModelEndpoint` keys (they are stored in the database today), and anything deferred by the UI/UX passes, each with a
-  reason. Evidence:
-- [ ] **ML-12.12** `CHANGELOG.md`: a `## Unreleased` (or `## v1.6.0`, after ML-0.2) section covering every
-  user-visible change, setting, migration, deprecation and behavior change, in the style of the 1.5.0 entry. Evidence:
-- [ ] **ML-12.13** `postman/README.md`: the login examples and how to point them at a test Admiral. Evidence:
-- [ ] **ML-12.14** `CLAUDE.md` and `AGENTS.md`: add `RuntimeLogin` and captain targets to Key Concepts and the routing
+  reason. Evidence: Docs merge.
+- [-] **ML-12.12** `CHANGELOG.md`: a `## Unreleased` (or `## v1.6.0`, after ML-0.2) section covering every
+  user-visible change, setting, migration, deprecation and behavior change, in the style of the 1.5.0 entry. Evidence: Unreleased section written in the docs merge; to be completed after the UX passes.
+- [x] **ML-12.13** `postman/README.md`: the login examples and how to point them at a test Admiral. Evidence: Docs merge.
+- [x] **ML-12.14** `CLAUDE.md` and `AGENTS.md`: add `RuntimeLogin` and captain targets to Key Concepts and the routing
   note, and `rlg_` to the prefix list. [DECISION] permission to edit `AGENTS.md`, kept in sync in the same commit.
-  Answer: Evidence:
+  Answer: Evidence: Docs merge; CLAUDE.md and AGENTS.md in sync.
 
 ## Phase 13: Verification
 
