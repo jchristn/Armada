@@ -94,6 +94,18 @@ namespace Armada.Runtimes
             Captain? captain)
         {
             MuxCaptainOptions? options = CaptainRuntimeOptions.GetMuxOptions(captain);
+
+            // ML-2.6: the 1.6.0 upgrade binds a Mux captain to a login made from its configDirectory option and keeps the
+            // option for one release. When the option names the bound login's own directory, the login supplies it
+            // (MUX_CONFIG_DIR) and the option is ignored; an option naming another directory is still refused.
+            Armada.Runtimes.Logins.RuntimeLoginLaunchPlan boundPlan = ActiveLoginPlan;
+            if (options != null && boundPlan.IsBound && !String.IsNullOrWhiteSpace(options.ConfigDirectory))
+            {
+                string? optionDirectory = Armada.Runtimes.Logins.RuntimeLoginDirectory.Resolve(options.ConfigDirectory, LoginPlanner.Platform);
+                if (optionDirectory != null && LoginPlanner.Platform.PathsEqual(optionDirectory, boundPlan.ConfigDirectory))
+                    options.ConfigDirectory = null;
+            }
+
             string? effort = ReasoningEffortTranslator.ToMuxEffort(captain?.ReasoningEffort);
             List<string> args = MuxCommandBuilder.BuildPrintArguments(workingDirectory, prompt, model, finalMessageFilePath, options, effort, ShowThinking, PermissionPrompt);
 

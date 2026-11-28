@@ -323,6 +323,35 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("bound_mux_with_own_directory_option_launches", "ML-2.6: a Mux captain bound by the upgrade keeps its configDirectory option; when it names the login's own directory the launch runs, with MUX_CONFIG_DIR and no --config-dir", TestTags.Process, async ct =>
+            {
+                string root = RuntimeLoginTestKit.NewRoot("armada-login-mux-upgraded");
+                try
+                {
+                    RuntimeLogin login = RuntimeLoginTestKit.NewLogin(root, AgentRuntimeEnum.Mux, RuntimeLoginModeEnum.ConfigDirectory);
+                    string record = Path.Combine(root, "record.txt");
+                    MuxRuntime runtime = new MuxRuntime(RuntimeLoginTestKit.QuietLogging()) { ExecutablePath = EnvironmentEchoHarness.Write(Path.Combine(root, "bin"), "mux", record) };
+                    runtime.LoginLeases = new RuntimeLoginLeases();
+                    string option = login.ConfigDirectory!.Replace("\\", "\\\\");
+                    Captain captain = new Captain("mux-upgraded") { Runtime = AgentRuntimeEnum.Mux, LoginId = login.Id, RuntimeOptionsJson = "{\"schemaVersion\":1,\"configDirectory\":\"" + option + "\"}" };
+                    RuntimeLoginBinding.Bind(runtime, captain, login);
+                    string work = Path.Combine(root, "work");
+                    Directory.CreateDirectory(work);
+                    TaskCompletionSource<bool> exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    runtime.OnProcessExited += (int pid, int? code) => exited.TrySetResult(true);
+                    await runtime.StartAsync(work, "hi", captain: captain, token: ct).ConfigureAwait(false);
+                    Task finished = await Task.WhenAny(exited.Task, Task.Delay(30000, ct)).ConfigureAwait(false);
+                    AssertTrue(finished == exited.Task, "the harness ran");
+                    EnvironmentEchoRecord echoed = await EnvironmentEchoHarness.ReadAsync(record, ct).ConfigureAwait(false);
+                    AssertEqual(new RuntimeLoginEnvironmentPlanner().Plan(AgentRuntimeEnum.Mux, login).ConfigDirectory, echoed.Get("MUX_CONFIG_DIR"), "the login supplies the directory");
+                    AssertFalse(echoed.Arguments.Contains("--config-dir"), "the option is not passed again");
+                }
+                finally
+                {
+                    RuntimeLoginTestKit.DeleteRoot(root);
+                }
+            }));
+
             cases.Add(Case("launch_env_per_runtime", "A real launch of every login runtime receives the login's variables, wins over caller values, and keeps 1.5.0 behavior without a login", TestTags.Process, async ct =>
             {
                 string root = RuntimeLoginTestKit.NewRoot("armada-login-launch");
