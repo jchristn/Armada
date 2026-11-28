@@ -87,6 +87,8 @@ namespace Test.Shared.Suites.Client
                 AssertNotNull(read.Login, "expanded login summary");
                 AssertEqual(name, read.Login!.Name, "summary name");
                 AssertEqual("Admiral", read.Login.HostName, "summary host");
+                AssertTrue(read.LaunchesOnAdmiral, "the captain launches on the Admiral host");
+                AssertNull(read.LaunchHarborId, "no launch Harbor");
                 EnumerationResult<Captain> filtered = (await c.Captains.ListAsync(new ArmadaPageQuery { Filters = new Dictionary<string, string> { ["loginId"] = login.Id } }))!;
                 AssertEqual(captain.Id, filtered.Objects.Single().Id, "captain list loginId filter");
 
@@ -180,6 +182,33 @@ namespace Test.Shared.Suites.Client
                 }
 
                 await c.RuntimeLogins.DeleteAsync(login.Id);
+            }));
+
+            cases.Add(Case("installed_runtimes", "The Admiral host reports every runtime it can run, Antigravity, OpenCode and Pi included, in the Harbor capability shape", async (c, fx) =>
+            {
+                Armada.Core.Harbor.HarborRuntimeDetector detector = fx.Server.AdmiralRuntimeDetector;
+                Func<string, string?> previous = detector.Resolver;
+                string fakeAgy = Path.Combine(Path.GetTempPath(), "armada-fake-bin", "agy");
+                detector.Resolver = command => command == "agy" ? fakeAgy : null;
+                try
+                {
+                    AdmiralRuntimeInventory inventory = (await c.Runtimes.GetInstalledAsync())!;
+                    foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.Cursor,
+                        AgentRuntimeEnum.Mux, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi, AgentRuntimeEnum.Antigravity, AgentRuntimeEnum.ApiEndpoint })
+                        AssertTrue(inventory.Runtimes.Any(r => r.Name == runtime.ToString()), runtime + " is reported");
+                    HarborCapability agy = inventory.Runtimes.Single(r => r.Name == "Antigravity");
+                    AssertTrue(agy.Available, "agy on the PATH is available");
+                    AssertEqual(fakeAgy, agy.Detail, "the detail is the resolved path");
+                    HarborCapability openCode = inventory.Runtimes.Single(r => r.Name == "OpenCode");
+                    AssertFalse(openCode.Available, "a missing CLI is not available");
+                    AssertContains("opencode", openCode.Detail ?? "", "the detail names the missing command");
+                    AssertFalse(inventory.Runtimes.Single(r => r.Name == "Pi").Available, "missing pi");
+                    AssertTrue(inventory.Runtimes.Single(r => r.Name == "ApiEndpoint").Available, "ApiEndpoint needs no CLI");
+                }
+                finally
+                {
+                    detector.Resolver = previous;
+                }
             }));
 
             cases.Add(Case("preview", "Captain selection preview for a target without a mission", async (c, fx) =>

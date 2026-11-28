@@ -289,6 +289,15 @@ probing, verification, usage refresh nor renewal ever creates a login directory:
 as `SignedOut` (verification) or `AuthMissing` with "directory not found" (usage), and only sign-in, an API key write or
 an import creates one.
 
+## Which host a captain and a login are on
+
+A login lives on one host: the Admiral (`HarborId` null) or a Harbor. A captain launches on its credential Harbor
+(`UsageCaptureHarborId`), or on the Admiral host when it has none, and captain responses say so in the read-only
+`LaunchHarborId` and `LaunchesOnAdmiral` fields. A captain can bind only a login on the same host, so a login picker
+filters logins by `HarborId == LaunchHarborId`. To see which harnesses a host can run: a Harbor advertises them in
+`Harbor.Capabilities`, and `GET /api/v1/runtimes/installed` reports the Admiral host's in the same shape (Claude Code,
+Codex, Gemini, Cursor, Mux, OpenCode, Pi and Antigravity, checked on the Admiral's PATH with the Harbor's rules).
+
 ## What happens when a login signs out or runs out
 
 **Signed out or expired.** Scheduled verification re-probes every active login every `RuntimeLogins.VerifyIntervalMinutes`

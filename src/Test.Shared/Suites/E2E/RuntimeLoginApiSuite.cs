@@ -341,6 +341,31 @@ namespace Test.Shared.Suites.E2E
                 CaptainSelectionPreview preview = await JsonHelper.DeserializeAsync<CaptainSelectionPreview>(previewed).ConfigureAwait(false);
                 AssertTrue(preview.IsPreview, "is a preview");
                 AssertEqual(String.Empty, preview.MissionId, "no mission");
+                AssertEqual(preview.Candidates.TotalRecords, (long)preview.CandidateCount, "CandidateCount counts every candidate");
+                AssertTrue(preview.EligibleCount <= preview.CandidateCount, "eligible is a subset");
+
+                // Three captains on one signed-in login: a login preview counts all three as matching now, whatever the page size.
+                using (Armada.Core.Database.DatabaseDriver db = await UsageTestData.OpenAsync(fx).ConfigureAwait(false))
+                {
+                    RuntimeLogin stored = (await db.RuntimeLogins.ReadAsync(login.Id).ConfigureAwait(false))!;
+                    stored.Status = RuntimeLoginStatusEnum.SignedIn;
+                    await db.RuntimeLogins.UpdateAsync(stored).ConfigureAwait(false);
+                }
+                List<string> bound = new List<string>();
+                for (int i = 0; i < 3; i++)
+                {
+                    HttpResponseMessage made = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "preview-captain-" + i + "-" + Guid.NewGuid().ToString("N").Substring(0, 6), Runtime = "ClaudeCode", LoginId = login.Id })).ConfigureAwait(false);
+                    AssertTrue(made.IsSuccessStatusCode, "captain " + i + " created: " + await made.Content.ReadAsStringAsync().ConfigureAwait(false));
+                    bound.Add((await JsonHelper.DeserializeAsync<Captain>(made).ConfigureAwait(false)).Id);
+                }
+                HttpResponseMessage counted = await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Login", LoginId = login.Id }, PageSize = 1 })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, counted, "login preview with one row per page");
+                CaptainSelectionPreview matches = await JsonHelper.DeserializeAsync<CaptainSelectionPreview>(counted).ConfigureAwait(false);
+                AssertEqual(1, matches.Candidates.Objects.Count, "one row on the page (" + matches.ReasonCode + ")");
+                AssertEqual(3, matches.CandidateCount, "every captain on the login is a candidate: " + matches.ReasonCode);
+                AssertEqual(3, matches.EligibleCount, "all three match now, not just the pick and the runner-up");
+                foreach (string id in bound) await a.DeleteAsync("/api/v1/captains/" + id).ConfigureAwait(false);
+
                 AssertStatusCode(HttpStatusCode.OK, await a.PostAsync("/api/v1/captain-selection/preview", null).ConfigureAwait(false), "no target previews general routing");
                 AssertStatusCode(HttpStatusCode.OK, await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Login", LoginId = login.Id } })).ConfigureAwait(false), "login preview");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Login" } })).ConfigureAwait(false), "login target without a login");
