@@ -279,6 +279,15 @@ namespace Armada.Server.Mcp.Tools
                         if (validationFailure != null) return (object)McpToolError.InvalidArgument(validationFailure.Message, validationFailure.Reason.ToString());
                     }
 
+                    try
+                    {
+                        await RuntimeLoginBindingValidator.ValidateAsync(database, captain).ConfigureAwait(false);
+                    }
+                    catch (RuntimeLoginMismatchException loginEx)
+                    {
+                        return (object)McpToolError.InvalidArgument(loginEx.Message, RuntimeLoginMismatchException.ErrorCode);
+                    }
+
                     captain.LastUpdateUtc = DateTime.UtcNow;
                     await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(database, captain).ConfigureAwait(false);
                     if (request.MaxConcurrency.HasValue) captain.MaxConcurrency = ConcurrencyClamp.CaptainLimit(request.MaxConcurrency.Value, settings?.Concurrency.MaxCaptainConcurrency ?? 256);

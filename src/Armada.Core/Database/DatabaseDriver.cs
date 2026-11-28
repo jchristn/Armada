@@ -363,6 +363,15 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Runtime login operations (runtime_logins and captains.login_id).
+        /// </summary>
+        public IRuntimeLoginMethods RuntimeLogins
+        {
+            get => _RuntimeLogins;
+            protected set => _RuntimeLogins = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Durable agent memory operations.
         /// </summary>
         public IMemoryMethods Memories
@@ -808,6 +817,7 @@ namespace Armada.Core.Database
         private IStageSubmissionMethods _StageSubmissions = null!;
         private IModelEndpointMethods _ModelEndpoints = null!;
         private IHarborMethods _Harbors = null!;
+        private IRuntimeLoginMethods _RuntimeLogins = null!;
         private IMemoryMethods _Memories = null!;
         private IVesselImportBatchMethods _VesselImportBatches = null!;
         private IVesselImportItemMethods _VesselImportItems = null!;

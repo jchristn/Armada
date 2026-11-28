@@ -333,6 +333,7 @@ namespace Armada.Core.Database.Postgresql
             Jobs = new JobMethods(this, _Settings, _Logging);
             ModelEndpoints = new ModelEndpointMethods(this, _Settings, _Logging);
             Harbors = new HarborMethods(this, _Settings, _Logging);
+            RuntimeLogins = new RuntimeLoginMethods(this, _Settings, _Logging);
             Memories = new MemoryMethods(this, _Settings, _Logging);
             VesselImportBatches = new VesselImportBatchMethods(this, _Settings, _Logging);
             VesselImportItems = new VesselImportItemMethods(this, _Settings, _Logging);

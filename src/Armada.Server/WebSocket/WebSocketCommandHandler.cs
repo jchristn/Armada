@@ -890,6 +890,14 @@ namespace Armada.Server.WebSocket
                         ? Armada.Core.Services.ConcurrencyClamp.CaptainLimit(newCaptain.MaxConcurrency, _Settings?.Concurrency.MaxCaptainConcurrency ?? 256)
                         : Armada.Core.Services.CaptainConcurrencyDefaults.For(newCaptain.Runtime, _Settings?.Concurrency);
                     EntityUpdateMerger.ResetCaptainOperationalState(newCaptain);
+                    try
+                    {
+                        await RuntimeLoginBindingValidator.ValidateAsync(_Database, newCaptain).ConfigureAwait(false);
+                    }
+                    catch (RuntimeLoginMismatchException loginEx)
+                    {
+                        return WebSocketCommandError.Create("create_captain", WebSocketCommandErrorCodeEnum.InvalidArgument, loginEx.Message);
+                    }
                     await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(_Database, newCaptain).ConfigureAwait(false);
                     newCaptain = await _Database.Captains.CreateAsync(newCaptain).ConfigureAwait(false);
                     return new { type = "command.result", action = "create_captain", data = (object)newCaptain };
@@ -911,6 +919,14 @@ namespace Armada.Server.WebSocket
                         string? updCptUsageError = await CaptainUsageCaptureValidator.ValidateAsync(_Database, updCpt).ConfigureAwait(false);
                         if (updCptUsageError != null)
                             return WebSocketCommandError.Create("update_captain", WebSocketCommandErrorCodeEnum.InvalidArgument, updCptUsageError);
+                        try
+                        {
+                            await RuntimeLoginBindingValidator.ValidateAsync(_Database, updCpt).ConfigureAwait(false);
+                        }
+                        catch (RuntimeLoginMismatchException loginEx)
+                        {
+                            return WebSocketCommandError.Create("update_captain", WebSocketCommandErrorCodeEnum.InvalidArgument, loginEx.Message);
+                        }
                         await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(_Database, updCpt).ConfigureAwait(false);
                         updCpt.MaxConcurrency = Armada.Core.Services.ConcurrencyClamp.CaptainLimit(updCpt.MaxConcurrency, _Settings?.Concurrency.MaxCaptainConcurrency ?? 256);
                         updCpt = await _Database.Captains.UpdateAsync(updCpt, updateConcurrency: CaptainUpdateFieldPresence.FromJson(updCptData, _JsonOptions).Has(nameof(Captain.MaxConcurrency))).ConfigureAwait(false);

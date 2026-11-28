@@ -139,6 +139,7 @@ namespace Armada.Server
             if (!presence.Has(nameof(Captain.Runtime))) incoming.Runtime = existing.Runtime;
             if (!presence.Has(nameof(Captain.Model))) incoming.Model = existing.Model;
             if (!presence.Has(nameof(Captain.ModelEndpointId))) incoming.ModelEndpointId = existing.ModelEndpointId;
+            if (!presence.Has(nameof(Captain.LoginId))) incoming.LoginId = existing.LoginId;
             if (!presence.Has(nameof(Captain.SystemInstructions))) incoming.SystemInstructions = existing.SystemInstructions;
             if (!presence.Has(nameof(Captain.AllowedPersonas))) incoming.AllowedPersonas = existing.AllowedPersonas;
             if (!presence.Has(nameof(Captain.PreferredPersona))) incoming.PreferredPersona = existing.PreferredPersona;
