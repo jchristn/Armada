@@ -381,7 +381,9 @@ number of concurrent missions (`LoginConcurrencyLimit`). The facts come from `IR
 logins nothing changes. When no captain can take a mission and some are held only by their login, the mission's typed
 blocker names the hold, checked in this order: `LoginConcurrencyLimit` (the login's other captains are held with it),
 `HarborLacksRuntimeLogins` (advice: update the Harbor), `LoginInactive` (advice: reactivate the login; the blocker
-lists the missions still running on it).
+lists the missions still running on it). `MaxConcurrentMissions` is enforced a second time in the claim transaction
+that assigns the mission to the captain: a capped login's row is locked and its captains' running missions counted
+again, and a claim that would exceed the limit is refused and held with `LoginConcurrencyLimit`.
 
 A Harbor that cannot run logins is judged only while it is connected. A captain bound to a login (other than a host
 default login) on a connected Harbor without the `runtime-logins` capability (a 1.5.0 Harbor) is held at admission with

@@ -165,6 +165,69 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(after == null || after.Reason != MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit, "a free login slot lifts the hold (" + after?.Reason + ")");
             }));
 
+            cases.Add(Case("claim_transaction_rechecks_login_limit", "The final claim transaction re-checks MaxConcurrentMissions across the login's captains: a second claim on a full login is refused even when its captain has room, and of two concurrent claims for the last slot exactly one wins", TestTags.Positive, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await AddVesselAsync(db).ConfigureAwait(false);
+                RuntimeLogin login = Login(null, "work@example.net", AgentRuntimeEnum.ClaudeCode, null);
+                login.MaxConcurrentMissions = 1;
+                login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                Captain first = await db.Captains.CreateAsync(new Captain("claim-first", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, MaxConcurrency = 2 }).ConfigureAwait(false);
+                Captain second = await db.Captains.CreateAsync(new Captain("claim-second", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, MaxConcurrency = 1 }).ConfigureAwait(false);
+                List<Mission> missions = new List<Mission>();
+                for (int index = 0; index < 4; index++) missions.Add(await db.Missions.CreateAsync(new Mission("claim-" + index) { VesselId = vessel.Id }).ConfigureAwait(false));
+
+                AssertTrue(await db.Captains.TryClaimAsync(first.Id, missions[0].Id, null, token).ConfigureAwait(false), "the login's one slot is taken");
+                AssertFalse(await db.Captains.TryClaimAsync(second.Id, missions[1].Id, null, token).ConfigureAwait(false), "an idle captain on the full login is refused in the claim transaction");
+                AssertFalse(await db.Captains.TryClaimAsync(first.Id, missions[1].Id, null, token).ConfigureAwait(false), "captain room does not override the login limit");
+                AssertEqual(MissionStatusEnum.Pending, (await db.Missions.ReadAsync(missions[1].Id, token).ConfigureAwait(false))!.Status, "a refused claim leaves the mission Pending");
+                AssertEqual(0, (await db.Captains.ReadAsync(second.Id, token).ConfigureAwait(false))!.ActiveMissionCount, "a refused claim takes no slot");
+
+                AssertTrue(await db.Captains.TryReleaseFromMissionAsync(first.Id, missions[0].Id, token).ConfigureAwait(false), "the running mission finishes");
+                Task<bool> one = db.Captains.TryClaimAsync(first.Id, missions[1].Id, null, token);
+                Task<bool> two = db.Captains.TryClaimAsync(second.Id, missions[2].Id, null, token);
+                bool[] results = await Task.WhenAll(one, two).ConfigureAwait(false);
+                AssertEqual(1, results.Count(r => r), "two concurrent claims for the last slot: exactly one wins");
+                int running = (await db.Captains.EnumerateByLoginAsync(null, login.Id, token).ConfigureAwait(false)).Sum(c => c.ActiveMissionCount);
+                AssertEqual(1, running, "the login never runs more than MaxConcurrentMissions");
+
+                login.MaxConcurrentMissions = null;
+                await db.RuntimeLogins.UpdateAsync(login).ConfigureAwait(false);
+                Captain idle = results[0] ? second : first;
+                Mission next = results[0] ? missions[2] : missions[1];
+                AssertTrue(await db.Captains.TryClaimAsync(idle.Id, next.Id, null, token).ConfigureAwait(false), "a login without a cap does not limit claims");
+            }));
+
+            cases.Add(Case("refused_claim_holds_with_login_blocker", "When admission passed on stale counts and the claim transaction finds the login full, the mission waits with the typed blocker LoginConcurrencyLimit, not a lost claim", TestTags.Positive, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                // No routing facts: admission does not see the login's limit, exactly like a dispatch that read the
+                // counts before a concurrent claim committed. Only the claim transaction knows.
+                MissionService missions = BuildMissions(db);
+                Vessel vessel = await AddVesselAsync(db).ConfigureAwait(false);
+                RuntimeLogin login = Login(null, "personal@example.com", AgentRuntimeEnum.ClaudeCode, null);
+                login.MaxConcurrentMissions = 1;
+                login.Status = RuntimeLoginStatusEnum.SignedIn;
+                login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                Captain busy = await db.Captains.CreateAsync(new Captain("stale-busy", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, MaxConcurrency = 1 }).ConfigureAwait(false);
+                await db.Captains.CreateAsync(new Captain("stale-idle", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, MaxConcurrency = 1 }).ConfigureAwait(false);
+                Vessel elsewhere = await AddVesselAsync(db).ConfigureAwait(false);
+                Mission running = await db.Missions.CreateAsync(new Mission("stale-running") { VesselId = elsewhere.Id }).ConfigureAwait(false);
+                AssertTrue(await db.Captains.TryClaimAsync(busy.Id, running.Id, null, token).ConfigureAwait(false), "the login's one slot is taken");
+
+                Mission waiting = await db.Missions.CreateAsync(new Mission("stale-waiting") { VesselId = vessel.Id }).ConfigureAwait(false);
+                waiting = (await db.Missions.ReadAsync(waiting.Id, token).ConfigureAwait(false))!;
+                AssertFalse(await missions.TryAssignAsync(waiting, vessel, token).ConfigureAwait(false), "the claim is refused");
+                AssertEqual(MissionStatusEnum.Pending, (await db.Missions.ReadAsync(waiting.Id, token).ConfigureAwait(false))!.Status, "the mission stays Pending");
+                MissionAdmissionResult? recorded = missions.GetAdmissionResult(waiting.Id);
+                AssertNotNull(recorded, "the refusal is recorded");
+                AssertEqual(MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit, recorded!.Blocker.Reason, recorded.Blocker.Summary);
+                AssertTrue(recorded.Blocker.BlockingMissionIds.Contains(running.Id), "the hold names the mission holding the login's slot");
+                AssertTrue(recorded.Blocker.Advice.Any(a => a.TargetId == login.Id && a.Setting == "MaxConcurrentMissions"), "advice names the login's limit");
+            }));
+
             cases.Add(Case("admission_holds_login_on_old_harbor", "A captain bound to a login on a connected Harbor without the runtime-logins capability is held with HarborLacksRuntimeLogins and the advice to update the Harbor; a capable or disconnected Harbor lifts that hold", TestTags.Positive, async token =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

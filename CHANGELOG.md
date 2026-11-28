@@ -70,6 +70,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   account as observed at launch (masked per `IdentityDisplay`) and the harness version (ML-2.8).
 - **Per-login concurrency.** Admission counts active missions across every captain on a login and holds new work with
   the blocker `LoginConcurrencyLimit` when `MaxConcurrentMissions` is reached (ML-2.9).
+- **The login limit is re-checked when the captain is claimed.** The claim transaction that assigns a mission to a
+  captain locks a capped login's row and counts the missions across its captains again, so two dispatches that passed
+  admission on the same counts cannot exceed `MaxConcurrentMissions`. The refused mission stays `Pending` with the
+  `LoginConcurrencyLimit` blocker naming the missions that hold the login's slots (ML-2.9 follow-up).
 - **Split mode.** A 1.6.0 Harbor advertises `runtime-logins`, resolves and validates login directories locally, and
   answers additive probe, discover, sign-in, import, set-secret and cleanup messages (the protocol stays 1.0). The
   Admiral never sends a bound captain to a Harbor without the capability, and an offline Harbor's logins are

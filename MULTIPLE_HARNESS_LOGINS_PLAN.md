@@ -428,7 +428,7 @@ installed when the work starts, because both CLIs change often.
 - [x] **ML-2.8** Launch record: the mission's launch record and black box entry gain `LoginId` and the login's
   account email as observed at launch (masked per ML-0.4 setting), so gate A2 is provable after the fact. Evidence: Wave 2A merge; `captain.launched` payload carries login id, name, mode, masked email, agy version, Harbor.
 - [x] **ML-2.9** Per-login concurrency: admission counts active missions across all captains bound to a login and
-  holds new work when `MaxConcurrentMissions` is reached (typed blocker `LoginConcurrencyLimit`). Evidence: Wave 2A merge; typed blocker LoginConcurrencyLimit in admission. Follow-up: re-check inside the final claim transaction (backlog).
+  holds new work when `MaxConcurrentMissions` is reached (typed blocker `LoginConcurrencyLimit`). Evidence: Wave 2A merge; typed blocker LoginConcurrencyLimit in admission. Follow-up done: the claim transaction (`CaptainSlotStore.ClaimAsync`) locks a capped login's row and re-counts its captains' missions, and a refused claim waits with `LoginConcurrencyLimit` (Services.RuntimeLoginWiring `claim_transaction_rechecks_login_limit`, `refused_claim_holds_with_login_blocker`).
 - [x] **ML-2.11** `IRuntimeLoginPlatform` (Runtimes) with macOS, Windows and Linux implementations, chosen at startup
   on each host: home and `ManagedRoot` resolution (`~/.armada/logins` on macOS and Linux,
   `%USERPROFILE%\.armada\logins` on Windows, overridable), `~` and environment variable expansion, path

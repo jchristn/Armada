@@ -331,7 +331,9 @@ working, and the next mission for "any Claude Code" lands on one of them. With s
 share the hold, which is the point: they share the quota.
 
 **Concurrency cap.** When `MaxConcurrentMissions` is reached across a login's captains, admission holds new work for
-that login with the blocker `LoginConcurrencyLimit` until a mission finishes.
+that login with the blocker `LoginConcurrencyLimit` until a mission finishes. The limit is checked again inside the
+transaction that claims the captain, under a lock on the login's row, so two dispatches admitted on the same counts
+cannot both take the login's last slot; the one that loses waits with the same blocker.
 
 **Drain.** `POST /api/v1/runtime-logins/{id}/drain` makes the login inactive so it takes no new missions, and reports
 the missions still running (`RunningMissionIds`, `RunningMissionCount`, `Idle`, `Changed`). While it is inactive,
