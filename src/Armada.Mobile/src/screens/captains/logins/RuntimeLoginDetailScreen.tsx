@@ -7,10 +7,11 @@ import {
 } from '@dashboard/api/client';
 import {
   HOST_PLATFORM_LABELS, LOGIN_ATTENTION_TEXT, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, loginAttention, loginHostLabel, loginIdentity, loginSecondary,
-  loginUsageHeadline, runtimeLabel,
+  loginUsageHeadline, runtimeLabel, runtimeLoginErrorDetail,
 } from '@dashboard/lib/runtimeLogins';
 import { accountMismatch } from '@dashboard/lib/loginsTab';
 import type { Captain, Harbor, RuntimeLogin, RuntimeLoginSignIn, RuntimeLoginUsage } from '@dashboard/types/models';
+import { sessionFor } from '../../../api/serverSession';
 import { useAuth } from '../../../auth/AuthContext';
 import { statusTone } from '../../../components/ask/statusTone';
 import { JsonSheet } from '../../../components/app/JsonSheet';
@@ -29,6 +30,7 @@ import { LoginStatusBadge } from './LoginStatusBadge';
 import { LoginUsageBars } from './LoginUsageBars';
 import { SignInCommandsView } from './SignInCommandsView';
 import { LOGINS_TAB_ROUTE, loginErrorText, loginNeedsSignIn, loginStatusText } from './loginsModel';
+import { openRuntimeLoginTerminal, UNSUPPORTED_ON_HOST_CODE, type RuntimeLoginDrainOutcome } from './loginsCompat';
 
 const RENEWAL_TEXT: Record<string, string> = {
   NotNeeded: 'Not needed',
@@ -62,7 +64,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
   const { colors } = useTheme();
   const router = useRouter();
   const { pushToast } = useNotifications();
-  const { isTenantAdmin } = useAuth();
+  const { isTenantAdmin, activeProfile, sessionToken, proxyToken } = useAuth();
   const canWrite = !!isTenantAdmin;
   const [verifying, setVerifying] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,6 +74,8 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
   const [signIn, setSignIn] = useState<RuntimeLoginSignIn | null>(null);
   const [signInError, setSignInError] = useState('');
   const [signInOpen, setSignInOpen] = useState<boolean | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [terminalNote, setTerminalNote] = useState<{ tone: 'info' | 'warning'; title: string; message?: string } | null>(null);
 
   const query = useQuery<LoginDetailData>(async () => {
     const [login, harbors] = await Promise.all([getRuntimeLogin(id), listHarbors().catch(() => [] as Harbor[])]);
@@ -146,10 +150,11 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
     setActionError('');
     try {
       if (login.active) {
-        const result = await drainRuntimeLogin(login.id);
-        pushToast('warning', result.idle
-          ? t('{{name}} drained. No missions are running on it.', { name: identity })
-          : t('{{name}} drained. {{count}} mission(s) still running will finish first.', { name: identity, count: result.runningMissionIds.length }));
+        const result: RuntimeLoginDrainOutcome = await drainRuntimeLogin(login.id);
+        const running = result.runningMissionCount ?? result.runningMissionIds.length;
+        pushToast('warning', result.changed === false
+          ? t('The login was already drained. Missions still running: {{count}}.', { count: running })
+          : t('Drained. No new missions start on it. Missions still running: {{count}}.', { count: running }));
         query.setData((d) => (d ? { ...d, login: { ...d.login, active: false } } : d));
       } else {
         const saved = await updateRuntimeLogin(login.id, { active: true });
@@ -160,6 +165,24 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
       setActionError(loginErrorText(err, t('Save failed.'), t));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function openTerminal() {
+    if (!login || !activeProfile || !sessionToken) return;
+    setOpening(true);
+    setTerminalNote(null);
+    try {
+      const result = await openRuntimeLoginTerminal(sessionFor(activeProfile, sessionToken, proxyToken), login.id);
+      setTerminalNote(result.opened
+        ? { tone: 'info', title: t('A terminal opened on the host. Finish the sign-in there, then verify.') }
+        : { tone: 'warning', title: t('No terminal opened. Run the command yourself.'), message: result.message ?? undefined });
+    } catch (err: unknown) {
+      setTerminalNote(runtimeLoginErrorDetail(err)?.code === UNSUPPORTED_ON_HOST_CODE
+        ? { tone: 'warning', title: t('This host cannot open a terminal. Copy the command instead.') }
+        : { tone: 'warning', title: loginErrorText(err, t('No terminal opened. Run the command yourself.'), t) });
+    } finally {
+      setOpening(false);
     }
   }
 
@@ -217,6 +240,11 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
       {showSignIn ? (
         <View style={styles.pad}>
           <Disclosure title={t('Sign-in command')} open={signInWanted} onToggle={setSignInOpen} testID="login-signin-disclosure">
+            {signIn?.canOpenTerminal ? (
+              <Button label={t('Open sign-in terminal')} icon="terminal-outline" variant="secondary" busy={opening} onPress={() => void openTerminal()}
+                testID="login-open-terminal" />
+            ) : null}
+            {terminalNote ? <Banner tone={terminalNote.tone} title={terminalNote.title} message={terminalNote.message} testID="login-open-terminal-result" /> : null}
             {signIn ? <SignInCommandsView signIn={signIn} runtime={login.runtime} />
               : signInError ? <Banner tone="danger" title={signInError} testID="login-signin-error" />
                 : <AppText muted>{t('Loading...')}</AppText>}
@@ -227,12 +255,15 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
       <Section title={t('Usage')}>
         <View style={styles.inner}>
           <LoginUsageBars headline={headline} loading={usage.loading} failed={!!usage.error && !usage.data} testID="login-detail-usage" />
+          {usage.error && !usage.data ? <Button label={t('Retry')} variant="ghost" icon="refresh" onPress={() => void usage.reload()} testID="login-detail-usage-retry" /> : null}
         </View>
       </Section>
 
       <Section title={t('Captains on this login')}>
         {captains.loading && !captains.data ? <ListRow title={t('Loading...')} /> : null}
-        {captains.error && !captains.data ? <ListRow title={t('Failed to load captains.')} /> : null}
+        {captains.error && !captains.data ? (
+          <ListRow title={t('Failed to load captains.')} subtitle={t('Retry')} icon="refresh" onPress={() => void captains.reload()} testID="login-captains-retry" />
+        ) : null}
         {captains.data && bound.length === 0 ? (
           <ListRow title={canWrite ? t('No captains run as this login yet. Bind captains from a captain\'s Edit form (Login field).') : t('No captains run as this login yet.')} testID="login-captains-empty" />
         ) : null}

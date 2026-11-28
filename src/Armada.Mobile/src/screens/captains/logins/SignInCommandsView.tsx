@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { RuntimeLoginSignIn } from '@dashboard/types/models';
 import { HOST_PLATFORM_LABELS, SHELL_LABELS, orderSignInCommands, signInHints } from '@dashboard/lib/runtimeLogins';
@@ -7,6 +7,9 @@ import { useLocale } from '../../../i18n/LocaleContext';
 import { useNotifications } from '../../../notifications/NotificationContext';
 import { copyText } from '../../../platform/shareText';
 import { spacing } from '../../../theme/typography';
+
+/** How long a copy control shows its success state. */
+const COPIED_MS = 2000;
 
 /**
  * The command that signs a login in on its host (the dashboard's SignInCommands): one choice per shell with the host
@@ -21,9 +24,18 @@ export function SignInCommandsView({ signIn, runtime, testID = 'login-signin' }:
   const current = commands.find((c) => c.shell === shell) ?? commands[0];
   const hints = [...signInHints(runtime).map((h) => t(h)), ...signIn.notes];
 
-  async function copy(text: string, done: string) {
+  // A copy control shows a checkmark and "Copied" for a moment after a successful copy, then returns to Copy.
+  const [copied, setCopied] = useState<'command' | 'directory' | null>(null);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timer = setTimeout(() => setCopied(null), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function copy(text: string, done: string, which: 'command' | 'directory') {
     try {
       await copyText(text);
+      setCopied(which);
       pushToast('success', done);
     } catch {
       pushToast('error', t('Copy failed.'));
@@ -48,14 +60,14 @@ export function SignInCommandsView({ signIn, runtime, testID = 'login-signin' }:
             />
           ) : null}
           <CodeBlock text={current.command} testID={`${testID}-command`} accessibilityLabel={t('Sign-in command for {{shell}}: {{command}}', { shell: SHELL_LABELS[current.shell] ?? current.shell, command: current.command })} />
-          <Button label={t('Copy command')} icon="copy-outline" variant="secondary" onPress={() => void copy(current.command, t('Command copied.'))} testID={`${testID}-copy`} />
+          <Button label={copied === 'command' ? t('Copied') : t('Copy command')} icon={copied === 'command' ? 'checkmark' : 'copy-outline'} variant="secondary" onPress={() => void copy(current.command, t('Command copied.'), 'command')} testID={`${testID}-copy`} />
         </>
       )}
       {signIn.configDirectory ? (
         <View style={styles.dir}>
           <AppText variant="caption" muted>{t('Login directory')}</AppText>
           <AppText variant="mono" selectable testID={`${testID}-directory`}>{signIn.configDirectory}</AppText>
-          <Button label={t('Copy directory')} icon="copy-outline" variant="ghost" onPress={() => void copy(signIn.configDirectory!, t('Directory copied.'))} testID={`${testID}-copy-directory`} />
+          <Button label={copied === 'directory' ? t('Copied') : t('Copy directory')} icon={copied === 'directory' ? 'checkmark' : 'copy-outline'} variant="ghost" onPress={() => void copy(signIn.configDirectory!, t('Directory copied.'), 'directory')} testID={`${testID}-copy-directory`} />
         </View>
       ) : null}
       {hints.map((hint) => <AppText key={hint} variant="caption" muted>{`• ${hint}`}</AppText>)}
