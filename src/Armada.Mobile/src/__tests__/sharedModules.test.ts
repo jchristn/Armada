@@ -52,7 +52,9 @@ describe('modules shared with the dashboard', () => {
     const code = fs.readFileSync(path.join(root, file), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/(^|[^:])\/\/.*$/gm, '$1');
-    expect(code).not.toMatch(BROWSER_ONLY);
+    expect(code).not.toMatch(/import\.meta|from 'react-dom/);
+    // Globals are looked for outside string literals: UI copy such as "the recent window." is not code.
+    expect(code.replace(/'(?:[^'\\\n]|\\.)*'/g, "''")).not.toMatch(BROWSER_ONLY);
   });
 
   it('every dashboard-only exception exists and really is browser-bound or tied to a dashboard context', () => {
