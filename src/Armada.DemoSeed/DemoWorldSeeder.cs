@@ -27,6 +27,7 @@ namespace Armada.DemoSeed
         private readonly DatabaseDriver _Db;
         private readonly string _Tenant = Constants.DefaultTenantId;
         private readonly string _User;
+        private readonly string _AdmiralHostId;
         private readonly DateTime _Now = DateTime.UtcNow;
         private readonly Dictionary<string, Vessel> _Vessels = new Dictionary<string, Vessel>(StringComparer.Ordinal);
         private readonly Dictionary<string, Captain> _Captains = new Dictionary<string, Captain>(StringComparer.Ordinal);
@@ -42,11 +43,13 @@ namespace Armada.DemoSeed
         /// </summary>
         /// <param name="db">Initialized database driver.</param>
         /// <param name="ownerUserId">User that owns the seeded rows (the reviewer, so a non-admin login sees them).</param>
+        /// <param name="admiralHostId">The Admiral's usage host id (from its identity file), where the seeded logins live.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public DemoWorldSeeder(DatabaseDriver db, string ownerUserId)
+        public DemoWorldSeeder(DatabaseDriver db, string ownerUserId, string admiralHostId)
         {
             _Db = db ?? throw new ArgumentNullException(nameof(db));
             _User = ownerUserId ?? throw new ArgumentNullException(nameof(ownerUserId));
+            _AdmiralHostId = admiralHostId ?? throw new ArgumentNullException(nameof(admiralHostId));
         }
 
         #endregion
@@ -68,7 +71,7 @@ namespace Armada.DemoSeed
             ids.VoyageId = mixed.Id;
             await SeedOtherVoyagesAsync().ConfigureAwait(false);
 
-            DemoLoginSeeder logins = new DemoLoginSeeder(_Db, _Tenant, _User, _Now);
+            DemoLoginSeeder logins = new DemoLoginSeeder(_Db, _Tenant, _User, _Now, _AdmiralHostId);
             ids.LoginId = await logins.SeedAsync(_Vessels["payments-api"]).ConfigureAwait(false);
 
             DemoHistorySeeder history = new DemoHistorySeeder(_Db, _Tenant, _User, _Now);
