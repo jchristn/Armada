@@ -70,5 +70,15 @@ namespace Armada.Server.Mcp
         /// Optional branch relationship to the parent: New (default), ContinueParent or ForkFromParent.
         /// </summary>
         public string? BranchStrategy { get; set; }
+
+        /// <summary>
+        /// Optional preferred captain (cpt_ prefix).
+        /// </summary>
+        public string? RequestedCaptainId { get; set; }
+
+        /// <summary>
+        /// Optional captain target; wins over <see cref="RequestedCaptainId"/>.
+        /// </summary>
+        public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; }
     }
 }

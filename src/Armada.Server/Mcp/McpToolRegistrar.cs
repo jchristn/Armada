@@ -93,6 +93,8 @@ namespace Armada.Server.Mcp
         /// <param name="emitEvent">Event sink shared with the REST delete routes. Dock and event MCP deletes emit
         /// through it after a successful delete. Null records nothing.</param>
         /// <param name="webSocketHub">Optional WebSocket hub used for live MCP voyage updates.</param>
+        /// <param name="runtimeLogins">Optional runtime login access; without it the runtime login tools answer Unavailable
+        /// and enumerate entityType runtime_logins answers Unavailable.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -141,12 +143,13 @@ namespace Armada.Server.Mcp
             UsageAccessService? usage = null,
             UsageSelectionConfigurationService? usageSelectionConfiguration = null,
             Func<string, string, string?, string?, string?, string?, string?, string?, Task>? emitEvent = null,
-            Armada.Server.WebSocket.ArmadaWebSocketHub? webSocketHub = null)
+            Armada.Server.WebSocket.ArmadaWebSocketHub? webSocketHub = null,
+            RuntimeLoginAccessService? runtimeLogins = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = MapToolExceptions(MarkExperimental(register));
             McpStatusTools.Register(register, admiral, onStop, stopServerUnavailableMessage);
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings));
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins);
             McpFleetTools.Register(register, database);
             McpVesselTools.Register(register, database, dockService, vesselService, settings, admiral, blackBoxCapture, blackBoxHooks);
             if (vesselImportService != null) McpVesselImportTools.Register(register, vesselImportService, fleetCategorizationService);
@@ -154,6 +157,7 @@ namespace Armada.Server.Mcp
             McpConcurrencyTools.Register(register, database);
             McpMissionTools.Register(register, database, admiral, settings, git, landingService, missionService, blackBoxCapture, blackBoxHooks);
             McpCaptainTools.Register(register, database, admiral, settings, onStopCaptain, agentLifecycle, captainToolService);
+            McpRuntimeLoginTools.Register(register, runtimeLogins);
             McpSignalTools.Register(register, database);
             McpEventTools.Register(register, database, emitEvent);
             McpPapercutTools.Register(register, database);
@@ -254,6 +258,7 @@ namespace Armada.Server.Mcp
             RegisterCatalogGroup("Armada MCP / Concurrency", register => McpConcurrencyTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Missions", register => McpMissionTools.Register(register, database, admiral, settings, git, landingService));
             RegisterCatalogGroup("Armada MCP / Captains", register => McpCaptainTools.Register(register, database, admiral, settings, onStopCaptain, agentLifecycle));
+            RegisterCatalogGroup("Armada MCP / Runtime Logins", register => McpRuntimeLoginTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Signals", register => McpSignalTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Events", register => McpEventTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Papercuts", register => McpPapercutTools.Register(register, database));

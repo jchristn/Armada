@@ -66,6 +66,7 @@ namespace Armada.Server.Mcp.Tools
                                     title = new { type = "string" },
                                     description = new { type = "string" },
                                     requestedCaptainId = new { type = "string", description = "Optional captain (cpt_ prefix) to run this mission (the first stage in a pipeline); overrides persona captain priorities" },
+                                    captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this mission (first stage): a captain, any captain on a login, or any captain of a runtime, with an optional strategy and strict flag. Wins over requestedCaptainId"),
                                     tier = new { type = "string", description = "Optional minimum captain tier for this mission: Economy, Standard, or Premium" },
                                     persona = new { type = "string", description = "Optional persona (e.g. Worker, Judge, Test Engineer). When every mission names one and no pipeline is given, each runs as one stage with its persona; a single-stage pipeline takes it; a multi-stage pipeline ignores it" },
                                     mode = new { type = "string", description = "Optional mode: Implementation (default), Audit, or Research. Audit and Research are read-only report modes whose empty diff counts as success; every stage of the mission gets this mode" },
@@ -99,10 +100,11 @@ namespace Armada.Server.Mcp.Tools
                         approvalOptions = new { type = "object", description = "Per-run tool and review approvals; ApproveAll and timeout Approve require admin.", properties = new {
                             approveAll = new { type = "boolean" }, timeoutSeconds = new { type = "integer", minimum = 10, maximum = 3600 }, timeoutDecision = new { type = "string", @enum = new[] { "Deny", "Approve" } }
                         } },
+                        captainTarget = McpCaptainTargetSchema.Build("Optional default captain target for every mission that names neither captainTarget nor requestedCaptainId, for example any Codex or lowest usage Claude Code"),
                         captainAssignments = new
                         {
                             type = "array",
-                            description = "Optional per-persona captain overrides. Each entry binds a pipeline step (persona) to a preferred captain and a fallback tier.",
+                            description = "Optional per-persona captain overrides. Each entry binds a pipeline step (persona) to a preferred captain, a login, or a runtime (with an optional model and strategy), and a fallback tier.",
                             items = new
                             {
                                 type = "object",
@@ -110,7 +112,12 @@ namespace Armada.Server.Mcp.Tools
                                 {
                                     persona = new { type = "string", description = "Persona name the override applies to (e.g. Worker, Architect, Judge)" },
                                     captainId = new { type = "string", description = "Preferred captain id (cpt_ prefix), or omit for tier-only routing" },
-                                    fallbackTier = new { type = "string", description = "Fallback tier when the preferred captain is busy: Economy, Standard, or Premium" }
+                                    fallbackTier = new { type = "string", description = "Fallback tier when the preferred captain is busy: Economy, Standard, or Premium" },
+                                    strictCaptain = new { type = "boolean", description = "Wait for the named captain, login or runtime instead of falling back (default false)" },
+                                    loginId = new { type = "string", description = "Any captain on this runtime login (rlg_ prefix); use instead of captainId" },
+                                    runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>(), description = "Any captain of this runtime; use instead of captainId and loginId" },
+                                    model = new { type = "string", description = "Optional exact model narrowing runtime" },
+                                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is lowest usage per login. Omit for the server setting" }
                                 },
                                 required = new[] { "persona" }
                             }
@@ -132,7 +139,7 @@ namespace Armada.Server.Mcp.Tools
                         Title = request.Title,
                         Description = request.Description ?? "",
                         VesselId = request.VesselId,
-                        Missions = request.Missions ?? new List<MissionDescription>(),
+                        Missions = CaptainTargetDefaults.Apply(request.Missions ?? new List<MissionDescription>(), request.CaptainTarget),
                         PipelineId = request.PipelineId,
                         PipelineName = request.Pipeline,
                         SelectedPlaybooks = request.SelectedPlaybooks ?? new List<SelectedPlaybook>(),

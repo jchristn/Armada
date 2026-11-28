@@ -54,7 +54,8 @@ namespace Armada.Server.Mcp.Tools
                                     isOptional = new { type = "boolean", description = "Whether this stage is optional (default false)" },
                                     description = new { type = "string", description = "Description of what this stage does" },
                                     requiresReview = new { type = "boolean", description = "Whether the stage's mission waits for human review (approve or deny) before the pipeline advances (default false)" },
-                                    reviewDenyAction = new { type = "string", description = "What a review denial does: " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>() + " (default RetryStage)" }
+                                    reviewDenyAction = new { type = "string", description = "What a review denial does: " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>() + " (default RetryStage)" },
+                                    captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this stage, for example kind Runtime, runtime Codex, strategy MostRemainingAllowance for lowest usage Codex. A mission target or voyage assignment wins over it")
                                 },
                                 required = new[] { "personaName" }
                             }
@@ -143,7 +144,8 @@ namespace Armada.Server.Mcp.Tools
                                     isOptional = new { type = "boolean", description = "Whether this stage is optional (default false)" },
                                     description = new { type = "string", description = "Description of what this stage does" },
                                     requiresReview = new { type = "boolean", description = "Whether the stage's mission waits for human review (approve or deny) before the pipeline advances (default false)" },
-                                    reviewDenyAction = new { type = "string", description = "What a review denial does: " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>() + " (default RetryStage)" }
+                                    reviewDenyAction = new { type = "string", description = "What a review denial does: " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>() + " (default RetryStage)" },
+                                    captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this stage, for example kind Runtime, runtime Codex, strategy MostRemainingAllowance for lowest usage Codex. A mission target or voyage assignment wins over it")
                                 },
                                 required = new[] { "personaName" }
                             }
@@ -242,6 +244,12 @@ namespace Armada.Server.Mcp.Tools
                     || !Enum.IsDefined(typeof(ReviewDenyActionEnum), denyAction))
                     return "reviewDenyAction for stage " + stageNumber + " must be one of " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>();
                 stage.ReviewDenyAction = denyAction;
+            }
+            if (stageArgs.CaptainTarget != null)
+            {
+                try { stageArgs.CaptainTarget.Validate(); }
+                catch (ArgumentException ex) { return "captainTarget for stage " + stageNumber + " is invalid: " + ex.Message; }
+                stage.CaptainTarget = stageArgs.CaptainTarget;
             }
 
             return null;

@@ -59,6 +59,11 @@ namespace Armada.Server.Mcp
         public List<CaptainAssignmentOverride>? CaptainAssignments { get; set; } = null;
 
         /// <summary>
+        /// Optional default captain target for every mission that names neither a target nor a requested captain.
+        /// </summary>
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
         /// Landing mode for this voyage, overriding the vessel and server default; null keeps them.
         /// </summary>
         public Armada.Core.Enums.LandingModeEnum? LandingMode { get; set; } = null;

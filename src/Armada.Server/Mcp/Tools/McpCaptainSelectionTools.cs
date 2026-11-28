@@ -22,11 +22,20 @@ namespace Armada.Server.Mcp.Tools
                 });
             register("get_captain_selection", "Read the current admitted attempt and latest retained decision for a visible mission. No account keys are returned.", missionSchema,
                 async args => selections == null ? (object)McpToolError.Unavailable("Selection service unavailable.") : await selections.SummaryAsync(McpToolHelpers.ResolveCallerContext(), Read(args, options).MissionId ?? throw new ArgumentException("missionId is required.")).ConfigureAwait(false));
-            register("preview_captain_selection", "Read-only current-state comparison using the configured strategy and shared routing/eligibility. Does not capture, persist, claim or launch.", missionSchema,
+            object previewSchema = new { type = "object", properties = new {
+                missionId = new { type = "string", description = "Visible mission to preview; omit to preview a target without a mission" },
+                target = McpCaptainTargetSchema.Build("Captain target to preview when missionId is omitted (any Claude Code, lowest usage Codex, a login, a captain)"),
+                persona = new { type = "string", description = "Routing persona when missionId is omitted, for example Worker or Judge" },
+                vesselId = new { type = "string", description = "Vessel the work would run on when missionId is omitted" },
+                tier = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.CaptainTierEnum>(), description = "Fallback tier when missionId is omitted" },
+                pageNumber = new { type = "integer", minimum = 1 }, pageSize = new { type = "integer", minimum = 1, maximum = 1000 } } };
+            register("preview_captain_selection", "Read-only current-state comparison using the configured strategy and shared routing/eligibility. With missionId it previews that mission; without it, it previews a captain target (and optional persona, vessel, tier) and returns who would run now and the runner-up. Does not capture, persist, claim or launch.", previewSchema,
                 async args => {
                     if (selections == null) return (object)McpToolError.Unavailable("Selection service unavailable.");
                     CaptainSelectionToolArgs request = Read(args, options);
-                    return await selections.PreviewAsync(McpToolHelpers.ResolveCallerContext(), request.MissionId ?? throw new ArgumentException("missionId is required."), request.PageNumber, request.PageSize).ConfigureAwait(false);
+                    if (String.IsNullOrWhiteSpace(request.MissionId))
+                        return await selections.PreviewTargetAsync(McpToolHelpers.ResolveCallerContext(), new CaptainTargetPreviewRequest { Target = request.Target, Persona = request.Persona, VesselId = request.VesselId, Tier = request.Tier, PageSize = request.PageSize }).ConfigureAwait(false);
+                    return await selections.PreviewAsync(McpToolHelpers.ResolveCallerContext(), request.MissionId, request.PageNumber, request.PageSize).ConfigureAwait(false);
                 });
             register("get_captain_selection_history", "Page a visible mission's retained selection decisions. Optional query filters trigger, outcome and UTC time range before counts.",
                 new { type = "object", properties = new { missionId = new { type = "string" }, query = new { type = "object" } }, required = new[] { "missionId" } }, async args => {

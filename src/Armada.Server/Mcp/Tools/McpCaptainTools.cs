@@ -147,6 +147,7 @@ namespace Armada.Server.Mcp.Tools
                         modelEndpointId = new { type = "string", description = "Managed inference endpoint ID (mep_ prefix) for an ApiEndpoint captain; persona priorities with runtime ApiEndpoint and this endpoint select it" },
                         reasoningEffort = new { type = "string", description = "Reasoning effort: " + McpToolHelpers.EnumNames<ReasoningEffortEnum>() + ". Translated per runtime (Claude thinking budget, Codex reasoning effort, Mux --effort). Ignored by runtimes without a control." },
                         tier = new { type = "string", description = "Capability tier for dispatch routing: Economy, Standard, or Premium. Empty auto-classifies from the model name." },
+                        loginId = new { type = "string", description = "Runtime login (rlg_ prefix) the captain runs as; its runtime and host must match the captain's. Omit for the host default login" },
                         allowedPersonas = new { type = "string", description = "JSON array of persona names this captain can fill, e.g. [\"Worker\",\"Judge\"]. Null means any persona." },
                         preferredPersona = new { type = "string", description = "Preferred persona for dispatch routing priority" },
                         muxConfigDirectory = new { type = "string", description = "Optional Mux config directory override" },
@@ -180,6 +181,7 @@ namespace Armada.Server.Mcp.Tools
                     captain.PreferredPersona = request.PreferredPersona;
                     captain.ReasoningEffort = ParseReasoningEffort(request.ReasoningEffort);
                     captain.Tier = ParseTier(request.Tier);
+                    captain.LoginId = request.LoginId;
                     ApplyMuxOptions(captain, request);
                     captain.MaxConcurrency = request.MaxConcurrency.HasValue
                         ? ConcurrencyClamp.CaptainLimit(request.MaxConcurrency.Value, settings?.Concurrency.MaxCaptainConcurrency ?? 256)
@@ -191,6 +193,15 @@ namespace Armada.Server.Mcp.Tools
                     {
                         CaptainModelValidationFailure? validationFailure = await agentLifecycle.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                         if (validationFailure != null) return (object)McpToolError.InvalidArgument(validationFailure.Message, validationFailure.Reason.ToString());
+                    }
+
+                    try
+                    {
+                        await RuntimeLoginBindingValidator.ValidateAsync(database, captain).ConfigureAwait(false);
+                    }
+                    catch (RuntimeLoginMismatchException loginEx)
+                    {
+                        return (object)McpToolError.InvalidArgument(loginEx.Message, RuntimeLoginMismatchException.ErrorCode);
                     }
 
                     await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(database, captain).ConfigureAwait(false);
@@ -214,6 +225,7 @@ namespace Armada.Server.Mcp.Tools
                         modelEndpointId = new { type = "string", description = "Managed inference endpoint ID (mep_ prefix) for an ApiEndpoint captain; empty string clears it, omitting it keeps it" },
                         reasoningEffort = new { type = "string", description = "Reasoning effort: " + McpToolHelpers.EnumNames<ReasoningEffortEnum>() + ". Empty string clears it. Translated per runtime (Claude thinking budget, Codex reasoning effort, Mux --effort)." },
                         tier = new { type = "string", description = "Capability tier: Economy, Standard, or Premium. Empty string clears it (auto-classify from model)." },
+                        loginId = new { type = "string", description = "Runtime login (rlg_ prefix) the captain runs as. Empty string returns it to the host default login; omit to keep" },
                         allowedPersonas = new { type = "string", description = "JSON array of persona names this captain can fill, e.g. [\"Worker\",\"Judge\"]. Null means any persona." },
                         preferredPersona = new { type = "string", description = "Preferred persona for dispatch routing priority" },
                         muxConfigDirectory = new { type = "string", description = "Optional Mux config directory override; empty string clears it" },
@@ -261,6 +273,8 @@ namespace Armada.Server.Mcp.Tools
                         captain.ReasoningEffort = ParseReasoningEffort(request.ReasoningEffort);
                     if (request.Tier != null)
                         captain.Tier = ParseTier(request.Tier);
+                    if (request.LoginId != null)
+                        captain.LoginId = request.LoginId;
                     bool? existingAutoApprove = CaptainRuntimeOptions.GetExplicitAutoApprove(captain.RuntimeOptionsJson);
                     try
                     {
