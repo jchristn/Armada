@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -91,6 +92,38 @@ namespace Test.Shared.Suites.Services
                 await service.CreateAsync(NewLogin("ten_svc_v", "personal@example.com", AgentRuntimeEnum.ClaudeCode, null)).ConfigureAwait(false);
                 await AssertThrowsAsync<DuplicateEntityException>(() => service.CreateAsync(NewLogin("ten_svc_v", "PERSONAL@example.com", AgentRuntimeEnum.ClaudeCode, null)), "duplicate name ignoring case").ConfigureAwait(false);
                 await service.CreateAsync(NewLogin("ten_svc_v", "personal@example.com", AgentRuntimeEnum.Gemini, null)).ConfigureAwait(false);
+            }));
+
+            cases.Add(CaseAsync("admiral_host_directory_not_shared_across_tenants", "ML-13.7: on the shared Admiral host a login directory that is, contains or sits inside another tenant's login directory is refused at create and update; the same tenant and Harbor logins are unaffected", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RuntimeLoginService service = NewService(testDb.Driver);
+                string directory = TestLoginPaths.For("shared-host-a");
+                RuntimeLogin mine = NewLogin("ten_svc_dir_a", "a", AgentRuntimeEnum.ClaudeCode, null);
+                mine.ConfigDirectory = directory;
+                await service.CreateAsync(mine).ConfigureAwait(false);
+
+                foreach (string taken in new[] { directory, directory + "/", directory.ToUpperInvariant(), Path.Combine(directory, "nested"), Path.GetDirectoryName(directory)! })
+                {
+                    RuntimeLogin theirs = NewLogin("ten_svc_dir_b", "b " + Guid.NewGuid().ToString("N").Substring(0, 8), AgentRuntimeEnum.ClaudeCode, null);
+                    theirs.ConfigDirectory = taken;
+                    await AssertThrowsAsync<ArgumentException>(() => service.CreateAsync(theirs), "another tenant cannot use " + taken).ConfigureAwait(false);
+                }
+
+                RuntimeLogin sibling = NewLogin("ten_svc_dir_b", "sibling", AgentRuntimeEnum.ClaudeCode, null);
+                sibling.ConfigDirectory = directory + "-other";
+                RuntimeLogin created = await service.CreateAsync(sibling).ConfigureAwait(false);
+                created.ConfigDirectory = directory;
+                await AssertThrowsAsync<ArgumentException>(() => service.UpdateAsync("ten_svc_dir_b", created), "an update cannot move onto another tenant's directory").ConfigureAwait(false);
+
+                RuntimeLogin sameTenant = NewLogin("ten_svc_dir_a", "a codex", AgentRuntimeEnum.Codex, null);
+                sameTenant.ConfigDirectory = Path.Combine(directory, "codex");
+                await service.CreateAsync(sameTenant).ConfigureAwait(false);
+
+                Harbor harbor = await testDb.Driver.Harbors.CreateAsync(new Harbor { TenantId = "ten_svc_dir_b", Name = "Laptop" }).ConfigureAwait(false);
+                RuntimeLogin onHarbor = NewLogin("ten_svc_dir_b", "laptop", AgentRuntimeEnum.ClaudeCode, harbor.Id);
+                onHarbor.ConfigDirectory = directory;
+                await service.CreateAsync(onHarbor).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("api_key_login_needs_key_variable", "An API-key login for a harness with no key variable (OpenCode, Pi, Mux by default) is refused at create and update, naming RuntimeLogins ApiKeyVariables; a configured variable is accepted", TestTags.Negative, async () =>

@@ -219,7 +219,11 @@ namespace Armada.Runtimes.Logins
             };
 
             HarborRuntimeLoginDiscoverResult reply = (HarborRuntimeLoginDiscoverResult)Require(await SendAsync(host, request, _DiscoveryTimeoutMs, token).ConfigureAwait(false), "", "discover");
-            List<RuntimeLogin> tracked = await LoginsOnHostAsync(tenantId, host, null, null, token).ConfigureAwait(false);
+            // ML-13.7: tenants share the Admiral host, so a directory another tenant tracks there is not offered for adoption.
+            // The host default login stays offered to every tenant, as before 1.6.0.
+            List<RuntimeLogin> tracked = (await LoginsOnHostAsync(host == null ? null : tenantId, host, null, null, token).ConfigureAwait(false))
+                .Where(l => tenantId == null || String.Equals(l.TenantId, tenantId, StringComparison.Ordinal) || l.Mode != RuntimeLoginModeEnum.HostDefault)
+                .ToList();
             StringComparison comparison = reply.HostPlatform == HostPlatformEnum.Linux ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
             List<RuntimeLoginCandidate> candidates = new List<RuntimeLoginCandidate>();

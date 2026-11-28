@@ -525,6 +525,42 @@ namespace Armada.Core.Services
                 if (harbor == null || !String.Equals(harbor.TenantId, login.TenantId, StringComparison.Ordinal))
                     throw new ArgumentException("Harbor " + login.HarborId + " was not found in the login's tenant.", nameof(login));
             }
+            else if (!String.IsNullOrWhiteSpace(login.ConfigDirectory))
+            {
+                await EnsureDirectoryNotOtherTenantsAsync(login, token).ConfigureAwait(false);
+            }
+        }
+
+        private async Task EnsureDirectoryNotOtherTenantsAsync(RuntimeLogin login, CancellationToken token)
+        {
+            // ML-13.7: tenants share the Admiral host, so a login's directory there must not be, contain or sit inside
+            // another tenant's login directory; otherwise one tenant could bind and verify another tenant's subscription.
+            // A Harbor belongs to one tenant, so only Admiral-host logins need this check.
+            string mine = NormalizeDirectory(login.ConfigDirectory!);
+            List<RuntimeLogin> all = await _Database.RuntimeLogins.EnumerateAsync(null, token).ConfigureAwait(false);
+            foreach (RuntimeLogin other in all)
+            {
+                if (other.HarborId != null || String.IsNullOrWhiteSpace(other.ConfigDirectory)) continue;
+                if (String.Equals(other.Id, login.Id, StringComparison.Ordinal)) continue;
+                if (String.Equals(other.TenantId, login.TenantId, StringComparison.Ordinal)) continue;
+                string theirs = NormalizeDirectory(other.ConfigDirectory!);
+                if (DirectoriesOverlap(mine, theirs))
+                    throw new ArgumentException("The config directory '" + login.ConfigDirectory + "' is used by a login of another tenant on the Admiral host. Choose a different directory.", nameof(login));
+            }
+        }
+
+        private static string NormalizeDirectory(string directory)
+        {
+            string normalized = directory.Trim().Replace('\\', '/');
+            while (normalized.Length > 1 && normalized.EndsWith("/", StringComparison.Ordinal)) normalized = normalized.Substring(0, normalized.Length - 1);
+            return normalized;
+        }
+
+        private static bool DirectoriesOverlap(string first, string second)
+        {
+            if (String.Equals(first, second, StringComparison.OrdinalIgnoreCase)) return true;
+            return first.StartsWith(second.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase)
+                || second.StartsWith(first.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
         }
 
         private void EnsureApiKeyVariable(RuntimeLogin login)
