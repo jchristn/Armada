@@ -6,7 +6,7 @@ import {
   updateRuntimeLogin, verifyRuntimeLogin,
 } from '@dashboard/api/client';
 import {
-  HOST_PLATFORM_LABELS, LOGIN_ATTENTION_TEXT, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, loginAttention, loginHostLabel, loginIdentity, loginSecondary,
+  HOST_PLATFORM_LABELS, LOGIN_ATTENTION_TEXT, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, loginAttention, loginFailureText, loginHostLabel, loginIdentity, loginSecondary,
   loginUsageHeadline, runtimeLabel, runtimeLoginErrorDetail,
 } from '@dashboard/lib/runtimeLogins';
 import { accountMismatch } from '@dashboard/lib/loginsTab';
@@ -94,7 +94,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
 
   const loadSignIn = useCallback(async () => {
     setSignInError('');
-    try { setSignIn(await getRuntimeLoginSignIn(id)); } catch (err: unknown) { setSignIn(null); setSignInError(loginErrorText(err, t('Failed to load the sign-in command.'), t)); }
+    try { setSignIn(await getRuntimeLoginSignIn(id)); } catch (err: unknown) { setSignIn(null); setSignInError(loginFailureText(err, t('Failed to load the sign-in command.'), t)); }
   }, [id, t]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the sign-in command is read once it is shown
@@ -139,7 +139,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
       query.setData((d) => (d ? { ...d, login: result } : d));
       void usage.reload();
     } catch (err: unknown) {
-      setActionError(loginErrorText(err, t('Verify failed.'), t));
+      setActionError(loginFailureText(err, t('Verify failed.'), t));
     } finally {
       setVerifying(false);
     }
@@ -163,7 +163,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
         query.setData((d) => (d ? { ...d, login: saved } : d));
       }
     } catch (err: unknown) {
-      setActionError(loginErrorText(err, t('Save failed.'), t));
+      setActionError(loginFailureText(err, t('Save failed.'), t));
     } finally {
       setBusy(false);
     }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiErrorMessage, deleteRuntimeLogin, listRuntimeLoginCaptains, listRuntimeLogins } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import type { Captain, RuntimeLogin, RuntimeLoginDeleteResult } from '../../types/models';
-import { loginIdentity, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
+import { loginFailureText, loginIdentity } from '../../lib/runtimeLogins';
 import { replacementLogins } from '../../lib/loginsTab';
 import DialogShell from '../shared/DialogShell';
 import LoadingIndicator from '../shared/LoadingIndicator';
@@ -69,9 +69,7 @@ export default function DeleteLoginDialog({ login, onClose, onDeleted }: DeleteL
         : {});
       onDeleted(result ?? { loginId: login.id, captainIds: [] });
     } catch (err: unknown) {
-      const detail = runtimeLoginErrorDetail(err);
-      const known = detail ? runtimeLoginErrorText(detail.code) : null;
-      setError(known ? t(known) : apiErrorMessage(err, t('Delete failed.')));
+      setError(loginFailureText(err, t('Delete failed.'), t));
     } finally {
       setBusy(false);
     }
@@ -95,7 +93,7 @@ export default function DeleteLoginDialog({ login, onClose, onDeleted }: DeleteL
           <p>{t('Armada stops tracking this login. The CLI\'s files on the host are not deleted. This cannot be undone.')}</p>
           {hasCaptains ? (
             <>
-              <p><strong>{t('{{count}} captain(s) run as this login:', { count: captainTotal })}</strong></p>
+              <p><strong>{t('{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}', { count: captainTotal })}</strong></p>
               <ul className="delete-login-captains">
                 {bound.map((c) => <li key={c.id}>{c.name} <span className="mono text-dim">{c.id}</span></li>)}
                 {captainTotal > bound.length && <li className="text-dim">{t('and {{count}} more', { count: captainTotal - bound.length })}</li>}

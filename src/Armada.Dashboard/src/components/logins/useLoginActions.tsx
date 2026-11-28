@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { apiErrorMessage, updateRuntimeLogin, verifyRuntimeLogin } from '../../api/client';
+import { updateRuntimeLogin, verifyRuntimeLogin } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import type { RuntimeLogin, RuntimeLoginDeleteResult, RuntimeLoginDrainResult } from '../../types/models';
 import DrainLoginDialog from './DrainLoginDialog';
-import { LOGIN_STATUS_TEXT, loginIdentity, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
+import { LOGIN_STATUS_TEXT, loginFailureText, loginIdentity } from '../../lib/runtimeLogins';
 import JsonViewer from '../shared/JsonViewer';
 import DeleteLoginDialog from './DeleteLoginDialog';
 import LoginEditModal from './LoginEditModal';
@@ -43,9 +43,7 @@ export function useLoginActions({ hostLabel, onChanged, onDeleted, onError }: Op
   const [verifying, setVerifying] = useState<Set<string>>(new Set());
 
   function friendly(err: unknown, fallback: string): string {
-    const detail = runtimeLoginErrorDetail(err);
-    const known = detail ? runtimeLoginErrorText(detail.code) : null;
-    return known ? t(known) : apiErrorMessage(err, t(fallback));
+    return loginFailureText(err, t(fallback), t);
   }
 
   async function verify(login: RuntimeLogin) {
@@ -101,8 +99,8 @@ export function useLoginActions({ hostLabel, onChanged, onDeleted, onError }: Op
           setDeleting(null);
           pushToast('warning', result.captainIds.length > 0
             ? (result.replacementLoginId
-              ? t('Login {{name}} deleted. {{count}} captain(s) moved to the replacement login.', { name, count: result.captainIds.length })
-              : t('Login {{name}} deleted. {{count}} captain(s) use the host default login now.', { name, count: result.captainIds.length }))
+              ? t('Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}', { name, count: result.captainIds.length })
+              : t('Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}', { name, count: result.captainIds.length }))
             : t('Login {{name}} deleted.', { name }));
           onDeleted(result);
         }}

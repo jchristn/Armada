@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { adoptRuntimeLogin, apiErrorMessage, discoverRuntimeLogins } from '../../api/client';
+import { adoptRuntimeLogin, discoverRuntimeLogins } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import type { RuntimeLogin, RuntimeLoginCandidate } from '../../types/models';
-import { LOGIN_MODE_TEXT, buildAdoptRequest, candidateSuggestedName, runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
+import { LOGIN_MODE_TEXT, buildAdoptRequest, candidateSuggestedName, loginFailureText, runtimeLabel } from '../../lib/runtimeLogins';
 import LoginStatusBadge from './LoginStatusBadge';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import './LoginsPages.css';
@@ -35,9 +35,7 @@ export default function DiscoveryCards({ harborId, runtime, onAdopted }: Discove
       const result = await discoverRuntimeLogins(harborId);
       setCandidates(result.candidates ?? []);
     } catch (err: unknown) {
-      const detail = runtimeLoginErrorDetail(err);
-      const known = detail ? runtimeLoginErrorText(detail.code) : null;
-      setError(known ? t(known) : apiErrorMessage(err, t('Discovery failed.')));
+      setError(loginFailureText(err, t('Discovery failed.'), t));
       setCandidates([]);
     }
   }, [harborId, t]);
@@ -55,9 +53,8 @@ export default function DiscoveryCards({ harborId, runtime, onAdopted }: Discove
       setCandidates((list) => (list ?? []).filter((c) => candidateKey(c) !== key));
       onAdopted(login);
     } catch (err: unknown) {
-      const detail = runtimeLoginErrorDetail(err);
-      const known = detail ? runtimeLoginErrorText(detail.code) : null;
-      setAdoptError((e) => ({ ...e, [key]: known ? t(known) : apiErrorMessage(err, t('Adopt failed.')) }));
+      const text = loginFailureText(err, t('Adopt failed.'), t);
+      setAdoptError((e) => ({ ...e, [key]: text }));
     } finally {
       setAdopting('');
     }

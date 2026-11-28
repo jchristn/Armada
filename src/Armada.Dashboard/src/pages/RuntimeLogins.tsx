@@ -373,7 +373,7 @@ export default function RuntimeLogins() {
         hostLabel={binding ? hostLabel(binding) : ''}
         onClose={() => setBinding(null)}
         onBound={(bound, failed) => {
-          if (bound > 0 && binding) pushToast(failed > 0 ? 'warning' : 'success', t('{{count}} captain(s) now run as {{name}}.', { count: bound, name: loginIdentity(binding) }));
+          if (bound > 0 && binding) pushToast(failed > 0 ? 'warning' : 'success', t('{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}', { count: bound, name: loginIdentity(binding) }));
           void reloadAll();
         }}
       />

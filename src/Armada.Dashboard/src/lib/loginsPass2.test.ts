@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary } from '../types/models';
 import { loginsSummaryFromOverview, statusFromQuery } from './loginsTab';
-import { localizedSignInNotes, loginAttention, loginHostLabel } from './runtimeLogins';
+import { ApiError, NetworkError, TimeoutError } from '../api/client';
+import { localizedSignInNotes, loginAttention, loginFailureText, loginHostLabel } from './runtimeLogins';
 import { runtimeLoginAlerts } from './dashboardStatus';
 import { selectionStrategyKey } from './usageSelection';
 import { USAGE_SELECTION_STRATEGY_KEYS } from './usageSelectionForm';
@@ -109,6 +110,20 @@ describe('host names and sign-in notes', () => {
     expect(notes).toEqual(['Melden Sie sich im Browser als work@example.net an und prüfen Sie dann die Anmeldung.', 'A note with no template.']);
     // An older server sends only the English notes.
     expect(localizedSignInNotes({ notes: ['Only English.'] }, tr)).toEqual(['Only English.']);
+  });
+});
+
+describe('failure text (UX2-18)', () => {
+  it('says what to do next when the server sends no reason, and keeps a reason it sends', () => {
+    expect(loginFailureText(new ApiError('500: ', 500, null), 'Save failed.', t))
+      .toBe('Save failed. The Admiral answered 500 without a reason. Check the Admiral log, then try again.');
+    expect(loginFailureText(new NetworkError('Failed to fetch', null), 'Save failed.', t))
+      .toBe('Save failed. Check the connection to the Admiral, then try again.');
+    expect(loginFailureText(new TimeoutError(), 'Save failed.', t))
+      .toBe('Save failed. Check the connection to the Admiral, then try again.');
+    expect(loginFailureText(new ApiError('Name is required.', 400, null), 'Save failed.', t)).toBe('Name is required.');
+    expect(loginFailureText(new ApiError('x', 409, { code: 'RuntimeLoginBusy' }), 'Save failed.', t))
+      .toBe('Missions are running on this login. Drain it, wait for them to finish, then try again.');
   });
 });
 

@@ -450,6 +450,25 @@ export function runtimeLoginErrorDetail(err: unknown): RuntimeLoginErrorDetail |
   return { code: data.code, loginId: data.loginId ?? null, reason: data.reason ?? null, captainIds: data.captainIds ?? [], runningMissionIds: data.runningMissionIds ?? [] };
 }
 
+/**
+ * What a failed login call shows (UX2-18): a known login error code in operator words, else the server's own
+ * message, else what to do next. `failed` is the translated headline ("Save failed."). A response without a reason
+ * adds its HTTP status and points at the Admiral log; no response at all (offline, refused, timed out) points at the
+ * connection. Either way it ends with "try again", never a bare "Save failed.".
+ */
+export function loginFailureText(err: unknown, failed: string, t: Translate): string {
+  const detail = runtimeLoginErrorDetail(err);
+  const known = detail ? runtimeLoginErrorText(detail.code) : null;
+  if (known) return t(known);
+  if (err instanceof ApiError) {
+    const message = (err.message ?? '').trim();
+    const bare = message === '' || message === `${err.status}:` || message === String(err.status);
+    if (!bare) return message;
+    return t('{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.', { failed, status: err.status });
+  }
+  return t('{{failed}} Check the connection to the Admiral, then try again.', { failed });
+}
+
 /** Operator text for a login error code, as an English catalog key. */
 export function runtimeLoginErrorText(code: string): string | null {
   switch (code) {

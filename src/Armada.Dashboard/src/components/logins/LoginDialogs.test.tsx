@@ -56,7 +56,7 @@ describe('DeleteLoginDialog', () => {
     render(<DeleteLoginDialog login={login()} onClose={vi.fn()} onDeleted={onDeleted} />);
     expect(await screen.findByText('alpha')).toBeInTheDocument();
     expect(screen.getByText('bravo')).toBeInTheDocument();
-    expect(screen.getByText('2 captain(s) run as this login:')).toBeInTheDocument();
+    expect(screen.getByText('2 captains run as this login:')).toBeInTheDocument();
     expect(listRuntimeLogins).toHaveBeenCalledWith(expect.objectContaining({ runtime: 'ClaudeCode', admiralHostOnly: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete login' }));
     await waitFor(() => expect(deleteRuntimeLogin).toHaveBeenCalledWith('rlg_1', { unbind: true }));
@@ -139,7 +139,7 @@ describe('BindCaptainsDialog', () => {
     expect(screen.getByText('Now: Host default login')).toBeInTheDocument();
     // The only captain that can take the login is chosen already, so Bind is one click away.
     expect(alpha).toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Bind 1 captain(s)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bind 1 captain' }));
     await waitFor(() => expect(updateCaptain).toHaveBeenCalledWith('cpt_a', { loginId: 'rlg_1' }));
     expect(onBound).toHaveBeenCalledWith(1, 0);
   });

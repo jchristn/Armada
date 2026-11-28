@@ -277,7 +277,7 @@ export default function RuntimeLoginDetail() {
         hostLabel={hostLabel(login)}
         onClose={() => setBinding(false)}
         onBound={(bound, failed) => {
-          if (bound > 0) pushToast(failed > 0 ? 'warning' : 'success', t('{{count}} captain(s) now run as {{name}}.', { count: bound, name: identity }));
+          if (bound > 0) pushToast(failed > 0 ? 'warning' : 'success', t('{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}', { count: bound, name: identity }));
           void loadCaptains();
         }}
       />
