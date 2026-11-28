@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { updateSettings } from '../../api/client';
 import type { RuntimeLoginIdentityDisplay, RuntimeLoginSettings as RuntimeLoginSettingsData } from '../../types/models';
 import { useLocale } from '../../context/LocaleContext';
@@ -125,9 +125,13 @@ export default function RuntimeLoginSettings({ runtimeLogins, locked, onSaved, n
         </div>
         {variableRuntimes.length > 0 && (
           <div className="settings-grid">
-            {variableRuntimes.map((runtime) => textInput(`rl-var-${runtime}`, draft.apiKeyVariables[runtime], (v) => update({ apiKeyVariables: { ...draft.apiKeyVariables, [runtime]: v } }),
-              t('{{runtime}} key variable', { runtime: runtimeLabel(runtime) }), t('The environment variable the harness reads its API key from at launch.'),
-              errors[`apiKeyVariables.${runtime}`] && t(errors[`apiKeyVariables.${runtime}`])))}
+            {variableRuntimes.map((runtime) => (
+              <Fragment key={runtime}>
+                {textInput(`rl-var-${runtime}`, draft.apiKeyVariables[runtime], (v) => update({ apiKeyVariables: { ...draft.apiKeyVariables, [runtime]: v } }),
+                  t('{{runtime}} key variable', { runtime: runtimeLabel(runtime) }), t('The environment variable the harness reads its API key from at launch.'),
+                  errors[`apiKeyVariables.${runtime}`] && t(errors[`apiKeyVariables.${runtime}`]))}
+              </Fragment>
+            ))}
           </div>
         )}
         <ListEditor id="rl-inherited" label={t('Credential variables removed at launch')} mono

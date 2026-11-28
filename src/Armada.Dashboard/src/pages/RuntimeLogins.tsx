@@ -221,7 +221,7 @@ export default function RuntimeLogins() {
       render: (l) => <LoginUsageBars compact headline={usage.get(l.id) ?? null} loading={usageState.get(l.id) === 'loading'} failed={usageState.get(l.id) === 'failed'} />,
     },
     {
-      key: 'captains', label: t('Captains'), cellClassName: 'cell-nowrap',
+      key: 'captains', label: t('Captains'), cellClassName: 'cell-nowrap', headerClassName: 'cell-nowrap',
       headerTitle: t('Captains that run as this login. They share its limits and cooldowns.'),
       render: (l) => {
         const count = captainCounts.get(l.id);

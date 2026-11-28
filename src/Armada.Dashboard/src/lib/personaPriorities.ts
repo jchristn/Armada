@@ -36,8 +36,16 @@ export function validatePersonaPriorities(priorities: PersonaCaptainPriority[]):
   return null;
 }
 
-export function prioritySummary(priority: PersonaCaptainPriority): string {
-  return [priority.runtime, priority.model, priority.endpoint, priority.minimumTier, priority.captainId, priority.loginId].filter(Boolean).join(' / ');
+/** Names shown instead of captain and login ids in a summary. */
+export interface PrioritySummaryNames {
+  captainName?: (id: string) => string | null | undefined;
+  loginName?: (id: string) => string | null | undefined;
+}
+
+export function prioritySummary(priority: PersonaCaptainPriority, names: PrioritySummaryNames = {}): string {
+  const captain = priority.captainId ? (names.captainName?.(priority.captainId) || priority.captainId) : null;
+  const login = priority.loginId ? (names.loginName?.(priority.loginId) || priority.loginId) : null;
+  return [priority.runtime, priority.model, priority.endpoint, priority.minimumTier, captain, login].filter(Boolean).join(' / ');
 }
 
 /** Stable UI selection tokens; endpoint IDs, never names or providers, identify API priorities. */

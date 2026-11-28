@@ -4,6 +4,7 @@ import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTa
 import { describeCaptainTarget, STRATEGY_TEXT } from '../../lib/captainTarget';
 import { loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
 import { routingBucketLabel, selectionBandText, targetSourceText } from '../../lib/usageSelection';
+import './SelectionExplanation.css';
 
 /** The 1.6.0 explanation fields a decision or preview carries. */
 export interface SelectionExplanationFields {

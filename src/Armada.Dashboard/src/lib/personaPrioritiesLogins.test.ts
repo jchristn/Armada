@@ -6,6 +6,14 @@ import {
 } from './personaPriorities';
 import { captainLoginSuffix } from '../components/shared/CaptainPicker';
 
+describe('priority summary names', () => {
+  it('shows captain and login names instead of ids when known', () => {
+    const names = { captainName: (id: string) => (id === 'cpt_1' ? 'claude-1' : null), loginName: (id: string) => (id === 'rlg_1' ? 'personal@example.com' : null) };
+    expect(prioritySummary({ runtime: 'ClaudeCode', captainId: 'cpt_1', loginId: 'rlg_1' }, names)).toBe('ClaudeCode / claude-1 / personal@example.com');
+    expect(prioritySummary({ loginId: 'rlg_9' }, names)).toBe('rlg_9');
+  });
+});
+
 const captain = (over: Partial<Captain>): Captain => ({ id: 'cpt_x', name: 'x', runtime: 'ClaudeCode', model: null, tier: null, active: true, loginId: null, ...over } as unknown as Captain);
 
 describe('persona captain and login matchers (1.6.0)', () => {

@@ -109,3 +109,4 @@
   .logins-filters label { max-width: none; flex-basis: 100%; }
   .discovery-cards { grid-template-columns: 1fr; }
 }
+th.cell-nowrap { white-space: nowrap; }
