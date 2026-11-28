@@ -47,6 +47,8 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [mission.status_changed](#missionstatus_changed)
   - [voyage.changed](#voyagechanged)
   - [captain.changed](#captainchanged)
+  - [login.changed](#loginchanged)
+  - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
   - [objective-refinement-session.changed](#objective-refinement-sessionchanged)
   - [objective-refinement-session.message.created](#objective-refinement-sessionmessagecreated)
@@ -131,7 +133,7 @@ entitled to:
 
 | Event family | Delivered to |
 |---|---|
-| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `captain.changed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
+| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `captain.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
 | Other entity changes (`objective.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, planning and objective-refinement session events, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Ask Armada events (`ask.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
@@ -612,6 +614,53 @@ Broadcast when a captain's state changes (e.g., idle to working, working to stal
 | `data.state` | string | New [CaptainStateEnum](#captainstateenum) value |
 | `data.name` | string \| null | Captain display name |
 | `timestamp` | string | ISO 8601 UTC timestamp |
+
+---
+
+### login.changed
+
+Broadcast (1.6.0) when a runtime login is created, updated, verified, renewed, bound to or unbound from a captain, or
+deleted. Delivered with the same rules as `captain.changed`. The payload never carries a directory, an API key or a
+token; re-fetch the login for detail.
+
+```json
+{
+  "type": "login.changed",
+  "data": {
+    "loginId": "rlg_abc123def456ghi789jk",
+    "name": "personal@example.com",
+    "runtime": "ClaudeCode",
+    "harborId": null,
+    "kind": "StatusChanged",
+    "status": "SignedIn",
+    "captainId": null,
+    "changedUtc": "2026-11-28T12:35:00.000Z"
+  },
+  "timestamp": "2026-11-28T12:35:00.000Z"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `type` | string | Always `"login.changed"` |
+| `data.loginId` | string | Runtime login ID (prefix `rlg_`) |
+| `data.name` | string | Login name |
+| `data.runtime` | string | The login's runtime |
+| `data.harborId` | string \| null | The login's Harbor, or null for the Admiral host |
+| `data.kind` | string | `Created`, `Updated`, `StatusChanged`, `CaptainBound`, `CaptainUnbound` or `Deleted` |
+| `data.status` | string | The login's status after the change |
+| `data.captainId` | string \| null | The captain a bind or unbind concerns |
+| `data.changedUtc` | string | When the change happened |
+| `timestamp` | string | ISO 8601 UTC timestamp |
+
+---
+
+### login.renewal_failed
+
+Broadcast (1.6.0) once when a runtime login's idle sign-in renewal fails twice in a row (the count is
+`RuntimeLoginRenewalApplier.NotifyAfterFailures`). `data` is the recorded event (`eventType` `login.renewal_failed`,
+`entityType` `runtime_login`, `entityId` the login, a readable `message`). Delivered with the same rules as
+`login.changed`.
 
 ---
 

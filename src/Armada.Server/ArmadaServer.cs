@@ -64,6 +64,16 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Runtime login service (1.6.0): CRUD, binding, observations and renewals of runtime logins, with
+        /// <c>login.changed</c> delivered over the WebSocket, API keys written on the login's host and deleted logins'
+        /// host items removed. Null until the server has started. Route and MCP registrars use it.
+        /// </summary>
+        public RuntimeLoginService? RuntimeLogins
+        {
+            get { return _RuntimeLogins; }
+        }
+
+        /// <summary>
         /// The Admiral service whose health check the heartbeat loop runs every HeartbeatIntervalSeconds. End-to-end
         /// tests run one health check directly instead of waiting for the next heartbeat.
         /// </summary>
@@ -151,6 +161,7 @@ namespace Armada.Server
         private IDockService _Docks = null!;
         private IAdmiralService _Admiral = null!;
         private AgentRuntimeFactory _RuntimeFactory = null!;
+        private RuntimeLoginService? _RuntimeLogins = null;
 
         private Webserver _App = null!;
         private McpHttpServer _McpServer = null!;
@@ -359,6 +370,24 @@ namespace Armada.Server
             _LandingService.Transitions = _Transitions;
             _TemplateService = new MessageTemplateService(_Logging, _PromptTemplateService);
             _RuntimeFactory = new AgentRuntimeFactory(_Logging, ResolveInferenceEndpoint);
+
+            // Runtime logins (1.6.0). This process's planner and Antigravity probe follow RuntimeLogins settings; the one
+            // shared lease table (RuntimeLoginHost.Leases) is used by every launch, usage check and exclusive operation on
+            // this host. Launches resolve each captain's login from the database (tenant, runtime and host checked), and
+            // routing reads each login's status, running missions, MaxConcurrentMissions, cooldown and API key spend.
+            Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins);
+            _RuntimeFactory.LoginResolver = new DatabaseRuntimeLoginResolver(_Database);
+            missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Database);
+            _RuntimeLogins = new RuntimeLoginService(_Database, _Logging);
+            _RuntimeLogins.OnLoginChanged = change =>
+            {
+                _WebSocketHub?.BroadcastRuntimeLoginChange(change);
+                return Task.CompletedTask;
+            };
+            _RuntimeLogins.OnRenewalFailing = evt => _WebSocketHub?.BroadcastRuntimeLoginRenewalFailed(evt);
+            // COMPOSITION (ML-3.x, agent B): the IRuntimeLoginOperations implementation (verify, sign-in, discover, adopt,
+            // import, and the Harbor runtime-login.probe) is constructed here from _RuntimeLogins, _HarborConnectionManager
+            // and Armada.Runtimes.Logins.RuntimeLoginHost.Leases, and exposed to the routes below.
             _FleetCategorizationService = new FleetCategorizationService(_Database, _Settings, _JobService, new CaptainPromptRunner(_RuntimeFactory, _Logging) { Settings = _Settings }, _PromptTemplateService, _Logging);
             _VesselImportService = new VesselImportService(_Database, _Settings, new VesselDiscoveryService(_Database, _Settings), _VesselService, _JobService, _Logging, _FleetCategorizationService);
             _Workspace = new WorkspaceService();
@@ -426,6 +455,11 @@ namespace Armada.Server
                 ? ArmadaMcpConfigBuilder.GetMcpUrl(_Settings.McpPort, ArmadaMcpConfigBuilder.ClientHostFor(_Settings.Rest.Hostname))
                 : _Settings.Harbor.AdvertisedMcpBaseUrl!;
             _HarborConnectionManager = new HarborConnectionManager(_HarborService, _Logging, harborMcpUrl);
+            // API keys go to the login's host (the local writer, or runtimeLoginSetSecret to its Harbor); a deleted login's
+            // scoped Claude Keychain item is removed on its host (locally, or runtimeLoginCleanup).
+            RuntimeLoginHostChannel loginHosts = new RuntimeLoginHostChannel(_HarborConnectionManager, _Logging);
+            _RuntimeLogins.ApiKeyWriter = loginHosts.WriteApiKeyAsync;
+            _RuntimeLogins.HostCredentialRemover = loginHosts.RemoveHostCredentialsAsync;
             _HarborMetricsRecorder = new HarborMetricsRecorder(_Database, _Logging, _Settings.Harbor);
             _HarborConnectionManager.RestoredJobReconnectGrace = TimeSpan.FromSeconds(_Settings.Harbor.HeartbeatTimeoutSeconds);
             _HarborConnectionManager.Metrics = _HarborMetricsRecorder;
@@ -489,10 +523,12 @@ namespace Armada.Server
             // Codex app-server; every other runtime answers Unsupported with its reason); a Custom command runs
             // through the host helper as specified.
             Armada.Core.Services.UsageAccountResolver usageAccounts = new Armada.Core.Services.UsageAccountResolver(_Settings.DataDirectory, _Logging);
+            usageAccounts.RuntimeLogins = new DatabaseRuntimeLoginReader(_Database);
             missionService.UsageSelectionLocalHostId = usageAccounts.HostId;
             while (await _Database.CaptainSelections.AdoptUntrackedExecutionsAsync(1000, usageAccounts.HostId, _TokenSource.Token).ConfigureAwait(false) == 1000)
                 _TokenSource.Token.ThrowIfCancellationRequested();
             Armada.Runtimes.Usage.UsageProbeRegistry usageProbes = new Armada.Runtimes.Usage.UsageProbeRegistry(_Logging, usageAccounts);
+            usageProbes.EnableRuntimeLogins(Armada.Runtimes.Logins.RuntimeLoginHost.Leases);
             Armada.Runtimes.UsageProbeHostRunner usageProbeHostRunner = new Armada.Runtimes.UsageProbeHostRunner(_Logging, usageAccounts, usageProbes.Resolve);
             Armada.Core.Services.LocalHostCommandExecutor usageLocalCommands = new Armada.Core.Services.LocalHostCommandExecutor { UsageProbe = usageProbeHostRunner };
             _UsageCapture = new Armada.Core.Services.UsageCaptureService(
@@ -503,6 +539,8 @@ namespace Armada.Server
                 _HarborConnectionManager,
                 _Logging,
                 lifetime: _TokenSource.Token);
+            // Idle-renewal reports from usage checks update their login, raise login.changed, and notify after repeated failures.
+            _UsageCapture.LoginObservations = new RuntimeLoginRenewalRecorder(_RuntimeLogins);
             // Committed observations set, extend or release each member captain's quota-owned hold. Captures are per
             // runtime login, so an exhausted login holds only its own captains.
             if (captainService is CaptainService quotaCaptains)
@@ -1620,6 +1658,7 @@ namespace Armada.Server
             {
                 BlackBox = _BlackBox,
                 UsageSelectionConfiguration = _UsageSelectionConfiguration,
+                RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings),
                 OnUsageCaptureSettingsChanged = async () =>
                 {
                     _UsageCapture.Invalidate();
@@ -1629,6 +1668,9 @@ namespace Armada.Server
                 .Register(_App, authenticate, _AuthorizationService);
 
             new StorageRoutes(_StorageInventory, _JsonOptions).Register(_App, authenticate, _AuthorizationService);
+
+            // COMPOSITION (Phase 6, agent C): register the runtime login REST routes here with _RuntimeLogins (and agent B's
+            // IRuntimeLoginOperations); the MCP tools take the same service through McpToolRegistrar.
 
             // Fleets
             new FleetRoutes(_Database, EmitEventAsync, _JsonOptions)

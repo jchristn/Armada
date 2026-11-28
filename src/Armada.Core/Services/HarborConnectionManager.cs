@@ -92,6 +92,8 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborDeferredLaunchAck>> _PendingDeferredLaunch = new ConcurrentDictionary<string, TaskCompletionSource<HarborDeferredLaunchAck>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborDockResult>> _PendingDock = new ConcurrentDictionary<string, TaskCompletionSource<HarborDockResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborFileResult>> _PendingFile = new ConcurrentDictionary<string, TaskCompletionSource<HarborFileResult>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginSetSecretResult>> _PendingLoginSecret = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginSetSecretResult>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>> _PendingLoginCleanup = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, string> _PendingOwners = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, IHarborJobListener> _JobListeners = new ConcurrentDictionary<string, IHarborJobListener>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<int, HarborJobHandle> _JobsByProcessId = new ConcurrentDictionary<int, HarborJobHandle>();
@@ -367,6 +369,8 @@ namespace Armada.Core.Services
                 HarborGitResult gitReply => gitReply.RequestId ?? String.Empty,
                 HarborDockResult dockReply => dockReply.RequestId ?? String.Empty,
                 HarborFileResult fileReply => fileReply.RequestId ?? String.Empty,
+                HarborRuntimeLoginSetSecretResult secretReply => secretReply.RequestId ?? String.Empty,
+                HarborRuntimeLoginCleanupResult cleanupReply => cleanupReply.RequestId ?? String.Empty,
                 HarborDeferredLaunchAck deferredReply => deferredReply.RequestId ?? String.Empty,
                 _ => null
             };
@@ -558,6 +562,52 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(request.RequestId)) throw new ArgumentException("File request is missing a request id.");
             HarborConnection connection = RequireDockHost(harborId);
             return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingFile, timeoutMs, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Send a runtime login's API key to the login's Harbor (<c>runtimeLoginSetSecret</c>, ML-2.18) and await the
+        /// result, which carries only the key's preview. The key is never logged. Returns null when the Harbor does not
+        /// reply within the timeout.
+        /// </summary>
+        /// <param name="harborId">The login's Harbor.</param>
+        /// <param name="request">The request (its RequestId correlates the reply).</param>
+        /// <param name="timeoutMs">Timeout in milliseconds; values below 1 mean wait indefinitely.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result, or null on timeout.</returns>
+        /// <exception cref="ArgumentNullException">harborId or request is null.</exception>
+        /// <exception cref="ArgumentException">The request has no request id.</exception>
+        /// <exception cref="InvalidOperationException">The Harbor is not connected, does not support runtime logins, or its
+        /// link closes before it replies.</exception>
+        public async Task<HarborRuntimeLoginSetSecretResult?> SendRuntimeLoginSecretAsync(string harborId, HarborRuntimeLoginSetSecretRequest request, int timeoutMs, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            if (String.IsNullOrWhiteSpace(request.RequestId)) throw new ArgumentException("Runtime login secret request is missing a request id.");
+            HarborConnection connection = RequireRuntimeLoginHost(harborId);
+            return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingLoginSecret, timeoutMs, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Ask a Harbor to remove what a deleted runtime login left on its host outside its directory
+        /// (<c>runtimeLoginCleanup</c>: the scoped Keychain item of a Claude Code login) and await the result. Returns null
+        /// when the Harbor does not reply within the timeout.
+        /// </summary>
+        /// <param name="harborId">The login's Harbor.</param>
+        /// <param name="request">The request (its RequestId correlates the reply).</param>
+        /// <param name="timeoutMs">Timeout in milliseconds; values below 1 mean wait indefinitely.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result, or null on timeout.</returns>
+        /// <exception cref="ArgumentNullException">harborId or request is null.</exception>
+        /// <exception cref="ArgumentException">The request has no request id.</exception>
+        /// <exception cref="InvalidOperationException">The Harbor is not connected, does not support runtime logins, or its
+        /// link closes before it replies.</exception>
+        public async Task<HarborRuntimeLoginCleanupResult?> SendRuntimeLoginCleanupAsync(string harborId, HarborRuntimeLoginCleanupRequest request, int timeoutMs, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            if (String.IsNullOrWhiteSpace(request.RequestId)) throw new ArgumentException("Runtime login cleanup request is missing a request id.");
+            HarborConnection connection = RequireRuntimeLoginHost(harborId);
+            return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingLoginCleanup, timeoutMs, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1271,6 +1321,20 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborRuntimeLoginSetSecretResult secretResult)
+            {
+                if (_PendingLoginSecret.TryRemove(secretResult.RequestId, out TaskCompletionSource<HarborRuntimeLoginSetSecretResult>? pendingSecret))
+                    pendingSecret.TrySetResult(secretResult);
+                return;
+            }
+
+            if (message is HarborRuntimeLoginCleanupResult cleanupResult)
+            {
+                if (_PendingLoginCleanup.TryRemove(cleanupResult.RequestId, out TaskCompletionSource<HarborRuntimeLoginCleanupResult>? pendingCleanup))
+                    pendingCleanup.TrySetResult(cleanupResult);
+                return;
+            }
+
             if (message is HarborDeferredLaunchAck deferredAck)
             {
                 if (_PendingDeferredLaunch.TryRemove(deferredAck.RequestId, out TaskCompletionSource<HarborDeferredLaunchAck>? pendingDeferred))
@@ -1533,6 +1597,15 @@ namespace Armada.Core.Services
             return false;
         }
 
+        private HarborConnection RequireRuntimeLoginHost(string harborId)
+        {
+            if (!_Connections.TryGetValue(harborId, out HarborConnection? connection))
+                throw new InvalidOperationException("Harbor " + harborId + " is not connected; its runtime logins are unavailable until it reconnects.");
+            if (!HarborCapabilityFlags.Supports(connection!.Capabilities, HarborCapabilityFlags.RuntimeLogins))
+                throw new InvalidOperationException("Harbor " + harborId + " does not support runtime logins (capability '" + HarborCapabilityFlags.RuntimeLogins + "'); update it.");
+            return connection;
+        }
+
         private HarborConnection RequireDockHost(string harborId)
         {
             if (!_Connections.TryGetValue(harborId, out HarborConnection? connection))
@@ -1588,6 +1661,8 @@ namespace Armada.Core.Services
                 if (_PendingDeferredLaunch.TryGetValue(owner.Key, out TaskCompletionSource<HarborDeferredLaunchAck>? deferred) && deferred.TrySetException(reason)) failed++;
                 if (_PendingDock.TryGetValue(owner.Key, out TaskCompletionSource<HarborDockResult>? dock) && dock.TrySetException(reason)) failed++;
                 if (_PendingFile.TryGetValue(owner.Key, out TaskCompletionSource<HarborFileResult>? file) && file.TrySetException(reason)) failed++;
+                if (_PendingLoginSecret.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginSetSecretResult>? secret) && secret.TrySetException(reason)) failed++;
+                if (_PendingLoginCleanup.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginCleanupResult>? cleanup) && cleanup.TrySetException(reason)) failed++;
             }
             return failed;
         }

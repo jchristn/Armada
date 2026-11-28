@@ -112,6 +112,23 @@ namespace Armada.Harbor
         /// </summary>
         public List<string> RepositoryRoots { get; set; } = new List<string>();
 
+        /// <summary>
+        /// Runtime login settings for the logins this Harbor hosts (managed root, launch variables, renewal, Antigravity
+        /// capability check), the same tree as the Admiral's <c>RuntimeLogins</c>. Read at startup. Null restores the
+        /// defaults.
+        /// </summary>
+        public Armada.Core.Settings.RuntimeLoginSettings RuntimeLogins
+        {
+            get => _RuntimeLogins;
+            set => _RuntimeLogins = value ?? new Armada.Core.Settings.RuntimeLoginSettings();
+        }
+
+        #endregion
+
+        #region Private-Members
+
+        private Armada.Core.Settings.RuntimeLoginSettings _RuntimeLogins = new Armada.Core.Settings.RuntimeLoginSettings();
+
         #endregion
 
         #region Public-Methods

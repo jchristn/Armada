@@ -504,6 +504,40 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Broadcast a runtime login change (<c>login.changed</c>) to the sockets that can read the login, with the same
+        /// visibility as captain events: the login's tenant, and only its owner when it is user-scoped. The payload names
+        /// the login, its status and the captain a bind or unbind concerns, never a credential or a directory.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        public void BroadcastRuntimeLoginChange(RuntimeLoginChange change)
+        {
+            if (change == null) return;
+            BroadcastToRecordReaders(change.TenantId, change.UserId, RuntimeLoginChange.EventType, new
+            {
+                loginId = change.LoginId,
+                name = change.Name,
+                runtime = change.Runtime.ToString(),
+                harborId = change.HarborId,
+                kind = change.Kind.ToString(),
+                status = change.Status.ToString(),
+                captainId = change.CaptainId,
+                changedUtc = change.ChangedUtc
+            });
+            RaiseEntityChanged("runtime_login", change.LoginId);
+        }
+
+        /// <summary>
+        /// Broadcast a <c>login.renewal_failed</c> notification (a login's idle renewal failed repeatedly) to the sockets that
+        /// can read the login.
+        /// </summary>
+        /// <param name="evt">The recorded event.</param>
+        public void BroadcastRuntimeLoginRenewalFailed(ArmadaEvent evt)
+        {
+            if (evt == null) return;
+            BroadcastToRecordReaders(evt.TenantId, evt.UserId, RuntimeLoginService.RenewalFailingEventType, evt);
+        }
+
+        /// <summary>
         /// Broadcast a structured check-run change to the sockets that can read the run.
         /// </summary>
         /// <param name="run">Changed check run.</param>

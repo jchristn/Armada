@@ -60,6 +60,7 @@ Server to Harbor:
 | `deferredLaunch` | `HarborDeferredLaunchRequest` | arm a one-shot cutover: after the Admiral exits, launch a new slot, health-check it, and roll back on failure |
 | `heartbeatAck` | `HarborHeartbeatAck` | acknowledge a heartbeat that carries a `sequence`, so the Harbor can time the link's round trip |
 | `runtimeLoginSetSecret` | `HarborRuntimeLoginSetSecretRequest` | store (or, with a null `apiKey`, remove) an API-key runtime login's key in the login directory on the Harbor host, owner-only (1.6.0, only to a Harbor that advertises `runtime-logins`) |
+| `runtimeLoginCleanup` | `HarborRuntimeLoginCleanupRequest` | after a runtime login hosted on the Harbor is deleted, remove what it left outside its directory (the scoped macOS Keychain item of a Claude Code login); the default login and the directory are never touched (1.6.0, only to a Harbor that advertises `runtime-logins`) |
 
 Harbor to server:
 
@@ -74,6 +75,7 @@ Harbor to server:
 | `dockResult` | `HarborDockResult` | the result of a dock request |
 | `fileResult` | `HarborFileResult` | the result of a file request |
 | `runtimeLoginSetSecretResult` | `HarborRuntimeLoginSetSecretResult` | the result of a set-secret request: `success`, the key's four-character `apiKeyPreview`, `resolvedDirectory`, an access `warning`, or an `error`; never the key |
+| `runtimeLoginCleanupResult` | `HarborRuntimeLoginCleanupResult` | the result of a cleanup request: `success`, or an `error` |
 | `deferredLaunchAck` | `HarborDeferredLaunchAck` | confirm a deferred-launch instruction is armed |
 | `heartbeat` | `HarborHeartbeat` | liveness, the set of jobs still running, and the Harbor's view of link health (round trip and reconnects) |
 | `error` | `HarborError` | a command could not be carried out, or a job failed abnormally |
@@ -247,7 +249,7 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 | `api-edit-line-prefix-guard-v1` | rejects edits and writes whose text carries `read_file` line-number prefixes | 1.5.0 |
 | `api-context-discovery-v1` | discovers a model's served context window on the Harbor | 1.5.0 |
 | `api-model-warmup-v1` | loads an Ollama model with `keep_alive` before the first turn | 1.5.0 |
-| `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
+| `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret` and `runtimeLoginCleanup`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
 
 Reserved flags are declared but not advertised until their behavior ships. The Admiral expects every flag its own
 Harbor build advertises. For a Harbor that lacks one, `handshakeAck.missingCapabilities` lists the missing names (null

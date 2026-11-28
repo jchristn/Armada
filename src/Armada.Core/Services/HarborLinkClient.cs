@@ -116,6 +116,19 @@ namespace Armada.Core.Services
         /// <summary>Optional bounded local storage collector. Runs off the socket and heartbeat paths.</summary>
         public Func<CancellationToken, Task<StorageHostReport>>? StorageCollector { get; set; }
 
+        /// <summary>
+        /// Writes a runtime login's API key on this host for a <c>runtimeLoginSetSecret</c> request (the Harbor composes
+        /// it with the host's login secret writer). Null answers every request with "runtime logins are not supported".
+        /// The key is never logged.
+        /// </summary>
+        public Func<HarborRuntimeLoginSetSecretRequest, HarborRuntimeLoginSetSecretResult>? RuntimeLoginSecrets { get; set; }
+
+        /// <summary>
+        /// Removes what a deleted runtime login left on this host for a <c>runtimeLoginCleanup</c> request (the scoped
+        /// Keychain item of a Claude Code login). Null answers every request with "runtime logins are not supported".
+        /// </summary>
+        public Func<HarborRuntimeLoginCleanupRequest, CancellationToken, Task<HarborRuntimeLoginCleanupResult>>? RuntimeLoginCleanup { get; set; }
+
         private StorageHostReport? _StorageReport;
 
         #region Private-Members
@@ -518,6 +531,18 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborRuntimeLoginSetSecretRequest secret)
+            {
+                _ = Task.Run(() => HandleRuntimeLoginSecret(secret));
+                return;
+            }
+
+            if (message is HarborRuntimeLoginCleanupRequest cleanup)
+            {
+                _ = Task.Run(() => HandleRuntimeLoginCleanupAsync(cleanup, token));
+                return;
+            }
+
             _Logging.Debug(_Header + "ignoring message " + message.GetType().Name);
         }
 
@@ -688,6 +713,46 @@ namespace Armada.Core.Services
 
             Enqueue(result);
             LogEntry(_LogClassifier.DockResult(dock, result));
+        }
+
+        private void HandleRuntimeLoginSecret(HarborRuntimeLoginSetSecretRequest request)
+        {
+            HarborRuntimeLoginSetSecretResult result;
+            Func<HarborRuntimeLoginSetSecretRequest, HarborRuntimeLoginSetSecretResult>? handler = RuntimeLoginSecrets;
+            if (handler == null)
+            {
+                result = new HarborRuntimeLoginSetSecretResult { RequestId = request.RequestId, Error = "this Harbor does not support runtime logins" };
+            }
+            else
+            {
+                try { result = handler(request); }
+                catch (Exception ex) { result = new HarborRuntimeLoginSetSecretResult { RequestId = request.RequestId, Error = ex.GetType().Name + ": the key could not be stored" }; }
+            }
+
+            result.RequestId = request.RequestId;
+            result.CorrelationId = request.CorrelationId;
+            Enqueue(result);
+            _Logging.Info(_Header + "runtime login " + request.LoginId + " API key " + (result.Success ? "stored" : "not stored" + (result.Error != null ? " (" + result.Error + ")" : "")));
+        }
+
+        private async Task HandleRuntimeLoginCleanupAsync(HarborRuntimeLoginCleanupRequest request, CancellationToken token)
+        {
+            HarborRuntimeLoginCleanupResult result;
+            Func<HarborRuntimeLoginCleanupRequest, CancellationToken, Task<HarborRuntimeLoginCleanupResult>>? handler = RuntimeLoginCleanup;
+            if (handler == null)
+            {
+                result = new HarborRuntimeLoginCleanupResult { RequestId = request.RequestId, Error = "this Harbor does not support runtime logins" };
+            }
+            else
+            {
+                try { result = await handler(request, token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+                catch (Exception ex) { result = new HarborRuntimeLoginCleanupResult { RequestId = request.RequestId, Error = ex.Message }; }
+            }
+
+            result.RequestId = request.RequestId;
+            result.CorrelationId = request.CorrelationId;
+            Enqueue(result);
         }
 
         private async Task HandleFileAsync(HarborFileRequest file, CancellationToken token)

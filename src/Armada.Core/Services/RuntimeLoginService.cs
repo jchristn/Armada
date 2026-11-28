@@ -36,6 +36,25 @@ namespace Armada.Core.Services
         /// </summary>
         public Func<RuntimeLogin, string, CancellationToken, Task>? ApiKeyWriter { get; set; } = null;
 
+        /// <summary>
+        /// Removes what a deleted login left on its host outside its directory (the scoped macOS Keychain item of a Claude
+        /// Code login), given the deleted login. Runs after the row is deleted; failures are logged and never undo the
+        /// delete. Null (the default) removes nothing.
+        /// </summary>
+        public Func<RuntimeLogin, CancellationToken, Task>? HostCredentialRemover { get; set; } = null;
+
+        /// <summary>
+        /// Called with the recorded <c>login.renewal_failed</c> event when a login's idle renewal fails
+        /// <see cref="RuntimeLoginRenewalApplier.NotifyAfterFailures"/> times in a row, for live delivery. Null delivers
+        /// nothing live; the event log entry is written either way. Exceptions it throws are logged and swallowed.
+        /// </summary>
+        public Action<ArmadaEvent>? OnRenewalFailing { get; set; } = null;
+
+        /// <summary>
+        /// Event type recorded when a login's renewal fails repeatedly.
+        /// </summary>
+        public const string RenewalFailingEventType = "login.renewal_failed";
+
         #endregion
 
         #region Private-Members
@@ -244,6 +263,36 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Record the outcome of an idle sign-in renewal reported by a usage check on the login's host
+        /// (<see cref="RuntimeLoginRenewalApplier.Apply"/>): last attempt, outcome, failure streak, expiry, and SignedOut on a
+        /// rejected refresh. Saves the login, raises <c>login.changed</c>, and when the failure streak reaches
+        /// <see cref="RuntimeLoginRenewalApplier.NotifyAfterFailures"/> records a <c>login.renewal_failed</c> event and
+        /// calls <see cref="OnRenewalFailing"/>. A report that attempted nothing and carries no expiry changes nothing.
+        /// </summary>
+        /// <param name="tenantId">Tenant of the login; null or empty for an untenanted deployment.</param>
+        /// <param name="id">Login id.</param>
+        /// <param name="report">The host's renewal report.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The saved login, or null when it no longer exists.</returns>
+        /// <exception cref="ArgumentNullException">id or report is null.</exception>
+        public async Task<RuntimeLogin?> RecordRenewalAsync(string? tenantId, string id, RuntimeLoginRenewalReport report, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            RuntimeLogin? existing = await ReadAsync(String.IsNullOrWhiteSpace(tenantId) ? null : tenantId, id, token).ConfigureAwait(false);
+            if (existing == null) return null;
+            if (!report.Attempted && !report.LoginExpiresUtc.HasValue) return existing;
+
+            RuntimeLoginStatusEnum before = existing.Status;
+            bool notify = RuntimeLoginRenewalApplier.Apply(existing, report);
+            RuntimeLogin updated = await _Database.RuntimeLogins.UpdateAsync(existing, token).ConfigureAwait(false);
+            RuntimeLoginChangeKindEnum kind = updated.Status != before ? RuntimeLoginChangeKindEnum.StatusChanged : RuntimeLoginChangeKindEnum.Updated;
+            await RaiseAsync(new RuntimeLoginChange(updated, kind), token).ConfigureAwait(false);
+            if (notify) await RaiseRenewalFailingAsync(updated, token).ConfigureAwait(false);
+            return updated;
+        }
+
+        /// <summary>
         /// Set every login hosted on a Harbor to <see cref="RuntimeLoginStatusEnum.Unreachable"/>, as when the Harbor is
         /// deleted. The logins are kept so their captains can be moved or the Harbor registered again.
         /// </summary>
@@ -332,6 +381,17 @@ namespace Armada.Core.Services
             }
 
             await RaiseAsync(new RuntimeLoginChange(existing, RuntimeLoginChangeKindEnum.Deleted), token).ConfigureAwait(false);
+
+            Func<RuntimeLogin, CancellationToken, Task>? remover = HostCredentialRemover;
+            if (remover != null)
+            {
+                try { await remover(existing, token).ConfigureAwait(false); }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    _Logging.Warn(_Header + "deleted runtime login " + existing.Id + " but could not remove its host credential item on " + HostLabel(existing.HarborId) + ": " + ex.Message);
+                }
+            }
+
             return result;
         }
 
@@ -500,6 +560,31 @@ namespace Armada.Core.Services
             {
                 _Logging.Warn(_Header + "login.changed handler failed for " + change.LoginId + ": " + ex.Message);
             }
+        }
+
+        private async Task RaiseRenewalFailingAsync(RuntimeLogin login, CancellationToken token)
+        {
+            ArmadaEvent evt = new ArmadaEvent(RenewalFailingEventType, "Runtime login '" + login.Name + "' could not renew its sign-in " + login.RenewalFailureStreak
+                + " times in a row (" + (login.LastRenewalOutcome?.ToString() ?? "unknown") + "). Usage for this login may go stale; verify it or sign in again.");
+            evt.TenantId = login.TenantId;
+            evt.UserId = login.UserId;
+            evt.EntityType = "runtime_login";
+            evt.EntityId = login.Id;
+            evt.Payload = JsonSerializer.Serialize(new RuntimeLoginChange(login, RuntimeLoginChangeKindEnum.StatusChanged));
+            try
+            {
+                await _Database.Events.CreateAsync(evt, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "could not record " + RenewalFailingEventType + " for " + login.Id + ": " + ex.Message);
+            }
+
+            _Logging.Warn(_Header + evt.Message);
+            Action<ArmadaEvent>? handler = OnRenewalFailing;
+            if (handler == null) return;
+            try { handler(evt); }
+            catch (Exception ex) { _Logging.Warn(_Header + RenewalFailingEventType + " handler failed for " + login.Id + ": " + ex.Message); }
         }
 
         private static string Describe(RuntimeLoginChange change)
