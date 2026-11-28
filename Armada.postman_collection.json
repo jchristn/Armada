@@ -505,6 +505,11 @@
         {
             "key": "usageSelectionRevision",
             "value": "0"
+        },
+        {
+            "key": "runtimeLoginId",
+            "value": "",
+            "type": "string"
         }
     ],
     "item": [
@@ -3722,6 +3727,147 @@
                         },
                         "description": "Each mission may name a Persona and a Mode. When every mission names a persona and no pipeline is given, the vessel and fleet default pipelines are skipped and each mission runs as one stage with its persona; a single-stage pipeline takes the persona; a multi-stage pipeline picks its own personas and ignores it. Mode is Implementation (default), Audit, or Research; Audit and Research are read-only report modes whose empty diff counts as success, and every stage of the mission gets the mode. The same fields are accepted by the MCP dispatch tool."
                     }
+                },
+                {
+                    "name": "Dispatch to lowest usage Claude Code",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200 || pm.response.code === 201) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.Id) pm.collectionVariables.set('voyageId', json.Id);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Title\": \"Lowest usage Claude Code\",\n  \"Description\": \"Spread work across Claude Code logins by remaining allowance\",\n  \"VesselId\": \"{{vesselId}}\",\n  \"CaptainTarget\": {\n    \"Kind\": \"Runtime\",\n    \"Runtime\": \"ClaudeCode\",\n    \"Strategy\": \"MostRemainingAllowance\",\n    \"Strict\": false\n  },\n  \"Missions\": [\n    {\n      \"Title\": \"Add rate limiting\",\n      \"Description\": \"Add rate limiting middleware to all endpoints\"\n    },\n    {\n      \"Title\": \"Add request logging\",\n      \"Description\": \"Log all requests with correlation IDs\"\n    }\n  ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/voyages",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "voyages"
+                            ]
+                        },
+                        "description": "Every mission goes to the Claude Code captain whose login has the most remaining allowance (lowest usage across the five-hour, weekly and model windows, measured per login). The voyage-level CaptainTarget applies to each mission that names neither CaptainTarget nor RequestedCaptainId."
+                    }
+                },
+                {
+                    "name": "Any Codex",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200 || pm.response.code === 201) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.Id) pm.collectionVariables.set('voyageId', json.Id);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Title\": \"Any Codex\",\n  \"Description\": \"Codex only\",\n  \"VesselId\": \"{{vesselId}}\",\n  \"Missions\": [\n    {\n      \"Title\": \"Port the parser\",\n      \"Description\": \"Port the config parser to the new schema\",\n      \"CaptainTarget\": {\n        \"Kind\": \"Runtime\",\n        \"Runtime\": \"Codex\",\n        \"Strict\": true\n      }\n    }\n  ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/voyages",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "voyages"
+                            ]
+                        },
+                        "description": "Run the mission on any Codex captain. Strict waits for one instead of falling back to other routing."
+                    }
+                },
+                {
+                    "name": "Dispatch with Per-Persona Targets",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200 || pm.response.code === 201) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.Id) pm.collectionVariables.set('voyageId', json.Id);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Title\": \"Worker Claude, Judge Codex\",\n  \"Description\": \"Mixed vendors per stage\",\n  \"VesselId\": \"{{vesselId}}\",\n  \"Pipeline\": \"Reviewed\",\n  \"Missions\": [\n    {\n      \"Title\": \"Add input validation\",\n      \"Description\": \"Validate all POST request bodies\"\n    }\n  ],\n  \"CaptainAssignments\": [\n    {\n      \"Persona\": \"Worker\",\n      \"Runtime\": \"ClaudeCode\",\n      \"Strategy\": \"MostRemainingAllowance\"\n    },\n    {\n      \"Persona\": \"Judge\",\n      \"LoginId\": \"{{runtimeLoginId}}\",\n      \"StrictCaptain\": true\n    }\n  ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/voyages",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "voyages"
+                            ]
+                        },
+                        "description": "Captain assignments per persona: the Worker runs on lowest usage Claude Code and the Judge on a captain of one login. Rows may name CaptainId, LoginId or Runtime (with optional Model and Strategy), plus FallbackTier and StrictCaptain."
+                    }
                 }
             ]
         },
@@ -4796,6 +4942,53 @@
                         },
                         "description": "Wait aggregates over a window (default the last 24 hours, at most 31 days): slot wait p50/p95/max, wait by gate and about 48 time buckets. Optional vesselId and captainId filters; captainId counts the waits of missions the captain went on to run and the open waits of missions pinned to it."
                     }
+                },
+                {
+                    "name": "Create Mission (Captain Target)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200 || pm.response.code === 201) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.Id) pm.collectionVariables.set('missionId', json.Id);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Title\": \"Fix login bug\",\n  \"Description\": \"Validate email addresses on the login form.\",\n  \"VesselId\": \"{{vesselId}}\",\n  \"CaptainTarget\": {\n    \"Kind\": \"Login\",\n    \"LoginId\": \"{{runtimeLoginId}}\",\n    \"Strict\": false\n  }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/missions",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "missions"
+                            ]
+                        },
+                        "description": "Create a mission with a CaptainTarget: Kind Captain (CaptainId), Login (LoginId: any captain on that login) or Runtime (Runtime with optional Model: any captain of that runtime), an optional Strategy (MostRemainingAllowance is lowest usage, measured per login) and Strict (wait for a match instead of falling back). An invalid target is 400. When a different RequestedCaptainId is also sent, the target wins and the X-Armada-Captain-Target header says so. Saves the ID to missionId."
+                    }
                 }
             ]
         },
@@ -5592,6 +5785,824 @@
                             "body": "{\n  \"Id\": \"bat_mvq0z9y8x7w6v5u4t3s2r1q0\",\n  \"TenantId\": \"default\",\n  \"CaptainId\": \"cpt_mvq0z9y8x7w6v5u4t3s2r1q0\",\n  \"Packs\": [\n    \"csharp\"\n  ],\n  \"Status\": \"Cancelled\",\n  \"Pipeline\": \"Gate-A\",\n  \"TotalTasks\": 10,\n  \"PassedCount\": 3,\n  \"FailedCount\": 0,\n  \"FailureReason\": \"The gate client was stopped.\"\n}"
                         }
                     ]
+                },
+                {
+                    "name": "Create Captain on Runtime Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200 || pm.response.code === 201) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.Id) pm.collectionVariables.set('captainId', json.Id);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"claude-foundation-1\",\n  \"Runtime\": \"ClaudeCode\",\n  \"LoginId\": \"{{runtimeLoginId}}\",\n  \"maxConcurrency\": 1\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captains",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captains"
+                            ]
+                        },
+                        "description": "Create a captain that runs as a runtime login (LoginId). The login's runtime and host must match the captain's (400 RuntimeLoginMismatch otherwise). Two captains on one login share its quota and cooldowns. Saves the ID to captainId."
+                    }
+                },
+                {
+                    "name": "Bind Captain to Runtime Login",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"LoginId\": \"{{runtimeLoginId}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captains/{{captainId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captains",
+                                "{{captainId}}"
+                            ]
+                        },
+                        "description": "Bind a captain to a runtime login. An empty LoginId returns the captain to the host default login. Captain reads then carry a Login summary: name, runtime, host, account email per RuntimeLogins.IdentityDisplay, status."
+                    }
+                },
+                {
+                    "name": "List Captains on a Runtime Login",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captains?loginId={{runtimeLoginId}}&pageSize=25",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captains"
+                            ],
+                            "query": [
+                                {
+                                    "key": "loginId",
+                                    "value": "{{runtimeLoginId}}"
+                                },
+                                {
+                                    "key": "pageSize",
+                                    "value": "25"
+                                }
+                            ]
+                        },
+                        "description": "Only captains bound to this runtime login (loginId filter)."
+                    }
+                },
+                {
+                    "name": "Enumerate Captains on a Runtime Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"PageNumber\": 1,\n  \"PageSize\": 25,\n  \"LoginId\": \"{{runtimeLoginId}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captains/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captains",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Enumerate with the LoginId filter in the body."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Runtime Logins",
+            "description": "Runtime logins (1.6.0): one vendor account for one harness (ClaudeCode, Codex, Gemini, Antigravity, Cursor, OpenCode, Pi, Mux) on one host (the Admiral, or a Harbor). A captain bound to a login (LoginId) runs as that account; a captain with no login uses the host default login, exactly as in 1.5.0. Several captains may share one login and then share its quota and cooldowns.\n\nModes: HostDefault (the CLI's default location), ConfigDirectory (a directory of its own, under ~/.armada/logins/ when managed) and ApiKey (a key sent once in the write-only apiKey field; responses carry only HasApiKey and ApiKeyPreview, and request history never records it).\n\nReads need captain read permission; writes and host operations (verify, sign-in, discover, adopt, import, api-key, drain) need captain write permission (tenant admin). Every request is tenant scoped: a login in another tenant is 404. Account emails follow the RuntimeLogins.IdentityDisplay setting (Full, or Masked such as p***@example.com). Host operations answer 503 when the Admiral has no host-side login operations.\n\nTypical flow: Create Runtime Login (saves runtimeLoginId), Get Sign-In Commands, run the command on the host, Verify Runtime Login, then bind captains with Captains > Bind Captain to Runtime Login.",
+            "item": [
+                {
+                    "name": "List Runtime Logins",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins?pageNumber=1&pageSize=25&runtime=ClaudeCode&sortBy=Name",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins"
+                            ],
+                            "query": [
+                                {
+                                    "key": "pageNumber",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "pageSize",
+                                    "value": "25"
+                                },
+                                {
+                                    "key": "runtime",
+                                    "value": "ClaudeCode"
+                                },
+                                {
+                                    "key": "sortBy",
+                                    "value": "Name"
+                                }
+                            ]
+                        },
+                        "description": "One page of logins in the caller's tenant (a global administrator sees every tenant). Filters: runtime, harborId, admiralHostOnly, status (Unverified, SignedIn, SignedOut, Expired, Unreachable, Error), name (contains), accountEmail (equals), active, sortBy (CreatedUtc, Name, LastVerifiedUtc) and order. pageSize is 1 to 1000 (default 10)."
+                    }
+                },
+                {
+                    "name": "Enumerate Runtime Logins",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"PageNumber\": 1,\n  \"PageSize\": 25,\n  \"Status\": \"SignedIn\",\n  \"Runtime\": \"ClaudeCode\",\n  \"Active\": true,\n  \"SortBy\": \"Name\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Paginated, filtered enumeration. The body is the shared EnumerationQuery (PageNumber, PageSize, Order, CreatedAfter, CreatedBefore, Status) plus Runtime, HarborId, AdmiralHostOnly, Name, AccountEmail, Active and SortBy. Querystring values override the body."
+                    }
+                },
+                {
+                    "name": "Create Runtime Login (Subscription)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200 || pm.response.code === 201) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.Id) pm.collectionVariables.set('runtimeLoginId', json.Id);",
+                                    "}",
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"personal\",\n  \"Runtime\": \"ClaudeCode\",\n  \"Mode\": \"ConfigDirectory\",\n  \"ConfigDirectory\": \"~/.armada/logins/personal\",\n  \"MaxConcurrentMissions\": 2,\n  \"Notes\": \"Personal account (personal@example.com)\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins"
+                            ]
+                        },
+                        "description": "Create a subscription login for Claude Code in its own config directory on the Admiral host. The login starts Unverified: run Get Sign-In Commands, sign in on the host, then Verify Runtime Login. Names are unique per tenant, host and runtime (409). Saves the ID to runtimeLoginId."
+                    }
+                },
+                {
+                    "name": "Create Runtime Login (Codex)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"codex-a\",\n  \"Runtime\": \"Codex\",\n  \"Mode\": \"ConfigDirectory\",\n  \"ConfigDirectory\": \"~/.armada/logins/codex-a\",\n  \"Notes\": \"Codex account codex-a@example.com\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins"
+                            ]
+                        },
+                        "description": "Create a login for a second vendor: a Codex account in its own CODEX_HOME. Omit ConfigDirectory to let the host pick a managed directory under RuntimeLogins.ManagedRoot."
+                    }
+                },
+                {
+                    "name": "Create Runtime Login (API Key)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"work-api\",\n  \"Runtime\": \"ClaudeCode\",\n  \"Mode\": \"ApiKey\",\n  \"ConfigDirectory\": \"~/.armada/logins/work-api\",\n  \"apiKey\": \"sk-example-not-a-real-key-0000\",\n  \"Notes\": \"Billing for work@example.net\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins"
+                            ]
+                        },
+                        "description": "Create an API-key login. The apiKey field is write-only: it is written on the login's host with owner-only access, and only HasApiKey and the four-character ApiKeyPreview come back. 503 when no host can store keys."
+                    }
+                },
+                {
+                    "name": "Discover Runtime Logins",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/discover",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "discover"
+                            ]
+                        },
+                        "description": "List login locations on the Admiral host that Armada does not track yet (add ?harborId={{harborId}} to inspect a Harbor). Read-only: nothing is created or moved. Candidates show Runtime, Mode, ConfigDirectory, Status and AccountEmail."
+                    }
+                },
+                {
+                    "name": "Adopt Runtime Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200 || pm.response.code === 201) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.Id) pm.collectionVariables.set('runtimeLoginId', json.Id);",
+                                    "}",
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"foundation\",\n  \"Runtime\": \"ClaudeCode\",\n  \"Mode\": \"ConfigDirectory\",\n  \"ConfigDirectory\": \"~/.armada/logins/foundation\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/adopt",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "adopt"
+                            ]
+                        },
+                        "description": "Track a discovered login and verify it. The source directory is used in place, never moved. Saves the ID to runtimeLoginId."
+                    }
+                },
+                {
+                    "name": "Get Runtime Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}"
+                            ]
+                        },
+                        "description": "One login: host, mode, directory, observed account (AccountEmail such as foundation@example.org, organization, plan), status, expiry and renewal state. Never a credential."
+                    }
+                },
+                {
+                    "name": "Update Runtime Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"personal-main\",\n  \"MaxConcurrentMissions\": 3,\n  \"Notes\": \"Primary account personal@example.com\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}"
+                            ]
+                        },
+                        "description": "Change name, host, runtime, mode, directory, concurrency cap, notes or active flag. Omitted fields keep their values; an empty string clears ConfigDirectory, HarborId and Notes; MaxConcurrentMissions 0 clears the cap. Changing the runtime or host while captains are bound is 400 (RuntimeLoginMismatch); changes that need the login idle are 409 (RuntimeLoginBusy) while missions run."
+                    }
+                },
+                {
+                    "name": "Get Sign-In Commands",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/sign-in",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "sign-in"
+                            ]
+                        },
+                        "description": "The exact command to sign this login in on its host, per shell (POSIX and PowerShell), with notes. Armada never runs it; run it in a terminal on the host, then Verify Runtime Login."
+                    }
+                },
+                {
+                    "name": "Verify Runtime Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/verify",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "verify"
+                            ]
+                        },
+                        "description": "Probe the login on its host now and record the observed status, account email and expiry. 503 when the Admiral has no host-side login operations."
+                    }
+                },
+                {
+                    "name": "Get Runtime Login Usage",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/usage",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "usage"
+                            ]
+                        },
+                        "description": "Latest usage snapshot for each account the login's bound captains report (five-hour, weekly and model windows, band, freshness). Empty when nothing was captured yet."
+                    }
+                },
+                {
+                    "name": "List Captains on Runtime Login",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/captains?pageNumber=1&pageSize=25",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "captains"
+                            ],
+                            "query": [
+                                {
+                                    "key": "pageNumber",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "pageSize",
+                                    "value": "25"
+                                }
+                            ]
+                        },
+                        "description": "One page of the captains that run as this login, ordered by name. Regular users see only their own captains."
+                    }
+                },
+                {
+                    "name": "Import Current Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Source\": \"CurrentLogin\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/import",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "import"
+                            ]
+                        },
+                        "description": "Copy the host's current login (Source CurrentLogin) or a credential file on the host (Source File with Path) into this login's directory, never moving or editing the source, then verify. 409 (RuntimeLoginBusy, Data.RunningMissionIds) while missions run on the login."
+                    }
+                },
+                {
+                    "name": "Set Runtime Login API Key",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"No API key in the response\", () => { const raw = pm.response.text(); pm.expect(raw).not.to.match(/\"apiKey\"\\s*:\\s*\"[^\"]+\"/i); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"apiKey\": \"sk-example-rotated-key-1111\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/api-key",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "api-key"
+                            ]
+                        },
+                        "description": "Write-only key rotation for an ApiKey login. The key goes to the login's host and applies at the next launch; the response is only LoginId, HasApiKey, ApiKeyPreview and ApiKeyUpdatedUtc. Request history never records this body."
+                    }
+                },
+                {
+                    "name": "Drain Runtime Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}/drain",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}",
+                                "drain"
+                            ]
+                        },
+                        "description": "Stop new missions on this login (Active becomes false) and list the missions still running. When Idle is true, sign-in, import, key rotation and delete can proceed. Reactivate with Update Runtime Login and Active true."
+                    }
+                },
+                {
+                    "name": "Delete Runtime Login",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/runtime-logins/{{runtimeLoginId}}?unbind=true",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "runtime-logins",
+                                "{{runtimeLoginId}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "unbind",
+                                    "value": "true"
+                                }
+                            ]
+                        },
+                        "description": "Delete a login. With captains bound, pass replacementLoginId (same runtime and host) to move them, or unbind=true to return them to the host default login; with neither the delete is 409 (RuntimeLoginInUse, Data.CaptainIds)."
+                    }
                 }
             ]
         },
@@ -9376,6 +10387,74 @@
                         },
                         "description": "Delete a custom persona.\n\nPersona routing: CaptainPriorities is an ordered list of runtime/model/Mux endpoint/minimum-tier classes. FallThrough tries lower classes when busy; WaitForFirstPriority waits strictly for the first. PriorityExhaustion defaults to Wait; UseEligibleCaptain permits general fallback. Empty priorities preserve legacy routing. On updates, omitted routing fields are preserved and an empty array clears priorities."
                     }
+                },
+                {
+                    "name": "Update Persona Login Priorities",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"CaptainPriorities\": [\n    {\n      \"LoginId\": \"{{runtimeLoginId}}\"\n    },\n    {\n      \"CaptainId\": \"{{captainId}}\"\n    },\n    {\n      \"Runtime\": \"ClaudeCode\"\n    }\n  ],\n  \"PriorityAvailability\": \"FallThrough\",\n  \"SelectionStrategy\": \"MostRemainingAllowance\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/personas/{{personaName}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "personas",
+                                "{{personaName}}"
+                            ]
+                        },
+                        "description": "Priority rows may match CaptainId and LoginId (ANDed with Runtime, Model, Endpoint and MinimumTier). SelectionStrategy sets the persona's strategy (MostRemainingAllowance is lowest usage per login)."
+                    }
+                },
+                {
+                    "name": "Clear Persona Selection Strategy",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"SelectionStrategy\": null\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/personas/{{personaName}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "personas",
+                                "{{personaName}}"
+                            ]
+                        },
+                        "description": "An explicit null SelectionStrategy returns the persona to the server-wide strategy; omitting it keeps the stored value."
+                    }
                 }
             ]
         },
@@ -9549,6 +10628,39 @@
                             ]
                         },
                         "description": "Delete a custom pipeline."
+                    }
+                },
+                {
+                    "name": "Create Pipeline with Stage Targets",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"ClaudeWorkerCodexJudge\",\n  \"Description\": \"Worker on Claude Code, Judge on lowest usage Codex\",\n  \"Stages\": [\n    {\n      \"Order\": 1,\n      \"PersonaName\": \"Worker\",\n      \"CaptainTarget\": {\n        \"Kind\": \"Runtime\",\n        \"Runtime\": \"ClaudeCode\"\n      }\n    },\n    {\n      \"Order\": 2,\n      \"PersonaName\": \"Judge\",\n      \"CaptainTarget\": {\n        \"Kind\": \"Runtime\",\n        \"Runtime\": \"Codex\",\n        \"Strategy\": \"MostRemainingAllowance\"\n      }\n    }\n  ],\n  \"JudgeStrength\": \"Wait\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/pipelines",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "pipelines"
+                            ]
+                        },
+                        "description": "A stage may carry a CaptainTarget. Here the Judge stage runs on lowest usage Codex. Precedence: mission target, then voyage assignment, then stage target, then persona priorities, then the persona default captain. An invalid target is 400."
                     }
                 }
             ]
@@ -20137,6 +21249,51 @@
                             }
                         }
                     ]
+                },
+                {
+                    "name": "Preview Captain Target",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Preview is explicitly non-admitting\", () => { if (pm.response.code === 200) pm.expect(pm.response.json().IsPreview).to.equal(true); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Target\": {\n    \"Kind\": \"Runtime\",\n    \"Runtime\": \"ClaudeCode\",\n    \"Strategy\": \"MostRemainingAllowance\"\n  },\n  \"Persona\": \"Worker\",\n  \"VesselId\": \"{{vesselId}}\",\n  \"PageSize\": 10\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captain-selection/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captain-selection",
+                                "preview"
+                            ]
+                        },
+                        "description": "Who would run work for a captain target and an optional persona, vessel and tier right now, and the runner-up, without a mission. Never writes, reserves or launches. Returns SelectedLoginId, SelectedBand and SelectedAvailablePercent so a form can show, for example, will run on Claude Code, foundation@example.org (62% left). An invalid target is 400."
+                    }
                 }
             ]
         },
