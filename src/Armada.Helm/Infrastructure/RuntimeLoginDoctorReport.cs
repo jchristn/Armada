@@ -23,14 +23,14 @@ namespace Armada.Helm.Infrastructure
         public List<RuntimeLoginDoctorLine> Lines { get; } = new List<RuntimeLoginDoctorLine>();
 
         /// <summary>
-        /// Number of failures (captains on signed-out or expired logins count once per login).
+        /// Number of logins that fail (captains bound to a signed-out or expired login), counted once per login.
         /// </summary>
-        public int Failures => Lines.Count(l => l.Level == RuntimeLoginDoctorLevelEnum.Fail);
+        public int Failures => Lines.Count(l => l.Level == RuntimeLoginDoctorLevelEnum.Fail && l.Depth == 1);
 
         /// <summary>
-        /// Number of warnings.
+        /// Number of logins that need attention, counted once per login.
         /// </summary>
-        public int Warnings => Lines.Count(l => l.Level == RuntimeLoginDoctorLevelEnum.Warn);
+        public int Warnings => Lines.Count(l => l.Level == RuntimeLoginDoctorLevelEnum.Warn && l.Depth == 1);
 
         #endregion
 
