@@ -5,6 +5,7 @@ import { getCaptain, getMission, listMissionSummaries, setCaptainCliPermissionPo
 import { captainDetailActions } from '@dashboard/lib/captainForm';
 import { canCaptainStartPlanning } from '@dashboard/lib/captains';
 import { isMuxRuntime, parseMuxCaptainOptions } from '@dashboard/lib/mux';
+import { captainLoginText, isHarnessRuntime, loginBlocksCaptains } from '@dashboard/lib/runtimeLogins';
 import type { Captain, CliPermissionPolicy, Mission, MissionSummary } from '@dashboard/types/models';
 import { ActionRow, InfoRow, useActionRunner } from '../../build/fields';
 import { useLiveResource } from '../../build/useLiveResource';
@@ -12,7 +13,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { CodeBlock } from '../../components/ask/CodeBlock';
 import { statusTone } from '../../components/ask/statusTone';
 import { CliPermissionPolicyField } from '../../components/cliPermissions/CliPermissionPolicyField';
-import { AppText, Banner, Button, ErrorState, ListRow, LoadingState, Section, StatusBadge } from '../../components/ui';
+import { AppText, Banner, Button, ErrorState, KeyValueRow, ListRow, LoadingState, Section, StatusBadge } from '../../components/ui';
 import { Disclosure } from '../../components/ui/Disclosure';
 import { useLocale } from '../../i18n/LocaleContext';
 import { planningHref } from '../../navigation/legacyRedirects';
@@ -25,6 +26,7 @@ import { CaptainLogView } from './CaptainLogView';
 import { CaptainToolsView } from './CaptainToolsView';
 import { TierBadge } from './TierBadge';
 import { useCaptainActions } from './useCaptainActions';
+import { loginRoute } from './logins/loginsModel';
 
 interface CaptainDetailData {
   captain: Captain;
@@ -54,7 +56,8 @@ export interface CaptainDetailScreenProps {
 }
 
 /**
- * A captain (the dashboard's CaptainDetail, /captains/:id): state and quarantine, identity and routing, the CLI tool
+ * A captain (the dashboard's CaptainDetail, /captains/:id): state and quarantine, identity and routing, the runtime
+ * login it runs as (1.6.0, with a warning when that login keeps it from running), the CLI tool
  * permission policy (admins change it in place), Mux options, current mission and dock, a direct chat with the
  * captain, tool access, the captain log, and recent missions. Actions: edit, duplicate, start planning, recall, stop,
  * lift quarantine, and remove, with the dashboard's confirmations. Live: reloads on captain and mission events.
@@ -152,12 +155,19 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
             <Button label={t('Remove')} icon="trash-outline" variant="danger" onPress={() => actions.request('delete', captain)} testID="captain-remove" />
           </ActionRow>
 
+          {loginBlocksCaptains(captain.login) ? (
+            <Banner tone="warning" title={t('Captains on this login wait until it is signed in and active.')} message={captainLoginText(captain, t)} testID="captain-login-blocked" />
+          ) : null}
           <UsageView captain={captain} />
           <Section title={t('Captain')}>
             <InfoRow label={t('ID')} value={captain.id} mono />
             <InfoRow label={t('Tenant ID')} value={captain.tenantId} mono />
             <InfoRow label={t('Active')} value={t(captain.active === false ? 'No' : 'Yes')} />
             <InfoRow label={t('Runtime')} value={captain.runtime || 'ClaudeCode'} />
+            {isHarnessRuntime(captain.runtime || 'ClaudeCode') ? (
+              <KeyValueRow label={t('Login')} value={captainLoginText(captain, t)}
+                onPress={captain.loginId ? () => router.push(loginRoute(captain.loginId!) as Href) : undefined} testID="captain-login" />
+            ) : null}
             <InfoRow label={t('Model')} value={captain.model || t('Runtime default')} />
             <InfoRow label={t('Reasoning effort')} value={captain.reasoningEffort ? t(captain.reasoningEffort) : t('Runtime default')} />
             <InfoRow label={t('Capability tier')} value={captain.tier ? t(captain.tier) : t('Auto (classify from model)')} />

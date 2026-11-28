@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { listPipelines, listVessels } from '@dashboard/api/client';
 import type { Pipeline, Vessel } from '@dashboard/types/models';
 import { buildDispatchArguments, validateDispatch, type DispatchDraft } from '@dashboard/lib/askQuickActions';
+import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
+import { CaptainTargetPicker } from '../app/CaptainTargetPicker';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';
@@ -21,8 +23,9 @@ export interface QuickActionFormProps {
 
 /**
  * The `/dispatch` form (the dashboard's AskDispatchForm): a vessel, one or more missions (title and optional
- * description), an optional voyage title, and an optional pipeline. Submitting runs the MCP `dispatch` tool through
- * the thread's actions endpoint; the arguments and validation are the shared lib/askQuickActions.
+ * description), an optional voyage title, an optional pipeline, and who runs it (1.6.0 captain target with its live
+ * preview, sent as the tool's voyage-wide `captainTarget`). Submitting runs the MCP `dispatch` tool through the
+ * thread's actions endpoint; the arguments and validation are the shared lib/askQuickActions and lib/captainTarget.
  */
 export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps) {
   const { t } = useLocale();
@@ -32,6 +35,7 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DispatchDraft>({ vesselId: '', title: '', missions: [{ title: '', description: '' }], pipelineId: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [target, setTarget] = useState<CaptainTargetDraft>(() => emptyTargetDraft());
 
   useEffect(() => {
     let active = true;
@@ -54,9 +58,12 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
 
   function submit() {
     const found = validateDispatch(draft);
+    const targetError = targetDraftError(target);
+    if (targetError) found.target = targetError;
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    onSubmit(buildDispatchArguments(draft));
+    const captainTarget = buildCaptainTarget(target);
+    onSubmit({ ...buildDispatchArguments(draft), ...(captainTarget ? { captainTarget } : {}) });
   }
 
   return (
@@ -90,6 +97,7 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
         editable={!busy}
         testID="dispatch-title"
       />
+      <CaptainTargetPicker value={target} onChange={setTarget} vesselId={draft.vesselId || undefined} disabled={busy} showValidation={!!errors.target} testID="dispatch-target" />
       <AppText variant="subheading" muted accessibilityRole="header" style={styles.gap}>{t('Missions')}</AppText>
       {draft.missions.map((mission, index) => (
         <View key={index} style={styles.mission}>

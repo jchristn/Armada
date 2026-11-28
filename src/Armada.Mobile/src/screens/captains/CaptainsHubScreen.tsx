@@ -5,18 +5,20 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { CaptainsTab } from './CaptainsTab';
 import { DocksTab } from './DocksTab';
+import { LoginsTab } from './logins/LoginsTab';
 import { BatteryRunsTab } from './BatteryRunsTab';
 import { ModelProfilesTab } from './ModelProfilesTab';
 import { ReliabilityTab } from './ReliabilityTab';
 
-type CaptainsHubKey = 'captains' | 'docks' | 'profiles' | 'reliability' | 'battery-runs';
+type CaptainsHubKey = 'captains' | 'logins' | 'docks' | 'profiles' | 'reliability' | 'battery-runs';
 
-/** The Captains hub (the dashboard's CaptainsHub): Captains, Docks, Model Profiles, Reliability, and Battery Runs tabs (`/docks` and `/model-profiles` redirect to `?tab=docks` and `?tab=profiles`). */
+/** The Captains hub (the dashboard's CaptainsHub): Captains, Logins (1.6.0, `/captains/logins` redirects to `?tab=logins`), Docks, Model Profiles, Reliability, and Battery Runs tabs (`/docks` and `/model-profiles` redirect to `?tab=docks` and `?tab=profiles`). */
 export function CaptainsHubScreen() {
   const { t } = useLocale();
   const { colors } = useTheme();
   const tabs: HubTab<CaptainsHubKey>[] = [
     { key: 'captains', label: t('Captains') },
+    { key: 'logins', label: t('Logins') },
     { key: 'docks', label: t('Docks') },
     { key: 'profiles', label: t('Model Profiles') },
     { key: 'reliability', label: t('Reliability') },
@@ -28,7 +30,7 @@ export function CaptainsHubScreen() {
       <Stack.Screen options={{ title: t('Captains') }} />
       <HubTabBar tabs={tabs} value={tab} onChange={setTab} label={t('Captain sections')} />
       <View style={styles.fill}>
-        {tab === 'captains' ? <CaptainsTab /> : tab === 'docks' ? <DocksTab /> : tab === 'reliability' ? <ReliabilityTab /> : tab === 'battery-runs' ? <BatteryRunsTab /> : <ModelProfilesTab />}
+        {tab === 'captains' ? <CaptainsTab /> : tab === 'logins' ? <LoginsTab /> : tab === 'docks' ? <DocksTab /> : tab === 'reliability' ? <ReliabilityTab /> : tab === 'battery-runs' ? <BatteryRunsTab /> : <ModelProfilesTab />}
       </View>
     </View>
   );

@@ -137,6 +137,7 @@ describe('Configuration > Personas', () => {
     await act(async () => { await fireEvent.press(within(sheet).getByText('Save')); });
     expect(api.updatePersona).toHaveBeenCalledWith('Architect', {
       captainPriorities: [{ runtime: 'Codex' }], escalationLadder: [], priorityAvailability: 'FallThrough', priorityExhaustion: 'Wait', defaultCaptainId: null,
+      selectionStrategy: null,
     });
   });
 

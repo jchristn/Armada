@@ -19,6 +19,7 @@ import {
   type CaptainFormState,
 } from '@dashboard/lib/captainForm';
 import type { Captain, ModelEndpoint } from '@dashboard/types/models';
+import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
 import { SwitchField } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';
 import { useAuth } from '../../auth/AuthContext';
@@ -31,6 +32,8 @@ import { useNotifications } from '../../notifications/NotificationContext';
 import { UsageCaptureFields } from '../usage/UsageCaptureFields';
 import { buildUsageCapturePayload, usageCaptureFormFromCaptain, usageCaptureFormError, USAGE_CAPTURE_FORM_ERROR_TEXT } from '@dashboard/lib/usageCaptureForm';
 import { MuxFields } from './MuxFields';
+import { CaptainLoginField } from './logins/CaptainLoginField';
+import { loginErrorText } from './logins/loginsModel';
 import { spacing } from '../../theme/typography';
 
 export interface CaptainFormSheetProps {
@@ -44,7 +47,7 @@ export interface CaptainFormSheetProps {
 
 /**
  * Create or edit a captain (the dashboard's captain modals): name, runtime, model, inference endpoint for API-endpoint
- * captains, reasoning effort, capability tier, auto-approve, CLI tool permission policy (admins; saved through its
+ * captains, the runtime login it runs as (1.6.0; Host default login when none), reasoning effort, capability tier, auto-approve, CLI tool permission policy (admins; saved through its
  * own endpoint on edit), Mux options, persona routing, and system instructions.
  */
 export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFormSheetProps) {
@@ -57,12 +60,13 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
   const [endpoints, setEndpoints] = useState<ModelEndpoint[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const loginOptions = useRuntimeLoginOptions(open);
 
   useEffect(() => {
     if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the sheet resets the form to the captain
     setUsage(usageCaptureFormFromCaptain(captain ?? {}));
-    setForm(captain ? captainFormFromCaptain(captain, { withEndpoint: true, withPersonas: true }) : { ...emptyCaptainForm(), allowedPersonas: '', preferredPersona: '' });
+    setForm(captain ? captainFormFromCaptain(captain, { withEndpoint: true, withPersonas: true, withLogin: true }) : { ...emptyCaptainForm(), allowedPersonas: '', preferredPersona: '', loginId: '' });
     setError(null);
     // A picker needs every endpoint: read the pages explicitly (bounded by listAll's safety stop).
     listAll(enumerateModelEndpoints)
@@ -100,7 +104,7 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
       }
       onSaved(saved);
     } catch (e) {
-      setError(errorMessage(e) || t('Save failed.'));
+      setError(loginErrorText(e, errorMessage(e) || t('Save failed.'), t));
     } finally {
       setSaving(false);
     }
@@ -122,7 +126,21 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
     >
       {error ? <Banner tone="danger" title={error} testID="captain-form-error" /> : null}
       <TextField label={t('Name')} value={form.name} onChangeText={(v) => patch({ name: v })} autoCapitalize="none" testID="captain-form-name" />
-      <SelectField label={t('Runtime')} value={form.runtime} options={runtimeOptions} onChange={(v) => patch({ runtime: v })} closeLabel={t('Close')} placeholder={t('Select runtime...')} testID="captain-form-runtime" />
+      <SelectField label={t('Runtime')} value={form.runtime} options={runtimeOptions} onChange={(v) => {
+        // A login belongs to one runtime: changing the runtime drops a login of the old one.
+        const current = loginOptions.logins.find((l) => l.id === form.loginId);
+        patch(current && current.runtime !== v ? { runtime: v, loginId: '' } : { runtime: v });
+      }} closeLabel={t('Close')} placeholder={t('Select runtime...')} testID="captain-form-runtime" />
+      <CaptainLoginField
+        runtime={form.runtime}
+        value={form.loginId ?? ''}
+        onChange={(loginId) => patch({ loginId })}
+        logins={loginOptions.logins}
+        harbors={loginOptions.harbors}
+        loading={loginOptions.loading}
+        failed={loginOptions.failed}
+        disabled={saving}
+      />
       <TextField
         label={t('Model')}
         value={form.model}

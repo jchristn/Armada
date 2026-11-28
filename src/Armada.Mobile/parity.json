@@ -145,6 +145,22 @@
     },
     {
       "kind": "route",
+      "key": "/captains/logins",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(work)/captains/logins/index.tsx",
+      "workstream": "W0.5",
+      "notes": "redirect to /captains?tab=logins"
+    },
+    {
+      "kind": "route",
+      "key": "/captains/logins/:id",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(work)/captains/logins/[id].tsx",
+      "workstream": "ML-10.4",
+      "notes": "RuntimeLoginDetailScreen; beside the Logins list on tablets"
+    },
+    {
+      "kind": "route",
       "key": "/checks",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/checks/index.tsx",
@@ -905,6 +921,14 @@
     },
     {
       "kind": "tab",
+      "key": "CaptainsHub:logins",
+      "status": "implemented",
+      "mobile": "src/screens/captains/logins/LoginsTab.tsx",
+      "workstream": "ML-10.4",
+      "notes": "Logins: account, harness, host, captain count, status badge with text, five-hour and weekly bars with reset; server filters; rows open /captains/logins/:id"
+    },
+    {
+      "kind": "tab",
       "key": "CaptainsHub:profiles",
       "status": "implemented",
       "mobile": "src/screens/captains/ModelProfilesTab.tsx",
@@ -1230,6 +1254,14 @@
       "mobile": "src/screens/blackbox/BlackBoxPanel.tsx (NoteSheet)",
       "workstream": "W2.2",
       "notes": "Add note (1 to 8000 characters)"
+    },
+    {
+      "kind": "api",
+      "key": "adoptRuntimeLogin",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "ML-10.4",
+      "notes": "Not on mobile by design (ML-10.4): logins are created, adopted, imported, discovered and deleted on the login's host (dashboard Logins tab, armada runtime-login, Harbor); the phone never creates login directories. The Logins tab says where to add one."
     },
     {
       "kind": "api",
@@ -1657,6 +1689,14 @@
     },
     {
       "kind": "api",
+      "key": "createRuntimeLogin",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "ML-10.4",
+      "notes": "Not on mobile by design (ML-10.4): logins are created, adopted, imported, discovered and deleted on the login's host (dashboard Logins tab, armada runtime-login, Harbor); the phone never creates login directories. The Logins tab says where to add one."
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "mobile": "src/screens/configuration/SkillsTab, SkillDetail",
@@ -2025,6 +2065,14 @@
     },
     {
       "kind": "api",
+      "key": "deleteRuntimeLogin",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "ML-10.4",
+      "notes": "Not on mobile by design (ML-10.4): logins are created, adopted, imported, discovered and deleted on the login's host (dashboard Logins tab, armada runtime-login, Harbor); the phone never creates login directories. The Logins tab says where to add one."
+    },
+    {
+      "kind": "api",
       "key": "deleteSignalsBatch",
       "status": "implemented",
       "mobile": "SignalsList",
@@ -2129,6 +2177,14 @@
     },
     {
       "kind": "api",
+      "key": "discoverRuntimeLogins",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "ML-10.4",
+      "notes": "Not on mobile by design (ML-10.4): logins are created, adopted, imported, discovered and deleted on the login's host (dashboard Logins tab, armada runtime-login, Harbor); the phone never creates login directories. The Logins tab says where to add one."
+    },
+    {
+      "kind": "api",
       "key": "discoverVesselImport",
       "status": "implemented",
       "mobile": "src/screens/vessels/import",
@@ -2174,6 +2230,14 @@
       "mobile": "",
       "workstream": "W4.3",
       "notes": "no dashboard page calls it yet: stage outcomes and failure-cause rules have REST, MCP, .NET and dashboard client calls only (MODEL_HETEROGENEITY.md); the app adds a screen when the dashboard does"
+    },
+    {
+      "kind": "api",
+      "key": "drainRuntimeLogin",
+      "status": "implemented",
+      "mobile": "RuntimeLoginDetailScreen",
+      "workstream": "ML-10.4",
+      "notes": "Drain"
     },
     {
       "kind": "api",
@@ -2478,6 +2542,14 @@
       "mobile": "",
       "workstream": "W4.1",
       "notes": "no dashboard page calls it; the Runbooks tab uses listRunbooks"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateRuntimeLogins",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "ML-10.4",
+      "notes": "The POST body form of listRuntimeLogins; the app reads the same pages with the GET form."
     },
     {
       "kind": "api",
@@ -3193,6 +3265,30 @@
     },
     {
       "kind": "api",
+      "key": "getRuntimeLogin",
+      "status": "implemented",
+      "mobile": "RuntimeLoginDetailScreen",
+      "workstream": "ML-10.4",
+      "notes": "login detail; login names in selection explanations and voyage assignments"
+    },
+    {
+      "kind": "api",
+      "key": "getRuntimeLoginSignIn",
+      "status": "implemented",
+      "mobile": "SignInCommandsView",
+      "workstream": "ML-10.4",
+      "notes": "sign-in command per shell with Copy command and Copy directory"
+    },
+    {
+      "kind": "api",
+      "key": "getRuntimeLoginUsage",
+      "status": "implemented",
+      "mobile": "LoginsTab, RuntimeLoginDetailScreen",
+      "workstream": "ML-10.4",
+      "notes": "five-hour and weekly bars per row and on the detail"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",
@@ -3518,6 +3614,14 @@
       "mobile": "src/screens/objectives",
       "workstream": "W3.3",
       "notes": "Objectives (backlog)"
+    },
+    {
+      "kind": "api",
+      "key": "importRuntimeLogin",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "ML-10.4",
+      "notes": "Not on mobile by design (ML-10.4): logins are created, adopted, imported, discovered and deleted on the login's host (dashboard Logins tab, armada runtime-login, Harbor); the phone never creates login directories. The Logins tab says where to add one."
     },
     {
       "kind": "api",
@@ -3969,6 +4073,22 @@
     },
     {
       "kind": "api",
+      "key": "listRuntimeLoginCaptains",
+      "status": "implemented",
+      "mobile": "LoginsTab, RuntimeLoginDetailScreen",
+      "workstream": "ML-10.4",
+      "notes": "captain count per row; Captains on this login"
+    },
+    {
+      "kind": "api",
+      "key": "listRuntimeLogins",
+      "status": "implemented",
+      "mobile": "LoginsTab, CaptainLoginField, CaptainTargetPicker, PersonaPrioritySheet",
+      "workstream": "ML-10.4",
+      "notes": "Logins tab (paged, server filters) and every login picker"
+    },
+    {
+      "kind": "api",
       "key": "listSignals",
       "status": "implemented",
       "mobile": "SignalsList",
@@ -4190,6 +4310,14 @@
       "mobile": "src/screens/operations/mission/CaptainSelectionSection.tsx",
       "workstream": "U4",
       "notes": "Mission Captain Selection section: summary, paged history/comparison, read-only preview, administrator recovery permissions and live captain-selection.changed reload"
+    },
+    {
+      "kind": "api",
+      "key": "previewCaptainTargetSelection",
+      "status": "implemented",
+      "mobile": "CaptainTargetPicker",
+      "workstream": "ML-10.4",
+      "notes": "live preview in Dispatch, Create Voyage, and Ask /dispatch"
     },
     {
       "kind": "api",
@@ -4593,6 +4721,14 @@
     },
     {
       "kind": "api",
+      "key": "setRuntimeLoginApiKey",
+      "status": "implemented",
+      "mobile": "ApiKeySheet",
+      "workstream": "ML-10.4",
+      "notes": "write-only secure field; only the preview is shown afterward"
+    },
+    {
+      "kind": "api",
       "key": "setVesselHealthOverride",
       "status": "implemented",
       "mobile": "src/screens/vessels/health",
@@ -4929,6 +5065,14 @@
     },
     {
       "kind": "api",
+      "key": "updateRuntimeLogin",
+      "status": "implemented",
+      "mobile": "RuntimeLoginDetailScreen",
+      "workstream": "ML-10.4",
+      "notes": "Activate a drained login; other edits stay on the dashboard"
+    },
+    {
+      "kind": "api",
       "key": "updateSettings",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",
@@ -5022,6 +5166,14 @@
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
       "workstream": "W4.1",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyRuntimeLogin",
+      "status": "implemented",
+      "mobile": "RuntimeLoginDetailScreen",
+      "workstream": "ML-10.4",
+      "notes": "Verify (tenant administrators)"
     },
     {
       "kind": "api",
@@ -5862,6 +6014,14 @@
       "mobile": "src/screens/system/ServerPolicySections.tsx",
       "workstream": "W4.4",
       "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.runtimeLogins",
+      "status": "implemented",
+      "mobile": "src/screens/system/RuntimeLoginSettingsSection.tsx",
+      "workstream": "ML-10.4",
+      "notes": "Runtime Logins section of Settings > Server"
     },
     {
       "kind": "setting",
