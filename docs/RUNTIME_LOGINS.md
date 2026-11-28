@@ -282,6 +282,11 @@ all; Antigravity logins report token totals only.
 One limit to know about: renewal rides on usage capture, and usage capture is scheduled per bound captain. A login with
 no captains bound to it is verified on schedule but not refreshed.
 
+Usage belongs to the login it was captured under, not to the captain. Each snapshot records the login it was taken
+for, and a login's usage (on the login, in `GET /api/v1/runtime-logins/{id}/usage` and in lowest-usage ranking) reads
+only those snapshots. Bind a captain that ran on `work@example.net` to a new login and the new login shows unknown
+usage until a capture runs under it; work@example.net keeps its own readings.
+
 Set `RuntimeLogins.RenewalEnabled` to `false` to stop renewal on a host; sign-ins are then left exactly as the CLI wrote
 them, and the CLI renews its own token when a captain runs. Setting `RuntimeLogins.VerificationEnabled` to `false` stops
 the scheduled verification pass (and a Harbor's background rescan); Verify on any surface still probes on demand. Neither

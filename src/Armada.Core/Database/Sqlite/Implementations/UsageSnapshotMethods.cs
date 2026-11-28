@@ -91,6 +91,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     SqliteCommandHelper.Add(cmd, "@windows_json", snapshot.WindowsJson);
                     SqliteCommandHelper.Add(cmd, "@raw_excerpt", snapshot.RawExcerpt);
                     SqliteCommandHelper.Add(cmd, "@error_code", String.IsNullOrEmpty(snapshot.ErrorCode) ? null : snapshot.ErrorCode);
+                    SqliteCommandHelper.Add(cmd, "@login_id", String.IsNullOrEmpty(snapshot.LoginId) ? null : snapshot.LoginId);
                 }, token).ConfigureAwait(false);
 
                 foreach (string captainId in members)
@@ -485,6 +486,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             snapshot.WindowsJson = SqliteCommandHelper.ReadString(reader["windows_json"]);
             snapshot.RawExcerpt = SqliteCommandHelper.ReadString(reader["raw_excerpt"]);
             snapshot.ErrorCode = SqliteCommandHelper.ReadString(reader["error_code"]);
+            snapshot.LoginId = SqliteCommandHelper.ReadString(reader["login_id"]);
             return snapshot;
         }
 

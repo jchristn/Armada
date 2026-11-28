@@ -105,6 +105,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   with the file store and falls back to the login's session logs; Gemini reads the login's files. Three logins produce
   three account keys, captured once per login however many captains share it. Captains with no login keep their 1.5.0
   account keys, so their history stays joined (ML-4.1 to ML-4.3).
+- **Usage stays with the login it was captured under.** Each usage snapshot records the login it was captured under
+  (`usage_snapshots.login_id`, migration 150; `LoginId` on usage views). A login's usage summary, its `/usage` read
+  and lowest-usage ranking read only those snapshots, so a captain bound to a new login no longer shows, or ranks by,
+  the previous account's windows, and a never-verified login shows unknown usage (UX2-T19).
 - **A limit cools down only its login.** A usage limit on a bound captain records the cooldown under that login's
   account and holds the login's idle captains with the same reset time; the other logins keep working (ML-4.4).
 - **Idle Claude sign-ins are renewed.** Claude access tokens last about eight hours. Within
@@ -179,10 +183,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 
 ### Upgrade notes and behavior changes
 
-- **Migrations 144 to 149** add the login table and `captains.login_id` (144), fold Mux config directories into
+- **Migrations 144 to 150** add the login table and `captains.login_id` (144), fold Mux config directories into
   logins (145), store mission targets and explained decisions as typed columns (146), add persona login matchers and
   strategy (147) and pipeline stage targets (148), and move voyage assignments into `voyage_captain_assignments` with a
-  backfill from `CaptainOverridesJson` (149). Routing reads the new rows first and new voyages write only the rows. The
+  backfill from `CaptainOverridesJson` (149), and record the login each usage snapshot was captured under (150). Routing reads the new rows first and new voyages write only the rows. The
   JSON column will be deprecated once the dashboard and mobile voyage pages read `captainAssignments`. See
   [UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-160).
 - **Usage quota holds are applied.** `ApplyUsageQuotaAsync` had no live caller in 1.5.0. An account observed at 100%

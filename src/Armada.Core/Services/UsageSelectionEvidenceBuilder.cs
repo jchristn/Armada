@@ -20,7 +20,8 @@ namespace Armada.Core.Services
             candidate.Provider = account.Provider;
             candidate.IdentityVerified = account.Runtime == captain.Runtime && captain.UsageCaptureActive && captureEnabled;
             candidate.ConfigurationMatches = account.ConfigurationRevision == revision && account.CaptureContextKey == UsageAccountResolver.CaptureContextKey(groupKey, revision)
-                && (String.IsNullOrEmpty(captain.UsageCaptureHarborId) || captain.UsageCaptureHarborId == account.HostId);
+                && (String.IsNullOrEmpty(captain.UsageCaptureHarborId) || captain.UsageCaptureHarborId == account.HostId)
+                && SameLogin(account.SnapshotLoginId, captain.LoginId);
             candidate.CapturedUtc = account.CapturedUtc; candidate.Status = account.Status; candidate.Source = account.Source;
             candidate.EffectiveCaptureIntervalSeconds = account.EffectiveIntervalSeconds;
             List<UsageSelectionBudgetTotals> accountTotals = totals.Where(t => t.HostId == account.HostId && t.Runtime == account.Runtime.ToString() && t.AccountKey == account.AccountKey)
@@ -42,6 +43,15 @@ namespace Armada.Core.Services
             }
             foreach (IGrouping<string, UsageSelectionWindowEvidence> duplicate in candidate.Windows.GroupBy(w => UsageBudgetIdentity.WindowKey(w.Window)).Where(g => g.Count() > 1))
                 foreach (UsageSelectionWindowEvidence window in duplicate) window.WindowIdentityConfirmed = false;
+        }
+
+        // UX2-T19: evidence counts only when its snapshot was captured under the captain's current login (both null for
+        // the host default). A snapshot from before a rebinding belongs to the earlier login and never ranks the captain.
+        internal static bool SameLogin(string? snapshotLoginId, string? captainLoginId)
+        {
+            string? snapshot = String.IsNullOrWhiteSpace(snapshotLoginId) ? null : snapshotLoginId.Trim();
+            string? captain = String.IsNullOrWhiteSpace(captainLoginId) ? null : captainLoginId.Trim();
+            return String.Equals(snapshot, captain, StringComparison.Ordinal);
         }
 
         internal static bool CanReserve(UsageSelectionCandidate input, UsageSelectionWindowEvidence evidence, UsageSelectionSettings settings, DateTime nowUtc)

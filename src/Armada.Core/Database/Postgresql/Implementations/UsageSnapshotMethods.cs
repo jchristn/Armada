@@ -91,6 +91,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     PostgresqlCommandHelper.Add(cmd, "@windows_json", snapshot.WindowsJson);
                     PostgresqlCommandHelper.Add(cmd, "@raw_excerpt", snapshot.RawExcerpt);
                     PostgresqlCommandHelper.Add(cmd, "@error_code", String.IsNullOrEmpty(snapshot.ErrorCode) ? null : snapshot.ErrorCode);
+                    PostgresqlCommandHelper.Add(cmd, "@login_id", String.IsNullOrEmpty(snapshot.LoginId) ? null : snapshot.LoginId);
                 }, token).ConfigureAwait(false);
 
                 foreach (string captainId in members)
@@ -485,6 +486,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             snapshot.WindowsJson = PostgresqlCommandHelper.ReadString(reader["windows_json"]);
             snapshot.RawExcerpt = PostgresqlCommandHelper.ReadString(reader["raw_excerpt"]);
             snapshot.ErrorCode = PostgresqlCommandHelper.ReadString(reader["error_code"]);
+            snapshot.LoginId = PostgresqlCommandHelper.ReadString(reader["login_id"]);
             return snapshot;
         }
 
