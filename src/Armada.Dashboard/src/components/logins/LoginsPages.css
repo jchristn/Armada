@@ -112,3 +112,58 @@
   .discovery-cards { grid-template-columns: 1fr; }
 }
 th.cell-nowrap { white-space: nowrap; }
+
+/* Summary strip above the Logins table: signed in, needs attention, closest to each limit. */
+.logins-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
+.logins-summary-card {
+  display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 0.9rem; min-width: 0;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.logins-summary-attention { border-left: 3px solid var(--red); }
+.logins-summary-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); }
+.logins-summary-value { font-size: 1.05rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.logins-summary-account { font-weight: 650; overflow-wrap: anywhere; }
+.logins-summary-note { font-size: 0.8rem; }
+.logins-summary-note.usage-level-warning { color: var(--tag-review-fg); font-weight: 600; }
+.logins-summary-note.usage-level-danger { color: var(--red); font-weight: 600; }
+.logins-summary-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.85rem; }
+.logins-summary-list .text-dim { font-size: 0.78rem; }
+.logins-summary-action { align-self: flex-start; margin-top: 0.2rem; }
+.logins-status-fix { display: block; font-size: 0.78rem; margin-top: 0.2rem; }
+
+/* Login page: recovery (command, terminal, then verify) reads as one task inside the banner. */
+.login-detail-head button { flex-shrink: 0; }
+.login-detail-recovery { display: grid; gap: 0.5rem; color: var(--text); }
+.login-detail-recovery .signin-commands { margin-bottom: 0; }
+
+/* Phones: each login is a card (account, status, usage), not a sideways-scrolling table row. */
+@media (max-width: 640px) {
+  .logins-table-wrap { overflow-x: visible; }
+  .logins-table-wrap table, .logins-table-wrap tbody { display: block; width: 100%; }
+  .logins-table-wrap thead tr:first-child { display: none; }
+  .logins-table-wrap thead { display: block; }
+  .logins-table-wrap thead .column-filter-row { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0 0 0.6rem; }
+  .logins-table-wrap thead .column-filter-row td { display: block; padding: 0; border: 0; flex: 1 1 9rem; }
+  .logins-table-wrap thead .column-filter-row td:empty { display: none; }
+  .logins-table-wrap thead .column-filter-row td .col-filter { width: 100%; }
+  .logins-table-wrap thead .column-filter-row td[data-label]::before {
+    content: attr(data-label); display: block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim);
+  }
+  .logins-summary-attention { grid-column: 1 / -1; }
+  .logins-table-wrap tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.45rem 0.75rem; padding: 0.75rem 0.85rem; margin: 0 0 0.6rem;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card);
+  }
+  .logins-table-wrap tbody td { display: block; padding: 0; border: 0; min-width: 0; grid-column: 1 / -1; white-space: normal; }
+  .logins-table-wrap tbody td[data-col='account'] { grid-column: 1; grid-row: 1; }
+  .logins-table-wrap tbody td[data-col='actions'] { grid-column: 2; grid-row: 1; text-align: right; }
+  .logins-table-wrap tbody td[data-col='runtime'], .logins-table-wrap tbody td[data-col='host'],
+  .logins-table-wrap tbody td[data-col='captains'], .logins-table-wrap tbody td[data-col='expiry'] { grid-column: auto; font-size: 0.82rem; }
+  .logins-table-wrap tbody td[data-label]:not([data-col='account']):not([data-col='actions']):not([data-col='status']):not([data-col='usage'])::before {
+    content: attr(data-label); display: block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim);
+  }
+  .logins-table-wrap tbody td .login-identity { min-width: 0; }
+  .logins-table-wrap tbody td .login-identity-account { white-space: normal; overflow-wrap: anywhere; }
+  .logins-table-wrap tbody tr.data-table-empty, .logins-table-wrap tbody tr.data-table-loading { display: block; }
+  .logins-summary { grid-template-columns: 1fr 1fr; }
+}

@@ -19,14 +19,15 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { MIN_TOUCH, spacing } from '../../../theme/typography';
 import { LoginStatusBadge } from './LoginStatusBadge';
 import { LoginUsageBars, loginUsageSpoken, loginUsageText } from './LoginUsageBars';
+import { LoginsSummary } from './LoginsSummary';
 import { RuntimeLoginDetailScreen } from './RuntimeLoginDetailScreen';
 import { captainCountText, loginRoute, loginStatusText } from './loginsModel';
-import { listRuntimeLoginsWithUsage, usageSummaryHeadline, type RuntimeLoginWithUsage } from './loginsCompat';
+import { listRuntimeLoginsWithUsage, usageSummaryHeadline, type RuntimeLoginWithUsage } from './loginsMobile';
 
 /** Server-side sorts of the tab: name A to Z, newest first, most recently verified first. */
-export type LoginTabSort = 'name' | 'createdUtc' | 'lastVerifiedUtc';
-const LOGIN_TAB_SORTS: readonly LoginTabSort[] = ['name', 'createdUtc', 'lastVerifiedUtc'];
-const LOGIN_SORT_TEXT: Record<LoginTabSort, string> = { name: 'Name', createdUtc: 'Created', lastVerifiedUtc: 'Last verified' };
+export type LoginTabSort = 'name' | 'createdUtc' | 'lastVerifiedUtc' | 'usage' | 'expiry';
+const LOGIN_TAB_SORTS: readonly LoginTabSort[] = ['name', 'usage', 'expiry', 'createdUtc', 'lastVerifiedUtc'];
+const LOGIN_SORT_TEXT: Record<LoginTabSort, string> = { name: 'Name', usage: 'Usage left', expiry: 'Expires', createdUtc: 'Created', lastVerifiedUtc: 'Last verified' };
 
 /** What a row has loaded about its login beyond the list itself. */
 export interface LoginRowStats {
@@ -124,7 +125,7 @@ export function LoginsTab() {
   const list = usePagedList(
     async (pageNumber, pageSize) => {
       try {
-        return await listRuntimeLoginsWithUsage(loginListQuery(filters, pageNumber, pageSize, sort, sort === 'name' ? 'asc' : 'desc'));
+        return await listRuntimeLoginsWithUsage(loginListQuery(filters, pageNumber, pageSize, sort, sort === 'name' || sort === 'usage' || sort === 'expiry' ? 'asc' : 'desc'));
       } catch (err: unknown) {
         const detail = runtimeLoginErrorDetail(err);
         const known = detail ? runtimeLoginErrorText(detail.code) : null;
@@ -161,7 +162,7 @@ export function LoginsTab() {
     captains: counts ? counts.get(login.id) ?? 0 : null,
   });
 
-  const hostLabel = useCallback((login: RuntimeLogin) => loginHostLabel(login.harborId, harbors, t), [harbors, t]);
+  const hostLabel = useCallback((login: RuntimeLogin) => loginHostLabel(login.harborId, harbors, t, login.hostName), [harbors, t]);
   const filtered = activeLoginFilters(filters) > 0 || !!filters.name.trim();
 
   const header = (
@@ -173,6 +174,7 @@ export function LoginsTab() {
         <IconButton icon="options-outline" label={t('Filters')} onPress={() => setFiltersOpen(true)} badge={activeLoginFilters(filters) || undefined} testID="logins-filters" />
       </View>
       <AppText variant="caption" muted style={styles.intro}>{t('The vendor accounts captains run as: who each one is, whether it is signed in, and how much of its limits is left.')}</AppText>
+      <LoginsSummary reloadKey={tick} onOpen={(id) => selection.select(id)} />
     </View>
   );
 

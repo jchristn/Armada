@@ -1,7 +1,8 @@
 import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTargetSource } from '../types/models';
 
 export const selectionStrategyKey: Record<CaptainSelectionStrategy, string> = {
-  FirstAvailable: 'usageSelection.firstAvailable', MostRemainingAllowance: 'usageSelection.mostRemaining', MostUsedAllowance: 'usageSelection.mostUsed',
+  // One set of operator terms on every surface: Lowest usage and Drain one login first (the plan's ML-15.4 terms).
+  FirstAvailable: 'First available', MostRemainingAllowance: 'Lowest usage', MostUsedAllowance: 'Drain one login first',
 };
 export const selectionReasons: Record<string, string> = {
   SelectedForHeadroom: 'usageSelection.reason.selected', SelectedByRouting: 'usageSelection.reason.routed',

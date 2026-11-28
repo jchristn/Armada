@@ -34,7 +34,7 @@ import { buildUsageCapturePayload, usageCaptureFormFromCaptain, usageCaptureForm
 import { MuxFields } from './MuxFields';
 import { CaptainLoginField } from './logins/CaptainLoginField';
 import { loginErrorText } from './logins/loginsModel';
-import type { CaptainWithLaunchHost } from './logins/loginsCompat';
+import type { CaptainWithLaunchHost } from './logins/loginsMobile';
 import { spacing } from '../../theme/typography';
 
 export interface CaptainFormSheetProps {

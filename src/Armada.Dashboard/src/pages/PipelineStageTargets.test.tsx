@@ -89,7 +89,7 @@ describe('pipeline stage targets', () => {
     fireEvent.click(screen.getByRole('button', { name: /Run/ }));
     const form = screen.getByRole('heading', { name: 'Run Pipeline' }).closest('form')!;
     fireEvent.click(within(form).getByLabelText('Lowest usage of a runtime'));
-    fireEvent.change(within(form).getByLabelText('Runtime', { selector: 'select' }), { target: { value: 'ClaudeCode' } });
+    fireEvent.change(within(form).getByLabelText('Captain runtime', { selector: 'select' }), { target: { value: 'ClaudeCode' } });
     fireEvent.submit(form);
     await waitFor(() => expect(createVoyage).toHaveBeenCalledTimes(1));
     expect(vi.mocked(createVoyage).mock.calls[0][0].captainTarget).toEqual({ kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true });

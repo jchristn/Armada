@@ -10,11 +10,11 @@ import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';
 import StatusBadge from '../components/shared/StatusBadge';
 import { ErrorState } from '../components/shared/StateBlocks';
-import LoginIdentity from '../components/logins/LoginIdentity';
 import LoginStatusBadge from '../components/logins/LoginStatusBadge';
 import LoginUsageBars from '../components/logins/LoginUsageBars';
 import SignInCommands from '../components/logins/SignInCommands';
 import BindCaptainsDialog from '../components/logins/BindCaptainsDialog';
+import VerifyPoller from '../components/logins/VerifyPoller';
 import UsageWindowBar from '../components/usage/UsageWindowBar';
 import { useLoginActions } from '../components/logins/useLoginActions';
 import { useAuth } from '../context/AuthContext';
@@ -117,7 +117,7 @@ export default function RuntimeLoginDetail() {
     return () => { live = false; };
   }, [needsSignIn, login]);
 
-  const hostLabel = useCallback((l: RuntimeLogin) => loginHostLabel(l.harborId, harbors, t), [harbors, t]);
+  const hostLabel = useCallback((l: RuntimeLogin) => loginHostLabel(l.harborId, harbors, t, l.hostName), [harbors, t]);
   const actions = useLoginActions({
     hostLabel,
     onChanged: (saved) => { setLogin(saved); void load(); void loadCaptains(); },
@@ -161,7 +161,7 @@ export default function RuntimeLoginDetail() {
         subtitle={t('{{runtime}} login on {{host}}', { runtime: runtimeLabel(login.runtime), host: hostLabel(login) })}
         actions={(
           <>
-            {canWrite && <button type="button" className="btn btn-primary btn-sm" disabled={actions.verifying.has(login.id)} onClick={() => void actions.verify(login)} title={t('Check the login on its host now and record the account it reports.')}>{actions.verifying.has(login.id) ? t('Verifying...') : t('Verify')}</button>}
+            {canWrite && <button type="button" className={`btn btn-sm${signIn ? '' : ' btn-primary'}`} disabled={actions.verifying.has(login.id)} onClick={() => void actions.verify(login)} title={t('Check the login on its host now and record the account it reports.')}>{actions.verifying.has(login.id) ? t('Verifying...') : t('Verify')}</button>}
             {canWrite && <button type="button" className="btn btn-sm" onClick={() => actions.edit(login)}>{t('Edit')}</button>}
             {canWrite && <button type="button" className="btn btn-sm" onClick={() => setBinding(true)} title={t('Choose captains that run as this login.')}>{t('Bind captains')}</button>}
             <ActionMenu id={`login-detail-${login.id}`} items={[
@@ -180,10 +180,12 @@ export default function RuntimeLoginDetail() {
       <ErrorModal error={error} onClose={() => setError('')} />
       {loadError && <ErrorState message={loadError} onRetry={() => void load()} />}
 
+      {/* The title already names the account; this row adds what the title cannot: copy, status, plan and use. */}
       <div className="login-detail-head">
-        <LoginIdentity login={login} />
+        {login.accountEmail && <CopyButton text={login.accountEmail} title="Copy account" />}
         <LoginStatusBadge status={login.status} active={login.active} title={login.statusDetail} />
-        {login.accountPlan && <span className="tag info">{login.accountPlan}</span>}
+        {login.accountPlan && <span className="tag info" data-i18n-skip="true" translate="no" title={t('Plan the vendor reported')}>{login.accountPlan}</span>}
+        {login.name !== identity && <span className="text-dim">{t('Login name: {{name}}', { name: login.name })}</span>}
       </div>
 
       {(attention || login.status === 'Unverified') && (
@@ -191,9 +193,19 @@ export default function RuntimeLoginDetail() {
           <strong>{login.status === 'Unverified' && !attention ? t('Never verified: Armada has not confirmed this login yet.') : t(LOGIN_ATTENTION_TEXT[attention!])}</strong>
           {login.statusDetail && <span>{login.statusDetail}</span>}
           {attention === 'expiring' && login.loginExpiresUtc && <span>{t('Expires {{time}}.', { time: formatDateTime(login.loginExpiresUtc) })}</span>}
-          {signIn && <SignInCommands signIn={signIn} runtime={login.runtime} canManage={canWrite} />}
+          {signIn && (
+            <div className="login-detail-recovery">
+              <SignInCommands signIn={signIn} runtime={login.runtime} canManage={canWrite} />
+              <VerifyPoller
+                loginId={login.id}
+                autoStart={false}
+                startLabel={t('I have signed in: verify')}
+                onVerified={(saved) => { setLogin(saved); pushToast('success', t('{{name}}: {{status}}', { name: loginIdentity(saved), status: t('Signed in') })); void load(); }}
+              />
+            </div>
+          )}
           {!canWrite && <span className="text-dim">{t('Ask a tenant administrator to sign it in again.')}</span>}
-          {canWrite && <div><button type="button" className="btn btn-sm btn-primary" onClick={() => actions.signIn(login)}>{t('Sign in and verify')}</button></div>}
+          {canWrite && !signIn && <div><button type="button" className="btn btn-sm btn-primary" onClick={() => actions.signIn(login)}>{t('Sign in and verify')}</button></div>}
         </div>
       )}
       {accountMismatch(login) && (

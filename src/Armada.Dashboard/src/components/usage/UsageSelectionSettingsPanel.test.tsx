@@ -28,8 +28,8 @@ describe('configurable captain selection', () => {
     render(<UsageSelectionSettingsPanel canEdit />);
     const strategy = await screen.findByLabelText('Selection strategy');
     expect(screen.getByRole('option', { name: 'First available' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Most remaining allowance' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Most used allowance' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Lowest usage' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Drain one login first' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Enforce' })).toBeDisabled();
     fireEvent.change(strategy, { target: { value: 'MostUsedAllowance' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

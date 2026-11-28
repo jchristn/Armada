@@ -7,7 +7,7 @@ import { AppText, Button, KeyValueRow, ListRow, Section, StatusBadge } from '../
 import { useLocale } from '../../../i18n/LocaleContext';
 import { spacing } from '../../../theme/typography';
 import { openExternalUrl } from '../../../lib/externalLinks';
-import { blockerLoginActions, reasonKey } from '../../captains/logins/loginsCompat';
+import { blockerLoginActions, reasonKey } from '../../captains/logins/loginsMobile';
 
 const pad = { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm };
 

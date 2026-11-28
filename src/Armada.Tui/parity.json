@@ -1417,7 +1417,7 @@
       "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
-      "tui": "ArmadaClient.Captains.ClearLoginAsync",
+      "tui": "ArmadaClient.ClearCaptainLoginAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
     },
@@ -2945,7 +2945,7 @@
       "kind": "api",
       "key": "getInstalledRuntimes",
       "status": "implemented",
-      "tui": "ArmadaClient.Runtimes.GetInstalledAsync",
+      "tui": "ArmadaClient.GetInstalledRuntimesAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
     },
@@ -4225,7 +4225,7 @@
       "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
-      "tui": "ArmadaClient.RuntimeLogins.OpenTerminalAsync",
+      "tui": "ArmadaClient.OpenRuntimeLoginTerminalAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
     },
@@ -4268,6 +4268,14 @@
       "tui": "ArmadaClient.BlackBoxInsights.PreviewMissionOverlapAsync",
       "workstream": "BB",
       "notes": "Alt+P dispatch preview on Dispatch, Create Voyage and Create Mission"
+    },
+    {
+      "kind": "api",
+      "key": "previewPersonaPriorities",
+      "status": "implemented",
+      "tui": "ArmadaClient.CaptainSelection.PreviewPersonaPrioritiesAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",

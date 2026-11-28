@@ -45,7 +45,19 @@ export default function SelectionExplanation({ fields, logins }: SelectionExplan
     captainName: (id) => (id === fields.selectedCaptainId ? fields.selectedCaptainName : null),
     loginName: (id) => { const l = logins.get(id); return l ? loginIdentity(l) : null; },
   });
+  // One plain sentence first, so "why this login" needs no reading of the facts below it.
+  const account = fields.selectedLoginId ? (login ? loginIdentity(login) : fields.selectedLoginId) : null;
+  let why: string | null = null;
+  if (account && left && fields.effectiveStrategy === 'MostRemainingAllowance') {
+    why = t('Runs as {{account}} because that login had the most allowance left ({{percent}}) of the captains that matched.', { account, percent: left });
+  } else if (account && left && fields.effectiveStrategy === 'MostUsedAllowance') {
+    why = t('Runs as {{account}} because Drain one login first uses up that login ({{percent}} left) before the next.', { account, percent: left });
+  } else if (fields.effectiveStrategy === 'FirstAvailable' && fields.selectedCaptainId) {
+    why = t('Runs on the first free captain that matched what was asked for.');
+  }
   return (
+    <>
+    {why && <p className="selection-why" data-testid="selection-why">{why}</p>}
     <dl className="selection-facts selection-explanation">
       <div>
         <dt>{t('Asked for')}</dt>
@@ -87,5 +99,6 @@ export default function SelectionExplanation({ fields, logins }: SelectionExplan
         </div>
       )}
     </dl>
+    </>
   );
 }

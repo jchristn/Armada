@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RuntimeLogin } from '../types/models';
 import {
-  accountMismatch, canBindCaptain, captainLaunchHost, emptyLoginFilters, isEmailLike, loginListQuery, mapWithConcurrency, replacementLogins, sortPageRows,
+  accountMismatch, canBindCaptain, captainLaunchHost, emptyLoginFilters, isEmailLike, loginListQuery, mapWithConcurrency, replacementLogins,
 } from './loginsTab';
 import { loginUsageHeadline, type LoginUsageHeadline } from './runtimeLogins';
 import { dashboardBreadcrumbs, normalizeDashboardBreadcrumbs } from './dashboardNavigation';
@@ -29,11 +29,6 @@ describe('login list query', () => {
     expect(loginListQuery({ ...emptyLoginFilters(), host: 'hbr_1' }, 1, 25, 'createdUtc', 'desc')).toMatchObject({ harborId: 'hbr_1', sortBy: 'CreatedUtc' });
   });
 
-  it('leaves the server sort alone for the page-only sorts', () => {
-    const query = loginListQuery(emptyLoginFilters(), 1, 25, 'usage', 'asc');
-    expect(query.sortBy).toBeUndefined();
-    expect(query.order).toBeUndefined();
-  });
 });
 
 describe('page helpers', () => {
@@ -52,17 +47,9 @@ describe('page helpers', () => {
     expect(await mapWithConcurrency([], 4, async (n: number) => n)).toEqual([]);
   });
 
-  it('sorts the page by usage and expiry with unknowns last', () => {
-    const rows = [login({ id: 'a' }), login({ id: 'b', loginExpiresUtc: '2026-12-02T00:00:00Z' }), login({ id: 'c', loginExpiresUtc: '2026-12-01T00:00:00Z' })];
-    const w = (p: number) => ({ name: 'five_hour', usedPercent: p, used: null, limit: null, unit: null, windowMinutes: 300, resetsUtc: null, model: null, scope: null, coverageNote: null });
-    const usage = new Map<string, LoginUsageHeadline>([
-      ['a', { ...loginUsageHeadline([]), fiveHour: w(80), status: 'Ok' }],
-      ['c', { ...loginUsageHeadline([]), fiveHour: w(20), status: 'Ok' }],
-    ]);
-    expect(sortPageRows(rows, 'usage', 'asc', usage).map((r) => r.id)).toEqual(['c', 'a', 'b']);
-    expect(sortPageRows(rows, 'usage', 'desc', usage).map((r) => r.id)).toEqual(['a', 'c', 'b']);
-    expect(sortPageRows(rows, 'expiry', 'asc', usage).map((r) => r.id)).toEqual(['c', 'b', 'a']);
-    expect(sortPageRows(rows, 'name', 'asc', usage)).toBe(rows);
+  it('sorts by usage and expiry on the server', () => {
+    expect(loginListQuery(emptyLoginFilters(), 2, 25, 'usage', 'asc')).toMatchObject({ pageNumber: 2, pageSize: 25, sortBy: 'Usage', order: 'CreatedAscending' });
+    expect(loginListQuery(emptyLoginFilters(), 1, 25, 'expiry', 'desc')).toMatchObject({ sortBy: 'LoginExpiresUtc', order: 'CreatedDescending' });
   });
 
   it('offers replacements of the same runtime and host only', () => {

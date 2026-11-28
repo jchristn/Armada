@@ -5483,7 +5483,7 @@ export type RuntimeLoginRenewalOutcome = 'NotNeeded' | 'Renewed' | 'InUse' | 'Re
 /** Import source (Armada.Core.Enums.RuntimeLoginImportSourceEnum). */
 export type RuntimeLoginImportSource = 'CurrentLogin' | 'CredentialFile';
 /** Login list sort field (Armada.Core.Enums.RuntimeLoginSortEnum). */
-export type RuntimeLoginSort = 'CreatedUtc' | 'Name' | 'LastVerifiedUtc';
+export type RuntimeLoginSort = 'CreatedUtc' | 'Name' | 'LastVerifiedUtc' | 'LoginExpiresUtc' | 'Usage';
 /** login.changed kind (Armada.Core.Enums.RuntimeLoginChangeKindEnum). */
 export type RuntimeLoginChangeKind = 'Created' | 'Updated' | 'StatusChanged' | 'CaptainBound' | 'CaptainUnbound' | 'Deleted';
 
@@ -5496,6 +5496,8 @@ export interface RuntimeLogin {
   runtime: string;
   /** Harbor that hosts the login; null for the Admiral host. */
   harborId?: string | null;
+  /** The Harbor's name, or Admiral; sent by newer servers so a row needs no Harbor lookup. */
+  hostName?: string | null;
   hostPlatform: HostPlatform;
   mode: RuntimeLoginMode;
   configDirectory?: string | null;
@@ -5642,8 +5644,54 @@ export interface RuntimeLoginSignIn {
   hostPlatform: HostPlatform;
   configDirectory?: string | null;
   commands: RuntimeLoginShellCommand[];
+  /** English notes; shown as is when the server sends no note details. */
   notes: string[];
+  /** The notes with their catalog template and parameters (1.6.0), so each one can be shown translated. */
+  noteDetails?: RuntimeLoginSignInNote[] | null;
   canOpenTerminal: boolean;
+}
+
+/** One sign-in note: a stable key (runtimeLogins.signIn.*), an English template that is a catalog phrase, its parameters and the English text. */
+export interface RuntimeLoginSignInNote {
+  key?: string | null;
+  template?: string | null;
+  parameters?: Record<string, string> | null;
+  text: string;
+}
+
+/** POST /api/v1/captain-selection/persona-priorities/preview: a saved persona, or an unsaved list in its place. */
+export interface PersonaPriorityPreviewRequest {
+  persona?: string | null;
+  captainPriorities?: PersonaCaptainPriority[] | null;
+  priorityAvailability?: PersonaPriorityAvailability | null;
+  priorityExhaustion?: PersonaPriorityExhaustion | null;
+  vesselId?: string | null;
+  tier?: CaptainTier | null;
+}
+
+/** One priority row of a persona priority preview, counted by the router's own eligibility predicate. */
+export interface PersonaPriorityMatch {
+  index: number;
+  priority: PersonaCaptainPriority;
+  /** False when an earlier priority already wins or availability stops at priority 1. */
+  considered: boolean;
+  matchCount: number;
+  eligibleCount: number;
+  freeCount: number;
+  reasonCode?: string | null;
+}
+
+export interface PersonaPriorityPreview {
+  persona: string;
+  personaFound: boolean;
+  unsaved: boolean;
+  priorityAvailability: PersonaPriorityAvailability;
+  priorityExhaustion: PersonaPriorityExhaustion;
+  generalFallback: boolean;
+  selectedIndex?: number | null;
+  captainCount: number;
+  evaluatedUtc: string;
+  priorities: PersonaPriorityMatch[];
 }
 
 /** GET /api/v1/runtime-logins/{id}/usage. */

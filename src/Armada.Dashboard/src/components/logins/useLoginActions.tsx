@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { apiErrorMessage, drainRuntimeLogin, updateRuntimeLogin, verifyRuntimeLogin } from '../../api/client';
+import { apiErrorMessage, updateRuntimeLogin, verifyRuntimeLogin } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-import type { RuntimeLogin, RuntimeLoginDeleteResult } from '../../types/models';
+import type { RuntimeLogin, RuntimeLoginDeleteResult, RuntimeLoginDrainResult } from '../../types/models';
+import DrainLoginDialog from './DrainLoginDialog';
 import { LOGIN_STATUS_TEXT, loginIdentity, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
 import JsonViewer from '../shared/JsonViewer';
 import DeleteLoginDialog from './DeleteLoginDialog';
@@ -36,6 +37,7 @@ export function useLoginActions({ hostLabel, onChanged, onDeleted, onError }: Op
   const { pushToast } = useNotifications();
   const [editing, setEditing] = useState<RuntimeLogin | null>(null);
   const [deleting, setDeleting] = useState<RuntimeLogin | null>(null);
+  const [draining, setDraining] = useState<RuntimeLogin | null>(null);
   const [signingIn, setSigningIn] = useState<RuntimeLogin | null>(null);
   const [jsonLogin, setJsonLogin] = useState<RuntimeLogin | null>(null);
   const [verifying, setVerifying] = useState<Set<string>>(new Set());
@@ -59,16 +61,20 @@ export function useLoginActions({ hostLabel, onChanged, onDeleted, onError }: Op
     }
   }
 
+  function drained(login: RuntimeLogin, result: RuntimeLoginDrainResult) {
+    const running = result.runningMissionCount ?? result.runningMissionIds.length;
+    if (result.changed === false) pushToast('info', t('{{name}} was already drained. Missions still running: {{count}}.', { name: loginIdentity(login), count: running }));
+    else pushToast('warning', result.idle
+      ? t('{{name}} drained. No missions are running on it.', { name: loginIdentity(login) })
+      : t('{{name}} drained. {{count}} mission(s) still running will finish first.', { name: loginIdentity(login), count: running }));
+    onChanged({ ...login, active: false });
+  }
+
   async function toggleActive(login: RuntimeLogin) {
     try {
       if (login.active) {
-        const result = await drainRuntimeLogin(login.id);
-        const running = result.runningMissionCount ?? result.runningMissionIds.length;
-        if (result.changed === false) pushToast('info', t('{{name}} was already drained. Missions still running: {{count}}.', { name: loginIdentity(login), count: running }));
-        else pushToast('warning', result.idle
-          ? t('{{name}} drained. No missions are running on it.', { name: loginIdentity(login) })
-          : t('{{name}} drained. {{count}} mission(s) still running will finish first.', { name: loginIdentity(login), count: running }));
-        onChanged({ ...login, active: false });
+        // Draining stops every captain on the login from taking work, so it is confirmed and names them first.
+        setDraining(login);
       } else {
         const saved = await updateRuntimeLogin(login.id, { active: true });
         pushToast('success', t('{{name}} is active again.', { name: loginIdentity(login) }));
@@ -100,6 +106,11 @@ export function useLoginActions({ hostLabel, onChanged, onDeleted, onError }: Op
             : t('Login {{name}} deleted.', { name }));
           onDeleted(result);
         }}
+      />
+      <DrainLoginDialog
+        login={draining}
+        onClose={() => setDraining(null)}
+        onDrained={(result) => { const login = draining; setDraining(null); if (login) drained(login, result); }}
       />
       <SignInHelpDialog login={signingIn} onClose={() => setSigningIn(null)} onVerified={(login) => onChanged(login)} />
       <JsonViewer open={!!jsonLogin} title={jsonLogin ? t('Login: {{name}}', { name: jsonLogin.name }) : ''} id={jsonLogin?.id} data={jsonLogin} onClose={() => setJsonLogin(null)} />

@@ -23,12 +23,12 @@
 .target-picker-strict-line { font-size: 0.8rem; }
 
 .target-picker-preview {
-  min-height: 2.6rem; padding: 0.45rem 0.65rem; border: 1px dashed var(--border); border-radius: var(--radius);
+  min-height: 4.6rem; padding: 0.45rem 0.65rem; border: 1px dashed var(--border); border-radius: var(--radius);
   font-size: 0.85rem; line-height: 1.45; overflow-wrap: anywhere; background: var(--bg-hover);
 }
-.target-picker-compact .target-picker-preview { min-height: 2.2rem; }
+.target-picker-compact .target-picker-preview { min-height: 4.2rem; }
 .target-picker-band {
-  display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600;
   background: var(--tag-idle-bg); color: var(--tag-idle-fg);
 }
 .target-picker-band-comfortable { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }

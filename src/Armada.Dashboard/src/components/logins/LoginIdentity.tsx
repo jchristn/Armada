@@ -19,8 +19,8 @@ export default function LoginIdentity({ login, link = false, detail }: LoginIden
   const identity = loginIdentity(login);
   const secondary = loginSecondary(login);
   const account = link
-    ? <Link className="login-identity-account" to={`/captains/logins/${encodeURIComponent(login.id)}`}>{identity}</Link>
-    : <span className="login-identity-account">{identity}</span>;
+    ? <Link className="login-identity-account" title={identity} to={`/captains/logins/${encodeURIComponent(login.id)}`}>{identity}</Link>
+    : <span className="login-identity-account" title={identity}>{identity}</span>;
   return (
     <span className="login-identity" data-i18n-skip="true">
       <span className="login-identity-main">

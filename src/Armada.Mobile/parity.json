@@ -4353,6 +4353,14 @@
     },
     {
       "kind": "api",
+      "key": "previewPersonaPriorities",
+      "status": "implemented",
+      "mobile": "src/screens/configuration/PersonaPrioritySheet.tsx",
+      "workstream": "ML-15",
+      "notes": "router's matches now per priority row (shared usePersonaPriorityPreview), unsaved list included"
+    },
+    {
+      "kind": "api",
       "key": "previewPersonaPrompt",
       "status": "implemented",
       "mobile": "src/screens/configuration/ProjectProfilesTab, ProjectProfileDetail",

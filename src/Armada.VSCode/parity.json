@@ -4257,6 +4257,14 @@
     },
     {
       "kind": "api",
+      "key": "previewPersonaPriorities",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "previewPersonaPrompt",
       "status": "implemented",
       "surface": "view:armadaNav",

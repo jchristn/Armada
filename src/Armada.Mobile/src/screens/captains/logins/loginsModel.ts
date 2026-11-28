@@ -42,7 +42,7 @@ export function percentText(value: number): string {
 export function captainCountText(count: number | null | undefined, t: Translate): string | null {
   if (count === null || count === undefined) return null;
   if (count === 0) return t('No captains');
-  return t('{{count}} captain(s)', { count });
+  return t('{count, plural, one {# captain} other {# captains}}', { count });
 }
 
 /** The operator text of a login API error: the known login error sentence, else the server's message. */

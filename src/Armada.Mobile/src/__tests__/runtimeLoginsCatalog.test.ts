@@ -10,7 +10,7 @@ import { LOGIN_BLOCKER_KEYS } from '@dashboard/lib/assignmentAdvice';
 import { LOGIN_SELECTION_KEYS } from '@dashboard/lib/usageSelection';
 import { BAND_TEXT } from '../components/app/CaptainTargetPicker';
 import { CATEGORY_TEXT } from '../push/categoryLabels';
-import { LOGIN_REASON_KEY_LIST } from '../screens/captains/logins/loginsCompat';
+import { LOGIN_REASON_KEY_LIST } from '../screens/captains/logins/loginsMobile';
 
 /**
  * Every string the 1.6.0 runtime login and captain target screens of the app render has a translation in every

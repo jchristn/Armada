@@ -10,8 +10,8 @@ import { CaptainFormSheet } from '../screens/captains/CaptainFormSheet';
 import { captainLoginOptions } from '../screens/captains/logins/CaptainLoginField';
 import { LoginsTab } from '../screens/captains/logins/LoginsTab';
 import { RuntimeLoginDetailScreen } from '../screens/captains/logins/RuntimeLoginDetailScreen';
-import * as compat from '../screens/captains/logins/loginsCompat';
-import { blockerLoginActions, reasonKey, targetBlockAdvice, usageSummaryHeadline } from '../screens/captains/logins/loginsCompat';
+import * as compat from '../screens/captains/logins/loginsMobile';
+import { blockerLoginActions, reasonKey, targetBlockAdvice, usageSummaryHeadline } from '../screens/captains/logins/loginsMobile';
 import { AssignmentBlockerCard } from '../screens/operations/mission/MissionCards';
 import { RuntimeLoginSettingsSection, runtimeLoginSwitches } from '../screens/system/RuntimeLoginSettingsSection';
 import { draftFrom, policyFrom } from '../screens/usage/UsageSelectionSettings';
@@ -21,8 +21,8 @@ import { renderScreen } from '../test/screen';
 
 jest.mock('@dashboard/api/client', () => require('../test/buildClientMock').buildClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
-jest.mock('../screens/captains/logins/loginsCompat', () => {
-  const actual = jest.requireActual('../screens/captains/logins/loginsCompat');
+jest.mock('../screens/captains/logins/loginsMobile', () => {
+  const actual = jest.requireActual('../screens/captains/logins/loginsMobile');
   return { ...actual, openRuntimeLoginTerminal: jest.fn() };
 });
 
@@ -205,6 +205,9 @@ describe('login detail fix-up actions', () => {
     }
     await renderScreen(<><RuntimeLoginDetailScreen id="rlg_work" /><Toasts /></>);
     await act(async () => { await fireEvent.press(await screen.findByTestId('login-toggle-active')); });
+    // Drain asks first (UX pass 2); nothing is sent until the operator confirms.
+    expect(api.drainRuntimeLogin).not.toHaveBeenCalled();
+    await act(async () => { await fireEvent.press(await screen.findByTestId('login-drain-confirm-confirm')); });
     await waitFor(() => expect(screen.getByTestId('toasts')).toHaveTextContent('The login was already drained. Missions still running: 3.'));
   });
 

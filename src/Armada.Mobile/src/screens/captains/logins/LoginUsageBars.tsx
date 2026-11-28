@@ -62,8 +62,8 @@ export function loginUsageSpoken(text: UsageText): string {
 }
 
 /**
- * A login's five-hour and weekly windows as two bars on one 0 to 100 scale (used), each with the remaining percent
- * and a level word as text, the reset time, and the capture's freshness. Unknown usage reads Unknown, never zero.
+ * A login's five-hour and weekly windows as two bars on one 0 to 100 scale, filled with what is left (like the
+ * text beside them), each with the remaining percent and a level word as text, the reset time, and the capture's freshness. Unknown usage reads Unknown, never zero.
  */
 export function LoginUsageBars({ headline, loading = false, failed = false, testID }: {
   headline: LoginUsageHeadline | null;
@@ -84,7 +84,7 @@ export function LoginUsageBars({ headline, loading = false, failed = false, test
           </View>
           {bar.barLabel ? (
             <View style={styles.line}>
-              <ProgressBar percent={bar.used} label={bar.barLabel} valueText={bar.spokenValue ?? undefined} color={bar.level === 'danger' ? 'danger' : bar.level === 'warning' ? 'warning' : 'success'} />
+              <ProgressBar percent={100 - bar.used} label={bar.barLabel} valueText={bar.spokenValue ?? undefined} color={bar.level === 'danger' ? 'danger' : bar.level === 'warning' ? 'warning' : 'success'} />
             </View>
           ) : null}
           {bar.reset ? <AppText variant="caption" muted>{bar.reset}</AppText> : null}
