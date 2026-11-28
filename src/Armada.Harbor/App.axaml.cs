@@ -421,7 +421,12 @@ namespace Armada.Harbor
         private void RefreshMenus()
         {
             _Menus?.Refresh();
-            if (_TrayIcon != null) _TrayIcon.ToolTipText = "Armada Harbor - " + StatusLine;
+            if (_TrayIcon != null)
+            {
+                // Windows and Linux users hover the tray icon more than they open its menu, so the login warning shows there too.
+                string? warning = WarningLine;
+                _TrayIcon.ToolTipText = "Armada Harbor - " + StatusLine + (String.IsNullOrEmpty(warning) ? "" : ". Warning: " + warning);
+            }
         }
 
         private static void ApplyDockIcon()
