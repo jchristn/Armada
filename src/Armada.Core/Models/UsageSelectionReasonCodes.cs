@@ -107,6 +107,45 @@ namespace Armada.Core.Models
         /// <summary>A preferred captain cannot run and fallback needs an administrator's recovery permission.</summary>
         public const string FallbackPermissionRequired = "FallbackPermissionRequired";
 
+        /// <summary>The captain is not bound to the runtime login the target names.</summary>
+        public const string LoginMismatch = "LoginMismatch";
+
+        /// <summary>The captain is not the captain, or not of the runtime and model, the target names.</summary>
+        public const string TargetMismatch = "TargetMismatch";
+
+        /// <summary>The captain's runtime login is signed out, expired, unreachable or inactive.</summary>
+        public const string LoginSignedOut = "LoginSignedOut";
+
+        /// <summary>The captain's runtime login already runs its maximum number of concurrent missions.</summary>
+        public const string LoginConcurrencyLimit = "LoginConcurrencyLimit";
+
+        /// <summary>The captain's runtime login is cooling down after a provider limit.</summary>
+        public const string LoginCooldown = "LoginCooldown";
+
+        /// <summary>The candidate's login authenticates with an API key: it has no plan windows and is selectable under an explicit strategy.</summary>
+        public const string ApiKeyLogin = "ApiKeyLogin";
+
+        /// <summary>A selectable candidate lost because another login has more remaining allowance.</summary>
+        public const string LessRemainingAllowance = "LessRemainingAllowance";
+
+        /// <summary>A selectable candidate lost because another login has less remaining allowance (MostUsedAllowance drains one login first).</summary>
+        public const string MoreRemainingAllowance = "MoreRemainingAllowance";
+
+        /// <summary>A selectable candidate lost because its usage is unknown and logins with known headroom rank first.</summary>
+        public const string UnknownUsageRankedLast = "UnknownUsageRankedLast";
+
+        /// <summary>A selectable candidate lost because it is an API-key login and subscription logins with known headroom rank first.</summary>
+        public const string ApiKeyRankedAfterSubscription = "ApiKeyRankedAfterSubscription";
+
+        /// <summary>A selectable candidate lost because its API key spent more tokens in the API-key window.</summary>
+        public const string MoreApiKeySpend = "MoreApiKeySpend";
+
+        /// <summary>A selectable candidate lost because it is in a lower routing preference bucket.</summary>
+        public const string LowerRoutingPreference = "LowerRoutingPreference";
+
+        /// <summary>A selectable candidate lost on a tie break: login load, outcome score, last assignment or id order.</summary>
+        public const string TieBreak = "TieBreak";
+
         /// <summary>
         /// Waiting reasons that do not clear on their own and need an operator: account identity, capture configuration
         /// or capture failures, the candidate limit, and a needed fallback permission. Reserve, quota, cooldown and capacity

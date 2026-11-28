@@ -314,6 +314,10 @@ namespace Armada.Core.Services
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             CollectionBounds.Validate(mission);
+            // ML-5.2: a dispatched target is the mission's own; a Captain target sets the requested captain, and a target
+            // wins over a different RequestedCaptainId.
+            string? targetNote = CaptainTargetResolver.Normalize(mission);
+            if (targetNote != null) _Logging.Info(_Header + "dispatch of mission \"" + mission.Title + "\": " + targetNote);
             if (mission.SelectedPlaybooks != null && mission.SelectedPlaybooks.Count > 0 && !String.IsNullOrEmpty(mission.TenantId))
             {
                 await _Playbooks.ResolveSelectionsAsync(mission.TenantId, mission.SelectedPlaybooks, token).ConfigureAwait(false);

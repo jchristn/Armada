@@ -22,6 +22,7 @@ namespace Armada.Core.Services
             if (persona == null) throw new ArgumentNullException(nameof(persona));
             if (!Enum.IsDefined(persona.PriorityAvailability)) return "PriorityAvailability is invalid";
             if (!Enum.IsDefined(persona.PriorityExhaustion)) return "PriorityExhaustion is invalid";
+            if (persona.SelectionStrategy.HasValue && !Enum.IsDefined(persona.SelectionStrategy.Value)) return "SelectionStrategy is invalid";
             return ValidateMatchers(persona.CaptainPriorities, "CaptainPriorities") ?? ValidateMatchers(persona.EscalationLadder, "EscalationLadder");
         }
 
@@ -38,8 +39,13 @@ namespace Armada.Core.Services
                 if (priority.Endpoint?.Length > _MatchValueMaximumLength) return field + ".Endpoint must not exceed 1024 characters";
                 if (priority.Model != null && String.IsNullOrWhiteSpace(priority.Model)) return field + ".Model must not be blank";
                 if (priority.Endpoint != null && String.IsNullOrWhiteSpace(priority.Endpoint)) return field + ".Endpoint must not be blank";
+                if (priority.CaptainId?.Length > _MatchValueMaximumLength) return field + ".CaptainId must not exceed 1024 characters";
+                if (priority.LoginId?.Length > _MatchValueMaximumLength) return field + ".LoginId must not exceed 1024 characters";
+                if (priority.CaptainId != null && String.IsNullOrWhiteSpace(priority.CaptainId)) return field + ".CaptainId must not be blank";
+                if (priority.LoginId != null && String.IsNullOrWhiteSpace(priority.LoginId)) return field + ".LoginId must not be blank";
                 if (priority.Endpoint != null && priority.Runtime != AgentRuntimeEnum.Mux && priority.Runtime != AgentRuntimeEnum.ApiEndpoint) return field + ".Endpoint requires Runtime Mux or ApiEndpoint";
-                if (priority.Runtime == null && priority.Model == null && priority.Endpoint == null && priority.MinimumTier == null)
+                if (priority.Runtime == null && priority.Model == null && priority.Endpoint == null && priority.MinimumTier == null
+                    && priority.CaptainId == null && priority.LoginId == null)
                     return field + " requires at least one matching field";
             }
             return null;
@@ -51,6 +57,8 @@ namespace Armada.Core.Services
         {
             if (priority == null) throw new ArgumentNullException(nameof(priority));
             if (captain == null) throw new ArgumentNullException(nameof(captain));
+            if (priority.CaptainId != null && !String.Equals(priority.CaptainId, captain.Id, StringComparison.Ordinal)) return false;
+            if (priority.LoginId != null && !String.Equals(priority.LoginId, captain.LoginId, StringComparison.Ordinal)) return false;
             if (priority.Runtime.HasValue && priority.Runtime != captain.Runtime) return false;
             if (priority.MinimumTier.HasValue && !CaptainTierSelector.CanHandle(captain, priority.MinimumTier.Value)) return false;
             if (priority.Model != null && !String.Equals(priority.Model, captain.Model, StringComparison.OrdinalIgnoreCase)) return false;

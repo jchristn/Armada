@@ -140,6 +140,9 @@ namespace Armada.Core.Services
         internal Task<Voyage?> PassVoyageAsync(string voyageId, CancellationToken token)
             => Cached(_Pass.Value?.Voyages, voyageId, () => _Database.Voyages.ReadAsync(voyageId, token));
 
+        internal Task<List<CaptainAssignmentOverride>> PassVoyageAssignmentsAsync(string voyageId, CancellationToken token)
+            => Cached(_Pass.Value?.VoyageAssignments, voyageId, () => _Database.Voyages.ReadCaptainAssignmentsAsync(voyageId, token));
+
         internal Task<Vessel?> PassVesselAsync(string vesselId, CancellationToken token)
             => Cached(_Pass.Value?.Vessels, vesselId, () => _Database.Vessels.ReadAsync(vesselId, token));
 

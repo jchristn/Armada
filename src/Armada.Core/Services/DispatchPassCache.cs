@@ -15,6 +15,7 @@ namespace Armada.Core.Services
         internal readonly Dictionary<string, List<Mission>> RunningByVessel = new Dictionary<string, List<Mission>>(StringComparer.Ordinal);
         internal readonly Dictionary<string, List<MissionAdmissionSnapshot>> AdmissionByVessel = new Dictionary<string, List<MissionAdmissionSnapshot>>(StringComparer.Ordinal);
         internal readonly Dictionary<string, Voyage?> Voyages = new Dictionary<string, Voyage?>(StringComparer.Ordinal);
+        internal readonly Dictionary<string, List<CaptainAssignmentOverride>> VoyageAssignments = new Dictionary<string, List<CaptainAssignmentOverride>>(StringComparer.Ordinal);
         internal readonly Dictionary<string, Vessel?> Vessels = new Dictionary<string, Vessel?>(StringComparer.Ordinal);
         internal readonly Dictionary<string, Persona?> Personas = new Dictionary<string, Persona?>(StringComparer.Ordinal);
         internal readonly Dictionary<string, ModelEndpoint?> Endpoints = new Dictionary<string, ModelEndpoint?>(StringComparer.Ordinal);

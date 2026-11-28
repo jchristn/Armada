@@ -77,6 +77,9 @@ namespace Armada.Core.Services
         /// <summary>Shared UsageSelection.</summary>
         internal UsageSelectionBlockerStore UsageSelection { get; set; } = default!;
 
+        /// <summary>Runtime login facts for routing; the default reports no constraint.</summary>
+        internal IRuntimeLoginRoutingFacts RuntimeLoginFacts { get; set; } = NoRuntimeLoginRoutingFacts.Instance;
+
         /// <summary>Shared VesselAdmissionLocks.</summary>
         internal VesselAdmissionLockRegistry VesselAdmissionLocks { get; set; } = default!;
 
