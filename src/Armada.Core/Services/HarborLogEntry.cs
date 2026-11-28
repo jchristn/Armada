@@ -29,6 +29,17 @@ namespace Armada.Core.Services
         public bool IsHeartbeat { get; set; } = false;
 
         /// <summary>
+        /// True for an account usage check (a usage probe request or result), so the activity log can fold successful
+        /// checks into the quiet line with the heartbeats instead of one line per check.
+        /// </summary>
+        public bool IsUsageCheck { get; set; } = false;
+
+        /// <summary>
+        /// For a usage check, the runtime it checked (for example "Codex"); otherwise null.
+        /// </summary>
+        public string? UsageRuntime { get; set; } = null;
+
+        /// <summary>
         /// Summary (shown by default) or Detail (shown only in the detail view; a failure is always shown).
         /// </summary>
         public HarborLogLevelEnum Level { get; set; } = HarborLogLevelEnum.Summary;

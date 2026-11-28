@@ -71,8 +71,9 @@ namespace Armada.Core.Services
                 + (String.IsNullOrEmpty(git.WorkingDirectory) ? " (in the Harbor's current directory)" : " (in " + git.WorkingDirectory + ")")
                 + " [req " + git.RequestId + "]");
             entry.Category = CategoryFor(kind);
-            entry.Level = kind == HostCommandKindEnum.Routine ? HarborLogLevelEnum.Detail : HarborLogLevelEnum.Summary;
+            entry.Level = kind == HostCommandKindEnum.Routine || kind == HostCommandKindEnum.UsageProbe ? HarborLogLevelEnum.Detail : HarborLogLevelEnum.Summary;
             entry.Phase = HarborLogPhaseEnum.Request;
+            ApplyUsageCheck(entry, git, kind);
             entry.RequestId = git.RequestId;
             ApplyPlace(entry, git.WorkingDirectory, FindPlace(git.WorkingDirectory));
             entry.Summary = DescribeCommand(git, kind, entry) + " (running)";
@@ -97,8 +98,9 @@ namespace Armada.Core.Services
             HarborLogEntry entry = new HarborLogEntry(HarborLogDirection.Out, "Result: exit " + result.ExitCode + (result.TimedOut ? " (timed out)" : "") + " [req " + git.RequestId + "]");
             entry.Category = CategoryFor(kind);
             entry.Outcome = failed ? HarborLogOutcomeEnum.Failed : HarborLogOutcomeEnum.Ok;
-            entry.Level = kind == HostCommandKindEnum.Routine && !failed ? HarborLogLevelEnum.Detail : HarborLogLevelEnum.Summary;
+            entry.Level = (kind == HostCommandKindEnum.Routine || kind == HostCommandKindEnum.UsageProbe) && !failed ? HarborLogLevelEnum.Detail : HarborLogLevelEnum.Summary;
             entry.Phase = HarborLogPhaseEnum.Result;
+            ApplyUsageCheck(entry, git, kind);
             entry.RequestId = git.RequestId;
             ApplyPlace(entry, git.WorkingDirectory, FindPlace(git.WorkingDirectory));
 
@@ -362,6 +364,14 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
+        private static void ApplyUsageCheck(HarborLogEntry entry, HarborGitRequest git, HostCommandKindEnum kind)
+        {
+            if (kind != HostCommandKindEnum.UsageProbe) return;
+            entry.IsUsageCheck = true;
+            if (!String.IsNullOrWhiteSpace(git.UsageProbeJson))
+                entry.UsageRuntime = UsageProbeHost.Deserialize(git.UsageProbeJson).Runtime.ToString();
+        }
+
         private static HarborLogCategoryEnum CategoryFor(HostCommandKindEnum kind)
         {
             switch (kind)
@@ -382,7 +392,7 @@ namespace Armada.Core.Services
             if (kind == HostCommandKindEnum.Command)
                 return (String.IsNullOrWhiteSpace(git.Label) ? "Command" : git.Label!.Trim()) + (where.Length > 0 ? " in " + where : "") + ": " + command;
             if (kind == HostCommandKindEnum.UsageProbe)
-                return "Usage probe" + (String.IsNullOrWhiteSpace(git.Label) ? "" : " " + git.Label!.Trim()) + (where.Length > 0 ? " in " + where : "") + ": " + command;
+                return "Usage check" + (String.IsNullOrEmpty(entry.UsageRuntime) ? "" : " (" + entry.UsageRuntime + ")");
             string? label = HarborLogFormat.SubjectLabel(entry.VesselName, entry.MissionId);
             if (label == null && where.Length > 0) label = where;
             return (label != null ? label + ": " : "") + command;

@@ -1,6 +1,7 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Collections.Generic;
 
     /// <summary>
     /// One line of the activity log's summary view. A line can change in place after it is added: a request's line
@@ -65,6 +66,26 @@ namespace Armada.Core.Services
         /// For a heartbeat run, when its first heartbeat happened (UTC).
         /// </summary>
         public DateTime HeartbeatRunStartUtc { get; set; } = DateTime.MinValue;
+
+        /// <summary>
+        /// For the quiet line (heartbeats and successful usage checks), the usage checks counted; otherwise 0.
+        /// </summary>
+        public int UsageChecks { get; set; } = 0;
+
+        /// <summary>
+        /// For the quiet line, when its first usage check happened (UTC).
+        /// </summary>
+        public DateTime UsageRunStartUtc { get; set; } = DateTime.MinValue;
+
+        /// <summary>
+        /// For the quiet line, the runtimes whose usage was checked, in first-seen order.
+        /// </summary>
+        public List<string> UsageRuntimes { get; set; } = new List<string>();
+
+        /// <summary>
+        /// For the quiet line, usage checks counted per runtime.
+        /// </summary>
+        public Dictionary<string, int> UsageChecksByRuntime { get; set; } = new Dictionary<string, int>(StringComparer.Ordinal);
 
         #endregion
 

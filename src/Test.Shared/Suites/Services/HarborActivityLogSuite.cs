@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -295,6 +296,44 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("usage_checks_join_the_heartbeat_line", "Successful usage checks between heartbeats fold into the heartbeat line, counted per runtime, instead of one line each; a failed check gets its own line", TestTags.Positive, () =>
+            {
+                DateTime start = new DateTime(2026, 11, 28, 5, 39, 43, DateTimeKind.Utc);
+                string first = start.ToLocalTime().ToString("HH:mm:ss");
+                HarborLogClassifier classifier = new HarborLogClassifier();
+                HarborActivityLog log = new HarborActivityLog(100);
+                log.Add(new HarborLogEntry(HarborLogDirection.In, "Handshake accepted") { TimestampUtc = start.AddSeconds(-5) });
+
+                UsageCheck(log, classifier, "u1", AgentRuntimeEnum.Codex, 0, start);
+                AssertEqual(2, log.Count, "the first check starts the quiet line");
+                AssertEqual(first + "  1 usage check (Codex)", log.Recent(1)[0]);
+                AssertFalse(log.ToText().Contains("git", StringComparison.Ordinal), "a usage check does not show a git command");
+
+                log.Add(Heartbeat(classifier, start.AddSeconds(10)));
+                log.Add(Heartbeat(classifier, start.AddSeconds(20)));
+                UsageCheck(log, classifier, "u2", AgentRuntimeEnum.Codex, 0, start.AddSeconds(30));
+                log.Add(Heartbeat(classifier, start.AddSeconds(40)));
+                UsageCheck(log, classifier, "u3", AgentRuntimeEnum.ClaudeCode, 0, start.AddSeconds(50));
+                AssertEqual(2, log.Count, "heartbeats and usage checks share one line");
+                string heartbeatStart = start.AddSeconds(10).ToLocalTime().ToString("HH:mm:ss");
+                string last = start.AddSeconds(50).ToLocalTime().ToString("HH:mm:ss");
+                AssertEqual(last + "  Heartbeat (3 since " + heartbeatStart + "), 3 usage checks (Codex 2, ClaudeCode 1)", log.Recent(1)[0]);
+                AssertEqual(9, log.Recent(100, true).Count, "the detail view still shows each check's request and result (the two back-to-back heartbeats collapse there too)");
+
+                UsageCheck(log, classifier, "u4", AgentRuntimeEnum.Codex, 1, start.AddSeconds(60));
+                AssertEqual(3, log.Count, "a failed check is its own line");
+                AssertEnds("Usage check (Codex) -> failed (exit 1)", log.Recent(1)[0]);
+
+                log.Add(Heartbeat(classifier, start.AddSeconds(70)));
+                AssertEqual(4, log.Count, "the failure ends the quiet line; the next heartbeat starts a new one");
+
+                HarborActivityLog only = new HarborActivityLog(100);
+                UsageCheck(only, classifier, "v1", AgentRuntimeEnum.Codex, 0, start);
+                UsageCheck(only, classifier, "v2", AgentRuntimeEnum.Codex, 0, start.AddSeconds(30));
+                AssertEqual(start.AddSeconds(30).ToLocalTime().ToString("HH:mm:ss") + "  2 usage checks since " + first + " (Codex 2)", only.Recent(1)[0], "checks without heartbeats say when the run began");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("line_count_is_bounded", "Each view keeps at most its line limit, dropping the oldest; a request or run whose line was dropped starts a new line", TestTags.Positive, () =>
             {
                 HarborActivityLog small = new HarborActivityLog(2);
@@ -334,6 +373,23 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        private static void UsageCheck(HarborActivityLog log, HarborLogClassifier classifier, string requestId, AgentRuntimeEnum runtime, int exitCode, DateTime timestampUtc)
+        {
+            HarborGitRequest request = new HarborGitRequest
+            {
+                RequestId = requestId,
+                Kind = HostCommandKindEnum.UsageProbe,
+                Label = "usage-capture " + runtime,
+                UsageProbeJson = new UsageProbeHost { Runtime = runtime }.Serialize()
+            };
+            HarborLogEntry started = classifier.GitRequest(request);
+            started.TimestampUtc = timestampUtc;
+            log.Add(started);
+            HarborLogEntry finished = classifier.GitResult(request, new HostCommandResult { ExitCode = exitCode });
+            finished.TimestampUtc = timestampUtc;
+            log.Add(finished);
+        }
 
         private static HarborLogEntry Heartbeat(HarborLogClassifier classifier, DateTime timestampUtc)
         {

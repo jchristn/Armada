@@ -13,7 +13,9 @@ namespace Armada.Core.Services
     /// line and ends the run it interrupts.</item>
     /// <item>The detail view shows every entry as logged, with request IDs and full paths.</item>
     /// </list>
-    /// In both, consecutive heartbeats collapse into one line with a count. Classification uses only the entries' typed
+    /// In both, consecutive heartbeats collapse into one line with a count. In the summary view, successful account usage
+    /// checks join that quiet line too, counted per runtime ("Heartbeat (21 since 05:39:53), 5 usage checks (Codex 4,
+    /// ClaudeCode 1)"); a failed usage check gets its own line. Classification uses only the entries' typed
     /// fields, never their messages.
     /// </summary>
     public class HarborActivityLog
@@ -46,7 +48,7 @@ namespace Armada.Core.Services
         private readonly List<HarborActivityRow> _Rows = new List<HarborActivityRow>();
         private readonly Dictionary<string, HarborActivityRow> _PendingRequests = new Dictionary<string, HarborActivityRow>(StringComparer.Ordinal);
         private readonly Dictionary<string, HarborActivityRow> _OpenRuns = new Dictionary<string, HarborActivityRow>(StringComparer.Ordinal);
-        private HarborActivityRow? _HeartbeatRow = null;
+        private HarborActivityRow? _QuietRow = null;
 
         #endregion
 
@@ -118,7 +120,7 @@ namespace Armada.Core.Services
             _Rows.Clear();
             _PendingRequests.Clear();
             _OpenRuns.Clear();
-            _HeartbeatRow = null;
+            _QuietRow = null;
         }
 
         #endregion
@@ -158,6 +160,11 @@ namespace Armada.Core.Services
             }
 
             bool failed = entry.Outcome == HarborLogOutcomeEnum.Failed;
+            if (entry.IsUsageCheck && !failed)
+            {
+                if (entry.Phase == HarborLogPhaseEnum.Result) AddUsageCheck(entry);
+                return;
+            }
             string? key = RunKey(entry);
 
             if (entry.Level == HarborLogLevelEnum.Detail && !failed)
@@ -192,24 +199,59 @@ namespace Armada.Core.Services
 
         private void AddHeartbeat(HarborLogEntry entry)
         {
-            if (_HeartbeatRow != null && _Rows.Count > 0 && ReferenceEquals(_Rows[_Rows.Count - 1], _HeartbeatRow))
-            {
-                _HeartbeatRow.Heartbeats++;
-                _HeartbeatRow.TimestampUtc = entry.TimestampUtc;
-                _HeartbeatRow.Text = entry.Summary + " (" + _HeartbeatRow.Heartbeats + " since "
-                    + _HeartbeatRow.HeartbeatRunStartUtc.ToLocalTime().ToString("HH:mm:ss") + ")";
-                return;
-            }
+            HarborActivityRow row = QuietRow(entry);
+            if (row.Heartbeats == 0) row.HeartbeatRunStartUtc = entry.TimestampUtc;
+            row.Heartbeats++;
+            row.TimestampUtc = entry.TimestampUtc;
+            row.Text = QuietText(row);
+        }
 
-            HarborActivityRow row = new HarborActivityRow
+        private void AddUsageCheck(HarborLogEntry entry)
+        {
+            HarborActivityRow row = QuietRow(entry);
+            if (row.UsageChecks == 0) row.UsageRunStartUtc = entry.TimestampUtc;
+            row.UsageChecks++;
+            string runtime = String.IsNullOrEmpty(entry.UsageRuntime) ? "unknown runtime" : entry.UsageRuntime!;
+            if (row.UsageChecksByRuntime.TryGetValue(runtime, out int count))
             {
-                TimestampUtc = entry.TimestampUtc,
-                Text = entry.Summary,
-                Heartbeats = 1,
-                HeartbeatRunStartUtc = entry.TimestampUtc
-            };
+                row.UsageChecksByRuntime[runtime] = count + 1;
+            }
+            else
+            {
+                row.UsageChecksByRuntime[runtime] = 1;
+                row.UsageRuntimes.Add(runtime);
+            }
+            row.TimestampUtc = entry.TimestampUtc;
+            row.Text = QuietText(row);
+        }
+
+        /// <summary>
+        /// The quiet line when it is the latest line, otherwise a new one.
+        /// </summary>
+        private HarborActivityRow QuietRow(HarborLogEntry entry)
+        {
+            if (_QuietRow != null && _Rows.Count > 0 && ReferenceEquals(_Rows[_Rows.Count - 1], _QuietRow)) return _QuietRow;
+            HarborActivityRow row = new HarborActivityRow { TimestampUtc = entry.TimestampUtc };
             Append(row);
-            _HeartbeatRow = row;
+            _QuietRow = row;
+            return row;
+        }
+
+        private static string QuietText(HarborActivityRow row)
+        {
+            string heartbeats = "";
+            if (row.Heartbeats == 1) heartbeats = "Heartbeat";
+            else if (row.Heartbeats > 1) heartbeats = "Heartbeat (" + row.Heartbeats + " since " + row.HeartbeatRunStartUtc.ToLocalTime().ToString("HH:mm:ss") + ")";
+            if (row.UsageChecks == 0) return heartbeats;
+
+            List<string> runtimes = new List<string>();
+            foreach (string runtime in row.UsageRuntimes)
+                runtimes.Add(row.UsageChecks == 1 ? runtime : runtime + " " + row.UsageChecksByRuntime[runtime]);
+            string usage = HarborLogFormat.Count(row.UsageChecks, "usage check", "usage checks");
+            if (row.Heartbeats == 0 && row.UsageChecks > 1) usage += " since " + row.UsageRunStartUtc.ToLocalTime().ToString("HH:mm:ss");
+            usage += " (" + String.Join(", ", runtimes) + ")";
+            if (heartbeats.Length > 0) return heartbeats + ", " + usage;
+            return Char.ToUpperInvariant(usage[0]) + usage.Substring(1);
         }
 
         private void CountInRun(HarborLogEntry entry, string key)
@@ -250,7 +292,7 @@ namespace Armada.Core.Services
                     && _OpenRuns.TryGetValue(dropped.RunKey, out HarborActivityRow? run)
                     && ReferenceEquals(run, dropped))
                     _OpenRuns.Remove(dropped.RunKey);
-                if (ReferenceEquals(dropped, _HeartbeatRow)) _HeartbeatRow = null;
+                if (ReferenceEquals(dropped, _QuietRow)) _QuietRow = null;
             }
 
             _Rows.RemoveRange(0, drop);
