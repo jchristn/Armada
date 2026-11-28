@@ -12705,6 +12705,11 @@
       "resource": "PlanningSession:Execute",
       "arguments": [
         {
+          "name": "captainTarget",
+          "type": "object",
+          "required": false
+        },
+        {
           "name": "description",
           "type": "string",
           "required": false
@@ -12887,6 +12892,11 @@
         },
         {
           "name": "includeTestOutput",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "includeUsage",
           "type": "boolean",
           "required": false
         },
@@ -33405,6 +33415,12 @@
       "experimental": false
     },
     {
+      "key": "runtimeLogins.renewalEnabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
       "key": "runtimeLogins.renewalLeadMinutes",
       "type": "int",
       "default": "30",
@@ -33414,6 +33430,12 @@
       "key": "runtimeLogins.usageRefreshMinutes",
       "type": "int",
       "default": "15",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.verificationEnabled",
+      "type": "bool",
+      "default": "true",
       "experimental": false
     },
     {
@@ -33654,6 +33676,12 @@
       "key": "usageSelection",
       "type": "object",
       "default": null,
+      "experimental": false
+    },
+    {
+      "key": "usageSelection.apiKeyWindowHours",
+      "type": "int",
+      "default": "5",
       "experimental": false
     },
     {

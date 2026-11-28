@@ -33,7 +33,7 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
 | CLI commands | 124 | 0 |
-| Settings keys | 385 | 12 |
+| Settings keys | 388 | 12 |
 
 ## REST API
 
@@ -698,11 +698,11 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `discover_runtime_logins` | TenantAdmin | `harborId: string` |  |
 | `discover_vessels` | TenantAdmin | `directories: array<string>`, `maxDepth: integer`, `roots: array<string>`, `runInBackground: boolean` |  |
 | `dispatch` | TenantAdmin | `approvalOptions: object`, `captainAssignments: array<object>`, `captainTarget: object`, `description: string`, `isEvaluation: boolean`, `landingMode: string`, `missions: array<object>`, `objectiveId: string`, `pipeline: string`, `pipelineId: string`, `selectedPlaybooks: array<object>`, `title*: string`, `vesselId: string` |  |
-| `dispatch_backlog_planning_session` | TenantAdmin | `description: string`, `messageId: string`, `sessionId*: string`, `title: string` |  |
+| `dispatch_backlog_planning_session` | TenantAdmin | `captainTarget: object`, `description: string`, `messageId: string`, `sessionId*: string`, `title: string` |  |
 | `draft_failure_cause_rule` | Authenticated | `outcomeId*: string` |  |
 | `duplicate_model_endpoint` | Authenticated | `configuration*: object`, `endpointId*: string` |  |
 | `enqueue_merge` | TenantAdmin | `branchName*: string`, `missionId: string`, `priority: integer`, `targetBranch: string`, `testCommand: string`, `vesselId*: string` |  |
-| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `loginId: string`, `maxConcurrency: integer`, `missionId: string`, `name: string`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
+| `enumerate` | Authenticated | `active: boolean`, `captainId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `harborId: string`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeMessage: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `loginId: string`, `maxConcurrency: integer`, `missionId: string`, `name: string`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `parentMissionId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `search: string`, `signalType: string`, `status: string`, `tenantId: string`, `threadId: string`, `toCaptainId: string`, `unreadOnly: boolean`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
 | `evaluate_autoland` | Authenticated | `missionId*: string` |  |
 | `evaluate_captain` | Authenticated | `captainId: string`, `depth: string`, `evaluatorCaptainId: string`, `modelEndpointId: string`, `packs: array<string>`, `personas: array<string>`, `runCount: integer` |  |
 | `evaluate_model_alerts` | Authenticated |  |  |
@@ -1486,8 +1486,10 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `runtimeLogins.launch.maxApiKeyFileBytes` | int | `65536` |  |
 | `runtimeLogins.managedRoot` | string | `"~/.armada/logins"` |  |
 | `runtimeLogins.probeTimeoutSeconds` | int | `20` |  |
+| `runtimeLogins.renewalEnabled` | bool | `true` |  |
 | `runtimeLogins.renewalLeadMinutes` | int | `30` |  |
 | `runtimeLogins.usageRefreshMinutes` | int | `15` |  |
+| `runtimeLogins.verificationEnabled` | bool | `true` |  |
 | `runtimeLogins.verifyIntervalMinutes` | int | `60` |  |
 | `selfVesselId` | string | `null` | experimental |
 | `sessionTokenEncryptionKey` | string | `null` |  |
@@ -1528,6 +1530,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `usageCapture.rawSnapshotRetentionDays` | int | `7` |  |
 | `usageCapture.rollupRetentionDays` | int | `90` |  |
 | `usageSelection` | object |  |  |
+| `usageSelection.apiKeyWindowHours` | int | `5` |  |
 | `usageSelection.comfortableHeadroomPercent` | double | `30` |  |
 | `usageSelection.decisionRetentionDays` | int | `90` |  |
 | `usageSelection.maximumCandidates` | int | `1000` |  |
