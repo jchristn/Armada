@@ -43,6 +43,9 @@ namespace Armada.Tui.Screens.Operations
         /// <summary>Loaded preview, or null.</summary>
         public CaptainSelectionPreview? Preview { get; private set; } = null;
 
+        /// <summary>The runtime login of the shown decision or preview, or null.</summary>
+        public RuntimeLogin? Login { get; private set; } = null;
+
         /// <summary>The table currently shown.</summary>
         public MissionSelectionViewEnum View { get; private set; } = MissionSelectionViewEnum.Comparison;
 
@@ -144,6 +147,15 @@ namespace Armada.Tui.Screens.Operations
                     string? detailTenant = decisionId != null ? tenantId : target?.TenantId;
                     if (detailId != null) load.Detail = await c.CaptainSelection.GetDecisionAsync(detailId, detailTenant, page, PageSize, t).ConfigureAwait(false);
                 }
+
+                string? loginId = view == MissionSelectionViewEnum.Preview ? load.Preview?.SelectedLoginId
+                    : (load.Detail?.Decision ?? load.Summary?.CurrentAttempt ?? load.Summary?.LatestDecision)?.SelectedLoginId;
+                if (loginId != null)
+                {
+                    try { load.Login = await c.RuntimeLogins.GetAsync(loginId, t).ConfigureAwait(false); }
+                    catch (ArmadaApiException) { load.Login = null; }
+                }
+
                 return load;
             }, r =>
             {
@@ -152,6 +164,7 @@ namespace Armada.Tui.Screens.Operations
                 Loaded = true;
                 LoadError = null;
                 Summary = r.Summary;
+                Login = r.Login;
                 if (view == MissionSelectionViewEnum.History) History = r.History;
                 else if (view == MissionSelectionViewEnum.Preview) Preview = r.Preview;
                 else Detail = r.Detail;
@@ -169,6 +182,7 @@ namespace Armada.Tui.Screens.Operations
                     Detail = null;
                     History = null;
                     Preview = null;
+                    Login = null;
                 }
 
                 LoadError = _Screen.Tr("usageSelection.historyLoadFailed");
@@ -410,11 +424,42 @@ namespace Armada.Tui.Screens.Operations
             doc.Field("usageSelection.intendedModel", decision.IntendedModel ?? _Screen.Tr("Unknown"));
             doc.Field("usageSelection.reportedModel", decision.ReportedModel ?? _Screen.Tr("Unknown"));
             doc.Field("Outcome", _Screen.Tr(OutcomeKey(decision.Outcome)));
-            doc.Field("Reason", _Screen.Tr(Armada.Core.Services.UsageSelectionText.ReasonKey(decision.ReasonCode)));
+            doc.Field("Reason", CaptainTargetText.Reason(_Screen.Context.Loc, decision.ReasonCode));
+            TargetFields(doc, decision.Target, decision.TargetSource, decision.EffectiveStrategy ?? decision.Strategy, decision.StrategySource,
+                decision.SelectedLoginId, decision.SelectedBand, decision.SelectedAvailablePercent);
             doc.Field("Evaluated", _Screen.Context.Loc.FormatDateTime(decision.EvaluatedUtc));
             if (decision.NextReconsiderUtc.HasValue)
                 doc.Text(_Screen.Tr("usageSelection.reconsiderAt", LocalizationArgs.Of("time", _Screen.Context.Loc.FormatDateTime(decision.NextReconsiderUtc.Value))), doc.Theme.Muted);
             if (decision.Mode == UsageSelectionModeEnum.Observe && decision.SelectedCaptainId != null) doc.Text(_Screen.Tr("usageSelection.observeChoice"), doc.Theme.Muted);
+        }
+
+        private void TargetFields(OpsDocument doc, CaptainTarget? target, CaptainTargetSourceEnum? targetSource, CaptainSelectionStrategyEnum strategy,
+            CaptainTargetSourceEnum? strategySource, string? loginId, UsageSelectionBandEnum? band, double? percent)
+        {
+            string targetText = CaptainTargetText.Describe(_Screen.Context.Loc, target, _Screen.Reference.Captains.Count > 0 ? id => _Screen.Reference.Captains.FirstOrDefault(c => c.Id == id)?.Name : null, LoginName);
+            if (target != null && targetSource != null) targetText += "  (" + _Screen.Tr(CaptainTargetText.Source(targetSource)) + ")";
+            doc.Field("Target", targetText);
+            string strategyText = _Screen.Tr(StrategyKey(strategy));
+            if (strategySource != null) strategyText += "  (" + _Screen.Tr("from") + " " + _Screen.Tr(CaptainTargetText.Source(strategySource)) + ")";
+            doc.Field("Effective strategy", strategyText);
+            if (loginId == null)
+            {
+                // Decisions recorded before 1.6.0 carry no login evidence; only newer ones say "host default".
+                if (target != null || strategySource != null) doc.Field("Login", _Screen.Tr("Host default login"));
+                return;
+            }
+
+            string login = LoginName(loginId) ?? loginId;
+            if (band.HasValue) login += "  " + _Screen.Tr(band.Value.ToString());
+            if (percent.HasValue) login += "  " + CaptainTargetText.Left(_Screen.Context.Loc, percent.Value);
+            doc.Field("Login", login);
+        }
+
+        private string? LoginName(string id)
+        {
+            RuntimeLogin? login = Login;
+            if (login == null || login.Id != id) return id;
+            return String.IsNullOrEmpty(login.AccountEmail) ? login.Name : login.Name + " (" + login.AccountEmail + ")";
         }
 
         private void RecoveryFields(OpsDocument doc, UsageSelectionRecovery? recovery)
@@ -437,7 +482,7 @@ namespace Armada.Tui.Screens.Operations
             if (omitted.Count == 0) return;
             doc.Blank().Text(_Screen.Tr("usageSelection.omitted", LocalizationArgs.Of("count", omitted.Sum(row => row.Count))), doc.Theme.Accent.WithAttribute(CellAttributes.Bold, true));
             foreach (CaptainSelectionOmittedReason row in omitted)
-                doc.Field(row.Count.ToString(CultureInfo.InvariantCulture), _Screen.Tr(Armada.Core.Services.UsageSelectionText.ReasonKey(row.ReasonCode)));
+                doc.Field(row.Count.ToString(CultureInfo.InvariantCulture), CaptainTargetText.Reason(_Screen.Context.Loc, row.ReasonCode));
             doc.Note("usageSelection.omittedHint");
         }
 
@@ -445,7 +490,9 @@ namespace Armada.Tui.Screens.Operations
         {
             doc.Section("usageSelection.preview", PageSuffix(Preview?.Candidates));
             if (Preview == null) return;
-            doc.Text(_Screen.Tr(Armada.Core.Services.UsageSelectionText.ReasonKey(Preview.ReasonCode)), doc.Theme.Muted);
+            doc.Text(CaptainTargetText.Reason(_Screen.Context.Loc, Preview.ReasonCode), doc.Theme.Muted);
+            TargetFields(doc, Preview.Target, Preview.TargetSource, Preview.EffectiveStrategy ?? Preview.Strategy, Preview.StrategySource,
+                Preview.SelectedLoginId, Preview.SelectedBand, Preview.SelectedAvailablePercent);
             List<CaptainSelectionCandidateView> rows = Preview.Candidates?.Objects ?? new List<CaptainSelectionCandidateView>();
             if (rows.Count == 0) { doc.Note("usageSelection.noCandidates"); return; }
             CandidateTable(doc, rows);
@@ -461,7 +508,9 @@ namespace Armada.Tui.Screens.Operations
                     : row.CanSelect ? "usageSelection.eligible" : row.Band == UsageSelectionBandEnum.Unknown ? "usageSelection.unknownState" : "usageSelection.blocked"),
                 row.AvailablePercent.HasValue ? Percent(row.AvailablePercent.Value) : "-"
             }).ToList();
-            List<string?> details = rows.Select(row => (string?)_Screen.Tr(Armada.Core.Services.UsageSelectionText.ReasonKey(row.ReasonCode))).ToList();
+            List<string?> details = rows.Select(row => (string?)(CaptainTargetText.Reason(_Screen.Context.Loc, row.ReasonCode)
+                + (row.LossReasonCode != null && row.LossReasonCode != row.ReasonCode ? " " + CaptainTargetText.Reason(_Screen.Context.Loc, row.LossReasonCode) : "")
+                + (row.LoginId != null ? "  [" + _Screen.Tr("Login") + ": " + LoginName(row.LoginId) + "]" : ""))).ToList();
             doc.TableWithDetails(new List<string> { "#", "Captain", "State", "usageSelection.headroom" }, body, details, 48);
         }
 
@@ -482,7 +531,7 @@ namespace Armada.Tui.Screens.Operations
                     _Screen.Tr(OutcomeKey(row.Outcome)) + (row.Trigger == CaptainSelectionTriggers.Redispatch ? " (" + _Screen.Tr("usageSelection.redispatch") + ")" : ""),
                     row.SelectedCaptainName ?? row.SelectedCaptainId ?? "-"
                 });
-                details.Add(_Screen.Tr(Armada.Core.Services.UsageSelectionText.ReasonKey(row.ReasonCode)));
+                details.Add(CaptainTargetText.Reason(_Screen.Context.Loc, row.ReasonCode));
             }
 
             doc.TableWithDetails(new List<string> { "Evaluated", "Outcome", "Captain" }, body, details, 48);
