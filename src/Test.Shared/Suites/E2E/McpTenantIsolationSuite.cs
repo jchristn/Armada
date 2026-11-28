@@ -94,6 +94,7 @@ namespace Test.Shared.Suites.E2E
             ["get_battery_run"] = "Battery run (BatteryAccessService scopes by caller; tenant isolation covered by E2E.Battery)",
             ["list_battery_results"] = "Battery run results (BatteryAccessService scopes the run by caller; tenant isolation covered by E2E.Battery)",
             ["list_battery_runs"] = "Battery run list (BatteryAccessService forces the caller's tenant; a named tenantId is ignored for non-global admins; covered by E2E.Battery)",
+            ["get_runtime_logins_summary"] = "Runtime login summary (aggregates only the caller's tenant, takes no id; tenant isolation covered by E2E.RuntimeLogin summary case)",
             ["get_reliability_summary"] = "Reliability summary (ReliabilityAccessService forces the caller's tenant; a named tenantId is ignored for non-global admins; covered by E2E.Reliability)",
             ["cancel_battery_run"] = "Battery run cancel (BatteryAccessService resolves the run by caller first; tenant isolation covered by E2E.Battery)",
             ["get_mission_attempts"] = "Mission attempts (ReliabilityAccessService applies the mission read rules; covered by E2E.Reliability)",
