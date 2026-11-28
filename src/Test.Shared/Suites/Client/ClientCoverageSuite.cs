@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Client
             ["CaptainSelection.GetDecisionAsync"] = "Live SDK/Core-client owner, retained history, redaction and read-only preview contracts covered by E2E.CaptainSelectionApi",
             ["CaptainSelection.GetCandidatesAsync"] = "Live SDK/Core-client owner, retained history, redaction and read-only preview contracts covered by E2E.CaptainSelectionApi",
             ["Server.GenerateSyntheticActivityAsync"] = "Live generated activity replay covered by E2E.SyntheticActivity",
+            ["RuntimeLogins.OpenTerminalAsync"] = "Opens a real sign-in terminal on the login's host, so the live contract suites do not call it; the route is checked by Client.RouteSurface, its 503, 404 and 409 answers by E2E.RuntimeLogin, and the Harbor capability gate and launcher by Services.RuntimeLoginTerminal with fake launchers",
             ["Workspace.OpenTerminalAsync"] = "Opens a real terminal window on the machine that holds the checkout, so the live contract suites do not call it; the route is checked by Client.RouteSurface and its answers (Harbor, older Harbor, owner, refused roots, Admiral host) by Services.WorkspaceTerminal",
             ["TokenUsage.ImportSyntheticAsync"] = "Live SDK import, replay, scope, summary, and conflict coverage in E2E.TokenUsageSyntheticApi",
             ["Server.StopAsync"] = Destructive,
