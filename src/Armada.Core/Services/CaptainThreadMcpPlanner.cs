@@ -316,10 +316,58 @@ namespace Armada.Core.Services
 
             Dictionary<string, string> bodies = new Dictionary<string, string>(StringComparer.Ordinal);
             List<string> order = new List<string>();
+            ParseCodexServers(toml!, bodies, order);
+
+            foreach (string name in order)
+            {
+                if (IsArmadaServer(name, bodies[name], mcpPort, mcpHost)) names.Add(name);
+            }
+
+            return names;
+        }
+
+        /// <summary>
+        /// Every MCP server name in a Codex <c>config.toml</c> (<c>[mcp_servers.name]</c> tables and inline entries under a
+        /// <c>[mcp_servers]</c> table), in file order. Used by full launch isolation to disable every host server through
+        /// <c>-c</c> overrides without moving <c>CODEX_HOME</c>. Unparseable input yields an empty list.
+        /// </summary>
+        /// <param name="toml">The configuration text, or null.</param>
+        /// <returns>Distinct server names in file order.</returns>
+        public static List<string> FindCodexServerNames(string? toml)
+        {
+            List<string> order = new List<string>();
+            if (String.IsNullOrWhiteSpace(toml)) return order;
+            ParseCodexServers(toml!, new Dictionary<string, string>(StringComparer.Ordinal), order);
+            return order;
+        }
+
+        /// <summary>
+        /// Whether a Codex server name can be addressed by a bare dotted <c>-c</c> key (letters, digits, '_' and '-').
+        /// </summary>
+        /// <param name="name">The server name.</param>
+        /// <returns>True for a bare key.</returns>
+        public static bool IsBareTomlKey(string? name)
+        {
+            return !String.IsNullOrEmpty(name) && _TomlBareKey.IsMatch(name);
+        }
+
+        /// <summary>
+        /// A server name not in a list: <see cref="ServerName"/> when free, otherwise <see cref="AlternateServerName"/> with a
+        /// numeric suffix when needed.
+        /// </summary>
+        /// <param name="taken">Names already used.</param>
+        /// <returns>The fresh name.</returns>
+        public static string FreshServerName(List<string> taken)
+        {
+            return ChooseFreshName(taken ?? new List<string>());
+        }
+
+        private static void ParseCodexServers(string toml, Dictionary<string, string> bodies, List<string> order)
+        {
             string? current = null;
             bool inServersTable = false;
 
-            string[] lines = toml!.Replace("\r\n", "\n").Split('\n');
+            string[] lines = toml.Replace("\r\n", "\n").Split('\n');
             foreach (string rawLine in lines)
             {
                 string line = rawLine.Trim();
@@ -357,13 +405,6 @@ namespace Armada.Core.Services
                     }
                 }
             }
-
-            foreach (string name in order)
-            {
-                if (IsArmadaServer(name, bodies[name], mcpPort, mcpHost)) names.Add(name);
-            }
-
-            return names;
         }
 
         /// <summary>

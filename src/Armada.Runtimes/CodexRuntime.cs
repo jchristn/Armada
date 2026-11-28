@@ -187,7 +187,9 @@ namespace Armada.Runtimes
         /// <param name="request">The plan request to populate.</param>
         protected override void PopulateHostMcpConfiguration(CaptainThreadMcpPlanRequest request)
         {
-            string? codexHome = Environment.GetEnvironmentVariable("CODEX_HOME");
+            // A bound login's CODEX_HOME is its directory; otherwise the host's CODEX_HOME or ~/.codex.
+            string? codexHome = request.LoginConfigDirectory;
+            if (String.IsNullOrWhiteSpace(codexHome)) codexHome = Environment.GetEnvironmentVariable("CODEX_HOME");
             if (String.IsNullOrWhiteSpace(codexHome)) codexHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
             request.HostCodexConfigToml = TryReadHostFile(Path.Combine(codexHome, "config.toml"));
         }

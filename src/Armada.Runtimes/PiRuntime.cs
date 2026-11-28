@@ -265,7 +265,10 @@ namespace Armada.Runtimes
         protected override void PopulateHostMcpConfiguration(CaptainThreadMcpPlanRequest request)
         {
             List<string> documents = new List<string>();
-            string? host = TryReadHostFile(GetHostMcpConfigPath());
+            // A bound login's PI_CODING_AGENT_DIR is its directory.
+            string? host = TryReadHostFile(!String.IsNullOrWhiteSpace(request.LoginConfigDirectory)
+                ? System.IO.Path.Combine(request.LoginConfigDirectory!, "mcp.json")
+                : GetHostMcpConfigPath());
             if (!String.IsNullOrWhiteSpace(host)) documents.Add(host!);
             request.HostPiMcpConfigDocuments = documents;
             if (!String.IsNullOrWhiteSpace(request.WorkingDirectory))

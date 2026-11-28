@@ -132,35 +132,46 @@ namespace Test.Shared.Suites.Runtimes
                 AssertContains(Token, record.MuxConfig, "expected the token in the --mcp-config document");
             }));
 
-            cases.Add(Case("isolated_mission_codex_carries_token", "Isolated mission launch: Codex scoped CODEX_HOME config carries the token", async () =>
+            // Full isolation scopes only the MCP configuration: CODEX_HOME, HOME and MUX_CONFIG_DIR stay where the login (or the
+            // host default) keeps the credentials (ML-2.4).
+            cases.Add(Case("isolated_mission_codex_carries_token", "Isolated mission launch: Codex -c overrides carry the token from the environment and CODEX_HOME is not moved", async () =>
             {
                 LaunchRecord? record = await LaunchAsync((LoggingModule logging, string stub) => new CodexRuntime(logging) { ExecutablePath = stub }, true).ConfigureAwait(false);
                 if (record == null) return;
-                AssertContains(Token, record.CodexHomeConfig, "expected the token in the scoped config.toml");
+                AssertEqual(Environment.GetEnvironmentVariable("CODEX_HOME") ?? String.Empty, record.CodexHomeDirectory, "CODEX_HOME is not redirected");
+                AssertTrue(record.Arguments.Any(a => a.StartsWith("mcp_servers.", StringComparison.Ordinal) && a.Contains("env_http_headers") && a.Contains(CaptainThreadMcpPlanner.TokenEnvironmentVariable)), "expected an Armada -c entry that reads the token from the environment");
+                AssertFalse(record.Arguments.Any(a => a.Contains(Token)), "the token is never on the command line");
+                AssertEqual(Token, record.Token);
             }));
 
-            cases.Add(Case("isolated_mission_gemini_carries_token", "Isolated mission launch: Gemini scoped home settings carry the token", async () =>
+            cases.Add(Case("isolated_mission_gemini_carries_token", "Isolated mission launch: Gemini scoped system settings carry the token and HOME is not moved", async () =>
             {
                 LaunchRecord? record = await LaunchAsync((LoggingModule logging, string stub) => new GeminiRuntime(logging) { ExecutablePath = stub }, true).ConfigureAwait(false);
                 if (record == null) return;
-                AssertContains(Token, record.HomeGeminiSettings, "expected the token in the scoped settings.json");
+                AssertEqual(Environment.GetEnvironmentVariable("HOME") ?? String.Empty, record.Home, "HOME is not redirected");
+                AssertContains("$" + CaptainThreadMcpPlanner.TokenEnvironmentVariable, record.GeminiSystemSettings, "expected the scoped system settings to send the token");
+                AssertEqual(Token, record.Token);
                 AssertEqual(String.Empty, record.GeminiSettings, "nothing may be written into the worktree");
             }));
 
-            cases.Add(Case("isolated_mission_cursor_carries_token", "Isolated mission launch: Cursor scoped home mcp.json carries the token", async () =>
+            cases.Add(Case("isolated_mission_cursor_carries_token", "Isolated mission launch: Cursor project mcp.json carries the token, HOME is not moved, and the file is removed after exit", async () =>
             {
                 LaunchRecord? record = await LaunchAsync((LoggingModule logging, string stub) => new CursorRuntime(logging) { ExecutablePath = stub }, true).ConfigureAwait(false);
                 if (record == null) return;
-                AssertContains(Token, record.HomeCursorMcp, "expected the token in the scoped mcp.json");
-                AssertEqual(String.Empty, record.CursorMcp, "nothing may be written into the worktree");
+                AssertEqual(Environment.GetEnvironmentVariable("HOME") ?? String.Empty, record.Home, "HOME is not redirected");
+                AssertContains("${env:" + CaptainThreadMcpPlanner.TokenEnvironmentVariable + "}", record.CursorMcp, "expected the project mcp.json to send the token");
+                AssertEqual(Token, record.Token);
+                AssertFalse(record.CursorMcpLeftAfterExit, "removed after exit");
             }));
 
-            cases.Add(Case("isolated_mission_mux_carries_token", "Isolated mission launch: Mux scoped server document authenticates with the token", async () =>
+            cases.Add(Case("isolated_mission_mux_carries_token", "Isolated mission launch: Mux strict server document authenticates with the token and MUX_CONFIG_DIR is not moved", async () =>
             {
                 LaunchRecord? record = await LaunchAsync((LoggingModule logging, string stub) => new MuxRuntime(logging) { ExecutablePath = stub }, true).ConfigureAwait(false);
                 if (record == null) return;
-                MuxServersFile mux = JsonSerializer.Deserialize<MuxServersFile>(record.MuxHomeConfig)!;
-                AssertTrue(mux.Servers != null && mux.Servers.Count == 1, "expected one scoped server in MUX_CONFIG_DIR");
+                AssertFalse(record.MuxConfigDirOverridden, "MUX_CONFIG_DIR is not redirected");
+                AssertTrue(record.Arguments.Contains("--strict-mcp-config"), "expected strict MCP config");
+                MuxServersFile mux = JsonSerializer.Deserialize<MuxServersFile>(record.MuxConfig)!;
+                AssertTrue(mux.Servers != null && mux.Servers.Count == 1, "expected one scoped server in the --mcp-config document");
                 AssertEqual("X-Token", mux.Servers![0].Auth?.ApiKeyHeader, "expected the X-Token header");
                 AssertEqual(Token, mux.Servers[0].Auth?.ApiKeyValue, "expected the mission token");
             }));
@@ -269,6 +280,8 @@ namespace Test.Shared.Suites.Runtimes
                 + "if [ -f .cursor/mcp.json ]; then printf 'CURSOR:%s\\n' \"$(tr -d '\\n' < .cursor/mcp.json)\" >> \"$out\"; fi\n"
                 + "if [ -f .pi/mcp.json ]; then printf 'PIMCP:%s\\n' \"$(tr -d '\\n' < .pi/mcp.json)\" >> \"$out\"; fi\n"
                 + "if [ -n \"$CODEX_HOME\" ] && [ -f \"$CODEX_HOME/config.toml\" ]; then printf 'CODEXHOME:%s\\n' \"$(tr -d '\\n' < \"$CODEX_HOME/config.toml\")\" >> \"$out\"; fi\n"
+                + "printf 'CODEXHOMEDIR:%s\\n' \"$CODEX_HOME\" >> \"$out\"\n"
+                + "if [ -n \"$GEMINI_CLI_SYSTEM_SETTINGS_PATH\" ] && [ -f \"$GEMINI_CLI_SYSTEM_SETTINGS_PATH\" ]; then printf 'GEMINISYS:%s\\n' \"$(tr -d '\\n' < \"$GEMINI_CLI_SYSTEM_SETTINGS_PATH\")\" >> \"$out\"; fi\n"
                 + "if [ -f \"$HOME/.gemini/settings.json\" ]; then printf 'HOMEGEMINI:%s\\n' \"$(tr -d '\\n' < \"$HOME/.gemini/settings.json\")\" >> \"$out\"; fi\n"
                 + "if [ -f \"$HOME/.cursor/mcp.json\" ]; then printf 'HOMECURSOR:%s\\n' \"$(tr -d '\\n' < \"$HOME/.cursor/mcp.json\")\" >> \"$out\"; fi\n"
                 + "if [ -n \"$MUX_CONFIG_DIR\" ] && [ -f \"$MUX_CONFIG_DIR/mcp-servers.json\" ]; then printf 'MUXHOME:%s\\n' \"$(tr -d '\\n' < \"$MUX_CONFIG_DIR/mcp-servers.json\")\" >> \"$out\"; fi\n"
@@ -300,6 +313,7 @@ namespace Test.Shared.Suites.Runtimes
                 string[] lines = await File.ReadAllLinesAsync(outFile).ConfigureAwait(false);
                 LaunchRecord record = new LaunchRecord();
                 record.PiMcpLeftAfterExit = File.Exists(Path.Combine(work, ".pi", "mcp.json")) || Directory.Exists(Path.Combine(work, ".pi"));
+                record.CursorMcpLeftAfterExit = File.Exists(Path.Combine(work, ".cursor", "mcp.json")) || Directory.Exists(Path.Combine(work, ".cursor"));
                 foreach (string line in lines)
                 {
                     if (line.StartsWith("ARG:", StringComparison.Ordinal)) record.Arguments.Add(line.Substring(4));
@@ -313,6 +327,8 @@ namespace Test.Shared.Suites.Runtimes
                     else if (line.StartsWith("PIMCP:", StringComparison.Ordinal)) record.PiMcp = line.Substring(6);
                     else if (line.StartsWith("MUX:", StringComparison.Ordinal)) record.MuxConfig = line.Substring(4);
                     else if (line.StartsWith("CODEXHOME:", StringComparison.Ordinal)) record.CodexHomeConfig = line.Substring(10);
+                    else if (line.StartsWith("CODEXHOMEDIR:", StringComparison.Ordinal)) record.CodexHomeDirectory = line.Substring(13);
+                    else if (line.StartsWith("GEMINISYS:", StringComparison.Ordinal)) record.GeminiSystemSettings = line.Substring(10);
                     else if (line.StartsWith("HOMEGEMINI:", StringComparison.Ordinal)) record.HomeGeminiSettings = line.Substring(11);
                     else if (line.StartsWith("HOMECURSOR:", StringComparison.Ordinal)) record.HomeCursorMcp = line.Substring(11);
                     else if (line.StartsWith("MUXHOME:", StringComparison.Ordinal)) record.MuxHomeConfig = line.Substring(8);
@@ -368,6 +384,9 @@ namespace Test.Shared.Suites.Runtimes
             public string HomeGeminiSettings { get; set; } = String.Empty;
             public string HomeCursorMcp { get; set; } = String.Empty;
             public string MuxHomeConfig { get; set; } = String.Empty;
+            public string CodexHomeDirectory { get; set; } = String.Empty;
+            public string GeminiSystemSettings { get; set; } = String.Empty;
+            public bool CursorMcpLeftAfterExit { get; set; } = false;
         }
 
         #endregion

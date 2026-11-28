@@ -156,7 +156,13 @@ namespace Armada.Runtimes
         /// <param name="request">The plan request to populate.</param>
         protected override void PopulateHostMcpConfiguration(Armada.Core.Services.CaptainThreadMcpPlanRequest request)
         {
-            request.HostCursorMcpJson = TryReadHostFile(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cursor", "mcp.json"));
+            // A bound login's HOME is its directory.
+            string home = !String.IsNullOrWhiteSpace(request.LoginConfigDirectory)
+                ? request.LoginConfigDirectory!
+                : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            request.HostCursorMcpJson = TryReadHostFile(Path.Combine(home, ".cursor", "mcp.json"));
+            if (!String.IsNullOrWhiteSpace(request.WorkingDirectory))
+                request.ExistingCursorProjectMcpJson = TryReadHostFile(Path.Combine(request.WorkingDirectory, ".cursor", "mcp.json"));
         }
 
         #endregion

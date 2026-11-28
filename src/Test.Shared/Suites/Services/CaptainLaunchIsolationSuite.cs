@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
@@ -79,39 +80,101 @@ namespace Test.Shared.Suites.Services
             }));
 
             // ---- Planner: Codex ----
-            cases.Add(Case("plan_codex_scopes_codex_home", "Codex plan scopes CODEX_HOME with a config.toml", TestTags.Positive, () =>
+            cases.Add(Case("plan_codex_disables_host_servers_by_override", "Codex plan disables every host server and adds Armada through -c overrides, without moving CODEX_HOME", TestTags.Positive, () =>
             {
-                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Codex, 7891, scoped);
+                CaptainThreadMcpPlanRequest request = IsolationRequest(AgentRuntimeEnum.Codex, scoped, null);
+                request.HostCodexConfigToml = "[mcp_servers.armada]\nurl = \"http://localhost:7891/mcp\"\n\n[mcp_servers.docs]\ncommand = \"docs-mcp\"\n";
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(request);
                 AssertFalse(plan.IsEmpty, "expected a non-empty plan");
-                AssertEqual(0, plan.ExtraArguments.Count);
-                AssertTrue(plan.EnvironmentOverrides.ContainsKey("CODEX_HOME"), "expected CODEX_HOME override");
-                AssertEqual(scoped, plan.EnvironmentOverrides["CODEX_HOME"]);
-                AssertEqual("config.toml", plan.FilesToWrite[0].RelativePath);
+                AssertFalse(plan.EnvironmentOverrides.ContainsKey("CODEX_HOME"), "CODEX_HOME holds the login and must not move");
+                AssertEqual(0, plan.FilesToWrite.Count, "no scoped config.toml");
+                AssertTrue(plan.ExtraArguments.Contains("mcp_servers.armada.enabled=false"), "the host armada entry is disabled");
+                AssertTrue(plan.ExtraArguments.Contains("mcp_servers.docs.enabled=false"), "every other host server is disabled");
+                AssertTrue(plan.ExtraArguments.Any(a => a.StartsWith("mcp_servers." + CaptainThreadMcpPlanner.AlternateServerName + "={ url = \"http://localhost:7891/mcp\"", StringComparison.Ordinal)), "a fresh Armada entry is added");
             }));
 
-            // ---- Planner: Gemini / Cursor (HOME override) ----
-            cases.Add(Case("plan_gemini_overrides_home", "Gemini plan overrides HOME + writes settings.json", TestTags.Positive, () =>
+            cases.Add(Case("plan_codex_token_travels_in_environment", "Codex isolation sends the session token from the environment, never on the command line", TestTags.Positive, () =>
             {
-                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Gemini, 7891, scoped);
-                AssertTrue(plan.EnvironmentOverrides.ContainsKey("HOME"), "expected HOME override");
-                AssertTrue(plan.EnvironmentOverrides.ContainsKey("USERPROFILE"), "expected USERPROFILE override");
-                AssertEqual(Path.Combine(".gemini", "settings.json"), plan.FilesToWrite[0].RelativePath);
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.Codex, scoped, "tok_secret_value"));
+                AssertFalse(plan.ExtraArguments.Any(a => a.Contains("tok_secret_value")), "token not in argv");
+                AssertEqual("tok_secret_value", plan.EnvironmentOverrides[CaptainThreadMcpPlanner.TokenEnvironmentVariable]);
+                AssertTrue(plan.ExtraArguments.Any(a => a.Contains("env_http_headers") && a.Contains(CaptainThreadMcpPlanner.TokenEnvironmentVariable)), "header reads the token variable");
             }));
 
-            cases.Add(Case("plan_cursor_overrides_home", "Cursor plan overrides HOME + writes mcp.json", TestTags.Positive, () =>
+            // ---- Planner: Gemini / Cursor (credential location kept) ----
+            cases.Add(Case("plan_gemini_uses_system_settings", "Gemini plan adds Armada through a scoped system settings file and keeps HOME", TestTags.Positive, () =>
             {
-                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Cursor, 7891, scoped);
-                AssertTrue(plan.EnvironmentOverrides.ContainsKey("HOME"), "expected HOME override");
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.Gemini, scoped, null));
+                AssertFalse(plan.EnvironmentOverrides.ContainsKey("HOME"), "HOME holds the login and must not move");
+                AssertFalse(plan.EnvironmentOverrides.ContainsKey("GEMINI_CLI_HOME"), "GEMINI_CLI_HOME holds the login and must not move");
+                AssertEqual(Path.Combine(scoped, CaptainLaunchIsolationPlanner.GeminiSystemSettingsFileName), plan.EnvironmentOverrides[CaptainLaunchIsolationPlanner.GeminiSystemSettingsVariable]);
+                AssertEqual(CaptainLaunchIsolationPlanner.GeminiSystemSettingsFileName, plan.FilesToWrite[0].RelativePath);
+                AssertFalse(plan.FilesToWrite[0].RelativeToWorkingDirectory, "nothing in the worktree");
+                int idx = plan.ExtraArguments.IndexOf("--allowed-mcp-server-names");
+                AssertTrue(idx >= 0 && plan.ExtraArguments[idx + 1] == CaptainThreadMcpPlanner.ServerName, "only the Armada server is allowed");
+            }));
+
+            cases.Add(Case("plan_cursor_uses_project_file", "Cursor plan writes a git-excluded project mcp.json that is removed after exit and keeps HOME", TestTags.Positive, () =>
+            {
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(AgentRuntimeEnum.Cursor, scoped, null));
+                AssertFalse(plan.EnvironmentOverrides.ContainsKey("HOME"), "HOME holds the login and must not move");
                 AssertEqual(Path.Combine(".cursor", "mcp.json"), plan.FilesToWrite[0].RelativePath);
+                AssertTrue(plan.FilesToWrite[0].RelativeToWorkingDirectory && plan.FilesToWrite[0].ExcludeFromGit && plan.FilesToWrite[0].RemoveAfterExit, "project file, excluded and removed");
             }));
 
             // ---- Planner: Mux ----
-            cases.Add(Case("plan_mux_scopes_config_dir", "Mux plan scopes MUX_CONFIG_DIR with mcp-servers.json", TestTags.Positive, () =>
+            cases.Add(Case("plan_mux_uses_strict_mcp_config", "Mux plan passes a strict scoped server document and keeps MUX_CONFIG_DIR", TestTags.Positive, () =>
             {
                 CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(AgentRuntimeEnum.Mux, 7891, scoped);
-                AssertTrue(plan.EnvironmentOverrides.ContainsKey("MUX_CONFIG_DIR"), "expected MUX_CONFIG_DIR override");
-                AssertEqual(scoped, plan.EnvironmentOverrides["MUX_CONFIG_DIR"]);
+                AssertFalse(plan.EnvironmentOverrides.ContainsKey("MUX_CONFIG_DIR"), "MUX_CONFIG_DIR holds the endpoints and must not move");
                 AssertEqual("mcp-servers.json", plan.FilesToWrite[0].RelativePath);
+                int idx = plan.ExtraArguments.IndexOf("--mcp-config");
+                AssertEqual(Path.Combine(scoped, "mcp-servers.json"), plan.ExtraArguments[idx + 1]);
+                AssertTrue(plan.ExtraArguments.Contains("--strict-mcp-config"), "strict");
+            }));
+
+            // ---- Regression (ML-2.4): isolation must never hide the CLI's login ----
+            cases.Add(Case("isolation_never_hides_login", "Full isolation never redirects a credential location for any runtime (host default or runtime login)", TestTags.Negative, () =>
+            {
+                foreach (AgentRuntimeEnum runtime in Enum.GetValues<AgentRuntimeEnum>())
+                {
+                    foreach (string? token in new string?[] { null, "tok_launch" })
+                    {
+                        CaptainLaunchIsolationPlan viaRequest = CaptainLaunchIsolationPlanner.Plan(IsolationRequest(runtime, scoped, token));
+                        CaptainLaunchIsolationPlan viaOverload = CaptainLaunchIsolationPlanner.Plan(runtime, 7891, scoped, token);
+                        foreach (CaptainLaunchIsolationPlan plan in new[] { viaRequest, viaOverload })
+                        {
+                            foreach (string variable in _CredentialLocationVariables)
+                                AssertFalse(plan.EnvironmentOverrides.ContainsKey(variable), runtime + " isolation must not redirect " + variable);
+                        }
+                    }
+                }
+            }));
+
+            cases.Add(Case("isolation_with_login_keeps_login_directory", "An isolated launch of a bound captain still runs in the login's directory (planner wins over isolation)", TestTags.Negative, () =>
+            {
+                string loginDirectory = Path.Combine(Path.GetTempPath(), "armada-isolation-login-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(loginDirectory);
+                try
+                {
+                    Armada.Runtimes.Logins.RuntimeLoginEnvironmentPlanner planner = new Armada.Runtimes.Logins.RuntimeLoginEnvironmentPlanner();
+                    foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.Cursor, AgentRuntimeEnum.Mux })
+                    {
+                        Armada.Core.Models.RuntimeLogin login = new Armada.Core.Models.RuntimeLogin { Runtime = runtime, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = loginDirectory };
+                        Armada.Runtimes.Logins.RuntimeLoginLaunchPlan loginPlan = planner.Plan(runtime, login);
+                        CaptainThreadMcpPlanRequest request = IsolationRequest(runtime, scoped, "tok");
+                        request.LoginConfigDirectory = loginPlan.ConfigDirectory;
+                        CaptainLaunchIsolationPlan isolation = CaptainLaunchIsolationPlanner.Plan(request);
+                        Dictionary<string, string> environment = new Dictionary<string, string>(isolation.EnvironmentOverrides);
+                        foreach (KeyValuePair<string, string> kvp in loginPlan.EnvironmentOverrides) environment[kvp.Key] = kvp.Value;
+                        foreach (KeyValuePair<string, string> kvp in loginPlan.EnvironmentOverrides)
+                            AssertEqual(kvp.Value, environment[kvp.Key], runtime + " " + kvp.Key + " is the login's");
+                    }
+                }
+                finally
+                {
+                    try { Directory.Delete(loginDirectory, true); } catch { }
+                }
             }));
 
             // ---- Negative cases ----
@@ -137,6 +200,24 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        private static readonly string[] _CredentialLocationVariables = new string[]
+        {
+            "HOME", "USERPROFILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_SECURESTORAGE_CONFIG_DIR", "ANTHROPIC_CONFIG_DIR",
+            "GEMINI_CLI_HOME", "MUX_CONFIG_DIR", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "PI_CODING_AGENT_DIR"
+        };
+
+        private static CaptainThreadMcpPlanRequest IsolationRequest(AgentRuntimeEnum runtime, string scoped, string? token)
+        {
+            return new CaptainThreadMcpPlanRequest
+            {
+                Runtime = runtime,
+                McpPort = 7891,
+                ScopedConfigDirectory = scoped,
+                WorkingDirectory = Path.Combine(scoped, "work"),
+                SessionToken = token ?? String.Empty
+            };
+        }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)
         {
