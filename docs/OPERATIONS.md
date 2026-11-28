@@ -639,8 +639,11 @@ knowing are `UsageRefreshMinutes`, which sets how fresh the numbers behind "lowe
 for a screen-shared Admiral where account emails should not be read off the dashboard.
 
 They live under `RuntimeLogins` in `settings.json` and in the runtime settings API (`GET` and `PUT /api/v1/settings`).
-`RuntimeLogins` is one object: a `PUT` that includes it replaces the whole tree, so send every value you want to keep.
-Out-of-range numbers are clamped; an `AntigravityMinimumVersion` that is not a numeric version is rejected. Changes
+A `PUT` that includes `RuntimeLogins` changes only the members it sends, and `Launch` likewise member by member; omitted
+members keep their current values. A sent list (`AntigravityKnownGoodVersions`, `Launch.InheritedCredentialVariables`)
+or `Launch.ApiKeyVariables` map replaces the current one. `ApiKeyVariables` keys are runtime names (`ClaudeCode`,
+`Codex`, ...); GET returns them exactly so, and PUT accepts them in any letter case, so a GET then PUT round trip loses
+nothing. Out-of-range numbers are clamped; an `AntigravityMinimumVersion` that is not a numeric version is rejected. Changes
 apply to the Admiral host at once. A Harbor reads its own copy at startup, because its logins and directories are its
 own.
 

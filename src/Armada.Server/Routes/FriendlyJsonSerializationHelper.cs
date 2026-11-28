@@ -34,7 +34,8 @@ namespace Armada.Server.Routes
         /// <typeparam name="T">Type.</typeparam>
         /// <param name="json">JSON text.</param>
         /// <returns>Instance.</returns>
-        /// <exception cref="WebserverException">Thrown as a 400 with <see cref="JsonValueError"/> data when the body does not bind.</exception>
+        /// <exception cref="WebserverException">Thrown as a 400 with <see cref="JsonValueError"/> data when the body does not
+        /// bind, and as a 400 with the setter's message when a model setter refuses a value.</exception>
         public T DeserializeJson<T>(string json)
         {
             try
@@ -47,6 +48,12 @@ namespace Armada.Server.Routes
                 WebserverException badRequest = new WebserverException(ApiResultEnum.BadRequest, described.Message, error);
                 badRequest.Data = described;
                 throw badRequest;
+            }
+            catch (ArgumentException invalid)
+            {
+                // A model setter refused the value (for example a settings member validated in its setter): the body is
+                // well formed but the value is not acceptable, which is the caller's error, not a server fault.
+                throw new WebserverException(ApiResultEnum.BadRequest, invalid.Message, invalid);
             }
         }
 

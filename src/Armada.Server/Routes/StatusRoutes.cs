@@ -576,6 +576,21 @@ namespace Armada.Server.Routes
                     }
                 }
 
+                // A sent RuntimeLogins group likewise changes only the members it contains (Launch included).
+                if (body.RuntimeLogins != null)
+                {
+                    RuntimeLoginSettingsPatch? loginPatch = JsonSerializer.Deserialize<RuntimeLoginSettingsPatchRequest>(req.Http.Request.DataAsString, _jsonOptions)?.RuntimeLogins;
+                    if (loginPatch != null)
+                    {
+                        try { body.RuntimeLogins = loginPatch.ApplyTo(_settings.RuntimeLogins); }
+                        catch (ArgumentException invalid)
+                        {
+                            req.Http.Response.StatusCode = 400;
+                            return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid.Message, Data = new { Code = "InvalidRuntimeLogins", Field = "RuntimeLogins." + invalid.ParamName } };
+                        }
+                    }
+                }
+
                 if (body.UsageSelection != null)
                 {
                     if (UsageSelectionConfiguration == null)
