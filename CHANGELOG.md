@@ -214,6 +214,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   "3 captains" instead of "captain(s)" (UX2-23); and a login save, drain, delete, verify or discovery failure without
   a server reason says what to do next (the status and the Admiral log, or the connection) instead of "Save failed."
   (UX2-18). Dashboard and mobile.
+- **UX pass 3 fixes.** The Logins tab has a Sort picker on phones, where the cards hide the sortable headers (UX3-5); a
+  failed drain says "Drain failed." (UX3-2); Bind captains names the Harbor a captain launches on instead of its id
+  (UX3-3); persona "Matches now" says "1 captain" (UX3-6); and a persona priority preview without rows no longer
+  blanks the persona page (UX3-4). Dashboard and mobile. Record: `docs/runtime-logins/UX_PASS_3_CONFIRMATION.md`.
 - **Postman.** A "Runtime Logins" folder with example accounts, plus "Dispatch to lowest usage Claude Code" and "Any
   Codex" examples (ML-7.4).
 - **Demo and performance seeds.** The demo Admiral seeds three Claude Code logins, two Codex logins (one on an API
