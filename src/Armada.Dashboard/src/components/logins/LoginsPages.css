@@ -60,7 +60,9 @@
 .signin-dir { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-size: 0.82rem; }
 .signin-dir code { overflow-wrap: anywhere; }
 .signin-hints { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; display: grid; gap: 0.25rem; }
-.signin-terminal { font-size: 0.8rem; margin: 0; }
+.signin-terminal { font-size: 0.8rem; margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.signin-terminal .alert { flex-basis: 100%; margin: 0; }
+.login-usage-retry { margin-top: 0.4rem; }
 
 /* Verify */
 .verify-poller { display: grid; gap: 0.5rem; }

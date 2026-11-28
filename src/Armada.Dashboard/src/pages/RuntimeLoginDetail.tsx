@@ -58,6 +58,7 @@ export default function RuntimeLoginDetail() {
   const [captainPageSize, setCaptainPageSize] = useState(25);
   const [captainTotals, setCaptainTotals] = useState({ pages: 1, records: 0 });
   const [captainsLoaded, setCaptainsLoaded] = useState(false);
+  const [captainsError, setCaptainsError] = useState('');
   const [signIn, setSignIn] = useState<RuntimeLoginSignIn | null>(null);
   const [binding, setBinding] = useState(false);
   const run = useRef(0);
@@ -87,12 +88,20 @@ export default function RuntimeLoginDetail() {
       const page = await listRuntimeLoginCaptains(id, captainPage, captainPageSize);
       setCaptains(page.objects ?? []);
       setCaptainTotals({ pages: page.totalPages || 1, records: page.totalRecords || 0 });
-    } catch {
+      setCaptainsError('');
+    } catch (err: unknown) {
       setCaptains([]);
+      setCaptainsError(apiErrorMessage(err, t('Failed to load the captains on this login.')));
     } finally {
       setCaptainsLoaded(true);
     }
-  }, [id, captainPage, captainPageSize]);
+  }, [id, captainPage, captainPageSize, t]);
+
+  const reloadUsage = useCallback(() => {
+    setUsageFailed(false);
+    setUsage(null);
+    getRuntimeLoginUsage(id).then((u) => { setUsage(u); setUsageFailed(false); }).catch(() => setUsageFailed(true));
+  }, [id]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { void loadCaptains(); }, [loadCaptains]);
@@ -219,6 +228,7 @@ export default function RuntimeLoginDetail() {
       <section className="login-detail-section" aria-labelledby="login-usage-heading">
         <h3 id="login-usage-heading">{t('Usage')}</h3>
         <LoginUsageBars headline={headline} loading={!usage && !usageFailed} failed={usageFailed} />
+        {usageFailed && <button type="button" className="btn btn-sm login-usage-retry" onClick={reloadUsage}>{t('Retry')}</button>}
         {freshest && freshest.windows.length > 0 && (
           <details className="login-detail-section">
             <summary>{t('Every limit window ({{count}})', { count: freshest.windows.length })}</summary>
@@ -245,6 +255,7 @@ export default function RuntimeLoginDetail() {
           }}
           onRefresh={loadCaptains}
           loading={!captainsLoaded}
+          placeholder={captainsError ? <ErrorState message={captainsError} onRetry={() => void loadCaptains()} /> : undefined}
           emptyMessage={canWrite ? t('No captains run as this login yet. Use Bind captains to choose some.') : t('No captains run as this login yet.')}
         />
       </section>
