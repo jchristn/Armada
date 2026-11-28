@@ -143,6 +143,22 @@
     },
     {
       "kind": "route",
+      "key": "/captains/logins",
+      "status": "implemented",
+      "tui": "Router",
+      "workstream": "W1.12",
+      "notes": "redirect to /captains?tab=logins"
+    },
+    {
+      "kind": "route",
+      "key": "/captains/logins/:id",
+      "status": "implemented",
+      "tui": "RuntimeLoginScreen",
+      "workstream": "",
+      "notes": "Login detail: verify, sign-in commands, bound captains"
+    },
+    {
+      "kind": "route",
       "key": "/checks",
       "status": "implemented",
       "tui": "Router",
@@ -855,6 +871,14 @@
     },
     {
       "kind": "tab",
+      "key": "CaptainsHub:logins",
+      "status": "implemented",
+      "tui": "RuntimeLoginsScreen",
+      "workstream": "",
+      "notes": "Logins"
+    },
+    {
+      "kind": "tab",
       "key": "CaptainsHub:profiles",
       "status": "implemented",
       "tui": "ModelProfilesScreen",
@@ -1180,6 +1204,14 @@
       "tui": "ArmadaClient.BlackBox.AddNoteAsync",
       "workstream": "W0.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "adoptRuntimeLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.AdoptAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -1607,6 +1639,14 @@
     },
     {
       "kind": "api",
+      "key": "createRuntimeLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "tui": "ArmadaClient.Skills.CreateAsync",
@@ -1975,6 +2015,14 @@
     },
     {
       "kind": "api",
+      "key": "deleteRuntimeLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.DeleteAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteSignalsBatch",
       "status": "implemented",
       "tui": "ArmadaClient.Signals.DeleteBatchAsync",
@@ -2079,6 +2127,14 @@
     },
     {
       "kind": "api",
+      "key": "discoverRuntimeLogins",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.DiscoverAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "discoverVesselImport",
       "status": "implemented",
       "tui": "ArmadaClient.VesselImport.DiscoverAsync",
@@ -2124,6 +2180,14 @@
       "tui": "ArmadaClient.StageOutcomes.DraftFailureCauseRuleAsync",
       "workstream": "W0.2",
       "notes": "Stage outcomes and failure-cause rules"
+    },
+    {
+      "kind": "api",
+      "key": "drainRuntimeLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.DrainAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -2428,6 +2492,14 @@
       "tui": "ArmadaClient.Runbooks.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Runbooks"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateRuntimeLogins",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -3143,6 +3215,30 @@
     },
     {
       "kind": "api",
+      "key": "getRuntimeLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getRuntimeLoginSignIn",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.GetSignInAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getRuntimeLoginUsage",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.GetUsageAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "tui": "ArmadaClient.Server.GetSettingsAsync",
@@ -3468,6 +3564,14 @@
       "tui": "ArmadaClient.Objectives.ImportFromGitHubAsync",
       "workstream": "W0.2",
       "notes": "Objectives"
+    },
+    {
+      "kind": "api",
+      "key": "importRuntimeLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.ImportAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -3919,6 +4023,22 @@
     },
     {
       "kind": "api",
+      "key": "listRuntimeLoginCaptains",
+      "status": "implemented",
+      "tui": "ArmadaClient.ListRuntimeLoginCaptainsAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listRuntimeLogins",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.ListAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSignals",
       "status": "implemented",
       "tui": "ArmadaClient.Signals.ListAsync",
@@ -4108,6 +4228,14 @@
       "tui": "ArmadaClient.CaptainSelection.PreviewAsync",
       "workstream": "U4",
       "notes": "Mission Captain Selection tab (MissionSelectionPanel): summary, comparison, history, preview and administrator recovery"
+    },
+    {
+      "kind": "api",
+      "key": "previewCaptainTargetSelection",
+      "status": "implemented",
+      "tui": "ArmadaClient.PreviewCaptainTargetSelectionAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -4511,6 +4639,14 @@
     },
     {
       "kind": "api",
+      "key": "setRuntimeLoginApiKey",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.SetApiKeyAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "setVesselHealthOverride",
       "status": "implemented",
       "tui": "ArmadaClient.VesselHealth.SetOverrideAsync",
@@ -4871,6 +5007,14 @@
     },
     {
       "kind": "api",
+      "key": "updateRuntimeLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateSettings",
       "status": "implemented",
       "tui": "ArmadaClient.Server.UpdateSettingsAsync",
@@ -4964,6 +5108,14 @@
       "tui": "ArmadaClient.Deployments.VerifyAsync",
       "workstream": "W0.2",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyRuntimeLogin",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.VerifyAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -5801,6 +5953,14 @@
       "kind": "setting",
       "key": "settings.retention.jobRetentionDays",
       "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.runtimeLogins",
+      "status": "planned",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
       "notes": ""

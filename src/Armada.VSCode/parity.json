@@ -137,6 +137,22 @@
     },
     {
       "kind": "route",
+      "key": "/captains/logins",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V1",
+      "notes": "redirect to /captains?tab=logins"
+    },
+    {
+      "kind": "route",
+      "key": "/captains/logins/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V1",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/checks",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -841,6 +857,14 @@
     },
     {
       "kind": "tab",
+      "key": "CaptainsHub:logins",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V1",
+      "notes": "Logins"
+    },
+    {
+      "kind": "tab",
       "key": "CaptainsHub:profiles",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1166,6 +1190,14 @@
       "surface": "command:armada.addNote",
       "milestone": "V0",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "adoptRuntimeLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -1593,6 +1625,14 @@
     },
     {
       "kind": "api",
+      "key": "createRuntimeLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1961,6 +2001,14 @@
     },
     {
       "kind": "api",
+      "key": "deleteRuntimeLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "deleteSignalsBatch",
       "status": "not-applicable",
       "surface": "",
@@ -2065,6 +2113,14 @@
     },
     {
       "kind": "api",
+      "key": "discoverRuntimeLogins",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "discoverVesselImport",
       "status": "implemented",
       "surface": "command:armada.vessel.import",
@@ -2110,6 +2166,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Stage outcomes and failure-cause rules"
+    },
+    {
+      "kind": "api",
+      "key": "drainRuntimeLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -2414,6 +2478,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Runbooks; the same records through listRunbooks"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateRuntimeLogins",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -3129,6 +3201,30 @@
     },
     {
       "kind": "api",
+      "key": "getRuntimeLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getRuntimeLoginSignIn",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getRuntimeLoginUsage",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3454,6 +3550,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Objectives"
+    },
+    {
+      "kind": "api",
+      "key": "importRuntimeLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -3905,6 +4009,22 @@
     },
     {
       "kind": "api",
+      "key": "listRuntimeLoginCaptains",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listRuntimeLogins",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSignals",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4094,6 +4214,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Battery packs"
+    },
+    {
+      "kind": "api",
+      "key": "previewCaptainTargetSelection",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -4497,6 +4625,14 @@
     },
     {
       "kind": "api",
+      "key": "setRuntimeLoginApiKey",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "setVesselHealthOverride",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4833,6 +4969,14 @@
     },
     {
       "kind": "api",
+      "key": "updateRuntimeLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateSettings",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4926,6 +5070,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Deployments"
+    },
+    {
+      "kind": "api",
+      "key": "verifyRuntimeLogin",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Runtime logins (1.6.0)"
     },
     {
       "kind": "api",
@@ -5764,6 +5916,14 @@
       "key": "settings.retention.jobRetentionDays",
       "status": "implemented",
       "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.runtimeLogins",
+      "status": "planned",
+      "surface": "",
       "milestone": "V6",
       "notes": ""
     },

@@ -3410,6 +3410,14 @@
    "auth": "TenantAdmin"
   },
   {
+   "method": "post",
+   "path": "/api/v1/runtime-logins/{id}/open-terminal",
+   "summary": "Open a sign-in terminal for a runtime login",
+   "tag": "Runtime Logins",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
    "method": "get",
    "path": "/api/v1/runtime-logins/{id}/sign-in",
    "summary": "Get sign-in commands for a runtime login",
@@ -3432,6 +3440,14 @@
    "tag": "Runtime Logins",
    "requestType": "",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/runtimes/installed",
+   "summary": "List the runtimes installed on the Admiral host",
+   "tag": "Runtimes",
+   "requestType": "",
+   "auth": "Authenticated"
   },
   {
    "method": "get",
