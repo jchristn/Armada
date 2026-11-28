@@ -84,9 +84,9 @@ namespace Test.Shared.Suites.E2E
                         using (HttpResponseMessage response = await client.DeleteAsync("/api/v1/missions/" + cancelled.Id, ct)) response.EnsureSuccessStatusCode();
                         AssertEqual(2, (await Get<Captain>(client, "/api/v1/captains/" + captain.Id)).ActiveMissionCount, "duplicate cancel cannot release another slot");
                         await fx.Server.Admiral.HealthCheckAsync(ct);
-                        await E2eBackgroundLaunch.SettleAsync(client, ct);
-                        pending = await Get<Mission>(client, "/api/v1/missions/" + pending.Id);
-                        AssertEqual(MissionStatusEnum.InProgress, pending.Status);
+                        // The cancel's dispatch wake runs asynchronously: wait for this mission, not for "nothing Assigned".
+                        pending = await E2eBackgroundLaunch.WaitForStatusAsync(client, pending.Id, MissionStatusEnum.InProgress, ct);
+                        AssertEqual(MissionStatusEnum.InProgress, pending.Status, "the waiting mission takes the freed slot");
                         AssertEqual(captain.Id, pending.CaptainId);
                         AssertEqual(3, (await Get<Captain>(client, "/api/v1/captains/" + captain.Id)).ActiveMissionCount);
 
@@ -116,9 +116,8 @@ namespace Test.Shared.Suites.E2E
                         AssertTrue(StubAgentProcesses.IsRunning(running[2].ProcessId!.Value));
                         AssertTrue(StubAgentProcesses.IsRunning(pending.ProcessId!.Value));
                         using (HttpResponseMessage response = await client.PostAsync("/api/v1/missions/" + failed.Id + "/restart", JsonHelper.ToJsonContent(new { }), ct)) response.EnsureSuccessStatusCode();
-                        await E2eBackgroundLaunch.SettleAsync(client, ct);
-                        failed = await Get<Mission>(client, "/api/v1/missions/" + failed.Id);
-                        AssertEqual(MissionStatusEnum.InProgress, failed.Status);
+                        failed = await E2eBackgroundLaunch.WaitForStatusAsync(client, failed.Id, MissionStatusEnum.InProgress, ct);
+                        AssertEqual(MissionStatusEnum.InProgress, failed.Status, "the restarted mission runs again");
                         AssertEqual(captain.Id, failed.CaptainId);
                         AssertTrue(failed.ProcessId != running[0].ProcessId);
                         AssertEqual(3, (await Get<Captain>(client, "/api/v1/captains/" + captain.Id)).ActiveMissionCount);
