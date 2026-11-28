@@ -11,8 +11,9 @@ namespace Armada.DemoSeed
 
     /// <summary>
     /// Writes the demo world through the database driver: fleets, vessels, an open model endpoint, captains on open and
-    /// frontier models with model profiles, a mixed open and frontier pipeline, and voyages with missions in every status
-    /// the Admiral leaves alone without a running agent. Every name, host and repository is fictional.
+    /// frontier models with model profiles, a mixed open and frontier pipeline, voyages with missions in every status
+    /// the Admiral leaves alone without a running agent, and runtime logins with their captains, usage and selection
+    /// history (<see cref="DemoLoginSeeder"/>). Every name, host, account and repository is fictional.
     ///
     /// In-flight missions are Testing, WorkProduced, PullRequestOpen or Review, with a start time and no process. The
     /// Admiral treats an InProgress or Assigned mission without a live agent process as interrupted and re-dispatches it,
@@ -66,6 +67,9 @@ namespace Armada.DemoSeed
             Voyage mixed = await SeedMixedVoyageAsync(ids).ConfigureAwait(false);
             ids.VoyageId = mixed.Id;
             await SeedOtherVoyagesAsync().ConfigureAwait(false);
+
+            DemoLoginSeeder logins = new DemoLoginSeeder(_Db, _Tenant, _User, _Now);
+            ids.LoginId = await logins.SeedAsync(_Vessels["payments-api"]).ConfigureAwait(false);
 
             DemoHistorySeeder history = new DemoHistorySeeder(_Db, _Tenant, _User, _Now);
             await history.SeedOutcomesAsync(_Finished, new List<Captain>(_Captains.Values)).ConfigureAwait(false);

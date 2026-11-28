@@ -19,7 +19,28 @@ not exist), the open model endpoint is `https://models.example.test/v1`, and the
 - One mission with three attempts: Qwen3.8 needed an output repair, then failed its tests and was escalated to GPT-6.1,
   which finished it. Its id is `MISSION_ID` for the Attempts screenshot.
 - Two weeks of stage outcomes per captain, so the Reliability summary has numbers per model and persona.
+- Runtime logins on a Harbor called **Demo workstation**: three Claude Code logins (`personal@example.com`,
+  `foundation@example.org`, `work@example.net`) whose binding windows leave 69, 38 and 12 percent, two Codex logins
+  (`codex-a@example.com` signed in with a subscription, and an API-key login that shows only its preview), two
+  Antigravity Google accounts, and a Gemini login that is signed out, so its captain is quarantined. Nine captains are
+  bound across them, two of them sharing the `work@example.net` login, which is capped at two concurrent missions.
+- The persona **Subscription Worker**, whose captain priorities prefer the foundation login, then the personal login,
+  then any Claude Code captain, ranked by lowest usage; and the pipeline **Spread across logins**, whose Judge stage
+  targets the Codex login with the most allowance left.
+- The voyage **Spread work across Claude Code logins**, six finished missions whose selection history shows each way of
+  choosing a captain: lowest usage of a runtime, first available, drain (most used first), a strict login target, the
+  persona's login priorities, and the pipeline's lowest-usage Judge stage. Each decision names the target, where the
+  strategy came from, the chosen login with its band and percent left, and why every other login lost. The
+  foundation login's id is `LOGIN_ID` for the Logins screenshot.
 - The admin password, and a non-admin reviewer user that owns the seeded rows (so it sees them all).
+
+None of the logins has anything behind it. They are database rows with the fields Armada would have observed (account,
+plan, status, usage); no login directory, token or API key is written on any machine. Their Harbor never connects, so
+the first verification pass after the Admiral starts records every login as Unreachable ("Harbor ... is not
+connected"). Account, plan, usage, bindings and history stay as seeded, and nothing is probed on the reviewer's
+machine. Had the logins been placed on the Admiral host instead, that pass would find their directories missing, mark
+them signed out and quarantine every bound captain. Screenshots taken after the Admiral starts therefore show the
+logins as Unreachable rather than with their seeded statuses; the Gemini captain stays quarantined either way.
 
 The seeded rows stay as they are while the Admiral runs. InProgress and Assigned missions are not seeded: without a
 live agent process the Admiral treats them as interrupted and re-dispatches them. Pending missions wait on in-flight
@@ -34,8 +55,8 @@ dotnet run --project src/Armada.DemoSeed -f net10.0 -- --data-dir /tmp/armada-de
 ARMADA_DATA_DIR=/tmp/armada-demo dotnet run --project src/Armada.Server -f net10.0
 ```
 
-The seeder refuses a directory that already has a database. It prints `MISSION_ID`, `VOYAGE_ID` and `PROFILE_ID` and
-writes them to `demo-ids.json` in the data directory. Sign in with `reviewer@example.com` (tenant `default`) or
+The seeder refuses a directory that already has a database. It prints `MISSION_ID`, `VOYAGE_ID`, `PROFILE_ID` and
+`LOGIN_ID` and writes them to `demo-ids.json` in the data directory. Sign in with `reviewer@example.com` (tenant `default`) or
 `admin@armada`. The iOS simulator reaches the Mac's `127.0.0.1`; the Android emulator uses `10.0.2.2`.
 
 Options: `--hostname` (default `127.0.0.1`; `0.0.0.0` in a container), `--settings-data-dir` (the data path the Admiral

@@ -24,5 +24,11 @@ namespace Armada.DemoSeed
         /// </summary>
         [JsonPropertyName("PROFILE_ID")]
         public string ProfileId { get; set; } = "";
+
+        /// <summary>
+        /// The foundation@example.org Claude Code runtime login, for the Logins detail screenshot.
+        /// </summary>
+        [JsonPropertyName("LOGIN_ID")]
+        public string LoginId { get; set; } = "";
     }
 }
