@@ -1,0 +1,505 @@
+namespace Test.Shared.Suites.E2E
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Net;
+    using System.Net.Http;
+    using System.Text;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Runtimes.Mcp;
+    using Armada.Server;
+    using McpToolCallResult = Armada.Runtimes.Mcp.McpToolCallResult;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// End-to-end runtime logins through the real server (ML-6.9): every REST route with its status codes, paging and
+    /// filters; tenant isolation; captain binding with the Login summary and loginId filter; host operations answering 503
+    /// until an implementation is registered; the write-only API key that is never returned and never in request history;
+    /// drain, usage and health; the mission-less captain selection preview; target validation on mission create; persona
+    /// SelectionStrategy clearing; and the MCP tools with the same rules.
+    /// </summary>
+    public sealed class RuntimeLoginApiSuite : IArmadaTestSuite
+    {
+        #region Private-Members
+
+        private const string SuiteId = "E2E.RuntimeLogin";
+        private const string FakeKey = "sk-example-runtime-login-key-7Q9z";
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Build the descriptor for the suite.
+        /// </summary>
+        /// <returns>The suite descriptor.</returns>
+        public TestSuiteDescriptor Build()
+        {
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+
+            cases.Add(CaseAsync("rest_crud_paging_filters_and_tenancy", "REST create, list, enumerate, get, update with paging, filters, permissions and tenant isolation", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser adminA = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-admin-a", true).ConfigureAwait(false);
+                E2ETenantUser userA = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-user-a", false, adminA.TenantId).ConfigureAwait(false);
+                E2ETenantUser adminB = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-admin-b", true).ConfigureAwait(false);
+                using HttpClient a = adminA.CreateClient(fx.BaseUrl);
+                using HttpClient u = userA.CreateClient(fx.BaseUrl);
+                using HttpClient b = adminB.CreateClient(fx.BaseUrl);
+
+                RuntimeLogin personal = await CreateAsync(a, new { Name = "personal", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/personal" }).ConfigureAwait(false);
+                RuntimeLogin foundation = await CreateAsync(a, new { Name = "foundation", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/foundation", MaxConcurrentMissions = 2 }).ConfigureAwait(false);
+                RuntimeLogin codex = await CreateAsync(a, new { Name = "codex-a", Runtime = "Codex", ConfigDirectory = "~/.armada/logins/codex-a" }).ConfigureAwait(false);
+                AssertStartsWith("rlg_", personal.Id, "id prefix");
+                AssertEqual(RuntimeLoginStatusEnum.Unverified, personal.Status, "a new login is unverified");
+                AssertEqual(adminA.TenantId, personal.TenantId, "created in the caller's tenant");
+                AssertEqual((int?)2, foundation.MaxConcurrentMissions, "cap stored");
+
+                EnumerationResult<RuntimeLogin> all = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins").ConfigureAwait(false);
+                AssertEqual(3L, all.TotalRecords, "three logins in tenant A, readable by a regular user");
+                EnumerationResult<RuntimeLogin> page2 = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins?pageSize=1&pageNumber=2").ConfigureAwait(false);
+                AssertEqual(1, page2.Objects.Count, "one row per page");
+                AssertEqual(3, page2.TotalPages, "three pages");
+                EnumerationResult<RuntimeLogin> codexOnly = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins?runtime=codex").ConfigureAwait(false);
+                AssertEqual(codex.Id, codexOnly.Objects.Single().Id, "runtime filter");
+                EnumerationResult<RuntimeLogin> byName = await GetAsync<EnumerationResult<RuntimeLogin>>(u, "/api/v1/runtime-logins?name=FOUND&sortBy=Name").ConfigureAwait(false);
+                AssertEqual(foundation.Id, byName.Objects.Single().Id, "name filter");
+                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync("/api/v1/runtime-logins?status=Sleeping").ConfigureAwait(false), "bad status");
+                AssertStatusCode(HttpStatusCode.BadRequest, await u.GetAsync("/api/v1/runtime-logins?runtime=Nope").ConfigureAwait(false), "bad runtime");
+
+                HttpResponseMessage enumerated = await u.PostAsync("/api/v1/runtime-logins/enumerate", JsonHelper.ToJsonContent(new { Runtime = "ClaudeCode", SortBy = "Name", Order = "CreatedAscending", PageSize = 10 })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, enumerated, "enumerate");
+                EnumerationResult<RuntimeLogin> claude = await JsonHelper.DeserializeAsync<EnumerationResult<RuntimeLogin>>(enumerated).ConfigureAwait(false);
+                AssertEqual(2L, claude.TotalRecords, "two Claude Code logins");
+                AssertEqual("foundation", claude.Objects[0].Name, "sorted by name ascending");
+                AssertStatusCode(HttpStatusCode.OK, await u.PostAsync("/api/v1/runtime-logins/enumerate", null).ConfigureAwait(false), "empty body is the defaults");
+                AssertStatusCode(HttpStatusCode.BadRequest, await u.PostAsync("/api/v1/runtime-logins/enumerate", new StringContent("{not json", Encoding.UTF8, "application/json")).ConfigureAwait(false), "malformed body");
+
+                RuntimeLogin got = await GetAsync<RuntimeLogin>(u, "/api/v1/runtime-logins/" + personal.Id).ConfigureAwait(false);
+                AssertEqual("~/.armada/logins/personal", got.ConfigDirectory, "directory");
+                AssertStatusCode(HttpStatusCode.NotFound, await u.GetAsync("/api/v1/runtime-logins/rlg_missing").ConfigureAwait(false), "missing");
+
+                AssertStatusCode(HttpStatusCode.Forbidden, await u.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "x" })).ConfigureAwait(false), "a regular user cannot create");
+                AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.GetAsync("/api/v1/runtime-logins").ConfigureAwait(false), "anonymous");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Runtime = "ClaudeCode" })).ConfigureAwait(false), "name required");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "endpoint", Runtime = "ApiEndpoint" })).ConfigureAwait(false), "not a harness");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "bad", Mode = "HostDefault", ConfigDirectory = "~/.claude" })).ConfigureAwait(false), "host default takes no directory");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "cap", MaxConcurrentMissions = 99 })).ConfigureAwait(false), "cap out of range");
+                AssertStatusCode(HttpStatusCode.Conflict, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "personal", Runtime = "ClaudeCode" })).ConfigureAwait(false), "duplicate name on the host");
+
+                HttpResponseMessage updated = await a.PutAsync("/api/v1/runtime-logins/" + foundation.Id, JsonHelper.ToJsonContent(new { Notes = "Foundation account", MaxConcurrentMissions = 0 })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, updated, "update");
+                RuntimeLogin afterUpdate = await JsonHelper.DeserializeAsync<RuntimeLogin>(updated).ConfigureAwait(false);
+                AssertEqual("Foundation account", afterUpdate.Notes, "notes");
+                AssertNull(afterUpdate.MaxConcurrentMissions, "0 clears the cap");
+                AssertEqual("foundation", afterUpdate.Name, "omitted fields kept");
+                AssertStatusCode(HttpStatusCode.Forbidden, await u.PutAsync("/api/v1/runtime-logins/" + foundation.Id, JsonHelper.ToJsonContent(new { Notes = "x" })).ConfigureAwait(false), "regular user cannot update");
+
+                AssertStatusCode(HttpStatusCode.NotFound, await b.GetAsync("/api/v1/runtime-logins/" + personal.Id).ConfigureAwait(false), "tenant B cannot read tenant A's login");
+                AssertStatusCode(HttpStatusCode.NotFound, await b.PutAsync("/api/v1/runtime-logins/" + personal.Id, JsonHelper.ToJsonContent(new { Notes = "x" })).ConfigureAwait(false), "tenant B cannot update it");
+                AssertStatusCode(HttpStatusCode.NotFound, await b.DeleteAsync("/api/v1/runtime-logins/" + personal.Id).ConfigureAwait(false), "tenant B cannot delete it");
+                AssertStatusCode(HttpStatusCode.NotFound, await b.GetAsync("/api/v1/runtime-logins/" + personal.Id + "/captains").ConfigureAwait(false), "tenant B cannot list its captains");
+                AssertStatusCode(HttpStatusCode.NotFound, await b.PostAsync("/api/v1/runtime-logins/" + personal.Id + "/drain", null).ConfigureAwait(false), "tenant B cannot drain it");
+                AssertEqual(0L, (await GetAsync<EnumerationResult<RuntimeLogin>>(b, "/api/v1/runtime-logins").ConfigureAwait(false)).TotalRecords, "tenant B lists nothing");
+                AssertEqual(personal.Id, (await GetAsync<RuntimeLogin>(fx.AuthClient, "/api/v1/runtime-logins/" + personal.Id).ConfigureAwait(false)).Id, "a global admin reads any tenant");
+
+                AssertStatusCode(HttpStatusCode.OK, await a.DeleteAsync("/api/v1/runtime-logins/" + codex.Id).ConfigureAwait(false), "delete an unbound login");
+                AssertStatusCode(HttpStatusCode.NotFound, await a.GetAsync("/api/v1/runtime-logins/" + codex.Id).ConfigureAwait(false), "deleted");
+            }));
+
+            cases.Add(CaseAsync("captain_binding_summary_filter_and_delete_options", "Captains carry LoginId and a Login summary, the loginId filter and captains route list them, and delete needs a replacement or unbind", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-bind", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                RuntimeLogin login = await CreateAsync(a, new { Name = "work", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/work" }).ConfigureAwait(false);
+                RuntimeLogin spare = await CreateAsync(a, new { Name = "spare", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/spare" }).ConfigureAwait(false);
+                RuntimeLogin codex = await CreateAsync(a, new { Name = "codex-b", Runtime = "Codex", ConfigDirectory = "~/.armada/logins/codex-b" }).ConfigureAwait(false);
+
+                HttpResponseMessage createdCaptain = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "rlg-bound-captain", Runtime = "ClaudeCode", LoginId = login.Id })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.Created, createdCaptain, "bound captain");
+                Captain bound = await JsonHelper.DeserializeAsync<Captain>(createdCaptain).ConfigureAwait(false);
+                HttpResponseMessage unbound = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "rlg-default-captain", Runtime = "ClaudeCode" })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.Created, unbound, "host default captain");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "rlg-mismatch", Runtime = "ClaudeCode", LoginId = codex.Id })).ConfigureAwait(false), "runtime mismatch");
+
+                Captain read = await GetAsync<Captain>(a, "/api/v1/captains/" + bound.Id).ConfigureAwait(false);
+                AssertEqual(login.Id, read.LoginId, "LoginId");
+                AssertNotNull(read.Login, "Login summary");
+                AssertEqual("work", read.Login!.Name, "summary name");
+                AssertEqual("Admiral", read.Login.HostName, "summary host");
+                AssertEqual(RuntimeLoginStatusEnum.Unverified, read.Login.Status, "summary status");
+
+                EnumerationResult<Captain> filtered = await GetAsync<EnumerationResult<Captain>>(a, "/api/v1/captains?loginId=" + login.Id).ConfigureAwait(false);
+                AssertEqual(bound.Id, filtered.Objects.Single().Id, "GET captains loginId filter");
+                HttpResponseMessage enumerateCaptains = await a.PostAsync("/api/v1/captains/enumerate", JsonHelper.ToJsonContent(new { LoginId = login.Id })).ConfigureAwait(false);
+                EnumerationResult<Captain> enumeratedCaptains = await JsonHelper.DeserializeAsync<EnumerationResult<Captain>>(enumerateCaptains).ConfigureAwait(false);
+                AssertEqual(bound.Id, enumeratedCaptains.Objects.Single().Id, "POST captains/enumerate LoginId filter");
+                AssertNotNull(enumeratedCaptains.Objects.Single().Login, "enumerate carries the summary");
+                AssertEqual(0L, (await GetAsync<EnumerationResult<Captain>>(a, "/api/v1/captains?loginId=" + spare.Id).ConfigureAwait(false)).TotalRecords, "no captain on the spare login");
+
+                EnumerationResult<Captain> onLogin = await GetAsync<EnumerationResult<Captain>>(a, "/api/v1/runtime-logins/" + login.Id + "/captains?pageSize=10").ConfigureAwait(false);
+                AssertEqual(bound.Id, onLogin.Objects.Single().Id, "captains route");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.GetAsync("/api/v1/runtime-logins/" + login.Id + "/captains?pageSize=0").ConfigureAwait(false), "bad page size");
+
+                HttpResponseMessage inUse = await a.DeleteAsync("/api/v1/runtime-logins/" + login.Id).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.Conflict, inUse, "bound captains block a plain delete");
+                AssertContains("RuntimeLoginInUse", await inUse.Content.ReadAsStringAsync().ConfigureAwait(false), "error code");
+                AssertContains(bound.Id, await inUse.Content.ReadAsStringAsync().ConfigureAwait(false), "names the captain");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.DeleteAsync("/api/v1/runtime-logins/" + login.Id + "?replacementLoginId=" + codex.Id).ConfigureAwait(false), "replacement of another runtime");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.DeleteAsync("/api/v1/runtime-logins/" + login.Id + "?replacementLoginId=" + spare.Id + "&unbind=true").ConfigureAwait(false), "both options");
+
+                HttpResponseMessage moved = await a.DeleteAsync("/api/v1/runtime-logins/" + login.Id + "?replacementLoginId=" + spare.Id).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, moved, "delete with replacement");
+                RuntimeLoginDeleteResult movedResult = await JsonHelper.DeserializeAsync<RuntimeLoginDeleteResult>(moved).ConfigureAwait(false);
+                AssertEqual(spare.Id, movedResult.ReplacementLoginId, "replacement recorded");
+                AssertEqual(spare.Id, (await GetAsync<Captain>(a, "/api/v1/captains/" + bound.Id).ConfigureAwait(false)).LoginId, "captain moved");
+
+                HttpResponseMessage unbind = await a.DeleteAsync("/api/v1/runtime-logins/" + spare.Id + "?unbind=true").ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, unbind, "delete with unbind");
+                Captain afterUnbind = await GetAsync<Captain>(a, "/api/v1/captains/" + bound.Id).ConfigureAwait(false);
+                AssertNull(afterUnbind.LoginId, "back to the host default login");
+                AssertNull(afterUnbind.Login, "no summary without a login");
+            }));
+
+            cases.Add(CaseAsync("host_operations_503_then_registered", "Verify, sign-in, discover, adopt, import and api-key answer 503 without host operations, then work once registered", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                RuntimeLoginAccessService access = fx.Server.RuntimeLoginAccess ?? throw new InvalidOperationException("runtime login access missing");
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-ops", true).ConfigureAwait(false);
+                E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-ops-b", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                using HttpClient b = other.CreateClient(fx.BaseUrl);
+                RuntimeLogin login = await CreateAsync(a, new { Name = "ops", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/ops" }).ConfigureAwait(false);
+                string path = "/api/v1/runtime-logins/" + login.Id;
+
+                RuntimeLoginOperationsSnapshot holder = new RuntimeLoginOperationsSnapshot(access);
+                try
+                {
+                    access.Operations = null;
+                    access.Logins.ApiKeyWriter = null;
+                    await Expect503Async(a.PostAsync(path + "/verify", null), "verify").ConfigureAwait(false);
+                    await Expect503Async(a.GetAsync(path + "/sign-in"), "sign-in").ConfigureAwait(false);
+                    await Expect503Async(a.GetAsync("/api/v1/runtime-logins/discover"), "discover").ConfigureAwait(false);
+                    await Expect503Async(a.PostAsync("/api/v1/runtime-logins/adopt", JsonHelper.ToJsonContent(new { Name = "adopted", Runtime = "Codex", Mode = "ConfigDirectory", ConfigDirectory = "~/.armada/logins/codex-a" })), "adopt").ConfigureAwait(false);
+                    await Expect503Async(a.PostAsync(path + "/import", JsonHelper.ToJsonContent(new { Source = "CurrentLogin" })), "import").ConfigureAwait(false);
+                    await Expect503Async(a.PutAsync(path + "/api-key", JsonHelper.ToJsonContent(new { apiKey = FakeKey })), "api-key").ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.NotFound, await b.PostAsync(path + "/verify", null).ConfigureAwait(false), "another tenant is 404 before 503");
+
+                    FakeRuntimeLoginOperations fake = new FakeRuntimeLoginOperations(access.Logins);
+                    access.Operations = fake;
+                    HttpResponseMessage verified = await a.PostAsync(path + "/verify", null).ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.OK, verified, "verify");
+                    RuntimeLogin verifiedLogin = await JsonHelper.DeserializeAsync<RuntimeLogin>(verified).ConfigureAwait(false);
+                    AssertEqual(RuntimeLoginStatusEnum.SignedIn, verifiedLogin.Status, "signed in");
+                    AssertEqual("personal@example.com", verifiedLogin.AccountEmail, "full identity by default");
+                    AssertStatusCode(HttpStatusCode.Forbidden, await (await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-ops-user", false, admin.TenantId).ConfigureAwait(false)).CreateClient(fx.BaseUrl).PostAsync(path + "/verify", null).ConfigureAwait(false), "verify needs captain write");
+
+                    RuntimeLoginIdentityDisplayEnum previous = fx.Settings.RuntimeLogins.IdentityDisplay;
+                    fx.Settings.RuntimeLogins.IdentityDisplay = RuntimeLoginIdentityDisplayEnum.Masked;
+                    try
+                    {
+                        RuntimeLogin masked = await GetAsync<RuntimeLogin>(a, path).ConfigureAwait(false);
+                        AssertEqual("p***@example.com", masked.AccountEmail, "masked identity");
+                    }
+                    finally
+                    {
+                        fx.Settings.RuntimeLogins.IdentityDisplay = previous;
+                    }
+
+                    RuntimeLoginSignIn signIn = await GetAsync<RuntimeLoginSignIn>(a, path + "/sign-in").ConfigureAwait(false);
+                    AssertEqual(login.Id, signIn.LoginId, "sign-in login");
+                    AssertTrue(signIn.Commands.Count > 0, "commands");
+                    RuntimeLoginDiscoveryResult discovered = await GetAsync<RuntimeLoginDiscoveryResult>(a, "/api/v1/runtime-logins/discover").ConfigureAwait(false);
+                    AssertEqual("codex-a@example.com", discovered.Candidates.Single().AccountEmail, "candidate");
+                    HttpResponseMessage adopted = await a.PostAsync("/api/v1/runtime-logins/adopt", JsonHelper.ToJsonContent(new { Name = "adopted", Runtime = "Codex", Mode = "ConfigDirectory", ConfigDirectory = "~/.armada/logins/codex-a" })).ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.Created, adopted, "adopt");
+                    RuntimeLogin adoptedLogin = await JsonHelper.DeserializeAsync<RuntimeLogin>(adopted).ConfigureAwait(false);
+                    AssertEqual(admin.TenantId, adoptedLogin.TenantId, "adopted into the caller's tenant");
+                    AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins/adopt", JsonHelper.ToJsonContent(new { Runtime = "Codex" })).ConfigureAwait(false), "adopt needs a name");
+                    HttpResponseMessage imported = await a.PostAsync(path + "/import", JsonHelper.ToJsonContent(new { Source = "CurrentLogin" })).ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.OK, imported, "import");
+                    AssertTrue(fake.Verifications >= 3, "verify, adopt and import verified");
+                }
+                finally
+                {
+                    holder.Restore();
+                }
+            }));
+
+            cases.Add(CaseAsync("api_key_is_write_only", "The API key goes to the host once, comes back only as a preview, and never appears in a response or request history", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                RuntimeLoginAccessService access = fx.Server.RuntimeLoginAccess ?? throw new InvalidOperationException("runtime login access missing");
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-key", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                List<string> written = new List<string>();
+                RuntimeLoginOperationsSnapshot holder = new RuntimeLoginOperationsSnapshot(access);
+                try
+                {
+                    access.Logins.ApiKeyWriter = (login, key, token) => { lock (written) written.Add(key); return Task.CompletedTask; };
+                    RuntimeLogin plain = await CreateAsync(a, new { Name = "subscription", Runtime = "ClaudeCode" }).ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.BadRequest, await a.PutAsync("/api/v1/runtime-logins/" + plain.Id + "/api-key", JsonHelper.ToJsonContent(new { apiKey = FakeKey })).ConfigureAwait(false), "only ApiKey logins take a key");
+
+                    HttpResponseMessage created = await a.PostAsync("/api/v1/runtime-logins?trace=rlg-create-key", JsonHelper.ToJsonContent(new { Name = "billing", Runtime = "Codex", Mode = "ApiKey", apiKey = FakeKey })).ConfigureAwait(false);
+                    string createdBody = await created.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.Created, created, "create with key");
+                    AssertFalse(createdBody.Contains(FakeKey, StringComparison.Ordinal), "create response never carries the key");
+                    RuntimeLogin billing = JsonHelper.Deserialize<RuntimeLogin>(createdBody);
+                    AssertTrue(billing.HasApiKey, "HasApiKey");
+                    AssertEqual("7Q9z", billing.ApiKeyPreview, "four-character preview");
+
+                    string rotated = FakeKey + "-rotated-W8k2";
+                    HttpResponseMessage set = await a.PutAsync("/api/v1/runtime-logins/" + billing.Id + "/api-key?trace=rlg-set-key", JsonHelper.ToJsonContent(new { apiKey = rotated })).ConfigureAwait(false);
+                    string setBody = await set.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.OK, set, "set key");
+                    AssertFalse(setBody.Contains(rotated, StringComparison.Ordinal), "api-key response never carries the key");
+                    RuntimeLoginApiKeyResult preview = JsonHelper.Deserialize<RuntimeLoginApiKeyResult>(setBody);
+                    AssertEqual("W8k2", preview.ApiKeyPreview, "rotated preview");
+                    AssertTrue(preview.HasApiKey, "still has a key");
+                    AssertStatusCode(HttpStatusCode.BadRequest, await a.PutAsync("/api/v1/runtime-logins/" + billing.Id + "/api-key", JsonHelper.ToJsonContent(new { apiKey = "" })).ConfigureAwait(false), "empty key");
+                    lock (written) AssertEqual(2, written.Count, "the key reached the host twice");
+
+                    string got = await (await a.GetAsync("/api/v1/runtime-logins/" + billing.Id).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertFalse(got.Contains(FakeKey, StringComparison.Ordinal), "get never carries the key");
+                    string listed = await (await a.GetAsync("/api/v1/runtime-logins").ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertFalse(listed.Contains(FakeKey, StringComparison.Ordinal), "list never carries the key");
+
+                    await AssertHistoryHasNoKeyAsync(fx, "/api/v1/runtime-logins/" + billing.Id + "/api-key", "rlg-set-key", new[] { FakeKey, rotated }).ConfigureAwait(false);
+                    await AssertHistoryHasNoKeyAsync(fx, "/api/v1/runtime-logins", "rlg-create-key", new[] { FakeKey }).ConfigureAwait(false);
+                }
+                finally
+                {
+                    holder.Restore();
+                }
+            }));
+
+            cases.Add(CaseAsync("drain_usage_and_health", "Drain stops new missions and reports running ones; usage reads empty; health warns about signed-out logins without failing", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                RuntimeLoginAccessService access = fx.Server.RuntimeLoginAccess ?? throw new InvalidOperationException("runtime login access missing");
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-drain", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                RuntimeLogin login = await CreateAsync(a, new { Name = "drained", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/drained" }).ConfigureAwait(false);
+
+                HttpResponseMessage drained = await a.PostAsync("/api/v1/runtime-logins/" + login.Id + "/drain", null).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, drained, "drain");
+                RuntimeLoginDrainResult drain = await JsonHelper.DeserializeAsync<RuntimeLoginDrainResult>(drained).ConfigureAwait(false);
+                AssertFalse(drain.Active, "inactive after drain");
+                AssertTrue(drain.Idle, "nothing running");
+                AssertFalse((await GetAsync<RuntimeLogin>(a, "/api/v1/runtime-logins/" + login.Id).ConfigureAwait(false)).Active, "stored inactive");
+                AssertTrue((await JsonHelper.DeserializeAsync<RuntimeLogin>(await a.PutAsync("/api/v1/runtime-logins/" + login.Id, JsonHelper.ToJsonContent(new { Active = true })).ConfigureAwait(false)).ConfigureAwait(false)).Active, "reactivated");
+
+                RuntimeLoginUsage usage = await GetAsync<RuntimeLoginUsage>(a, "/api/v1/runtime-logins/" + login.Id + "/usage").ConfigureAwait(false);
+                AssertEqual(login.Id, usage.LoginId, "usage login");
+                AssertEqual(0, usage.Snapshots.Count, "nothing captured");
+
+                await access.Logins.RecordObservationAsync(null, login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.SignedOut, StatusDetail = "sign in again" }).ConfigureAwait(false);
+                HttpResponseMessage health = await fx.UnauthClient.GetAsync("/api/v1/status/health").ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, health, "health stays 200");
+                string healthBody = await health.Content.ReadAsStringAsync().ConfigureAwait(false);
+                AssertContains("\"healthy\"", healthBody, "server stays healthy");
+                AssertContains("Warning", healthBody, "login warning");
+                AssertFalse(healthBody.Contains("drained", StringComparison.Ordinal), "health never names a login");
+
+                RuntimeLoginHealth expiring = RuntimeLoginAccessService.BuildHealth(new[]
+                {
+                    new RuntimeLogin { Name = "soon", Status = RuntimeLoginStatusEnum.SignedIn, LoginExpiresUtc = DateTime.UtcNow.AddDays(1) },
+                    new RuntimeLogin { Name = "later", Status = RuntimeLoginStatusEnum.SignedIn, LoginExpiresUtc = DateTime.UtcNow.AddDays(60) },
+                    new RuntimeLogin { Name = "off", Status = RuntimeLoginStatusEnum.SignedOut, Active = false }
+                }, 7, DateTime.UtcNow);
+                AssertEqual(1, expiring.Expiring, "one login expires within the window");
+                AssertEqual(0, expiring.SignedOut, "inactive logins are not counted");
+                AssertEqual("Warning", expiring.Status, "expiring is a warning");
+                AssertEqual("Ok", RuntimeLoginAccessService.BuildHealth(new RuntimeLogin[0], 7, DateTime.UtcNow).Status, "no logins is Ok");
+            }));
+
+            cases.Add(CaseAsync("captain_selection_preview_and_target_validation", "The mission-less preview answers for a target, rejects invalid or foreign targets, and mission create rejects an invalid target", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-preview", true).ConfigureAwait(false);
+                E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-preview-b", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                using HttpClient b = other.CreateClient(fx.BaseUrl);
+                RuntimeLogin login = await CreateAsync(a, new { Name = "preview", Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/preview" }).ConfigureAwait(false);
+
+                HttpResponseMessage previewed = await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Runtime", Runtime = "ClaudeCode", Strategy = "MostRemainingAllowance" }, Persona = "Worker" })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, previewed, "runtime preview");
+                CaptainSelectionPreview preview = await JsonHelper.DeserializeAsync<CaptainSelectionPreview>(previewed).ConfigureAwait(false);
+                AssertTrue(preview.IsPreview, "is a preview");
+                AssertEqual(String.Empty, preview.MissionId, "no mission");
+                AssertStatusCode(HttpStatusCode.OK, await a.PostAsync("/api/v1/captain-selection/preview", null).ConfigureAwait(false), "no target previews general routing");
+                AssertStatusCode(HttpStatusCode.OK, await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Login", LoginId = login.Id } })).ConfigureAwait(false), "login preview");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Login" } })).ConfigureAwait(false), "login target without a login");
+                AssertStatusCode(HttpStatusCode.NotFound, await b.PostAsync("/api/v1/captain-selection/preview", JsonHelper.ToJsonContent(new { Target = new { Kind = "Login", LoginId = login.Id } })).ConfigureAwait(false), "another tenant's login");
+                AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.PostAsync("/api/v1/captain-selection/preview", null).ConfigureAwait(false), "anonymous");
+
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/missions", JsonHelper.ToJsonContent(new { Title = "invalid target", Description = "x", CaptainTarget = new { Kind = "Runtime" } })).ConfigureAwait(false), "mission with an invalid target");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "invalid voyage target", CaptainTarget = new { Kind = "Captain" }, Missions = new[] { new { Title = "m", Description = "d" } } })).ConfigureAwait(false), "voyage with an invalid default target");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/pipelines", JsonHelper.ToJsonContent(new { Name = "rlg-bad-stage-target", Stages = new[] { new { Order = 1, PersonaName = "Worker", CaptainTarget = new { Kind = "Login" } } } })).ConfigureAwait(false), "pipeline with an invalid stage target");
+            }));
+
+            cases.Add(CaseAsync("persona_selection_strategy_can_be_cleared", "A persona's SelectionStrategy is kept when omitted, set when sent, and cleared by an explicit null", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-persona", true).ConfigureAwait(false);
+                using HttpClient a = admin.CreateClient(fx.BaseUrl);
+                string name = "RlgPersona" + Guid.NewGuid().ToString("N").Substring(0, 6);
+                AssertStatusCode(HttpStatusCode.Created, await a.PostAsync("/api/v1/personas", JsonHelper.ToJsonContent(new { Name = name, Description = "d", PromptTemplateName = "persona.worker" })).ConfigureAwait(false), "create persona");
+                Persona set = await JsonHelper.DeserializeAsync<Persona>(await a.PutAsync("/api/v1/personas/" + name, JsonHelper.ToJsonContent(new { SelectionStrategy = "MostRemainingAllowance" })).ConfigureAwait(false)).ConfigureAwait(false);
+                AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, set.SelectionStrategy, "set");
+                Persona kept = await JsonHelper.DeserializeAsync<Persona>(await a.PutAsync("/api/v1/personas/" + name, JsonHelper.ToJsonContent(new { Description = "kept" })).ConfigureAwait(false)).ConfigureAwait(false);
+                AssertEqual((CaptainSelectionStrategyEnum?)CaptainSelectionStrategyEnum.MostRemainingAllowance, kept.SelectionStrategy, "omitted keeps it");
+                Persona cleared = await JsonHelper.DeserializeAsync<Persona>(await a.PutAsync("/api/v1/personas/" + name, new StringContent("{\"SelectionStrategy\":null}", Encoding.UTF8, "application/json")).ConfigureAwait(false)).ConfigureAwait(false);
+                AssertNull(cleared.SelectionStrategy, "explicit null clears it");
+            }));
+
+            cases.Add(CaseAsync("mcp_tools_and_tenant_scope", "MCP runtime login tools and enumerate runtime_logins follow the REST rules and stay tenant scoped", async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                RuntimeLoginAccessService access = fx.Server.RuntimeLoginAccess ?? throw new InvalidOperationException("runtime login access missing");
+                E2ETenantUser adminA = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-mcp-a", true).ConfigureAwait(false);
+                E2ETenantUser adminB = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-mcp-b", true).ConfigureAwait(false);
+                RuntimeLoginOperationsSnapshot holder = new RuntimeLoginOperationsSnapshot(access);
+                try
+                {
+                    access.Operations = null;
+                    using McpToolClient a = Mcp(fx, adminA);
+                    using McpToolClient b = Mcp(fx, adminB);
+                    await a.InitializeAsync().ConfigureAwait(false);
+                    await b.InitializeAsync().ConfigureAwait(false);
+
+                    RuntimeLogin created = await OkAsync<RuntimeLogin>(a, "create_runtime_login", new { name = "mcp-personal", runtime = "ClaudeCode", configDirectory = "~/.armada/logins/mcp-personal" }).ConfigureAwait(false);
+                    AssertEqual(adminA.TenantId, created.TenantId, "tenant");
+                    RuntimeLogin got = await OkAsync<RuntimeLogin>(a, "get_runtime_login", new { loginId = created.Id }).ConfigureAwait(false);
+                    AssertEqual("mcp-personal", got.Name, "get");
+                    RuntimeLogin updated = await OkAsync<RuntimeLogin>(a, "update_runtime_login", new { loginId = created.Id, notes = "via MCP" }).ConfigureAwait(false);
+                    AssertEqual("via MCP", updated.Notes, "update");
+                    await ErrorAsync(a, "create_runtime_login", new { name = "mcp-personal", runtime = "ClaudeCode" }, McpToolErrorCodeEnum.Conflict).ConfigureAwait(false);
+                    await ErrorAsync(a, "verify_runtime_login", new { loginId = created.Id }, McpToolErrorCodeEnum.Unavailable).ConfigureAwait(false);
+                    await ErrorAsync(a, "discover_runtime_logins", new { }, McpToolErrorCodeEnum.Unavailable).ConfigureAwait(false);
+                    await ErrorAsync(b, "get_runtime_login", new { loginId = created.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
+                    await ErrorAsync(b, "update_runtime_login", new { loginId = created.Id, notes = "x" }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
+                    await ErrorAsync(b, "delete_runtime_login", new { loginId = created.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
+                    await ErrorAsync(b, "verify_runtime_login", new { loginId = created.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
+                    await ErrorAsync(b, "get_runtime_login_sign_in", new { loginId = created.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
+
+                    McpToolCallResult listA = await a.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", pageSize = 10 })).ConfigureAwait(false);
+                    AssertContains(created.Id, listA.Text, "enumerate lists the login");
+                    AssertFalse(listA.Text.Contains("via MCP", StringComparison.Ordinal), "notes excluded by default");
+                    AssertContains("NotesLength", listA.Text, "notes length hint");
+                    McpToolCallResult withNotes = await a.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", includeNotes = true, runtime = "ClaudeCode" })).ConfigureAwait(false);
+                    AssertContains("via MCP", withNotes.Text, "includeNotes");
+                    McpToolCallResult listB = await b.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", pageSize = 10 })).ConfigureAwait(false);
+                    AssertFalse(listB.Text.Contains(created.Id, StringComparison.Ordinal), "tenant B does not see tenant A's login");
+
+                    McpToolCallResult preview = await a.CallToolResultAsync("preview_captain_selection", JsonHelper.Serialize(new { target = new { kind = "Runtime", runtime = "Codex" }, persona = "Judge" })).ConfigureAwait(false);
+                    AssertFalse(preview.IsError, "preview without a mission: " + preview.Text);
+                    AssertContains("IsPreview", preview.Text, "a preview body");
+                    await ErrorAsync(a, "preview_captain_selection", new { target = new { kind = "Login" } }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
+
+                    access.Operations = new FakeRuntimeLoginOperations(access.Logins);
+                    RuntimeLogin verified = await OkAsync<RuntimeLogin>(a, "verify_runtime_login", new { loginId = created.Id }).ConfigureAwait(false);
+                    AssertEqual(RuntimeLoginStatusEnum.SignedIn, verified.Status, "verified over MCP");
+                    RuntimeLoginDiscoveryResult discovered = await OkAsync<RuntimeLoginDiscoveryResult>(a, "discover_runtime_logins", new { }).ConfigureAwait(false);
+                    AssertEqual(1, discovered.Candidates.Count, "discovered");
+                    RuntimeLoginSignIn signIn = await OkAsync<RuntimeLoginSignIn>(a, "get_runtime_login_sign_in", new { loginId = created.Id }).ConfigureAwait(false);
+                    AssertEqual(created.Id, signIn.LoginId, "sign-in");
+
+                    RuntimeLoginDeleteResult deleted = await OkAsync<RuntimeLoginDeleteResult>(a, "delete_runtime_login", new { loginId = created.Id }).ConfigureAwait(false);
+                    AssertEqual(created.Id, deleted.LoginId, "deleted");
+                    await ErrorAsync(a, "get_runtime_login", new { loginId = created.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
+                }
+                finally
+                {
+                    holder.Restore();
+                }
+            }));
+
+            return new TestSuiteDescriptor(SuiteId, "Runtime login REST and MCP surfaces", cases);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static async Task<RuntimeLogin> CreateAsync(HttpClient client, object body)
+        {
+            HttpResponseMessage response = await client.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(body)).ConfigureAwait(false);
+            AssertStatusCode(HttpStatusCode.Created, response, "create runtime login: " + await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            return await JsonHelper.DeserializeAsync<RuntimeLogin>(response).ConfigureAwait(false);
+        }
+
+        private static async Task<T> GetAsync<T>(HttpClient client, string path)
+        {
+            HttpResponseMessage response = await client.GetAsync(path).ConfigureAwait(false);
+            AssertStatusCode(HttpStatusCode.OK, response, path + ": " + await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            return await JsonHelper.DeserializeAsync<T>(response).ConfigureAwait(false);
+        }
+
+        private static async Task Expect503Async(Task<HttpResponseMessage> call, string label)
+        {
+            HttpResponseMessage response = await call.ConfigureAwait(false);
+            AssertStatusCode(HttpStatusCode.ServiceUnavailable, response, label);
+            AssertContains("RuntimeLoginOperationsUnavailable", await response.Content.ReadAsStringAsync().ConfigureAwait(false), label + " error code");
+        }
+
+        private static async Task AssertHistoryHasNoKeyAsync(E2EServerFixture fx, string route, string trace, string[] secrets)
+        {
+            RequestHistoryEntry? entry = null;
+            for (int attempt = 0; attempt < 30 && entry == null; attempt++)
+            {
+                HttpResponseMessage page = await fx.AuthClient.GetAsync("/api/v1/request-history?route=" + Uri.EscapeDataString(route) + "&pageSize=250").ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, page, "request history");
+                EnumerationResult<RequestHistoryEntry> result = await JsonHelper.DeserializeAsync<EnumerationResult<RequestHistoryEntry>>(page).ConfigureAwait(false);
+                entry = result.Objects.FirstOrDefault(e => e.QueryString != null && e.QueryString.Contains(trace, StringComparison.Ordinal));
+                if (entry == null) await Task.Delay(100).ConfigureAwait(false);
+            }
+            AssertNotNull(entry, "request history captured " + route);
+            HttpResponseMessage detail = await fx.AuthClient.GetAsync("/api/v1/request-history/" + entry!.Id).ConfigureAwait(false);
+            string text = await detail.Content.ReadAsStringAsync().ConfigureAwait(false);
+            foreach (string secret in secrets)
+                AssertFalse(text.Contains(secret, StringComparison.Ordinal), "request history for " + route + " holds the API key");
+        }
+
+        private static McpToolClient Mcp(E2EServerFixture fx, E2ETenantUser user)
+        {
+            Dictionary<string, string> headers = new Dictionary<string, string> { ["Authorization"] = "Bearer " + user.BearerToken };
+            return new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, headers);
+        }
+
+        private static async Task<T> OkAsync<T>(McpToolClient client, string tool, object args)
+        {
+            McpToolCallResult result = await client.CallToolResultAsync(tool, JsonHelper.Serialize(args)).ConfigureAwait(false);
+            AssertFalse(result.IsError, tool + ": " + result.Text);
+            AssertFalse(result.Text.Contains("\"errorCode\"", StringComparison.OrdinalIgnoreCase), tool + " returned an error: " + result.Text);
+            return JsonHelper.Deserialize<T>(result.Text);
+        }
+
+        private static async Task ErrorAsync(McpToolClient client, string tool, object args, McpToolErrorCodeEnum expected)
+        {
+            McpToolCallResult result = await client.CallToolResultAsync(tool, JsonHelper.Serialize(args)).ConfigureAwait(false);
+            AssertTrue(result.Text.TrimStart().StartsWith("{", StringComparison.Ordinal), tool + " returned no McpToolError: " + result.Text);
+            McpToolError error = JsonHelper.Deserialize<McpToolError>(result.Text);
+            AssertEqual(expected, error.ErrorCode, tool + ": " + result.Text);
+        }
+
+        private static TestCaseDescriptor CaseAsync(string caseId, string displayName, Func<Task> body)
+        {
+            return new TestCaseDescriptor(
+                suiteId: SuiteId,
+                caseId: caseId,
+                displayName: displayName,
+                executeAsync: (CancellationToken ct) => body(),
+                tags: new List<string> { TestTags.EndToEnd });
+        }
+
+        #endregion
+    }
+}

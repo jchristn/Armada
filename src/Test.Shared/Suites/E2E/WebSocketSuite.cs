@@ -1943,6 +1943,49 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("command.error", verifyResp.GetProperty("type").GetString());
             }));
 
+            cases.Add(CaseAsync("runtime_login_commands", "list_runtime_logins, get_runtime_login and verify_runtime_login answer over the socket", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                int restPort = fx.RestPort;
+                string name = "ws-login-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                HttpResponseMessage created = await fx.AuthClient.PostAsync("/api/v1/runtime-logins",
+                    JsonHelper.ToJsonContent(new { Name = name, Runtime = "ClaudeCode", ConfigDirectory = "~/.armada/logins/" + name })).ConfigureAwait(false);
+                AssertEqual(System.Net.HttpStatusCode.Created, created.StatusCode, "create login");
+                RuntimeLogin login = await JsonHelper.DeserializeAsync<RuntimeLogin>(created).ConfigureAwait(false);
+
+                JsonElement list = await WsCommandAsync(restPort, "list_runtime_logins", new { query = new { pageSize = 1000 } }).ConfigureAwait(false);
+                AssertEqual("command.result", list.GetProperty("type").GetString());
+                EnumerationResult<RuntimeLogin> page = DeserializeData<EnumerationResult<RuntimeLogin>>(list);
+                AssertTrue(page.Objects.Any(l => l.Id == login.Id), "list_runtime_logins includes the login");
+
+                JsonElement got = await WsCommandAsync(restPort, "get_runtime_login", new { id = login.Id }).ConfigureAwait(false);
+                AssertEqual("command.result", got.GetProperty("type").GetString());
+                AssertEqual(name, DeserializeData<RuntimeLogin>(got).Name, "get_runtime_login");
+
+                JsonElement missing = await WsCommandAsync(restPort, "get_runtime_login", new { id = "rlg_missing" }).ConfigureAwait(false);
+                AssertEqual("command.error", missing.GetProperty("type").GetString());
+                AssertEqual("Runtime login not found", missing.GetProperty("error").GetString());
+
+                JsonElement verify = await WsCommandAsync(restPort, "verify_runtime_login", new { id = login.Id }).ConfigureAwait(false);
+                if (fx.Server.RuntimeLoginAccess?.Operations == null)
+                {
+                    AssertEqual("command.error", verify.GetProperty("type").GetString(), "verify without host operations");
+                    AssertEqual("Unavailable", verify.GetProperty("code").GetString(), "verify answers Unavailable");
+                }
+                else
+                {
+                    AssertEqual("command.result", verify.GetProperty("type").GetString(), "verify with host operations");
+                }
+            }));
+
+            cases.Add(CaseAsync("captain_changed_carries_login_id", "captain.changed declares loginId", TestTags.Positive, () =>
+            {
+                WebSocketEventDescriptor? descriptor = Armada.Server.WebSocket.WebSocketSurface.Events.FirstOrDefault(e => e.Type == "captain.changed");
+                AssertNotNull(descriptor, "captain.changed is declared");
+                AssertTrue(descriptor!.Fields.Contains("loginId"), "captain.changed carries loginId");
+                return Task.CompletedTask;
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "WebSocket Tests",
