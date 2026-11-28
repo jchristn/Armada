@@ -104,20 +104,23 @@ namespace Test.Shared.Suites.Services
                 HarborLogClassifier classifier = new HarborLogClassifier();
                 HarborLogEntry probeEntry = classifier.GitRequest(leaking);
                 AssertEqual(HarborLogCategoryEnum.Command, probeEntry.Category, "a usage probe is an operator-visible command, not collapsed git work");
-                AssertEqual(HarborLogLevelEnum.Summary, probeEntry.Level, "a usage probe is Summary-level activity");
-                AssertContains("Usage probe", probeEntry.Summary, "the summary names the usage probe");
+                AssertEqual(HarborLogLevelEnum.Detail, probeEntry.Level, "a usage check request is Detail-level; the summary view folds it into the heartbeat line");
+                AssertTrue(probeEntry.IsUsageCheck, "the entry is marked as a usage check");
+                AssertContains("Usage check", probeEntry.Summary, "the summary names the usage check");
                 AssertFalse(probeEntry.Summary.Contains("abcdefghijklmnop123456", StringComparison.Ordinal), "the serialized payload never reaches the log summary");
                 AssertFalse(probeEntry.Message.Contains("abcdefghijklmnop123456", StringComparison.Ordinal), "the serialized payload never reaches the log message");
 
                 HarborLogEntry done = classifier.GitResult(leaking, new HostCommandResult { ExitCode = 0, StandardOutput = "{}" });
                 AssertEqual(HarborLogCategoryEnum.Command, done.Category, "the result keeps the command category");
                 AssertEqual(HarborLogOutcomeEnum.Ok, done.Outcome, "a clean probe result is Ok");
-                AssertContains("Usage probe", done.Summary, "the result summary names the usage probe");
+                AssertEqual(HarborLogLevelEnum.Detail, done.Level, "a clean usage check result is Detail-level");
+                AssertContains("Usage check", done.Summary, "the result summary names the usage check");
                 AssertContains("exit 0", done.Summary, "the result summary reports the exit code");
 
                 HarborLogEntry timedOut = classifier.GitResult(leaking, new HostCommandResult { ExitCode = -1, TimedOut = true });
                 AssertEqual(HarborLogOutcomeEnum.Failed, timedOut.Outcome, "a timed-out probe is a failed result");
                 AssertContains("timed out", timedOut.Summary, "the result summary names the timeout");
+                AssertEqual(HarborLogLevelEnum.Summary, timedOut.Level, "a failed usage check stays Summary-level");
 
                 HarborGitRequest routine = new HarborGitRequest
                 {

@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AccountLimitsTable from './AccountLimitsTable';
 import CaptainUsageCell from './CaptainUsageCell';
-import { loginsOfCaptains } from './useCaptainLogins';
+import { loginsOfCaptains, loginsOfUsage } from './useCaptainLogins';
 import { getUsageLatest, listRuntimeLoginCaptains, listRuntimeLogins } from '../../api/client';
 import type { Captain, EnumerationResult, RuntimeLogin, UsageSnapshotView } from '../../types/models';
 
@@ -75,6 +75,15 @@ describe('usage grouped by runtime login', () => {
     const map = new Map([['a', login('rlg_1', 'personal@example.com')], ['b', login('rlg_1', 'personal@example.com')], ['c', login('rlg_2', 'work@example.net')]]);
     expect(loginsOfCaptains(['a', 'b', 'c', 'd'], map).map((l) => l.id)).toEqual(['rlg_1', 'rlg_2']);
     expect(loginsOfCaptains(null, map)).toEqual([]);
+  });
+
+  it('attributes a row to the login it was captured under, not to a captain rebound later (UX2-T19)', () => {
+    const work = login('rlg_1', 'work@example.net');
+    const second = login('rlg_2', 'second@example.com');
+    const map = { byCaptain: new Map([['cpt_a', second]]), byId: new Map([['rlg_1', work], ['rlg_2', second]]) };
+    expect(loginsOfUsage({ loginId: 'rlg_1', captainIds: ['cpt_a'] }, map).map((l) => l.id)).toEqual(['rlg_1']);
+    expect(loginsOfUsage({ loginId: null, captainIds: ['cpt_a'] }, map)).toEqual([]);
+    expect(loginsOfUsage({ captainIds: ['cpt_a'] }, map).map((l) => l.id)).toEqual(['rlg_2']);
   });
 
   it('adds the login to the captains table usage cell tooltip', () => {

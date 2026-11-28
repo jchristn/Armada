@@ -10,6 +10,8 @@ export const USAGE_LOGIN_CAPTAIN_LIMIT = 100;
 export interface CaptainLoginMap {
   /** Captain id to the login it runs as. Host default captains are absent. */
   byCaptain: Map<string, RuntimeLogin>;
+  /** Login id to login, for the logins read. */
+  byId: Map<string, RuntimeLogin>;
   ready: boolean;
 }
 
@@ -19,20 +21,22 @@ export interface CaptainLoginMap {
  * account), so an older server without runtime logins keeps working.
  */
 export function useCaptainLogins(revision = 0): CaptainLoginMap {
-  const [state, setState] = useState<CaptainLoginMap>({ byCaptain: new Map(), ready: false });
+  const [state, setState] = useState<CaptainLoginMap>({ byCaptain: new Map(), byId: new Map(), ready: false });
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const byCaptain = new Map<string, RuntimeLogin>();
+      const byId = new Map<string, RuntimeLogin>();
       try {
         const logins = await listRuntimeLogins({ pageNumber: 1, pageSize: USAGE_LOGIN_LIMIT, sortBy: 'Name' });
+        for (const login of logins?.objects ?? []) byId.set(login.id, login);
         const pages = await Promise.all((logins?.objects ?? []).map((login) =>
           listRuntimeLoginCaptains(login.id, 1, USAGE_LOGIN_CAPTAIN_LIMIT).then((p) => ({ login, captains: p?.objects ?? [] })).catch(() => ({ login, captains: [] }))));
         for (const { login, captains } of pages) for (const captain of captains) byCaptain.set(captain.id, login);
       } catch {
         // No runtime logins on this server, or not readable: usage stays grouped by account.
       }
-      if (!cancelled) setState({ byCaptain, ready: true });
+      if (!cancelled) setState({ byCaptain, byId, ready: true });
     })();
     return () => { cancelled = true; };
   }, [revision]);
@@ -47,4 +51,16 @@ export function loginsOfCaptains(captainIds: string[] | null | undefined, byCapt
     if (login && !seen.has(login.id)) seen.set(login.id, login);
   }
   return [...seen.values()];
+}
+
+/**
+ * The login a usage row was captured under. A 1.6.0 server sends loginId on every row (null for the host default
+ * login), so usage never follows a captain to a login it was rebound to later. An older server sends no loginId; then
+ * the row falls back to the logins of its member captains.
+ */
+export function loginsOfUsage(view: { loginId?: string | null; captainIds?: string[] | null }, map: Pick<CaptainLoginMap, 'byCaptain' | 'byId'>): RuntimeLogin[] {
+  if (!('loginId' in view) || view.loginId === undefined) return loginsOfCaptains(view.captainIds, map.byCaptain);
+  if (!view.loginId) return [];
+  const login = map.byId.get(view.loginId);
+  return login ? [login] : [];
 }

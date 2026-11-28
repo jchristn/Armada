@@ -6,51 +6,50 @@ namespace Armada.Tui.Screens.Activity
     using Armada.Core.Models;
 
     /// <summary>
-    /// Groups usage snapshots by the runtime login of the captains that reported them (ML-8.5): a snapshot belongs to
-    /// the login of its first bound captain; snapshots whose captains have no login go to "Host default login", listed
-    /// last. Logins are ordered by name.
+    /// Groups usage snapshots by the runtime login they were captured under (ML-8.5, UX2-T19): a snapshot belongs to
+    /// its <see cref="UsageSnapshotView.LoginId"/>, never to the login a member captain was bound to later; snapshots
+    /// captured under the host default login go to "Host default login", listed last. Logins are ordered by name.
     /// </summary>
     public static class UsageLoginGrouping
     {
         #region Public-Methods
 
         /// <summary>
-        /// Group snapshots by login.
+        /// Group snapshots by the login they were captured under.
         /// </summary>
         /// <param name="views">Snapshots, or null.</param>
-        /// <param name="loginByCaptain">Login summary of each bound captain, by captain ID.</param>
+        /// <param name="loginByCaptain">Login summary of each bound captain, by captain ID; used to name the logins.</param>
         /// <returns>Groups; empty when there are no snapshots.</returns>
         public static List<UsageLoginGroup> Group(IEnumerable<UsageSnapshotView>? views, IReadOnlyDictionary<string, RuntimeLoginSummary>? loginByCaptain)
         {
             List<UsageLoginGroup> groups = new List<UsageLoginGroup>();
             if (views == null) return groups;
+            Dictionary<string, RuntimeLoginSummary> known = new Dictionary<string, RuntimeLoginSummary>(StringComparer.Ordinal);
+            if (loginByCaptain != null)
+            {
+                foreach (RuntimeLoginSummary summary in loginByCaptain.Values)
+                {
+                    if (summary != null && !String.IsNullOrEmpty(summary.Id)) known[summary.Id] = summary;
+                }
+            }
+
             Dictionary<string, UsageLoginGroup> byLogin = new Dictionary<string, UsageLoginGroup>(StringComparer.Ordinal);
             UsageLoginGroup? unbound = null;
             foreach (UsageSnapshotView view in views)
             {
-                RuntimeLoginSummary? login = null;
-                if (loginByCaptain != null)
-                {
-                    foreach (string captainId in view.CaptainIds ?? new List<string>())
-                    {
-                        if (loginByCaptain.TryGetValue(captainId, out RuntimeLoginSummary? found) && found != null)
-                        {
-                            login = found;
-                            break;
-                        }
-                    }
-                }
-
                 UsageLoginGroup group;
-                if (login == null)
+                if (String.IsNullOrEmpty(view.LoginId))
                 {
                     if (unbound == null) unbound = new UsageLoginGroup();
                     group = unbound;
                 }
-                else if (!byLogin.TryGetValue(login.Id, out group!))
+                else if (!byLogin.TryGetValue(view.LoginId, out group!))
                 {
-                    group = new UsageLoginGroup { LoginId = login.Id, Login = login };
-                    byLogin[login.Id] = group;
+                    RuntimeLoginSummary login = known.TryGetValue(view.LoginId, out RuntimeLoginSummary? found) && found != null
+                        ? found
+                        : new RuntimeLoginSummary { Id = view.LoginId, Name = view.LoginId };
+                    group = new UsageLoginGroup { LoginId = view.LoginId, Login = login };
+                    byLogin[view.LoginId] = group;
                 }
 
                 group.Views.Add(view);

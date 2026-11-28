@@ -1,4 +1,4 @@
-import { captainHeadline, chunkIds, highestApplicableWindow, usageLevel, viewKind } from './usage';
+import { captainHeadline, chunkIds, highestApplicableWindow, usageLevel, viewKind, viewsForCaptainLogin } from './usage';
 import { buildUsageCapturePayload, usageCaptureFormError, usageCaptureFormFromCaptain } from './usageCaptureForm';
 import { buildUsageSettingsGroup, usageSettingsErrors, usageSettingsFormFrom } from './usageSettingsForm';
 import type { UsageSnapshotView, UsageWindow } from '../types/models';
@@ -92,5 +92,15 @@ describe('server usage settings form', () => {
   it('flags each out-of-range field', () => {
     const form = usageSettingsFormFrom(null);
     expect(usageSettingsErrors({ ...form, values: { ...form.values, maximumConcurrentProbes: '0', maximumBackoffSeconds: '59' } })).toEqual(['maximumConcurrentProbes', 'maximumBackoffSeconds']);
+  });
+});
+
+
+describe('viewsForCaptainLogin (UX2-T19)', () => {
+  const rows = [{ id: 'a', loginId: 'rlg_work' }, { id: 'b', loginId: null }, { id: 'c', loginId: 'rlg_second' }, { id: 'd' }];
+  it('keeps only rows captured under the captain\'s current login, plus rows from older servers', () => {
+    expect(viewsForCaptainLogin(rows, 'rlg_second').map((r) => r.id)).toEqual(['c', 'd']);
+    expect(viewsForCaptainLogin(rows, null).map((r) => r.id)).toEqual(['b', 'd']);
+    expect(viewsForCaptainLogin(null, 'rlg_work')).toEqual([]);
   });
 });

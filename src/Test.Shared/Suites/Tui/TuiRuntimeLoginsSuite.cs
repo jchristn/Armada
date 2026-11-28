@@ -377,7 +377,7 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "usage_limits_by_login", "Activity > Account Limits groups snapshots by the reporting captains' login, host default last", () =>
+            cases.Add(TuiCase.Sync(Suite, "usage_limits_by_login", "Activity > Account Limits groups snapshots by the login they were captured under, host default last", () =>
             {
                 StubHttpHandler stub = RuntimeLoginFixtures.Stub();
                 stub.Json("GET", "/api/v1/captains", "{\"Success\":true,\"Objects\":[" +
@@ -385,7 +385,7 @@ namespace Test.Shared.Suites.Tui
                     "{\"Id\":\"cpt_9\",\"Name\":\"claude-9\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}],\"TotalRecords\":2}");
                 stub.Json("GET", "/api/v1/usage/latest", "{\"Objects\":[" +
                     "{\"HostId\":\"host-unbound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_9\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":10}]}," +
-                    "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}],\"TotalPages\":1}");
+                    "{\"HostId\":\"host-bound\",\"Provider\":\"anthropic\",\"Status\":\"Ok\",\"CapturedUtc\":\"2026-11-01T00:00:00Z\",\"LoginId\":\"rlg_personal\",\"CaptainIds\":[\"cpt_1\"],\"Windows\":[{\"name\":\"five_hour\",\"usedPercent\":40}]}],\"TotalPages\":1}");
                 using (TuiTestHost host = TuiCase.SignedIn(140, 60, "/activity?source=usage-limits", stub))
                 {
                     AssertTrue(host.WaitForText("Login: personal (personal@example.com), Admiral"), "login group\n" + host.Screen());
@@ -400,12 +400,16 @@ namespace Test.Shared.Suites.Tui
                 List<UsageSnapshotView> views = new List<UsageSnapshotView>
                 {
                     new UsageSnapshotView { Id = "1", CaptainIds = new List<string> { "cpt_x" } },
-                    new UsageSnapshotView { Id = "2", CaptainIds = new List<string> { "cpt_b" } },
-                    new UsageSnapshotView { Id = "3", CaptainIds = new List<string> { "cpt_x", "cpt_a" } }
+                    new UsageSnapshotView { Id = "2", LoginId = "rlg_b", CaptainIds = new List<string> { "cpt_b" } },
+                    new UsageSnapshotView { Id = "3", LoginId = "rlg_a", CaptainIds = new List<string> { "cpt_x", "cpt_a" } },
+                    new UsageSnapshotView { Id = "4", CaptainIds = new List<string> { "cpt_a" } },
+                    new UsageSnapshotView { Id = "5", LoginId = "rlg_gone", CaptainIds = new List<string> { "cpt_b" } }
                 };
                 List<Armada.Tui.Screens.Activity.UsageLoginGroup> groups = Armada.Tui.Screens.Activity.UsageLoginGrouping.Group(views, map);
-                AssertEqual("rlg_a,rlg_b,", String.Join(",", groups.Select(g => g.LoginId ?? "")), "by name, unbound last");
-                AssertEqual("1", groups[2].Views[0].Id, "unbound snapshot");
+                AssertEqual("rlg_a,rlg_b,rlg_gone,", String.Join(",", groups.Select(g => g.LoginId ?? "")), "by name, unbound last");
+                AssertEqual("1,4", String.Join(",", groups[3].Views.Select(v => v.Id)), "host default snapshots stay host default even when a member captain is bound now (UX2-T19)");
+                AssertEqual("5", groups[2].Views[0].Id, "a snapshot keeps its login after the captain is rebound");
+                AssertEqual("rlg_gone", groups[2].Login!.Name, "a login no captain is bound to any more is named by its id");
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI runtime logins", cases: cases);

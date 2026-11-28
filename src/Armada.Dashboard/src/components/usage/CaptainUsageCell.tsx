@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
 import type { Captain, UsageSnapshotView } from '../../types/models';
-import { USAGE_LEVEL_TEXT, captainCaptureActive, captainHeadline, captainUsagePath, usageLevel, viewKind } from '../../lib/usage';
+import { USAGE_LEVEL_TEXT, captainCaptureActive, captainHeadline, captainUsagePath, usageLevel, viewKind, viewsForCaptainLogin } from '../../lib/usage';
 import type { UsageLoadStatus } from '../../lib/useUsage';
 import UsageState from './UsageState';
 import { usageWindowLabel } from '../../lib/usageWindowLabel';
@@ -18,7 +18,7 @@ export default function CaptainUsageCell({ captain, views, status }: CaptainUsag
   const { t, formatRelativeTime } = useLocale();
   if (status === 'loading' && !views) return <UsageState kind="loading" compact />;
   if (status === 'error' && !views) return <UsageState kind="error" compact />;
-  const list = views ?? [];
+  const list = viewsForCaptainLogin(views, captain.loginId ?? captain.login?.id);
   if (list.length === 0) return <UsageState kind={captainCaptureActive(captain) ? 'empty' : 'disabled'} compact />;
   const headline = captainHeadline(list);
   if (!headline) return <UsageState kind="empty" compact />;

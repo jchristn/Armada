@@ -11,7 +11,7 @@ import { useAutoRefresh } from '../../lib/useAutoRefresh';
 import { usePersistedPageSize } from '../../lib/usePersistedPageSize';
 import CopyButton from '../shared/CopyButton';
 import UsageWindowBar from './UsageWindowBar';
-import { loginsOfCaptains, useCaptainLogins } from './useCaptainLogins';
+import { loginsOfUsage, useCaptainLogins } from './useCaptainLogins';
 import './UsageLogins.css';
 import { loginIdentity } from '../../lib/runtimeLogins';
 import type { RuntimeLogin } from '../../types/models';
@@ -70,7 +70,7 @@ export default function AccountLimitsTable({ provider, accountKey, hostId, refre
   const { seconds, setSeconds } = useAutoRefresh('usage-account-limits', () => { void load(); });
 
   const fetched = result?.objects ?? [];
-  const rowLogins = (view: UsageSnapshotView): RuntimeLogin[] => loginsOfCaptains(view.captainIds, captainLogins.byCaptain);
+  const rowLogins = (view: UsageSnapshotView): RuntimeLogin[] => loginsOfUsage(view, captainLogins);
   const groupKey = (view: UsageSnapshotView): string => { const l = rowLogins(view)[0]; return l ? loginIdentity(l).toLowerCase() : '\uffff'; };
   const rows = groupByLogin ? [...fetched].sort((a, b) => groupKey(a).localeCompare(groupKey(b))) : fetched;
   const hasLogins = captainLogins.byCaptain.size > 0;

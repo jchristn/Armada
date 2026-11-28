@@ -143,3 +143,14 @@ export function reservationEstimateFor(view: Pick<UsageSnapshotView, 'reservatio
   return (view.reservationEstimates ?? []).find((estimate) => estimate.windowName === limit.name && (estimate.model ?? null) === (limit.model ?? null)
     && (estimate.windowMinutes ?? null) === (limit.windowMinutes ?? null) && (estimate.activePercent > 0 || estimate.unsettledPercent > 0));
 }
+
+
+/**
+ * The usage rows that describe the login a captain runs as now (UX2-T19). A row captured under another login (the
+ * captain's binding before a rebind) is left out, so a newly bound login never shows another account's usage. Rows from
+ * an older server carry no loginId and are kept.
+ */
+export function viewsForCaptainLogin<T extends { loginId?: string | null }>(views: T[] | null | undefined, captainLoginId: string | null | undefined): T[] {
+  const current = captainLoginId || null;
+  return (views ?? []).filter((view) => view.loginId === undefined || (view.loginId || null) === current);
+}

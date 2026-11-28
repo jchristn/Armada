@@ -4950,6 +4950,8 @@ export interface UsageSnapshotView {
   runtime: string;
   provider: string | null;
   accountKey: string | null;
+  /** Runtime login the snapshot was captured under (1.6.0); null for the host default login, absent on older servers. */
+  loginId?: string | null;
   captainIds: string[];
   /** Names of captainIds in the same order; null when a captain no longer exists. */
   captainNames?: (string | null)[] | null;

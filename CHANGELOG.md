@@ -130,6 +130,15 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   (`usage_snapshots.login_id`, migration 150; `LoginId` on usage views). A login's usage summary, its `/usage` read
   and lowest-usage ranking read only those snapshots, so a captain bound to a new login no longer shows, or ranks by,
   the previous account's windows, and a never-verified login shows unknown usage (UX2-T19).
+  The dashboard and TUI Account Limits views group by that login, and the dashboard and mobile Captains tab usage
+  chip leaves out snapshots captured under a captain's previous login.
+- **Harbor activity log: usage checks fold into the heartbeat line.** In the summary view, successful usage checks no
+  longer print a request and a result line each; the heartbeat line counts them by runtime ("Heartbeat (3 since
+  05:39), 3 usage checks (Codex 2, ClaudeCode 1)"). A failed check keeps its own line. The detail view lists every
+  check.
+- **Translations.** Every locale names the strategies Lowest usage and Drain one login first the same way in the
+  server settings panel as elsewhere; German login strings say "Runtime-Anmeldung" and address the reader as "Sie";
+  Spanish says "runtime" instead of "Entorno".
 - **A limit cools down only its login.** A usage limit on a bound captain records the cooldown under that login's
   account and holds the login's idle captains with the same reset time; the other logins keep working (ML-4.4).
 - **Idle Claude sign-ins are renewed.** Claude access tokens last about eight hours. Within
