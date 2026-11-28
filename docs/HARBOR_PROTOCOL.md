@@ -63,6 +63,7 @@ Server to Harbor:
 | `runtimeLoginProbe` | `HarborRuntimeLoginProbeRequest` | verify one runtime login on the Harbor host with the harness's own status command and the login's environment (1.6.0, `runtime-logins`) |
 | `runtimeLoginDiscover` | `HarborRuntimeLoginDiscoverRequest` | list and probe the login locations on the Harbor host: each installed harness's host default and the directories under the managed root (1.6.0, `runtime-logins`) |
 | `runtimeLoginSignIn` | `HarborRuntimeLoginSignInRequest` | create a login's directory owner-only on the Harbor host when needed and return its sign-in commands per shell; nothing is executed (1.6.0, `runtime-logins`) |
+| `runtimeLoginOpenTerminal` | `HarborRuntimeLoginOpenTerminalRequest` | open a terminal on the Harbor's desktop running a login's sign-in command, creating its directory owner-only when needed (1.6.0, only to a Harbor that advertises `runtime-login-terminal`) |
 | `runtimeLoginImport` | `HarborRuntimeLoginImportRequest` | copy a credential (the host's current login or a file on the Harbor host) into a login's directory, never moving or editing the source (1.6.0, `runtime-logins`) |
 | `runtimeLoginCleanup` | `HarborRuntimeLoginCleanupRequest` | after a runtime login hosted on the Harbor is deleted, remove what it left outside its directory (the scoped macOS Keychain item of a Claude Code login); the default login and the directory are never touched (1.6.0, only to a Harbor that advertises `runtime-logins`) |
 
@@ -82,6 +83,7 @@ Harbor to server:
 | `runtimeLoginProbeResult` | `HarborRuntimeLoginProbeResult` | the observed `status`, `statusDetail`, `accountEmail`, `accountOrganization`, `accountPlan` and `loginExpiresUtc`; never a token |
 | `runtimeLoginDiscoverResult` | `HarborRuntimeLoginDiscoverResult` | the probed `candidates` (runtime, mode, directory, status, email, plan) |
 | `runtimeLoginSignInResult` | `HarborRuntimeLoginSignInResult` | the login's `configDirectory`, whether it was `createdDirectory`, the `commands` per shell (preferred shell first) and `notes` |
+| `runtimeLoginOpenTerminalResult` | `HarborRuntimeLoginOpenTerminalResult` | whether a terminal `opened`, the `message` saying why not, the `command` it runs and its `workingDirectory`; never a credential |
 | `runtimeLoginImportResult` | `HarborRuntimeLoginImportResult` | the `importedFiles` (relative names only), `wroteKeychainItem` and a `warning`; never the credential |
 | `runtimeLoginCleanupResult` | `HarborRuntimeLoginCleanupResult` | the result of a cleanup request: `success`, or an `error` |
 | `deferredLaunchAck` | `HarborDeferredLaunchAck` | confirm a deferred-launch instruction is armed |
@@ -237,8 +239,9 @@ sends them, so a 1.6.0 Harbor runs its default login for every launch from it.
 
 #### Login operations on the Harbor host
 
-Verification, discovery, sign-in guidance and import of a Harbor's logins run on that Harbor, through four additive
-request and reply pairs (1.6.0, protocol 1.0), sent only to a Harbor that advertises `runtime-logins`. Every request
+Verification, discovery, sign-in guidance, sign-in terminals and import of a Harbor's logins run on that Harbor, through
+five additive request and reply pairs (1.6.0, protocol 1.0), sent only to a Harbor that advertises `runtime-logins`
+(and, for `runtimeLoginOpenTerminal`, `runtime-login-terminal`). Every request
 carries `requestId`, `loginId` (null for discovery) and `runtime`; every reply carries `requestId`, `success`,
 `errorKind` (`None`, `InvalidRequest`, `Busy`, `NotFound`, `Unsupported`, `Failed`), an operator-facing `error`, and the
 answering host's `hostPlatform`. The Admiral decides by `errorKind`, never by the error text. A Harbor without a login
@@ -250,6 +253,7 @@ handler answers each request with `Unsupported`.
 | `runtimeLoginDiscover` | `managedRoot`, `timeoutSeconds` | `candidates` |
 | `runtimeLoginSignIn` | `name`, `mode`, `configDirectory`, `managedRoot` | `configDirectory`, `createdDirectory`, `commands` (`shell`, `command`), `notes` |
 | `runtimeLoginImport` | `mode`, `configDirectory`, `source` (`CurrentLogin` or `CredentialFile`), `path` | `importedFiles`, `wroteKeychainItem`, `warning` |
+| `runtimeLoginOpenTerminal` | `name`, `mode`, `configDirectory` | `opened`, `message`, `command`, `workingDirectory` |
 
 - **Probe.** The Harbor resolves the directory on its own host, takes the login's shared lease, applies the login's
   environment exactly as a launch would, and runs the harness's status command with a deadline (Claude Code
@@ -296,6 +300,7 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 | `api-context-discovery-v1` | discovers a model's served context window on the Harbor | 1.5.0 |
 | `api-model-warmup-v1` | loads an Ollama model with `keep_alive` before the first turn | 1.5.0 |
 | `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`, `runtimeLoginCleanup`, `runtimeLoginProbe`, `runtimeLoginDiscover`, `runtimeLoginSignIn` and `runtimeLoginImport`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
+| `runtime-login-terminal` | accepts `runtimeLoginOpenTerminal` and opens a sign-in terminal on the Harbor's desktop with the launcher the Logins tab uses. Advertised only by a Harbor with a desktop session (not a container, a Windows service, or Linux without `DISPLAY` or `WAYLAND_DISPLAY`), so it is not expected of every Harbor and its absence is not "update recommended"; a login's sign-in guidance reports `CanOpenTerminal` only when its Harbor advertises it (the checkout `open-terminal` capability does not count) | 1.6.0 |
 
 Reserved flags are declared but not advertised until their behavior ships. The Admiral expects every flag its own
 Harbor build advertises. For a Harbor that lacks one, `handshakeAck.missingCapabilities` lists the missing names (null

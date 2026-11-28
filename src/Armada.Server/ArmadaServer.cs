@@ -473,6 +473,14 @@ namespace Armada.Server
             Armada.Runtimes.Logins.RuntimeLoginHostOperations loginHostOps = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
             loginHostOps.Prober.DefaultTimeoutSeconds = _Settings.RuntimeLogins.ProbeTimeoutSeconds;
             Armada.Runtimes.Logins.RuntimeLoginOperations loginOperations = new Armada.Runtimes.Logins.RuntimeLoginOperations(_RuntimeLogins, _Database, _Settings.RuntimeLogins, loginHostOps, _HarborConnectionManager, _Logging);
+            // A sign-in terminal for an Admiral-host login opens only when the operator allowed it and this process runs in a
+            // desktop session; by default an Admiral (a service, a container, a remote server) opens none.
+            loginHostOps.TerminalLauncher = new Armada.Runtimes.Logins.RuntimeLoginTerminalLauncher(loginHostOps, Path.Combine(_Settings.DataDirectory, "login-terminals"))
+            {
+                DesktopCheck = () => Armada.Core.Hosting.DesktopShellLauncher.DesktopUnavailableReason("The Admiral")
+            };
+            loginOperations.LocalOpensTerminals = () => _Settings.RuntimeLogins.AdmiralOpensSignInTerminal
+                && Armada.Core.Hosting.DesktopShellLauncher.DesktopUnavailableReason("The Admiral") == null;
             loginOperations.OnCaptainsChanged = (changedLogin, gate) =>
             {
                 admiralService.RequestDispatch();

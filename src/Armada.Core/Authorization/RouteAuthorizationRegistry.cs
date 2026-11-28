@@ -194,6 +194,7 @@ namespace Armada.Core.Authorization
             Add("DELETE", "/api/v1/runtime-logins/{id}", "RuntimeLogin", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/runtime-logins/{id}/verify", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/runtime-logins/{id}/sign-in", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/runtime-logins/{id}/open-terminal", "RuntimeLogin", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/runtime-logins/{id}/usage", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/runtime-logins/{id}/captains", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/runtime-logins/{id}/captains/enumerate", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

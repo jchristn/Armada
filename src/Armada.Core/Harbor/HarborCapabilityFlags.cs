@@ -68,13 +68,21 @@ namespace Armada.Core.Harbor
         public const string RuntimeLogins = "runtime-logins";
 
         /// <summary>
+        /// Opens a terminal on the Harbor's desktop running a login's sign-in command (1.6.0): accepts the
+        /// <c>runtimeLoginOpenTerminal</c> message. Advertised only by a Harbor that has a desktop session and a terminal
+        /// launcher, so it is not in <see cref="Advertised"/> (a headless Harbor is current without it). A login's sign-in
+        /// guidance reports <c>CanOpenTerminal</c> only when its Harbor advertises this flag.
+        /// </summary>
+        public const string RuntimeLoginTerminal = "runtime-login-terminal";
+
+        /// <summary>
         /// Every flag name this class declares, whether or not this build implements it yet.
         /// </summary>
         public static IReadOnlyList<string> All { get; } = new List<string>
         {
             InferenceStreaming, SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, MalformedCallRetry,
             RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup,
-            RuntimeLogins
+            RuntimeLogins, RuntimeLoginTerminal
         };
 
         /// <summary>

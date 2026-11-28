@@ -121,6 +121,10 @@ namespace Armada.Harbor
                 Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins);
                 // Built after Configure, so probe, discovery, sign-in and import use the configured planner and managed root.
                 _RuntimeLoginHandler = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
+                // The Admiral's "Open terminal" for a login on this Harbor opens a sign-in terminal on this desktop, with the
+                // same launcher (and launcher scripts folder) as the Logins tab.
+                _RuntimeLoginHandler.TerminalLauncher = new Armada.Runtimes.Logins.RuntimeLoginTerminalLauncher(
+                    _RuntimeLoginHandler, Path.Combine(HarborAppSettings.SettingsDirectory(), "launchers"));
 
                 // The host-side usage helper is built once and kept for the host's lifetime, so the account
                 // identity it derives (the persisted host identity and key under the Harbor's settings
@@ -278,6 +282,12 @@ namespace Armada.Harbor
             }
 
             OnRuntimesDetected?.Invoke(runtimes);
+
+            // Sign-in terminals opened from the Admiral need a desktop on this computer; a headless Harbor does not offer them.
+            if (_RuntimeLoginHandler?.TerminalLauncher != null
+                && Armada.Core.Hosting.DesktopShellLauncher.DesktopUnavailableReason("This Harbor") == null
+                && seen.Add(Armada.Core.Harbor.HarborCapabilityFlags.RuntimeLoginTerminal))
+                capabilities.Add(new HarborCapability { Name = Armada.Core.Harbor.HarborCapabilityFlags.RuntimeLoginTerminal, Available = true });
             return capabilities;
         }
 

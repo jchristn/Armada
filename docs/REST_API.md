@@ -299,7 +299,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/vessels/{id}/health/dependencies` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped page of dependency rows; 404 for another tenant's vessel |
 | `/api/v1/vessels/{id}/health/overrides/{criterion}` | PUT, DELETE | TenantAdmin | Manual overrides |
 | `/api/v1/captains` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
-| `/api/v1/runtime-logins` | GET, POST `.../enumerate`, GET `/{id}`, `/{id}/usage`, `/{id}/captains` | Authenticated | Tenant-scoped reads (captain read permission). Create, update, delete, adopt, import, api-key, drain, verify, sign-in and discover are TenantAdmin (captain write permission); another tenant's login is 404 |
+| `/api/v1/runtime-logins` | GET, POST `.../enumerate`, GET `/{id}`, `/{id}/usage`, `/{id}/captains` | Authenticated | Tenant-scoped reads (captain read permission). Create, update, delete, adopt, import, api-key, drain, verify, sign-in, open-terminal and discover are TenantAdmin (captain write permission); another tenant's login is 404 |
 | `/api/v1/captain-selection/preview` | POST | Authenticated | Tenant and user come from the caller; a referenced captain, login or vessel outside the caller's scope is 404 |
 | `/api/v1/captains/{id}/cli-permission-policy` | PUT | TenantAdmin | Global admin, or a tenant admin of the captain's tenant |
 | `/api/v1/cli-permissions/requests/enumerate` | POST | Authenticated | Global admins see all; tenant admins their tenant; other users requests from their own Ask threads and missions |
@@ -1448,7 +1448,7 @@ refresh the output heartbeat. A failed stall recovery retains the mission's dock
 (including uncommitted and untracked work); inspect or recover it before explicitly
 reclaiming it. `MaxMissionRuntimeMinutes`, when enabled, remains an independent cap.
 
-Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `IdleCaptainTimeoutSeconds`, `PlanningSessionInactivityTimeoutMinutes`, `PlanningSessionAbandonmentTimeoutMinutes`, `PlanningSessionRetentionDays`, `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxEscalations` (0-5), `EscalateOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (replaces the full object: `ManagedRoot`, `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400`); omitted fields are unchanged. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
+Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `IdleCaptainTimeoutSeconds`, `PlanningSessionInactivityTimeoutMinutes`, `PlanningSessionAbandonmentTimeoutMinutes`, `PlanningSessionRetentionDays`, `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxEscalations` (0-5), `EscalateOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (replaces the full object: `ManagedRoot`, `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `AdmiralOpensSignInTerminal` (default false), `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400`); omitted fields are unchanged. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
 
 Lists in settings are bounded (see [ENUMERATION.md](ENUMERATION.md)): `Import.AllowedRoots`, `Import.ExcludedDirectoryNames`, and `FleetActions.OfflineHarborIds` hold at most 256 entries each, and an update with more is rejected with `400` (`Data.Code` `CollectionLimitExceeded`, `Data.Field` naming the list) before anything is applied. `RepositoryHealth.ScoredCriteria` and `Push.Categories` keep one entry per defined value (duplicates and unknown values are dropped).
 
@@ -4536,6 +4536,7 @@ everyone else sees only their own tenant's logins, and a login (or Harbor) of an
 | DELETE | `/api/v1/runtime-logins/{id}` | TenantAdmin | Delete a login, moving or unbinding its captains |
 | POST | `/api/v1/runtime-logins/{id}/verify` | TenantAdmin | Probe the login on its host now |
 | GET | `/api/v1/runtime-logins/{id}/sign-in` | TenantAdmin | Sign-in commands for the login's host |
+| POST | `/api/v1/runtime-logins/{id}/open-terminal` | TenantAdmin | Open a terminal running the sign-in command on the login's host |
 | GET | `/api/v1/runtime-logins/{id}/usage` | Authenticated | Latest usage of the accounts its captains report |
 | GET | `/api/v1/runtime-logins/{id}/captains` | Authenticated | One page of the captains bound to the login |
 | POST | `/api/v1/runtime-logins/{id}/captains/enumerate` | Authenticated | The POST form of the captains route |
@@ -4543,7 +4544,7 @@ everyone else sees only their own tenant's logins, and a login (or Harbor) of an
 | PUT | `/api/v1/runtime-logins/{id}/api-key` | TenantAdmin | Set the API key (write-only; returns the preview) |
 | POST | `/api/v1/runtime-logins/{id}/drain` | TenantAdmin | Stop new missions on the login and report what still runs |
 
-**Host operations.** Verify, sign-in, discover, adopt, import and API key writes run on the login's host (the Admiral,
+**Host operations.** Verify, sign-in, open-terminal, discover, adopt, import and API key writes run on the login's host (the Admiral,
 or its Harbor over the Harbor link). When this Admiral has no host-side login operations registered, or no host can
 store an API key, these routes answer `503` with `Data.Code` `RuntimeLoginOperationsUnavailable` and a message that
 says what to do; when the login's Harbor is offline or too old they answer `503` with `Data.Code`
@@ -4558,6 +4559,7 @@ says what to do; when the login's Harbor is offline or too old they answer `503`
 | 400 | `RuntimeLoginMismatch` | Changing the runtime or host while captains are bound, or a replacement login whose runtime or host differs from the captains' (`Reason` names the mismatch) |
 | 400 | `RuntimeLoginConflict` | The runtime's configuration conflicts with the login (for example an option the harness cannot isolate) |
 | 401 / 403 | (none) | Not authenticated, or a write without tenant admin |
+| 409 | `RuntimeLoginUnsupportedOnHost` | The login's host cannot carry out the operation: it cannot open a sign-in terminal, or its Harbor lacks a capability the operation needs |
 | 404 | (none) | The login, or a named Harbor, does not exist in the caller's scope |
 | 409 | `DuplicateEntity` | Another login of the tenant has that name on the same host and runtime |
 | 409 | `RuntimeLoginInUse` | Delete with bound captains and neither `replacementLoginId` nor `unbind=true` (`CaptainIds` lists them) |
@@ -4726,7 +4728,10 @@ The exact command that signs this login in on its host. Armada never runs it; th
 **Response:** `200 OK` - `RuntimeLoginSignIn`: `LoginId`, `HostPlatform`, `ConfigDirectory`, `Commands` (one
 `{ "Shell": "Posix" | "PowerShell" | "Cmd", "Command": "..." }` per shell the host supports, the host's preferred
 shell first: Posix and PowerShell on macOS and Linux, PowerShell and Cmd on Windows),
-`Notes` (operator notes) and `CanOpenTerminal` (whether the Harbor can open a terminal with the command ready).
+`Notes` (operator notes) and `CanOpenTerminal` (whether [open-terminal](#post-apiv1runtime-loginsidopen-terminal) can
+open a terminal with the command ready: true only when the login's Harbor is connected and advertises
+`runtime-login-terminal`, or, for a login on the Admiral host, when `RuntimeLogins.AdmiralOpensSignInTerminal` is true
+and the Admiral runs in a desktop session; always false for an API-key login).
 
 ```json
 {
@@ -4741,6 +4746,40 @@ shell first: Posix and PowerShell on macOS and Linux, PowerShell and Cmd on Wind
   "CanOpenTerminal": false
 }
 ```
+
+#### POST /api/v1/runtime-logins/{id}/open-terminal
+
+Open a terminal on the login's host desktop that runs its sign-in command, so the operator can finish the sign-in
+there, then [verify](#post-apiv1runtime-loginsidverify). The host creates the login's directory owner-only when it is
+missing, as a sign-in does. Offer it only when the sign-in guidance reports `CanOpenTerminal`. A login on a Harbor
+needs a connected Harbor that advertises `runtime-login-terminal` (a 1.6.0 tray Harbor with a desktop session). A login
+on the Admiral host is refused unless `RuntimeLogins.AdmiralOpensSignInTerminal` is true (default false, because an
+Admiral usually runs as a service, in a container or on a remote server) and the Admiral runs in a desktop session.
+
+**Permission:** TenantAdmin
+
+**Request body:** none.
+
+**Response:** `200 OK` - `RuntimeLoginTerminalResult`: `LoginId`, `HarborId` (null for the Admiral host),
+`HostPlatform`, `Opened`, `Message` (why no terminal started, null when one did), `Command` (the command the terminal
+runs, to copy when it did not open) and `WorkingDirectory`. A host that tried and could not start a terminal (no desktop
+session, no terminal program) answers `200` with `Opened` false.
+
+```json
+{
+  "LoginId": "rlg_abc123",
+  "HarborId": "hbr_abc123",
+  "HostPlatform": "MacOs",
+  "Opened": true,
+  "Message": null,
+  "Command": "/Users/example/.armada/launchers/sign-in-claudecode-1a2b3c4d5e6f.command",
+  "WorkingDirectory": "/Users/example/.armada/logins/rlg_abc123"
+}
+```
+
+**Errors:** `400` for an API-key login (it needs no sign-in); `404` for a login outside the caller's tenant; `409` with
+`Data.Code` `RuntimeLoginUnsupportedOnHost` when the host cannot open sign-in terminals; `409` when the login's Harbor
+is not connected; `503` (`RuntimeLoginOperationsUnavailable`) when this Admiral has no host-side login operations.
 
 #### GET /api/v1/runtime-logins/{id}/usage
 

@@ -27,13 +27,13 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 561 | 15 |
-| MCP tools | 291 | 8 |
+| REST routes | 562 | 15 |
+| MCP tools | 292 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
 | CLI commands | 124 | 0 |
-| Settings keys | 384 | 12 |
+| Settings keys | 385 | 12 |
 
 ## REST API
 
@@ -457,6 +457,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/runtime-logins/{id}/captains/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Captain>`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/runtime-logins/{id}/drain` | TenantAdmin |  | 200 `RuntimeLoginDrainResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/runtime-logins/{id}/import` | TenantAdmin | `RuntimeLoginImportRequest` (optional) | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| POST | `/api/v1/runtime-logins/{id}/open-terminal` | TenantAdmin |  | 200 `RuntimeLoginTerminalResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/runtime-logins/{id}/sign-in` | TenantAdmin |  | 200 `RuntimeLoginSignIn`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/runtime-logins/{id}/usage` | Authenticated |  | 200 `RuntimeLoginUsage`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/runtime-logins/{id}/verify` | TenantAdmin |  | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
@@ -808,6 +809,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `list_voyage_progress` | Authenticated | `order: string`, `pageNumber: integer`, `pageSize: integer`, `status: string` |  |
 | `mark_ask_thread_read` | Authenticated | `threadId*: string` |  |
 | `mission_status` | Authenticated | `includeWaits: boolean`, `missionId*: string` |  |
+| `open_runtime_login_terminal` | TenantAdmin | `loginId*: string` |  |
 | `papercut_summary` | Authenticated | `category: string`, `limit: integer`, `minSeverity: string`, `scanLimit: integer`, `sinceHours: integer`, `ungrouped: boolean`, `vesselId: string` |  |
 | `pin_blackbox` | Authenticated | `entryId: string`, `missionId: string`, `pinned: boolean`, `voyageId: string` |  |
 | `preview_captain_selection` | Authenticated | `missionId: string`, `pageNumber: integer`, `pageSize: integer`, `persona: string`, `target: object`, `tier: string`, `vesselId: string` |  |
@@ -1470,6 +1472,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `routingData.rankByOutcomes` | bool | `false` |  |
 | `routingData.suggestTiers` | bool | `false` |  |
 | `runtimeLogins` | object |  |  |
+| `runtimeLogins.admiralOpensSignInTerminal` | bool | `false` |  |
 | `runtimeLogins.antigravityKnownGoodVersions` | array<string> | `["1.5.7","1.5.18"]` |  |
 | `runtimeLogins.antigravityMinimumVersion` | string | `"1.5.7"` |  |
 | `runtimeLogins.antigravityProbeTimeoutSeconds` | int | `5` |  |

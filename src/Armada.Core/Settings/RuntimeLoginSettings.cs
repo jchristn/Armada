@@ -61,6 +61,16 @@ namespace Armada.Core.Settings
         public RuntimeLoginIdentityDisplayEnum IdentityDisplay { get; set; } = RuntimeLoginIdentityDisplayEnum.Full;
 
         /// <summary>
+        /// Whether the Admiral may open a sign-in terminal on its own desktop for a login hosted on the Admiral
+        /// (<c>POST /api/v1/runtime-logins/{id}/open-terminal</c>). Default false: an Admiral usually runs as a service, in a
+        /// container or on a remote server, where a terminal would open on nobody's screen or not at all. Set it true only
+        /// when the Admiral runs in a desktop session the operator sits at; even then the terminal opens only when that
+        /// session is detected (not a container, a Windows service, or Linux without DISPLAY or WAYLAND_DISPLAY). Harbor
+        /// logins ignore this setting; they follow the Harbor's <c>runtime-login-terminal</c> capability.
+        /// </summary>
+        public bool AdmiralOpensSignInTerminal { get; set; } = false;
+
+        /// <summary>
         /// Minutes before access-token expiry at which an idle subscription sign-in is renewed on its host. Default 30,
         /// clamped to 5..240. A larger value renews earlier; renewal never runs while a mission holds the login.
         /// </summary>
