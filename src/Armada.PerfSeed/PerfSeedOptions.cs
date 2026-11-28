@@ -46,6 +46,12 @@ namespace Armada.PerfSeed
         public int Captains { get; set; } = 50;
 
         /// <summary>
+        /// Number of runtime logins, on one never-connected perf Harbor, with captains bound to them round robin. Default 0
+        /// (the 1x baseline has no logins); the login scale run uses 50 with 500 captains.
+        /// </summary>
+        public int Logins { get; set; } = 0;
+
+        /// <summary>
         /// Number of voyages. Default 1000.
         /// </summary>
         public int Voyages { get; set; } = 1000;
@@ -102,6 +108,7 @@ namespace Armada.PerfSeed
                     case "--fleets": options.Fleets = Int(value, name); break;
                     case "--vessels": options.Vessels = Int(value, name); break;
                     case "--captains": options.Captains = Int(value, name); break;
+                    case "--logins": options.Logins = Int(value, name); break;
                     case "--voyages": options.Voyages = Int(value, name); break;
                     case "--missions": options.Missions = Int(value, name); break;
                     case "--jobs": options.Jobs = Int(value, name); break;

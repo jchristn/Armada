@@ -45,6 +45,9 @@ ENDPOINTS = [
     ("selection decision detail", "GET", "/api/v1/captain-selection-decisions/{selectionDecisionId}", None),
     ("selection candidates page", "GET", "/api/v1/captain-selection-decisions/{selectionDecisionId}/candidates?pageSize=25", None),
     ("selection preview (read-only)", "POST", "/api/v1/missions/{selectionMissionId}/captain-selection/preview", {}),
+    ("runtime logins first page", "GET", "/api/v1/runtime-logins?pageSize=25", None),
+    ("captains on one login", "GET", "/api/v1/captains?pageSize=25&loginId={runtimeLoginId}", None),
+    ("captains bound to a login", "POST", "/api/v1/runtime-logins/{runtimeLoginId}/captains/enumerate", {"PageNumber": 1, "PageSize": 25}),
 ]
 
 

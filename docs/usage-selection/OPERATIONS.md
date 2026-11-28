@@ -18,6 +18,8 @@ This guide is for operators running an Admiral with usage-based captain selectio
 
 The strategy never changes persona, capability tier, strict assignments, review exclusions, worker envelopes or capacity limits. It chooses only among captains that already qualify.
 
+Since 1.6.0 the server `Strategy` is the last word, not the only one. A mission target, a voyage assignment, a pipeline stage target or a persona's `SelectionStrategy` can name a strategy for its own work, and that explicit strategy ranks by the freshest observation in every mode except `Disabled`; the reserve and cooldown gates still apply only in `Enforce`. The order and the per-login ranking rules are in [CAPTAIN_ROUTING.md](../CAPTAIN_ROUTING.md#lowest-usage-per-login).
+
 ## Where to configure and inspect
 
 Only a global administrator can change the `UsageSelection` group. Changes apply live to future admissions with a revision check; running work is never preempted.
@@ -131,6 +133,18 @@ The bundled compose stack provisions the **Armada Captain Selection** Grafana da
 
 Counters reset when the Admiral restarts; the decision ledger is the audit record. A failing exporter never blocks admission, while a failed ledger write keeps the mission waiting.
 
+## Runtime logins (1.6.0)
+
+Before 1.6.0 every captain of one runtime on one host resolved to the same usage account, because the harness ran as whichever account the host user was signed into. One captain's five-hour limit then cooled down all of them, including captains whose subscriptions were untouched, and `MostRemainingAllowance` had nothing to compare. A captain bound to a [runtime login](../RUNTIME_LOGINS.md) now has its own account.
+
+The account key is still an HMAC computed on the credential host, never the raw identity. For a bound captain the login id goes into the HMAC as the credential profile, next to the tenant, host, runtime and provider account, so three Claude Code logins on one Mac produce three keys, three latest states and three sets of memberships. A captain on its host default login gets exactly the 1.5.0 key, so its history stays joined. Changing a captain's login closes its open membership and opens a new one under the new key; the effective-dated memberships already handled that.
+
+Capture runs once per login rather than once per captain. The capture discriminator carries `login=<id>` (combined with the Custom command fingerprint when there is one), so captains on different logins never share a capture group, configuration revision or snapshot, and captains on one login share all three; the observation is attributed to every member. Every captain bound to a login is captured in Auto mode on `RuntimeLogins.UsageRefreshMinutes` (default 15, 5 to 120) whatever its own capture settings and the server capture switch say, so lowest-usage decisions and idle Claude renewal keep a fresh observation while nothing runs. Only `Mode` `Disabled` stops that refresh. A login with no bound captain has no capture group and is not refreshed.
+
+Holds follow the same split. When a capture commits, each member captain of that account is evaluated by the quota policy and its quota hold set, extended or released, so an exhausted login holds only its own captains. A classified usage-limit exit on a bound captain records the provider cooldown under that login's key and quarantines the login's idle siblings with the same reset time. In 1.5.0 the quota applier had no live caller, so a 100% observation never held anyone; it does now, which operators upgrading should expect.
+
+API-key logins have no plan windows. Their usage is token and cost totals from token accounting; under an explicit strategy they rank after subscription logins with known headroom, and among themselves by token spend.
+
 ## Backup, upgrade and rollback
 
 Migrations 123 through 129 add the selection ledger; 129 stores per-reason counts of candidates a decision did not list. Back up the database and the protected settings and usage identity before upgrading. Rolling back to v1.2.0 requires restoring that pre-upgrade backup; do not point an older binary at an upgraded database. Follow [UPGRADING.md](../UPGRADING.md#v120-to-v130) for the post-upgrade checklist and the per-provider backup and restore steps.
@@ -140,7 +154,7 @@ Migrations 123 through 129 add the selection ledger; 129 stores per-reason count
 Name these in any release handoff:
 
 - **Outside usage is invisible until captured.** Claude Code, Codex and other harnesses run outside Armada consume the same account allowance, and selection only sees it after the next capture.
-- **Account identity is host-local.** Account keys are derived from host-local key material, so the same subscription on two Harbors appears as two accounts. Armada does not merge them or treat them as independent allowance.
+- **Account identity is host-local.** Account keys are derived from host-local key material, so the same subscription on two Harbors appears as two accounts. Armada does not merge them or treat them as independent allowance. The same holds for two runtime logins signed in to one account on one host: they get two keys (the login id is part of the HMAC), and verification only warns that their quotas are shared.
 - **Provider window semantics are only partly declared.** Windows not declared `Fixed` with a reset time stay on continuous accounting, which is conservative and can hold estimated debt until a post-execution capture settles it.
 - **Reservations are conservative estimates.** `PerAttemptReservationPercent` is the same for every task size and is not a measurement of mission cost. Concurrent consumption is deliberately overstated.
 - **No guaranteed completion budget.** Admission checks headroom at launch. It does not guarantee that a mission finishes before an account runs out or resets.

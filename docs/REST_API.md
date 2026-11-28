@@ -4715,16 +4715,20 @@ The exact command that signs this login in on its host. Armada never runs it; th
 **Permission:** TenantAdmin
 
 **Response:** `200 OK` - `RuntimeLoginSignIn`: `LoginId`, `HostPlatform`, `ConfigDirectory`, `Commands` (one
-`{ "Shell": "Posix" | "PowerShell", "Command": "..." }` per shell the host supports, the host's preferred shell first),
+`{ "Shell": "Posix" | "PowerShell" | "Cmd", "Command": "..." }` per shell the host supports, the host's preferred
+shell first: Posix and PowerShell on macOS and Linux, PowerShell and Cmd on Windows),
 `Notes` (operator notes) and `CanOpenTerminal` (whether the Harbor can open a terminal with the command ready).
 
 ```json
 {
   "LoginId": "rlg_abc123",
   "HostPlatform": "MacOs",
-  "ConfigDirectory": "~/.armada/logins/personal",
-  "Commands": [ { "Shell": "Posix", "Command": "CLAUDE_CONFIG_DIR=~/.armada/logins/personal claude" } ],
-  "Notes": [ "Sign in as personal@example.com in the browser, then verify the login." ],
+  "ConfigDirectory": "/Users/example/.armada/logins/rlg_abc123",
+  "Commands": [
+    { "Shell": "Posix", "Command": "CLAUDE_CONFIG_DIR=/Users/example/.armada/logins/rlg_abc123 CLAUDE_SECURESTORAGE_CONFIG_DIR=/Users/example/.armada/logins/rlg_abc123 ANTHROPIC_CONFIG_DIR=/Users/example/.armada/logins/rlg_abc123/anthropic claude auth login --email personal@example.com" },
+    { "Shell": "PowerShell", "Command": "$env:CLAUDE_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123'; $env:CLAUDE_SECURESTORAGE_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123'; $env:ANTHROPIC_CONFIG_DIR = '/Users/example/.armada/logins/rlg_abc123/anthropic'; claude auth login --email personal@example.com" }
+  ],
+  "Notes": [ "Armada does not run this command. Run it in a terminal on the login's MacOs host, finish the sign-in, then choose Verify." ],
   "CanOpenTerminal": false
 }
 ```

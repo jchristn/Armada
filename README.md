@@ -34,7 +34,7 @@
 
 ---
 
-Armada is a self-hosted coordinator for the coding agents you already use: Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, pi, and any model behind an API endpoint. You describe the work. Armada hands it to agents, gives each one its own git worktree and branch, runs it through the stages you choose (plan, implement, test, review), lands the result the way you choose (merge, pull request, or merge queue), and records every log, diff, and decision in a database you can query later.
+Armada is a self-hosted coordinator for the coding agents you already use: Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, and any model behind an API endpoint. You describe the work. Armada hands it to agents, gives each one its own git worktree and branch, runs it through the stages you choose (plan, implement, test, review), lands the result the way you choose (merge, pull request, or merge queue), and records every log, diff, and decision in a database you can query later.
 
 - **The problem.** One agent in one terminal is easy. Five agents across twelve repositories is not: you juggle branches and worktrees, babysit sessions, lose track of what landed and what failed, and rebuild context every time you switch projects.
 - **What Armada does.** It turns agent work into durable, tracked units (missions) that run in parallel, in isolation, through review gates, with automatic recovery when an agent stalls or fails. When something does fail, the [black box](#black-box-why-did-it-fail-and-what-now) records where, how and why, and hands you a FIX THIS brief with ranked recovery paths.
@@ -121,7 +121,7 @@ Run the Admiral in Docker or on a server and install the [Harbor](#harbor-run-ag
 
 ### Let AI manage AI
 
-Connect Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, or pi to Armada's MCP server and let it act as the orchestrator: decompose a goal into missions, dispatch them, monitor progress, and redispatch failures. See [AI-Powered Orchestration](#ai-powered-orchestration).
+Connect Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, or pi to Armada's MCP server and let it act as the orchestrator: decompose a goal into missions, dispatch them, monitor progress, and redispatch failures. See [AI-Powered Orchestration](#ai-powered-orchestration).
 
 ---
 
@@ -132,7 +132,8 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 | You want to... | Agent CLIs by hand (optionally in tmux or terminal tabs) | With Armada |
 |---|---|---|
 | Run several tasks at once | Create worktrees and branches yourself, one terminal each | One command or form; each mission gets its own dock and branch |
-| Use several runtimes | Separate tools, flags, and logins per CLI | One dispatch model across Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, pi, and API endpoints |
+| Use several runtimes | Separate tools, flags, and logins per CLI | One dispatch model across Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, pi, and API endpoints |
+| Use several accounts of one CLI | Sign out and back in, or juggle config directories by hand | Runtime logins: each captain runs as its own account, and a dispatch can ask for the login with the most headroom |
 | Get tests and review every time | Remember to ask for them | Pipelines with persona stages and optional human review gates |
 | Land the work | Merge, push, or open PRs by hand | Landing modes: local merge, merge and push, pull request, merge queue, or none |
 | Recover from a stalled or failed agent | Notice it, then restart it | Stall detection, dock repair, relaunch, and bounded rescue missions |
@@ -204,7 +205,7 @@ breaking change for SDK users; see [UPGRADING.md](docs/UPGRADING.md#changes-to-a
 - [CLI](#cli-reference), [REST API](#rest-api) with OpenAPI, WebSocket events, and an [MCP server](#mcp-integration).
 
 **Models and runtimes**
-- CLI runtimes: Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, and pi, plus a `Custom` runtime, behind one pluggable `IAgentRuntime` interface.
+- CLI runtimes: Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, and pi, plus a `Custom` runtime, behind one pluggable `IAgentRuntime` interface.
 - `ApiEndpoint` captains: an in-process tool-calling loop against a registered inference endpoint, also usable for Ask Armada.
 - Managed model endpoints for inference and embeddings (Ollama, OpenAI, OpenAI-compatible, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bedrock, VoyageAI, Ollama Cloud, xAI Grok) with health checks and write-only API keys.
 
@@ -282,7 +283,7 @@ To let Claude Code (or Codex, Gemini, Cursor, Mux, OpenCode, pi) drive Armada, r
 
 To negotiate a plan with a captain first, open **Dispatch > Planning** in the dashboard (`/dispatch?tab=planning`), choose a captain, vessel, optional pipeline, and playbooks, and chat until the plan is ready. Select a reply and summarize it into a dispatch draft, open it on the Dispatch tab, or dispatch directly.
 
-- Planning supports the `ClaudeCode`, `Codex`, `Gemini`, `Cursor`, `Mux`, `OpenCode`, and `Pi` runtimes (not `ApiEndpoint` or `Custom`).
+- Planning supports the `ClaudeCode`, `Codex`, `Gemini`, `Antigravity`, `Cursor`, `Mux`, `OpenCode`, and `Pi` runtimes (not `ApiEndpoint` or `Custom`).
 - A session reserves its captain and a dock on the vessel. The captain can read and modify the repository while planning; treat it as tool-capable, not read-only.
 - Each turn relaunches the runtime against the saved transcript and repository context. The chat shows Markdown replies, live tool calls, per-turn metrics, and a Stop button.
 - Planning-session persistence is implemented for SQLite; other database backends answer `501 Not Supported`.
@@ -341,7 +342,7 @@ flowchart LR
 
     endpoints["Model endpoints<br/>Ollama, OpenAI, Anthropic,<br/>Bedrock, ..."]
     harbor["Harbor<br/>host runner, split mode"]
-    captains["CLI captains<br/>Claude Code, Codex, Gemini,<br/>Cursor, Mux, OpenCode, pi"]
+    captains["CLI captains<br/>Claude Code, Codex, Gemini,<br/>Antigravity, Cursor, Mux, OpenCode, pi"]
     docks["Docks<br/>one git worktree per mission"]
     repos[("Vessels<br/>your git repositories")]
 
@@ -456,7 +457,7 @@ Armada recovers from these kinds of trouble without you:
 | Term | Plain language | What it is |
 |------|---------------|-------------|
 | **Admiral** | Coordinator | The server process (`Armada.Server`): REST API and WebSocket (built on [Watson](https://github.com/jchristn/watson)), the MCP server (built on [Voltaic](https://github.com/jchristn/voltaic)), the embedded dashboard, and the orchestration logic. It owns the database. The CLI starts it when needed. |
-| **Captain** | Agent | A worker agent backed by a runtime (`Armada.Runtimes`): a CLI runtime (Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, Pi, Custom) or an in-process `ApiEndpoint` runtime. Has a model, an optional capability tier, and allowed personas. |
+| **Captain** | Agent | A worker agent backed by a runtime (`Armada.Runtimes`): a CLI runtime (Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, Pi, Custom) or an in-process `ApiEndpoint` runtime. Has a model, an optional capability tier, and allowed personas. |
 | **Fleet** | Group of repos | A named group of vessels. A default fleet is created automatically. |
 | **Vessel** | Repository | A git repository registered with Armada, with its own default pipeline, landing mode, project context, style guide, and model-maintained notes. |
 | **Mission** | Task | One atomic unit of work, assigned to one captain, targeting one vessel. |
@@ -603,6 +604,27 @@ Every working persona is also told to recall the vessel's existing memory (the `
 ### Persona Captain Priorities
 
 Define an ordered hierarchy of preferred captain classes on each persona, matching runtime, model, Mux endpoint, and minimum capability tier. Configure whether busy classes permit lower priorities or wait for the first choice, and whether an exhausted hierarchy waits or allows any eligible captain. Pipelines and Architect-generated missions use the same routing. Existing personas retain their default-captain behavior until a hierarchy is configured. See [Captain routing](docs/CAPTAIN_ROUTING.md) for setup and examples. Worker recovery also works in Worker > Judge pipelines without a planning stage: rejected reworks with unchanged commits switch captain early, recovery attempts remain bounded, and an independent captain is preferred for the review (set `ExcludeReviewAuthorsFromJudge` to forbid the implementation captain from reviewing its own work). API captains reject incomplete terminal responses and log inference finish reasons and usage for diagnosis.
+
+### Multiple logins per harness
+
+Three Claude subscriptions used to mean three Claude Code captains all running as whichever account the machine was
+signed into, and a five-hour limit on one of them stopped all three. Runtime logins fix that. A login is one vendor
+account for one harness on one host: a directory the CLI keeps its sign-in in (for example
+`~/.armada/logins/rlg_...`), or an API key that stays on that host. Bind a captain to a login and it runs as that
+account, and the launch record names the account it ran as. A usage limit cools down only the captains on that login,
+and the other two keep working.
+
+Logins work for Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, pi and Mux, on the Admiral host and on
+every Harbor, on macOS, Windows and Linux. Armada never drives the vendor's sign-in: it creates the directory, shows
+the exact command for the host's shell, and verifies the result. Tokens and keychain items stay where the CLI keeps
+them and never reach the Admiral's database.
+
+Logins also give dispatch something to choose between. A mission, a voyage assignment, a persona priority or a
+pipeline stage can ask for a specific captain, any captain on one login, any captain of a runtime, or the captain
+whose login has the most remaining allowance ("lowest usage"), measured per account by its binding window. A Judge
+stage set to "lowest usage Codex" lands on whichever Codex account has the most headroom right now. A captain with no
+login runs exactly as in 1.5.0. See [Runtime logins](docs/RUNTIME_LOGINS.md) for setup and
+[Captain routing](docs/CAPTAIN_ROUTING.md) for targets and precedence.
 
 ### Custom Personas and Pipelines
 
@@ -1038,10 +1060,11 @@ armada voyage create "Pre-review cleanup" --vessel my-api \
 armada vessel add my-api https://github.com/you/my-api
 armada vessel import --root ~/Code --dry-run
 
-# Add more agents (--runtime accepts: claude, codex, gemini, cursor, mux, opencode, pi, api, custom)
+# Add more agents (--runtime accepts: claude, codex, gemini, antigravity or agy, cursor, mux, opencode, pi, api, custom)
 armada captain add claude-2 --runtime claude
 armada captain add codex-1 --runtime codex
 armada captain add gemini-1 --runtime gemini
+armada captain add agy-1 --runtime agy
 armada captain add cursor-1 --runtime cursor
 armada captain add opencode-1 --runtime opencode
 armada captain add pi-1 --runtime pi
@@ -1156,7 +1179,7 @@ See [docs/REST_API.md](docs/REST_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET
 Armada exposes an MCP (Model Context Protocol) server so Claude Code and other MCP clients can call Armada tools directly.
 
 ```bash
-armada mcp install    # Configure Claude Code, Codex, Gemini, Cursor (and Mux, OpenCode, pi when installed) for Armada MCP
+armada mcp install    # Configure Claude Code, Codex, Gemini, Cursor (and Mux, OpenCode, pi, Antigravity when installed) for Armada MCP
 armada mcp remove     # Remove those Armada MCP entries again
 ```
 
@@ -1240,7 +1263,7 @@ For test suites, provider parity, and frontend checks, see [docs/TESTING.md](doc
 | Project | Description |
 |---------|-------------|
 | **Armada.Core** | Domain models (including tenants, users, credentials), database interfaces and providers, service interfaces, settings |
-| **Armada.Runtimes** | Agent runtime adapters (Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, Pi, ApiEndpoint; extensible via `IAgentRuntime`) |
+| **Armada.Runtimes** | Agent runtime adapters (Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, Pi, ApiEndpoint; extensible via `IAgentRuntime`) |
 | **Armada.Server** | Admiral process: REST API and WebSocket ([Watson](https://github.com/jchristn/watson)), MCP server ([Voltaic](https://github.com/jchristn/voltaic)), Harbor link, embedded dashboard |
 | **Armada.Dashboard** | React dashboard (Vite), served by the Admiral at `/dashboard` and also available as a standalone container |
 | **Armada.Helm** | CLI ([Spectre.Console](https://spectreconsole.net/)), thin HTTP client to the Admiral; hosts `armada tui` |

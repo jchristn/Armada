@@ -36,6 +36,27 @@ The default dataset:
 | Jobs | 2,000 | All finished (the steady state of an install that imports and evaluates health regularly) |
 | Ask threads | 300 | 3 tracked work items each |
 
+### Runtime logins at scale
+
+The 1x dataset has no runtime logins, so its numbers stay comparable with earlier releases. The login run adds 50
+logins and binds 500 captains across them:
+
+```bash
+scripts/common/perf-baseline.sh -- --captains 500 --logins 50
+```
+
+`--logins` puts the logins on one Harbor that never connects, cycling Claude Code, Codex, Gemini and Antigravity, with
+every fifth login on an API key and a mix of signed in, expired and signed out. Each captain is bound to a login round
+robin and takes that login's runtime. The logins are rows with observed fields only: no directory, token or key file
+is created, and the Admiral's first verification pass marks them Unreachable instead of probing a CLI on the measuring
+machine. The seeder writes the first login's id to `perf-ids.json` as `runtimeLoginId`, and `perf-measure.py` then
+also measures the runtime login list, captain enumerate filtered by `loginId`, and the login's own captain enumerate;
+without logins those two id-based endpoints are skipped.
+
+<!-- ML-11.2: login scale numbers pending -->
+Numbers for the login run are not recorded yet. They go here, in the same table shape as the 1x and 5x runs, once the
+run has been made on the reference machine.
+
 No mission is Pending, Assigned, or InProgress, so the server started on this data never dispatches work or launches
 an agent. Data expiry and the vessel health scheduler are off in the seeded settings so nothing changes underneath the
 measurement.

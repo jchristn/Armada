@@ -16,7 +16,7 @@ namespace Armada.PerfSeed
     /// <summary>
     /// Seeds a throwaway Armada data directory for the performance baseline: settings.json bound to 127.0.0.1 on the
     /// given ports (no background schedulers, no data expiry), and armada.db with fleets, vessels and their health rows,
-    /// captains, voyages, missions, jobs, Ask threads with tracked work, captain-selection history, and a bearer credential for the default tenant's
+    /// captains (optionally bound to runtime logins on a never-connected Harbor), voyages, missions, jobs, Ask threads with tracked work, captain-selection history, and a bearer credential for the default tenant's
     /// admin user. Rows go through the database driver, so the schema and constraints match a real install.
     ///
     /// No mission is Pending, Assigned, or InProgress, so the Admiral started on this data never dispatches or launches
@@ -39,7 +39,7 @@ namespace Armada.PerfSeed
             catch (ArgumentException ex)
             {
                 Console.Error.WriteLine("ERROR: " + ex.Message);
-                Console.Error.WriteLine("Usage: Armada.PerfSeed --data-dir <dir> [--admiral-port 25060] [--mcp-port 25061] [--token t] [--vessels 500] [--missions 10000] [--voyages 1000] [--captains 50] [--fleets 10] [--jobs 2000] [--ask-threads 300] [--selection-decisions 2000] [--seed 42]");
+                Console.Error.WriteLine("Usage: Armada.PerfSeed --data-dir <dir> [--admiral-port 25060] [--mcp-port 25061] [--token t] [--vessels 500] [--missions 10000] [--voyages 1000] [--captains 50] [--logins 0] [--fleets 10] [--jobs 2000] [--ask-threads 300] [--selection-decisions 2000] [--seed 42]");
                 return 2;
             }
 
@@ -117,6 +117,13 @@ namespace Armada.PerfSeed
                     captains.Add(await db.Captains.CreateAsync(captain).ConfigureAwait(false));
                 }
                 Report("captains", captains.Count, total);
+
+                string? runtimeLoginId = null;
+                if (options.Logins > 0 && captains.Count > 0)
+                {
+                    runtimeLoginId = await PerfLoginSeeder.SeedAsync(db, tenant, user, captains, options.Logins, now).ConfigureAwait(false);
+                    Report("runtime logins (" + captains.Count + " captains bound)", options.Logins, total);
+                }
 
                 // About 10% of voyages are still in flight (missions WorkProduced or PullRequestOpen awaiting landing);
                 // the rest finished. Missions are spread evenly across voyages.
@@ -201,12 +208,21 @@ namespace Armada.PerfSeed
                 }
                 Report("ask threads (+3 tracked work each)", options.AskThreads, total);
 
+                PerfSeedIds? ids = null;
                 if (options.SelectionDecisions > 0 && finished.Count > 0 && captains.Count > 0)
                 {
-                    PerfSeedIds ids = await SelectionSeeder.SeedAsync(db, tenant, user, finished, captains, options.SelectionDecisions, random).ConfigureAwait(false);
-                    await File.WriteAllTextAsync(Path.Combine(options.DataDirectory, "perf-ids.json"), JsonSerializer.Serialize(ids)).ConfigureAwait(false);
+                    ids = await SelectionSeeder.SeedAsync(db, tenant, user, finished, captains, options.SelectionDecisions, random).ConfigureAwait(false);
                     Report("captain selection decisions", options.SelectionDecisions, total);
                 }
+
+                if (runtimeLoginId != null)
+                {
+                    ids = ids ?? new PerfSeedIds();
+                    ids.RuntimeLoginId = runtimeLoginId;
+                }
+
+                if (ids != null)
+                    await File.WriteAllTextAsync(Path.Combine(options.DataDirectory, "perf-ids.json"), JsonSerializer.Serialize(ids)).ConfigureAwait(false);
             }
 
             Console.WriteLine("[perf-seed] done in " + total.Elapsed.TotalSeconds.ToString("F1") + " s: " + dbPath);

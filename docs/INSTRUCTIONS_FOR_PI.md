@@ -288,6 +288,24 @@ dispatch({
 
 Before adding more work, check capacity. `vessel_concurrency({ vesselId })` returns the voyage slots in use against `MaxParallelVoyages`, the voyages holding them, the missions waiting and on which gate, and recent slot wait times. `voyage_tree({ voyageId })` shows the voyage as logical missions with their stages and children. Each running mission takes one captain slot: a CLI captain has one, so N parallel missions need N captains, while an endpoint or Mux captain has several. Splitting a request into more parallel missions than the vessel's `MaxParallelMissionsPerVoyage` or the free captain slots allow only makes the extra missions wait. `mission_status({ missionId, includeWaits: true })` shows why and how long a mission waited. See [SCHEDULING.md](SCHEDULING.md#capacity).
 
+#### Choosing Who Runs a Mission
+
+By default the persona's captain priorities pick the captain. When the user says who should run the work ("use the work Claude account", "any Codex is fine", "whichever Claude login has the most left"), pass a `captainTarget` on the mission, or at the top level of `dispatch` as the default for every mission that names none. `kind` is `Captain` (with `captainId`), `Login` (with `loginId`, any captain on that runtime login) or `Runtime` (with `runtime` and an optional `model`). `strategy` `MostRemainingAllowance` means lowest usage, measured per login; `MostUsedAllowance` drains one login before the next; omit it for the server setting. Set `strict: true` when the user means it: the mission then waits for a matching captain instead of falling back to ordinary routing. Find login ids with `enumerate({ entityType: "runtime_logins" })`, and ask `preview_captain_selection({ target })` who would run it now before dispatching.
+
+```
+dispatch({
+  title: "Review sweep",
+  vesselId: "vsl_abc123",
+  captainTarget: { kind: "Runtime", runtime: "ClaudeCode", strategy: "MostRemainingAllowance", strict: true },
+  missions: [
+    { title: "Fix flaky test", description: "..." },
+    { title: "Audit the parser", description: "...", captainTarget: { kind: "Login", loginId: "rlg_abc123", strict: true } }
+  ]
+})
+```
+
+A target wins over `requestedCaptainId`. `captainAssignments` rows for a pipeline persona can name `loginId` or `runtime` (with `model`, `strategy` and `strictCaptain`) instead of a captain. `get_captain_selection({ missionId })` shows the decision afterward: the target, where the strategy came from, the login that ran the mission and why the others lost. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160) and [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md).
+
 ### 4. Monitor
 
 ```

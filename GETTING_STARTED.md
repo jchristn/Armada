@@ -359,6 +359,11 @@ armada battery  runs|cancel|report
 Opus and GPT-6.1. Give a persona an escalation ladder so stuck work moves up to a stronger model, and keep the
 pipeline's Judge strength rule on so a weak Judge cannot approve strong work. See [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md).
 
+**More than one account per CLI** - Bind captains to runtime logins to run three Claude subscriptions, or a Codex
+subscription next to a Codex API key, on one machine. Each captain runs as its own account, a usage limit pauses only
+the captains on that account, and a dispatch can ask for the login with the most headroom. Captains without a login
+keep using the machine's default sign-in. See [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md).
+
 **Remote Admiral** - Run the Admiral on a server and use it from other machines: `armada profile add prod --server https://armada.example.com --token <bearer>`, then `--profile prod` (or `armada profile use prod`) on any command, `armada tui --profile prod`, and `armada mcp install --profile prod` for MCP clients. See [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md).
 
 ---

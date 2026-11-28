@@ -13,6 +13,18 @@ Personas can define `captainPriorities`, an ordered list of runtime/model/endpoi
 
 A nonempty hierarchy replaces the persona default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding a persona role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
+Since 1.6.0 a priority entry (and an escalation rung) can also name a `captainId` or a `loginId`. Those AND with the
+runtime, model, endpoint and tier fields like the others, so `{ "loginId": "rlg_work", "model": "claude-opus-5-5" }`
+matches only Opus captains bound to that [runtime login](RUNTIME_LOGINS.md). Saving checks only the shape of an entry
+(a blank or oversized id is rejected); an id that matches no captain in the tenant is stored and simply never
+matches, so check the routing explanation after deleting a login. A persona also gained
+`selectionStrategy`: `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or
+`MostUsedAllowance` (drain one login before the next). Null keeps the server-wide usage selection strategy, and a
+strategy on the mission, the voyage assignment or the pipeline stage wins over the persona's. Migration 147 added the
+columns on all four database providers; existing personas keep empty matchers and a null strategy, so they route as
+before. A priority list such as `[login personal, login foundation, runtime ClaudeCode]` is the usual way to say
+"spend the personal subscription first"; the selection decision names the priority that won.
+
 
 ### Escalation ladders
 

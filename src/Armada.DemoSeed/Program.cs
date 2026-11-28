@@ -71,6 +71,7 @@ namespace Armada.DemoSeed
                 Console.WriteLine("MISSION_ID=" + ids.MissionId);
                 Console.WriteLine("VOYAGE_ID=" + ids.VoyageId);
                 Console.WriteLine("PROFILE_ID=" + ids.ProfileId);
+                Console.WriteLine("LOGIN_ID=" + ids.LoginId);
                 return 0;
             }
             catch (Exception ex)

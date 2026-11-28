@@ -12,5 +12,9 @@ namespace Armada.PerfSeed
         /// <summary>Latest decision of that mission.</summary>
         [JsonPropertyName("selectionDecisionId")]
         public string? SelectionDecisionId { get; set; }
+
+        /// <summary>A seeded runtime login with bound captains, when the run seeds logins.</summary>
+        [JsonPropertyName("runtimeLoginId")]
+        public string? RuntimeLoginId { get; set; }
     }
 }

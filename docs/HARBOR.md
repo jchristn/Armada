@@ -31,6 +31,13 @@ more Harbors run on the machines where the code and tool logins live. The Admira
 work to a Harbor over the link, the Harbor executes it locally, and results stream back. Split mode is what
 lets a single containerized Admiral drive agents across several developer machines at once.
 
+The vendor sign-ins stay on the Harbor too. Since 1.6.0 a Harbor hosts its own runtime logins: a Harbor on a laptop
+signed in to two Claude Code accounts offers both, and a captain bound to one of them runs only on that Harbor, as
+that account. Tokens, keychain items and API keys never cross the link; the Admiral keeps the login's name, directory
+path and what the Harbor last observed (account email, plan, status). A Harbor older than 1.6.0 does not advertise the
+`runtime-logins` capability, so the Admiral sends it no bound captains. [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md) covers
+split-mode logins in full.
+
 ## How the link works
 
 The Harbor is the client. It dials the Admiral at a configured WebSocket path (default

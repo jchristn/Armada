@@ -148,7 +148,7 @@ meters, so whichever of those emit are exported alongside these.
 - **loki** (loopback port `3100`) receives background logs through the collector.
 - **grafana** (loopback port `3001`, username `admin`, configured password) includes
   Prometheus, Loki and Tempo datasources and the Reliability, Fleet Operations,
-  Storage, Usage, Captain Selection and Concurrency dashboards.
+  Storage, Usage, Captain Selection, Concurrency and Runtime Logins dashboards.
 
 Bring everything up with:
 
@@ -172,6 +172,7 @@ Config files live under `docker/armada/observability/`:
 - `grafana/dashboards/armada-usage.json` -- usage capture operations
 - `grafana/dashboards/armada-captain-selection.json` -- captain selection, admission and reservations
 - `grafana/dashboards/armada-concurrency.json` -- slot wait, waits by gate, slot utilization, admission locks and limit violations
+- `grafana/dashboards/armada-runtime-logins.json` -- logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
 
 ## Local (non-Docker) use
 
@@ -273,3 +274,10 @@ account email, organization and config directory never become labels.
 Selection decisions carry `target_kind` and `strategy` labels (see Captain selection above), so a panel can show how
 often "lowest usage" targets are used. `GET /api/v1/status/health` reports signed-out, expired, expiring and
 unreachable logins as a warning section (counts only), never as a failure.
+
+The Grafana dashboard "Armada Runtime Logins" (`armada-runtime-logins.json`) is built from these series and the two
+selection labels. Its "Signed out or expired logins" stat is the one to alert on: a nonzero value means captains on
+those logins are quarantined until someone signs in again. The dashboard has no usage-percent-per-login panel yet.
+Per-login usage is stored and shown on the dashboard's usage views, but no metric carries it, because a login id label
+per window would multiply the series count; the panel waits on a bounded metric design (see
+[BACKLOG.md](BACKLOG.md)).

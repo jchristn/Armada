@@ -27,6 +27,65 @@ then replace the binaries the way you installed them. The new Admiral migrates t
 Use the update script that matches how you installed; they are not interchangeable (for example `update.bat`
 updates the global-tool install and does not touch the `ArmadaAdmiral` startup entry).
 
+### Changes to act on when coming to 1.6.0
+
+The release adds runtime logins: several vendor accounts per harness on one host, each captain bound to the account
+it runs as, and dispatch targets such as "any Claude Code" or "the Codex login with the most headroom". Nothing has to
+be set up to keep working. A captain with no login runs as the host user's default sign-in exactly as in 1.5.0, a
+dispatch with no target routes as before, and the server-wide usage strategy still applies when nothing overrides it.
+[RUNTIME_LOGINS.md](RUNTIME_LOGINS.md) covers the new setup when you want it.
+
+Six schema migrations run on the first start, on all four providers:
+
+| Migration | Adds |
+|---|---|
+| 144 | The `runtime_logins` table and `captains.login_id`. No backfill; existing captains keep a null login |
+| 145 | Folds the Mux captain option `configDirectory` into runtime logins (see below) |
+| 146 | The mission's captain target as typed columns, the escalated-from login, and the explained target, strategy and chosen login on captain selection decisions and candidates |
+| 147 | Captain and login matchers on persona priorities and escalation rungs, and `personas.selection_strategy` |
+| 148 | `pipeline_stage_captain_targets`, one optional target per pipeline stage |
+| 149 | `voyage_captain_assignments`, the voyage's per-persona assignments as rows, backfilled from `voyages.captain_overrides_json` |
+
+Migrations 145 and 149 are the two that read existing rows. Migration 145 looks at every Mux captain without a login,
+groups them by tenant, launch host and config directory, creates one `ConfigDirectory` login per group (named "Mux",
+the end of the directory and a short suffix, so rename it if you like), and binds the captains to it. The new logins
+start `Unverified` and are checked by the first verification pass. The `configDirectory` option stays in the captain's
+runtime options and is still read for one release when it names the bound login's directory; it is deprecated as
+D-028 in [DEPRECATION.md](../archive/DEPRECATION.md#active-deprecations). Migration 149 copies each voyage's JSON
+assignments into rows. Routing reads the rows and falls back to the JSON for a voyage that has none, and new voyages
+write only the rows. The JSON column will be dropped in a later release, so scripts that read
+`captain_overrides_json` directly should move to `captainAssignments` on the voyage.
+
+Some behavior changes without a setting to flip:
+
+- **Usage quota holds are applied.** `CaptainService.ApplyUsageQuotaAsync` had no live caller in 1.5.0. In 1.6.0 each
+  usage capture evaluates the captured account's captains, and an account observed at 100% of a window holds its idle
+  captains until the window resets. Working captains are never interrupted. Captures are per login, so an exhausted
+  login holds only its own captains, and a usage limit hit by one bound captain cools down the idle captains on the
+  same login and leaves the other logins alone. Captains on the host default login share one account, as before.
+- **Launch isolation no longer moves credential locations.** With `IsolateCaptainLaunch` on, 1.5.0 pointed
+  `CODEX_HOME`, and `HOME` for Gemini and Cursor, at an empty temporary directory, which also hid the CLI's sign-in.
+  1.6.0 isolates only the MCP configuration: Codex gets `-c` overrides, Gemini a scoped system settings file through
+  `GEMINI_CLI_SYSTEM_SETTINGS_PATH`, and the credential location stays the login's or the host default's. No symbolic
+  links are used.
+- **Cursor writes `.cursor/mcp.json` into the dock.** Isolated Cursor launches keep the login's `HOME` and put the
+  Armada MCP entry in a project `.cursor/mcp.json` in the working directory. The file is added to the repository's git
+  exclude list, so it never shows up as a change, and it is removed (or the original restored) when the captain exits.
+- **Windows npm shims run as `node` plus the entry script.** A harness installed through npm (`claude.cmd`,
+  `codex.cmd`, `gemini.cmd`, `agy.cmd`) is resolved to its JavaScript entry point and started with `node`, so captain
+  arguments never pass through `cmd.exe`. Other batch files are refused. The lookup also searches the persisted user
+  and machine `PATH` and the npm global folder, so a CLI installed after the service started is found.
+- **Bound captains get a clean environment.** A captain with a login has the inherited credential and selector
+  variables (`ANTHROPIC_API_KEY`, `CODEX_HOME`, `GEMINI_API_KEY` and the rest of
+  `RuntimeLogins.Launch.InheritedCredentialVariables`) removed before its login's are set. Host default captains keep
+  the inherited environment.
+
+Update every Harbor along with the Admiral. A 1.5.0 Harbor still connects and runs its captains on its default
+sign-in, but it does not advertise the `runtime-logins` capability, so it cannot host logins: the Admiral refuses to
+launch a bound captain there (`RuntimeLoginUnavailable`, "update the Harbor") and its logins cannot be verified,
+signed in or imported. A 1.6.0 Harbor behind a 1.5.0 Admiral is fine too; it runs every launch on its default sign-in.
+The new settings and their ranges are in [OPERATIONS.md](OPERATIONS.md#runtime-logins).
+
 ### Changes to act on when coming to 1.5.0
 
 Migration 133 moves mission state that earlier releases kept in description text into typed columns, and fills

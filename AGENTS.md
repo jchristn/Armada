@@ -57,3 +57,24 @@ These notes are kept in sync with `CLAUDE.md`, which has the full build, test an
 - The .NET SDK (`ArmadaClient`) is split into sub-clients (`client.Missions.GetAsync(id)`); see
   `docs/SDK_MIGRATION_1.5.md`.
 - Open models in mixed pipelines: see `docs/OPEN_MODELS.md`.
+
+## Runtime logins and captain targets (1.6.0)
+- A `RuntimeLogin` (`rlg_`) is one vendor account on one host for one harness: a host (the Admiral or a Harbor), a
+  mode (`HostDefault`, `ConfigDirectory`, `ApiKey`), a config directory on that host, and what Armada observed (account
+  email, plan, status). A captain with no `LoginId` runs as the host default login, exactly as in 1.5.0.
+  `RuntimeLoginEnvironmentPlanner` is the only place that knows each harness's login variables; credentials and API
+  keys stay on the login's host and never reach the Admiral database, logs, events or the black box. See
+  `docs/RUNTIME_LOGINS.md`.
+- A `CaptainTarget` (kind `Captain`, `Login` or `Runtime`, optional model, strategy, strict) says who runs work on a
+  mission, voyage assignment, persona priority or pipeline stage. `CaptainTargetResolver` is the one place that turns a
+  target into candidates and applies precedence (mission, voyage, stage, persona priorities, persona default, general
+  buckets). Lowest usage (`MostRemainingAllowance`) is measured per login by its binding window. See
+  `docs/CAPTAIN_ROUTING.md`.
+
+## Key concepts
+- Admiral (coordinator), Captain (worker agent on Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, Pi, Mux
+  or an API endpoint), Fleet, Vessel (repository), Mission, Voyage, Dock (worktree), Signal, Harbor (host-side runner).
+- Runtime login: one vendor account (subscription sign-in or API key) on one host that captains run as.
+- Captain target: this captain, any captain on a login, or any captain of a runtime, with a strategy such as lowest
+  usage.
+- ID prefixes live in `src/Armada.Core/Constants.cs` (`*IdPrefix`), including `rlg_` for runtime logins.

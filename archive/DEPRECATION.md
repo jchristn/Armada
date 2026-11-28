@@ -34,6 +34,12 @@ markers were deprecated in 1.5.0 as D-027 and are now removed (see [Removed](#re
 |---|---|---|---|---|---|---|
 | D-028 | Model | `configDirectory` in Mux captain runtime options | A Mux runtime login (`Captain.LoginId`, mode `ConfigDirectory`); migration 145 creates one login per distinct directory and binds those captains, and the option is still read for one release when it names the bound login's directory | Unreleased | 2.0 | Migrated: existing captains are bound by migration 145; new Mux captains bind a runtime login |
 
+`Voyage.CaptainOverridesJson` (`captain_overrides_json`) is next in line but is not listed above yet. Migration 149
+moved voyage assignments into the `voyage_captain_assignments` table, routing reads the rows first, and new voyages
+write only the rows. The dashboard and mobile voyage detail pages still read the JSON field, though, so step 1 of
+[Adding a deprecation](#adding-a-deprecation) is not done: once they read `captainAssignments`, the field gets the next
+ID here with removal in 2.0.
+
 ## Bounded, not retired
 
 Armada exposes no API that returns, embeds, or echoes an unbounded collection ([docs/ENUMERATION.md](../docs/ENUMERATION.md)).
