@@ -691,12 +691,83 @@ export interface MissionHistorySummaryResult {
   buckets: MissionHistoryBucket[];
 }
 
+/**
+ * Cost of an aggregate of token-usage records in USD, present only while Weathertop pricing is enabled. amount is the
+ * displayed cost: per record the harness-reported USD cost when there is one, otherwise the API-equivalent estimate.
+ * Unpriced records are never counted as zero; partial says some were unpriced.
+ */
+export interface UsageCost {
+  amount: number | null;
+  reportedAmount: number | null;
+  currency: string;
+  /** Reported, Estimated, Mixed, or null when amount is null. */
+  basis: 'Reported' | 'Estimated' | 'Mixed' | null;
+  recordCount: number;
+  pricedRecordCount: number;
+  unpricedRecordCount: number;
+  reportedRecordCount: number;
+  pricedTokens: number;
+  unpricedTokens: number;
+  /** Priced tokens over all tokens, 0 to 1. */
+  coverage: number;
+  partial: boolean;
+  /** Window totals only: model ids that could not be priced, most tokens first. */
+  unpricedModels?: string[] | null;
+}
+
+/** Where the cost fields' prices come from; present only while Weathertop pricing is enabled. */
+export interface UsagePricingAttribution {
+  source: string;
+  sourceUrl: string;
+  state: 'Pending' | 'Ready' | 'Stale' | 'Error' | string;
+  retrievedUtc: string | null;
+  asOf: string | null;
+}
+
+/** GET /api/v1/usage/pricing. */
+export interface UsagePricingStatus {
+  enabled: boolean;
+  baseUrl: string;
+  state: 'Disabled' | 'Pending' | 'Ready' | 'Stale' | 'Error' | string;
+  refreshIntervalMinutes: number;
+  lastAttemptUtc: string | null;
+  lastSuccessUtc: string | null;
+  lastError: string | null;
+  asOf: string | null;
+  providerCount: number;
+  modelCount: number;
+  historyModelCount: number;
+}
+
+/** Tokens and cost of one provider over a summary window (Weathertop pricing on). */
+export interface UsageProviderCost {
+  provider: string;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  totalTokens: number;
+  estimatedCost: number | null;
+  cost: UsageCost;
+}
+
+/** Settings.Weathertop. */
+export interface WeathertopSettingsData {
+  enabled: boolean;
+  baseUrl: string;
+  refreshIntervalMinutes: number;
+  requestTimeoutSeconds: number;
+}
+
 export interface TokenUsageModelBreakdown {
   model: string;
   inputTokens: number;
   outputTokens: number;
   cachedTokens: number;
   totalTokens: number;
+  /** API-equivalent cost in USD of the records priced from published Weathertop rates; null when pricing is off or nothing was priced. */
+  estimatedCost?: number | null;
+  /** Displayed cost (reported USD where present, else the estimate) with coverage; null when Weathertop pricing is off. */
+  cost?: UsageCost | null;
 }
 
 export interface TokenUsageBucket {
@@ -712,6 +783,10 @@ export interface TokenUsageBucket {
   otherModelCount?: number;
   /** This bucket's usage by models outside the top models (model "(other)"); null when none. */
   otherModels?: TokenUsageModelBreakdown | null;
+  /** API-equivalent cost in USD of the records priced from published Weathertop rates; null when pricing is off or nothing was priced. */
+  estimatedCost?: number | null;
+  /** Displayed cost (reported USD where present, else the estimate) with coverage; null when Weathertop pricing is off. */
+  cost?: UsageCost | null;
 }
 
 export interface TokenUsageSummaryResult {
@@ -737,6 +812,14 @@ export interface TokenUsageSummaryResult {
   otherModelCount?: number;
   /** Whole-window usage by the models beyond modelLimit (model "(other)"); null when every model is listed. */
   otherModels?: TokenUsageModelBreakdown | null;
+  /** API-equivalent cost in USD of the records priced from published Weathertop rates; null when pricing is off or nothing was priced. */
+  estimatedCost?: number | null;
+  /** Displayed cost (reported USD where present, else the estimate) with coverage; null when Weathertop pricing is off. */
+  cost?: UsageCost | null;
+  /** Tokens and cost per provider, most cost first; null when Weathertop pricing is off. */
+  costByProvider?: UsageProviderCost[] | null;
+  /** Rate source; null when Weathertop pricing is off. */
+  pricing?: UsagePricingAttribution | null;
 }
 
 export interface Voyage {
@@ -5005,6 +5088,10 @@ export interface UsageSeriesPoint {
   reportedCost: number | null;
   costCurrency: string | null;
   estimated: boolean;
+  /** API-equivalent cost in USD of the records priced from published Weathertop rates; null when pricing is off or nothing was priced. */
+  estimatedCost?: number | null;
+  /** Displayed cost (reported USD where present, else the estimate) with coverage; null when Weathertop pricing is off. */
+  cost?: UsageCost | null;
 }
 
 export interface UsageSeries {
@@ -5016,6 +5103,10 @@ export interface UsageSeries {
   model: string | null;
   costCurrency: string | null;
   points: UsageSeriesPoint[];
+  /** API-equivalent cost in USD of the records priced from published Weathertop rates; null when pricing is off or nothing was priced. */
+  estimatedCost?: number | null;
+  /** Displayed cost (reported USD where present, else the estimate) with coverage; null when Weathertop pricing is off. */
+  cost?: UsageCost | null;
 }
 
 export interface UsageCoverage {
@@ -5036,6 +5127,8 @@ export interface UsageSeriesResult {
   groupBy: string;
   series: UsageSeries[];
   coverage: UsageCoverage;
+  /** Rate source; null when Weathertop pricing is off. */
+  pricing?: UsagePricingAttribution | null;
 }
 
 export interface UsageMissionRow {
@@ -5058,10 +5151,16 @@ export interface UsageMissionRow {
   costCurrency: string | null;
   estimated: boolean;
   costCoverage: number;
+  /** API-equivalent cost in USD of the records priced from published Weathertop rates; null when pricing is off or nothing was priced. */
+  estimatedCost?: number | null;
+  /** Displayed cost (reported USD where present, else the estimate) with coverage; null when Weathertop pricing is off. */
+  cost?: UsageCost | null;
 }
 
 export interface UsageMissionResult extends EnumerationResult<UsageMissionRow> {
   coverage: UsageCoverage;
+  /** Rate source; null when Weathertop pricing is off. */
+  pricing?: UsagePricingAttribution | null;
 }
 
 /** Identity filters shared by the usage reads; ranges are UTC ISO-8601 [from,to). */

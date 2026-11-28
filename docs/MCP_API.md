@@ -8281,6 +8281,14 @@ credentials or ordinary-user raw excerpts. Foreign identifiers are NotFound;
 invalid filters are InvalidArgument; insufficient role is Forbidden.
 
 
+`get_usage_pricing_status` (authenticated, no arguments) returns the status of the optional Weathertop rate catalog
+behind the usage cost fields, the same `UsagePricingStatus` as `GET /api/v1/usage/pricing`: `Enabled`, `BaseUrl`,
+`State` (`Disabled`, `Pending`, `Ready`, `Stale`, `Error`), `LastAttemptUtc`, `LastSuccessUtc`, `LastError`, `AsOf`,
+`ProviderCount`, `ModelCount`, `HistoryModelCount`. Over `armada mcp stdio` it answers Unavailable. While pricing is
+enabled, `token_usage_summary` also fills `EstimatedCost`, `Cost`, `CostByProvider` and `Pricing`
+([USAGE_COST.md](USAGE_COST.md)).
+
+
 ### Usage examples and failures
 
 ```json

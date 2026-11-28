@@ -33,5 +33,10 @@ namespace Armada.Core.Models
         /// <summary>DrilldownFilters for this response.</summary>
         public UsageQuery? DrilldownFilters { get; set; } = null;
 
+        /// <summary>
+        /// Where the prices behind the cost fields come from, or null when Weathertop pricing is disabled.
+        /// </summary>
+        public UsagePricingAttribution? Pricing { get; set; } = null;
+
     }
 }

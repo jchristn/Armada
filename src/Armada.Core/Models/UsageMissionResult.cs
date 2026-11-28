@@ -10,5 +10,10 @@ namespace Armada.Core.Models
         /// <summary>Coverage of the bounded drilldown.</summary>
         public UsageCoverage Coverage { get; set; } = new UsageCoverage();
 
+        /// <summary>
+        /// Where the prices behind the cost fields come from, or null when Weathertop pricing is disabled.
+        /// </summary>
+        public UsagePricingAttribution? Pricing { get; set; } = null;
+
     }
 }

@@ -8,6 +8,7 @@ import type {
   UsageFilter,
   UsageMissionFilter,
   UsageMissionResult,
+  UsagePricingStatus,
   UsageSeriesFilter,
   UsageSeriesResult,
   UsageSnapshotView,
@@ -2441,6 +2442,12 @@ export const getUsageSeries = (filter: UsageSeriesFilter) =>
 /** Completed missions for exactly one provider/account/host/time selection, plus coverage. */
 export const getUsageMissions = (filter: UsageMissionFilter) =>
   get<UsageMissionResult>(`/api/v1/usage/missions${usageQuery(filter)}`);
+/** Status of the optional Weathertop rate catalog behind the usage cost fields. */
+export const getUsagePricingStatus = () =>
+  get<UsagePricingStatus>('/api/v1/usage/pricing');
+/** Fetch the Weathertop rate cards now (administrators only) and return the status. */
+export const refreshUsagePricing = () =>
+  post<UsagePricingStatus>('/api/v1/usage/pricing/refresh', {});
 /** Queue an on-demand capture for a captain's account (TenantAdmin). 202 receipt, or 200 latest view for passive-only sources. */
 export const captureCaptainUsage = (captainId: string) =>
   post<UsageCaptureReceipt | UsageSnapshotView>(`/api/v1/captains/${captainId}/usage/capture`, {});

@@ -133,6 +133,17 @@ namespace Armada.Server
         public Armada.Core.Services.Push.IPushTransport? PushTransport { get; set; } = null;
 
         /// <summary>
+        /// HTTP message handler for Weathertop rate card requests. Null (the default) uses the default handler. Set before
+        /// <see cref="StartAsync"/>; test hosts set a stub so tests never reach the internet.
+        /// </summary>
+        public System.Net.Http.HttpMessageHandler? PricingHttpHandler { get; set; } = null;
+
+        /// <summary>
+        /// The Weathertop pricing service, available after <see cref="StartAsync"/>.
+        /// </summary>
+        public Armada.Core.Services.Pricing.UsagePricingService? UsagePricing => _UsagePricing;
+
+        /// <summary>
         /// Answers every Evaluate probe exchange instead of the captain's runtime when set. Null (the default) runs
         /// probes through the captain's own runtime. May be set before or after <see cref="StartAsync"/>; test hosts set
         /// a fake that returns canned model answers so tests never launch a real model.
@@ -223,6 +234,7 @@ namespace Armada.Server
         private BatteryRunService _BatteryRunService = null!;
         private BatteryAccessService _BatteryAccess = null!;
         private UsageAccessService _UsageAccess = null!;
+        private Armada.Core.Services.Pricing.UsagePricingService? _UsagePricing = null;
         private RuntimeLoginAccessService _RuntimeLoginAccess = null!;
         private CheckRunService _CheckRunService = null!;
         private ObjectiveService _ObjectiveService = null!;
@@ -618,7 +630,10 @@ namespace Armada.Server
                 _Settings,
                 _HarborConnectionManager,
                 _Logging);
-            _UsageAccess = new UsageAccessService(_Database, _UsageCapture, _UsageCaptureScheduler, _Settings.UsageCapture, _HarborConnectionManager);
+            // Optional Weathertop rate cards (Settings.Weathertop): disabled by default, which makes no outbound request.
+            _UsagePricing = new Armada.Core.Services.Pricing.UsagePricingService(_Settings.Weathertop, _Logging, PricingHttpHandler);
+            _UsagePricing.Start();
+            _UsageAccess = new UsageAccessService(_Database, _UsageCapture, _UsageCaptureScheduler, _Settings.UsageCapture, _HarborConnectionManager, _UsagePricing);
             _RuntimeLoginAccess = new RuntimeLoginAccessService(_Database, _RuntimeLogins!, _Settings, _RuntimeLoginOperations, _UsageAccess);
             _UsageCapture.SnapshotCommitted += (snapshot, captainIds) => _WebSocketHub?.BroadcastToTenant(snapshot.TenantId, "usage.snapshot", new { tenantId = snapshot.TenantId, snapshotId = snapshot.Id, hostId = snapshot.HostId, runtime = snapshot.Runtime, provider = snapshot.Provider, captainIds, capturedUtc = snapshot.CapturedUtc, status = snapshot.Status });
             _FleetActionService = new FleetActionService(_Database, _Settings, _FleetActionRunner, fleetActionSeeder, _Logging);
@@ -1281,6 +1296,7 @@ namespace Armada.Server
             _UsageSelectionConfiguration?.Dispose();
             _Database?.Dispose();
             _TelemetryHost?.Dispose();
+            _UsagePricing?.Dispose();
             OnStopping?.Invoke();
         }
 
@@ -1740,6 +1756,7 @@ namespace Armada.Server
                 BlackBox = _BlackBox,
                 UsageSelectionConfiguration = _UsageSelectionConfiguration,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Settings.DataDirectory),
+                OnWeathertopSettingsChanged = () => _UsagePricing?.Reconfigure(),
                 OnUsageCaptureSettingsChanged = async () =>
                 {
                     _UsageCapture.Invalidate();
@@ -1880,7 +1897,7 @@ namespace Armada.Server
             new UsageRoutes(_UsageAccess, _JsonOptions).Register(_App, authenticate, _AuthorizationService);
             new CaptainSelectionRoutes(new CaptainSelectionAccessService(_Database, _MissionService, _Settings), _JsonOptions).Register(_App, authenticate, _AuthorizationService);
             new RuntimeLoginRoutes(_RuntimeLoginAccess, new CaptainSelectionAccessService(_Database, _MissionService, _Settings), _JsonOptions).Register(_App, authenticate, _AuthorizationService);
-            new TokenUsageRoutes(_Database, _JsonOptions)
+            new TokenUsageRoutes(_Database, _JsonOptions, _UsagePricing)
                 .Register(_App, authenticate, _AuthorizationService);
 
             // Cross-entity history

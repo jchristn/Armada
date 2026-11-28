@@ -3883,6 +3883,22 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/usage/pricing",
+   "summary": "Read Weathertop pricing status",
+   "tag": "Usage",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/usage/pricing/refresh",
+   "summary": "Refresh Weathertop rate cards now",
+   "tag": "Usage",
+   "requestType": "",
+   "auth": "AdminOnly"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/usage/series",
    "summary": "Read bounded usage series",
    "tag": "Usage",

@@ -3,6 +3,7 @@ namespace Armada.Server.Mcp.Tools
     using System;
     using System.Collections.Generic;
     using System.Text.Json;
+    using System.Threading.Tasks;
     using Armada.Core.Services;
     using Armada.Core.Models;
 
@@ -41,6 +42,12 @@ namespace Armada.Server.Mcp.Tools
                     if (String.IsNullOrWhiteSpace(request.CaptainId)) throw new ArgumentException("captainId is required.");
                     try { return await service.CaptureAsync(McpToolHelpers.ResolveCallerContext(), request.CaptainId, request.HarborId).ConfigureAwait(false); }
                     catch (UsageRequestException ex) { return ex.StatusCode == 503 ? McpToolError.Unavailable(ex.Message, ex.Code) : McpToolError.Conflict(ex.Message, ex.Code); }
+                });
+            register("get_usage_pricing_status", "Read the status of the optional Weathertop rate catalog behind the usage cost fields (same as GET /api/v1/usage/pricing): enabled, baseUrl, state (Disabled, Pending, Ready, Stale, Error), lastAttemptUtc, lastSuccessUtc, lastError, asOf, providerCount, modelCount, historyModelCount. Cost is computed locally from the rates; usage is never sent to Weathertop.",
+                new { type = "object", properties = new { } },
+                args => {
+                    if (service == null) return Task.FromResult((object)McpToolError.Unavailable("Usage service unavailable."));
+                    return Task.FromResult((object)service.PricingStatus(McpToolHelpers.ResolveCallerContext()));
                 });
         }
         private static T Read<T>(JsonElement? args, JsonSerializerOptions options) where T : new()

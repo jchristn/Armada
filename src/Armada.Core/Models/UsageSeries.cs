@@ -29,6 +29,19 @@ namespace Armada.Core.Models
         /// <summary>CostCurrency identity or samples.</summary>
         public string? CostCurrency { get; set; } = null;
 
+        /// <summary>
+        /// API-equivalent cost in US dollars of the series' records that could be priced from published Weathertop rates (each
+        /// record at its model's rate on its day), or null when pricing is disabled or nothing was priced. Never replaces
+        /// a harness-reported cost.
+        /// </summary>
+        public decimal? EstimatedCost { get; set; } = null;
+
+        /// <summary>
+        /// Displayed cost (reported USD where present, otherwise the estimate) with coverage, or null when Weathertop
+        /// pricing is disabled.
+        /// </summary>
+        public UsageCost? Cost { get; set; } = null;
+
         /// <summary>Points identity or samples.</summary>
         [CollectionBound(576)]
         public List<UsageSeriesPoint> Points { get; set; } = new List<UsageSeriesPoint>();

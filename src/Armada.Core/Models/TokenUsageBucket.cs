@@ -61,6 +61,19 @@ namespace Armada.Core.Models
         /// </summary>
         public TokenUsageModelBreakdown? OtherModels { get; set; } = null;
 
+        /// <summary>
+        /// API-equivalent cost in US dollars of the records that could be priced from published Weathertop rates (each
+        /// record at its model's rate on its day), or null when pricing is disabled or nothing was priced. Never replaces
+        /// a harness-reported cost.
+        /// </summary>
+        public decimal? EstimatedCost { get; set; } = null;
+
+        /// <summary>
+        /// Displayed cost (reported USD where present, otherwise the estimate) with coverage, or null when Weathertop
+        /// pricing is disabled.
+        /// </summary>
+        public UsageCost? Cost { get; set; } = null;
+
         #endregion
     }
 }

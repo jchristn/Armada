@@ -50,6 +50,23 @@ services:
       armada-server:
         condition: service_healthy
 
+  # --- Optional: local Weathertop rate cards (compose profile "weathertop") ---
+  # Weathertop (https://weathertop.info, MIT open source) publishes AI provider rate cards. The Admiral can use them
+  # to show the API-equivalent cost of token usage on the dashboard Usage tab. It is off by default
+  # (Weathertop.Enabled false in armada.json) and makes no outbound request while off. When on, the Admiral defaults
+  # to the public https://weathertop.info, so running Weathertop locally is optional. To use this local one, start it
+  # with `docker compose --profile weathertop up -d`, then set Weathertop.BaseUrl to http://weathertop:8000 and
+  # Weathertop.Enabled to true in armada.json (or in the dashboard: Server settings, Usage Cost (Weathertop)).
+  # The Admiral only sends GET requests for rate cards; usage is never sent to Weathertop.
+  weathertop:
+    # TODO(confirm image): the published Weathertop image name and its listening port (8000) are not confirmed yet.
+    image: jchristn77/weathertop:latest
+    profiles: ["weathertop"]
+    ports:
+      # TODO(confirm image): container port assumed to be 8000.
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
   # --- Observability stack (Collector / Prometheus / Tempo / Loki / Grafana) ---
   # The Admiral exports OTLP to the collector. Prometheus scrapes its private metrics endpoint;
   # Tempo retains traces and Loki retains logs. Grafana provisions all three datasources.

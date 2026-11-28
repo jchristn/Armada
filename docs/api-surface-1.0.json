@@ -8279,6 +8279,41 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/usage/pricing",
+      "auth": "Authenticated",
+      "resource": "Usage:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "UsagePricingStatus",
+        "401": "ApiErrorResponse"
+      },
+      "tags": [
+        "Usage"
+      ],
+      "summary": "Read Weathertop pricing status",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/usage/pricing/refresh",
+      "auth": "AdminOnly",
+      "resource": "Usage:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "UsagePricingStatus",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse"
+      },
+      "tags": [
+        "Usage"
+      ],
+      "summary": "Refresh Weathertop rate cards now",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/usage/series",
       "auth": "Authenticated",
       "resource": "Usage:Read",
@@ -14286,6 +14321,14 @@
       "experimental": false
     },
     {
+      "name": "get_usage_pricing_status",
+      "auth": "Authenticated",
+      "resource": "Usage:Read",
+      "arguments": [],
+      "description": "Read the status of the optional Weathertop rate catalog behind the usage cost fields (same as GET /api/v1/usage/pricing): enabled, baseUrl, state (Disabled, Pending, Ready, Stale, Error), lastAttemptUtc, lastSuccessUtc, lastError, asOf, providerCount, modelCount, historyModelCount. Cost is computed locally from the rates; usage is never sent to Weathertop.",
+      "experimental": false
+    },
+    {
       "name": "get_usage_selection_settings",
       "auth": "AdminOnly",
       "resource": "Server:Admin",
@@ -17531,7 +17574,7 @@
           "required": false
         }
       ],
-      "description": "Summarize model token usage over a time window: time buckets with a per-model breakdown, a whole-window per-model aggregate ordered most-used first, and grand totals (input, output, cached, total). Counts are real where the runtime reports usage (for example Claude Code) and estimated otherwise; estimatedCount reports how many aggregated records were estimated. At most 1000 buckets: a window and bucketMinutes that would produce more fails with InvalidArgument (Code CollectionLimitExceeded). byModel and each bucket's models list the modelLimit most-used models; the rest are summed into otherModels (otherModelCount says how many).",
+      "description": "Summarize model token usage over a time window: time buckets with a per-model breakdown, a whole-window per-model aggregate ordered most-used first, and grand totals (input, output, cached, total). Counts are real where the runtime reports usage (for example Claude Code) and estimated otherwise; estimatedCount reports how many aggregated records were estimated. At most 1000 buckets: a window and bucketMinutes that would produce more fails with InvalidArgument (Code CollectionLimitExceeded). byModel and each bucket's models list the modelLimit most-used models; the rest are summed into otherModels (otherModelCount says how many). While Weathertop pricing is enabled, estimatedCost (API-equivalent USD at published rates), cost (displayed cost with coverage), costByProvider and pricing are filled; otherwise they are null.",
       "experimental": false
     },
     {
@@ -34127,6 +34170,36 @@
       "key": "verifyAllStageRuntimes",
       "type": "bool",
       "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "weathertop",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "weathertop.baseUrl",
+      "type": "string",
+      "default": "\"https://weathertop.info\"",
+      "experimental": false
+    },
+    {
+      "key": "weathertop.enabled",
+      "type": "bool",
+      "default": "false",
+      "experimental": false
+    },
+    {
+      "key": "weathertop.refreshIntervalMinutes",
+      "type": "int",
+      "default": "60",
+      "experimental": false
+    },
+    {
+      "key": "weathertop.requestTimeoutSeconds",
+      "type": "int",
+      "default": "15",
       "experimental": false
     },
     {

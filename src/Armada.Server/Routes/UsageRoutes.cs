@@ -29,6 +29,29 @@ namespace Armada.Server.Routes
                 api => ReadMetadata(api, "series").WithTag("Usage").WithSummary("Read bounded usage series").WithResponse(200, OpenApiJson.For<UsageSeriesResult>("Series")).WithSecurity("ApiKey"));
             app.Get("/api/v1/usage/missions", req => Read(req, authenticate, authz, "missions"),
                 api => ReadMetadata(api, "missions").WithTag("Usage").WithSummary("Read usage attributed to completed missions").WithResponse(200, OpenApiJson.For<UsageMissionResult>("Missions")).WithSecurity("ApiKey"));
+            app.Get("/api/v1/usage/pricing", async (ApiRequest req) =>
+            {
+                AuthContext? caller = await Authorize(req, authenticate, authz).ConfigureAwait(false);
+                if (caller == null) return Error(req);
+                try { return (object)_Service.PricingStatus(caller); }
+                catch (Exception ex) when (RouteErrorMapper.IsMapped(ex)) { return Map(req, ex); }
+            }, api => api.WithTag("Usage").WithSummary("Read Weathertop pricing status")
+                .WithDescription("Status of the optional Weathertop rate catalog (ArmadaSettings.Weathertop): Enabled, BaseUrl, State (Disabled, Pending, Ready, Stale, Error), LastAttemptUtc, LastSuccessUtc, LastError, AsOf, ProviderCount, ModelCount, HistoryModelCount. While enabled the series, missions and token-usage summary reads carry API-equivalent cost computed locally from these rates; usage is never sent to Weathertop.")
+                .WithResponse(200, OpenApiJson.For<UsagePricingStatus>("Pricing status"))
+                .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required"))
+                .WithSecurity("ApiKey"));
+            app.Post("/api/v1/usage/pricing/refresh", async (ApiRequest req) =>
+            {
+                AuthContext? caller = await Authorize(req, authenticate, authz).ConfigureAwait(false);
+                if (caller == null) return Error(req);
+                try { return (object)await _Service.RefreshPricingAsync(caller, req.CancellationToken).ConfigureAwait(false); }
+                catch (Exception ex) when (RouteErrorMapper.IsMapped(ex)) { return Map(req, ex); }
+            }, api => api.WithTag("Usage").WithSummary("Refresh Weathertop rate cards now")
+                .WithDescription("Administrators only. When Weathertop pricing is enabled, fetches the rate cards now (GET requests only) and returns the pricing status; a failure is reported in LastError and State, and the last good rates are kept. When disabled, makes no request and returns the Disabled status.")
+                .WithResponse(200, OpenApiJson.For<UsagePricingStatus>("Pricing status after the attempt"))
+                .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Administrators only"))
+                .WithSecurity("ApiKey"));
             foreach (string resource in new[] { "snapshots", "latest", "missions" })
             {
                 string kind = resource;

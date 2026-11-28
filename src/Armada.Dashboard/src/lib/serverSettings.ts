@@ -96,6 +96,8 @@ export interface ServerSettings {
   ask?: AskSettingsData;
   /** Mission and voyage black box (storage target and retention); storage secrets read back masked. */
   blackBox?: import('../types/blackbox').BlackBoxSettingsData;
+  /** Optional Weathertop rate cards for API-equivalent cost on the Usage tab. Absent on older servers. */
+  weathertop?: import('../types/models').WeathertopSettingsData;
 }
 
 /** English tooltip of the Require Harbor for Launch setting (translate with t()). */

@@ -11223,6 +11223,14 @@ Foreign captain and Harbor identifiers return 404 before secondary input validat
 | POST | `/api/v1/captains/{id}/usage/capture` | 202 queued receipt, or 200 original passive observation |
 | GET | `/api/v1/usage/series` | `UsageSeriesResult` |
 | GET | `/api/v1/usage/missions` | Paged mission rows and coverage |
+| GET | `/api/v1/usage/pricing` | `UsagePricingStatus` of the optional Weathertop rate catalog |
+| POST | `/api/v1/usage/pricing/refresh` | Refresh the rate cards now (administrators); returns `UsagePricingStatus` |
+
+Usage cost: while `Weathertop.Enabled` is on, the series, missions and token-usage summary reads also carry
+`EstimatedCost` (API-equivalent USD at published rates, computed locally) and `Cost` (`UsageCost`: the displayed USD
+amount, reported where the harness gave one, otherwise estimated, with `Basis`, coverage and `Partial`), plus `Pricing`
+(rate source) and, on the summary, `CostByProvider`. While it is off those fields are null. `ReportedCost` is unchanged.
+See [USAGE_COST.md](USAGE_COST.md) for the dimension mapping, model matching and the full contract.
 
 `Captain.UsageCaptureHarborId` is a nullable credential-host selection, independent
 of mission placement. Captain responses (REST, MCP and WebSocket payloads) also carry two read-only 1.6.0 fields

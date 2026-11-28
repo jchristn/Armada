@@ -41,6 +41,22 @@ namespace Armada.Client
         [DashboardExport("getUsageMissions")]
         public Task<UsageMissionResult?> GetMissionsAsync(UsageQuery query, CancellationToken token = default) =>
             _Transport.GetAsync<UsageMissionResult>(UsagePath("missions", query), null, token);
+        /// <summary>
+        /// GET /api/v1/usage/pricing: status of the optional Weathertop rate catalog behind the usage cost fields.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Pricing status.</returns>
+        [DashboardExport("getUsagePricingStatus")]
+        public Task<UsagePricingStatus?> GetPricingStatusAsync(CancellationToken token = default) =>
+            _Transport.GetAsync<UsagePricingStatus>("/api/v1/usage/pricing", null, token);
+        /// <summary>
+        /// POST /api/v1/usage/pricing/refresh: fetch the Weathertop rate cards now (administrators only) and return the status.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Pricing status after the attempt.</returns>
+        [DashboardExport("refreshUsagePricing")]
+        public Task<UsagePricingStatus?> RefreshPricingAsync(CancellationToken token = default) =>
+            _Transport.PostAsync<UsagePricingStatus>("/api/v1/usage/pricing/refresh", new { }, null, token);
         /// <summary>CaptureCaptainAsync: account usage contract.</summary>
         [DashboardExport("captureCaptainUsage")]
         public Task<UsageCaptureResult?> CaptureCaptainAsync(string captainId, string? harborId = null, CancellationToken token = default) =>

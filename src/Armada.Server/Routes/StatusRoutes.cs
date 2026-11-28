@@ -57,6 +57,12 @@ namespace Armada.Server.Routes
         /// <summary>Cancel capture work and rebuild schedules after persisted usage settings change.</summary>
         public Func<Task>? OnUsageCaptureSettingsChanged { get; set; }
 
+        /// <summary>
+        /// Called after a settings update changed <c>Weathertop</c> (applied in place), so the pricing service starts,
+        /// stops or refetches. Null does nothing.
+        /// </summary>
+        public Action? OnWeathertopSettingsChanged { get; set; } = null;
+
         /// <summary>Shared live policy/settings coordinator, also used by MCP updates.</summary>
         public UsageSelectionConfigurationService? UsageSelectionConfiguration { get; set; }
 
@@ -555,6 +561,11 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = described.Message, Data = described };
                 }
+                catch (ArgumentException invalid) when (invalid.ParamName == nameof(WeathertopSettings.BaseUrl))
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid.Message, Data = new { Code = "InvalidWeathertopSettings", Field = "Weathertop.BaseUrl" } };
+                }
                 catch (ArgumentException invalid)
                 {
                     req.Http.Response.StatusCode = 400;
@@ -780,6 +791,11 @@ namespace Armada.Server.Routes
                     current.RawSnapshotRetentionDays = incoming.RawSnapshotRetentionDays;
                     current.RollupRetentionDays = incoming.RollupRetentionDays;
                 }
+                if (body.Weathertop != null)
+                {
+                    // Applied in place: the pricing service holds this object.
+                    _settings.Weathertop.CopyFrom(body.Weathertop);
+                }
                 if (body.Push != null)
                 {
                     // The access token comes back from GET redacted; a redacted value keeps the stored token.
@@ -821,6 +837,8 @@ namespace Armada.Server.Routes
                 if (body.UsageCapture != null && OnUsageCaptureSettingsChanged != null)
                     await OnUsageCaptureSettingsChanged().ConfigureAwait(false);
 
+                if (body.Weathertop != null) OnWeathertopSettingsChanged?.Invoke();
+
                 if (body.BlackBox != null && BlackBox != null)
                     _ = BlackBox.ApplySettingsChanged(previousBlackBoxRetention);
 
@@ -837,7 +855,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiResponseMetadata.Create("Server settings including effective usage-selection policy, revision and capabilities"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Usage selection revision/source/capability conflict"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Usage selection persistence unavailable"))
-                .WithDescription("Accepts partial update of editable settings. Validates values and persists to settings file. UsageSelection changes only the members sent (omitted members keep their current values), defaults to Observe/FirstAvailable, supports FirstAvailable/MostRemainingAllowance/MostUsedAllowance, applies live, and optionally checks ExpectedUsageSelectionRevision (409 on stale revision). Concurrency likewise changes only the members sent, clamps each value to its bounds (the captain defaults to MaxCaptainConcurrency), applies live, bumps ConcurrencyRevision when an effective value changes, and optionally checks ExpectedConcurrencyRevision (409 with Data.Code StaleConcurrencyRevision). Environment overrides are read-only; Enforce is refused until capability metadata reports availability. Numeric bounds clamp; invalid enum/non-finite values and cross-field bounds return 400 before mutation. UsageCapture omission/null preserves the group; a supplied object replaces it using defaults for omitted members. Invalid field types return 400 before mutation. UsageCapture numeric bounds clamp: MinimumIntervalSeconds 60..86400, ProbeTimeoutSeconds 1..300, MaximumConcurrentProbes/MaximumConcurrentProbesPerHost 1..64, MaximumBackoffSeconds 60..86400, MaximumExcerptBytes 256..65536, RawSnapshotRetentionDays 1..365, RollupRetentionDays 7..1825. Lists are bounded: Import.AllowedRoots, Import.ExcludedDirectoryNames and FleetActions.OfflineHarborIds hold at most 256 entries each (400 with Data.Code CollectionLimitExceeded otherwise); RepositoryHealth.ScoredCriteria and Push.Categories keep one entry per defined value.")
+                .WithDescription("Accepts partial update of editable settings. Validates values and persists to settings file. UsageSelection changes only the members sent (omitted members keep their current values), defaults to Observe/FirstAvailable, supports FirstAvailable/MostRemainingAllowance/MostUsedAllowance, applies live, and optionally checks ExpectedUsageSelectionRevision (409 on stale revision). Concurrency likewise changes only the members sent, clamps each value to its bounds (the captain defaults to MaxCaptainConcurrency), applies live, bumps ConcurrencyRevision when an effective value changes, and optionally checks ExpectedConcurrencyRevision (409 with Data.Code StaleConcurrencyRevision). Environment overrides are read-only; Enforce is refused until capability metadata reports availability. Numeric bounds clamp; invalid enum/non-finite values and cross-field bounds return 400 before mutation. UsageCapture omission/null preserves the group; a supplied object replaces it using defaults for omitted members. Invalid field types return 400 before mutation. UsageCapture numeric bounds clamp: MinimumIntervalSeconds 60..86400, ProbeTimeoutSeconds 1..300, MaximumConcurrentProbes/MaximumConcurrentProbesPerHost 1..64, MaximumBackoffSeconds 60..86400, MaximumExcerptBytes 256..65536, RawSnapshotRetentionDays 1..365, RollupRetentionDays 7..1825. Lists are bounded: Import.AllowedRoots, Import.ExcludedDirectoryNames and FleetActions.OfflineHarborIds hold at most 256 entries each (400 with Data.Code CollectionLimitExceeded otherwise); RepositoryHealth.ScoredCriteria and Push.Categories keep one entry per defined value. Weathertop (Enabled, BaseUrl, RefreshIntervalMinutes, RequestTimeoutSeconds) replaces the group when supplied and applies live: enabling starts fetching rate cards, disabling stops and clears them, and a BaseUrl change refetches; BaseUrl must be an absolute http or https URL (400 whose message names Weathertop BaseUrl), RefreshIntervalMinutes clamps to 5..10080 and RequestTimeoutSeconds to 1..120.")
                 .WithSecurity("ApiKey"));
 
             app.Post("/api/v1/server/reset", async (ApiRequest req) =>
@@ -1021,7 +1039,8 @@ namespace Armada.Server.Routes
                 BlackBox = Armada.Core.BlackBox.BlackBoxSettingsSecrets.Mask(_settings.BlackBox, _RedactedSecret),
                 Permissions = _settings.Permissions,
                 Ask = _settings.Ask,
-                Push = RedactPush(_settings.Push)
+                Push = RedactPush(_settings.Push),
+                Weathertop = _settings.Weathertop
             };
         }
 

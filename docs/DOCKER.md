@@ -285,6 +285,28 @@ Harbor on another machine. See [HARBOR.md](HARBOR.md).
 
 ---
 
+## Optional: Weathertop rate cards
+
+The Admiral can show the API-equivalent cost of token usage, priced from [Weathertop](https://weathertop.info) rate
+cards ([USAGE_COST.md](USAGE_COST.md)). It is off by default (`weathertop.enabled: false` in `armada.json` and
+`armada.split.json`) and makes no outbound request while off. When on, it uses the public `https://weathertop.info`, so
+running Weathertop locally is optional.
+
+Both compose files define a `weathertop` service under the opt-in compose profile `weathertop`; a plain
+`docker compose up -d` does not start it. To run it locally:
+
+```bash
+cd docker/armada
+docker compose --profile weathertop up -d
+```
+
+Then set `weathertop.baseUrl` to `http://weathertop:8000` and `weathertop.enabled` to `true` in `armada.json` (restart
+the Admiral), or do the same live in the dashboard (Server settings, Usage Cost (Weathertop), then Test connection).
+The image name (`jchristn77/weathertop:latest`) and its port (8000) are marked `TODO(confirm image)` in the compose
+files until the published image is confirmed. The Admiral sends only GET requests for rate cards; usage is never sent.
+
+---
+
 ## Stopping and Restarting
 
 ```bash
@@ -450,6 +472,7 @@ example `armada-server:local`.
 | 9090 | HTTP | Prometheus | Metrics UI |
 | 3100 | HTTP | Loki | Log ingestion |
 | 3001 | HTTP | Grafana | Dashboards |
+| 8000 | HTTP | Weathertop (profile `weathertop`, optional) | Local rate cards, bound to 127.0.0.1 |
 
 ---
 

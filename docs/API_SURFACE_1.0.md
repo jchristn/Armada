@@ -27,13 +27,13 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 565 | 15 |
-| MCP tools | 294 | 8 |
+| REST routes | 567 | 15 |
+| MCP tools | 295 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
 | CLI commands | 126 | 0 |
-| Settings keys | 388 | 12 |
+| Settings keys | 393 | 12 |
 
 ## REST API
 
@@ -516,6 +516,8 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/usage/latest/enumerate` | Authenticated | `UsageQuery` (optional) | 200 `EnumerationResult<UsageSnapshotView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/usage/missions` | Authenticated |  | 200 `UsageMissionResult`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/usage/missions/enumerate` | Authenticated | `UsageQuery` (optional) | 200 `UsageMissionResult`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
+| GET | `/api/v1/usage/pricing` | Authenticated |  | 200 `UsagePricingStatus`, 401 `ApiErrorResponse` |  |
+| POST | `/api/v1/usage/pricing/refresh` | AdminOnly |  | 200 `UsagePricingStatus`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse` |  |
 | GET | `/api/v1/usage/series` | Authenticated |  | 200 `UsageSeriesResult`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/usage/snapshots` | Authenticated |  | 200 `EnumerationResult<UsageSnapshotView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/usage/snapshots/enumerate` | Authenticated | `UsageQuery` (optional) | 200 `EnumerationResult<UsageSnapshotView>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse`, 429 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
@@ -767,6 +769,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `get_runtime_login_sign_in` | TenantAdmin | `loginId*: string` |  |
 | `get_runtime_logins_summary` | Authenticated | `active: boolean`, `harborId: string`, `name: string`, `runtime: string` |  |
 | `get_stage_outcome` | Authenticated | `outcomeId*: string` |  |
+| `get_usage_pricing_status` | Authenticated |  |  |
 | `get_usage_selection_settings` | AdminOnly |  |  |
 | `get_vessel` | Authenticated | `vesselId*: string` |  |
 | `get_vessel_blackbox_doctor` | Authenticated | `pageNumber: integer`, `pageSize: integer`, `vesselId*: string`, `windowDays: integer` |  |
@@ -1553,4 +1556,9 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `usageSelection.unknownUsageBehavior` | enum UsageUnknownBehaviorEnum (AllowDeprioritized\|Wait) | `"AllowDeprioritized"` |  |
 | `usageSelectionRevision` | long | `0` |  |
 | `verifyAllStageRuntimes` | bool | `true` |  |
+| `weathertop` | object |  |  |
+| `weathertop.baseUrl` | string | `"https://weathertop.info"` |  |
+| `weathertop.enabled` | bool | `false` |  |
+| `weathertop.refreshIntervalMinutes` | int | `60` |  |
+| `weathertop.requestTimeoutSeconds` | int | `15` |  |
 | `webSocketEnabled` | bool | `true` |  |
