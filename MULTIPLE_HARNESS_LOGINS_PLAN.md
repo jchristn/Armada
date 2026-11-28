@@ -915,11 +915,30 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   TUI parity; VS Code. Record counts against the ML-0.11 baseline. Evidence:
 - [ ] **ML-13.2** CI: `ci.yml`, `full.yml`, `security.yml`, `db-parity.yml` (`RESULT: PARITY OK`), `install-verify.yml`
   and `vscode-extension.yml` green on the release candidate commit. Evidence:
-- [ ] **ML-13.3** Upgrade test from the v1.5.0 commit on all four providers
+- [x] **ML-13.3** Upgrade test from the v1.5.0 commit on all four providers
   (`scripts/common/run-upgrade-test.sh --from-ref <v1.5.0 commit> --providers all`), with seeded Mux captains (ML-2.6
-  backfill), voyages with JSON overrides (ML-0.10 backfill) and persona priorities, proving gate A9. Evidence:
-- [ ] **ML-13.4** Split-mode end to end (`scripts/common/e2e-split-mode.sh`) with a Harbor login, a 1.5.0 Harbor
+  backfill), voyages with JSON overrides (ML-0.10 backfill) and persona priorities, proving gate A9. Evidence: seed
+  extended in `b0c4c9cd7` (on a v1.5+ baseline: four Mux captains, two sharing a config directory, one with its own, one
+  with none; a voyage with JSON captain assignments; a persona with two priorities, WaitForFirstPriority and
+  UseEligibleCaptain; a usage snapshot without a login), verified in the database and through the API: captains keep no
+  login except the Mux ones, which share one login per directory (Mux, ConfigDirectory, Admiral host, option kept),
+  migration 149 rows match the JSON field for field, priorities and policies unchanged, migration 150 `login_id` null.
+  Marker backfill checks now apply only to baselines before migration 133 (v1.5.0 writes the typed columns itself).
+  `--from-ref v1.5.0` (`723fe44f8`) on HEAD `13e5d7da1`: 8/8 on SQLite, PostgreSQL, MySQL and SQL Server; the default
+  v0.9.0 baseline still passes 8/8 on SQLite.
+- [x] **ML-13.4** Split-mode end to end (`scripts/common/e2e-split-mode.sh`) with a Harbor login, a 1.5.0 Harbor
   (degraded with a clear message) and a 1.6.0 Harbor against a 1.5.0 Admiral (capability ignored). Gate A7. Evidence:
+  `e2e-split-mode.sh --logins` added in `13e5d7da1` (real Admiral and `--headless` Harbor processes on loopback, own
+  data directories, HOME and random ports, a fake `codex` first on PATH; the v1.5.0 side built from `git archive`).
+  28/28 checks: (1) current Admiral and Harbor: runtime-logins advertised, Harbor login created, signed-in directory
+  under the Harbor's home, verified SignedIn on the Harbor, discovery answered, an Admiral-host captain refused the
+  Harbor login (400 naming both hosts), the bound captain's mission ran on the Harbor with CODEX_HOME set to the
+  login directory; (2) v1.5.0 Harbor on the current Admiral: no runtime-logins, MissingCapabilities names it, verify
+  says "does not support runtime logins (capability 'runtime-logins'). Update the Harbor.", a bound captain's mission
+  held with HarborLacksRuntimeLogins and never launched, a captain with no login ran there; (3) current Harbor on a
+  v1.5.0 Admiral: connected, ran a captain with no login, no protocol error. Nothing ran on an Admiral host in any case.
+  Defect found and fixed in `6281df118`: login holds counted captains a strict pin excludes, so a mission pinned to one
+  captain was reported as waiting for another captain's older Harbor (new case in `Services.RuntimeLoginWiring`).
 - [ ] **ML-13.5** [HUMAN] Live run, gates A1 to A6, A8, A12 and A13: Joel signs in three Claude Code logins, two Codex
   logins, two Antigravity Google accounts and two Gemini logins, and adds one API-key login per harness, on the
   maintainer machine using the Add login wizard; the agent runs the scenarios, records results in
@@ -1056,4 +1075,12 @@ too; a validation entry is not complete until the command passes.
 
 | Date | Items | Command | Result | Log |
 |---|---|---|---|---|
-| | | | | |
+| 2026-11-28 | ML-13.3 | `scripts/common/run-upgrade-test.sh --from-ref v1.5.0 --providers sqlite` (HEAD `3cc05566d`, seed not yet extended) | FAILED 7/8: `escalation heading backfilled` (migration 133 backfill expected from a baseline already at 133); fixed in `b0c4c9cd7` | `/private/tmp/claude-501/-Users-joelchristner-Code-Armada/58891935-4b05-4db8-a41c-44ab8bb41b82/scratchpad/logs/upgrade-sqlite-pre.log` |
+| 2026-11-28 | ML-13.3 | `scripts/common/run-upgrade-test.sh --from-ref v1.5.0 --providers all` (HEAD `b0c4c9cd7`) | UPGRADE OK: 8/8 on SQLite, PostgreSQL, MySQL, SQL Server | `/private/tmp/claude-501/-Users-joelchristner-Code-Armada/58891935-4b05-4db8-a41c-44ab8bb41b82/scratchpad/logs/upgrade-all.log` |
+| 2026-11-28 | ML-13.3 | `scripts/common/run-upgrade-test.sh --providers sqlite` (default v0.9.0 baseline, HEAD `b0c4c9cd7`) | UPGRADE OK: 8/8 (1.6.0 seed skipped below v1.5) | `/private/tmp/claude-501/-Users-joelchristner-Code-Armada/58891935-4b05-4db8-a41c-44ab8bb41b82/scratchpad/logs/upgrade-sqlite-v090.log` |
+| 2026-11-28 | ML-13.4 | `scripts/common/e2e-split-mode.sh --logins --keep` (earlier drafts of the mode) | FAILED 24/27 then 27/28 (script issues: sign-in writes nothing so the run creates the directory; the fake must parse `-c ... login status`); one product defect found, fixed in `6281df118` | `/private/tmp/claude-501/-Users-joelchristner-Code-Armada/58891935-4b05-4db8-a41c-44ab8bb41b82/scratchpad/logs/e2e-2.log`, `e2e-4.log` |
+| 2026-11-28 | ML-13.4 | `dotnet run --project src/Test.Automated --framework net10.0 -- --suites Services.RuntimeLoginWiring,Services.CaptainTarget,Services.SourceGuards,Services.MissionTransitions` (new case failed before the fix) | 38/38 after `6281df118` | console |
+| 2026-11-28 | ML-13.4 | `dotnet run --project src/Test.Automated --framework net10.0 --no-build -- --suites Services.Mission,Services.RuntimeLogin,Services.Persona,Services.CaptainSelection,Services.Admission,Services.UsageSelection,Services.Voyage,Services.SourceGuards` | 490/490 | `/private/tmp/claude-501/-Users-joelchristner-Code-Armada/58891935-4b05-4db8-a41c-44ab8bb41b82/scratchpad/logs/routing-suites.log` |
+| 2026-11-28 | ML-13.4 | `scripts/common/e2e-split-mode.sh --logins` (HEAD `13e5d7da1`, older side v1.5.0 `723fe44f8`) | SPLIT-MODE LOGINS OK: 28/28 (case 1: 12, case 2: 11, case 3: 5) | `/private/tmp/claude-501/-Users-joelchristner-Code-Armada/58891935-4b05-4db8-a41c-44ab8bb41b82/scratchpad/logs/e2e-5.log` |
+| 2026-11-28 | ML-13.4 | `python3 scripts/tests/test-scripts.py` | 681 script checks passed | console |
+| 2026-11-28 | ML-13.3 | `scripts/common/run-upgrade-test.sh --from-ref v1.5.0 --providers all` (HEAD `13e5d7da1`) | UPGRADE OK: 8/8 on SQLite, PostgreSQL, MySQL, SQL Server; containers removed | `/private/tmp/claude-501/-Users-joelchristner-Code-Armada/58891935-4b05-4db8-a41c-44ab8bb41b82/scratchpad/logs/upgrade-all-final.log` |
