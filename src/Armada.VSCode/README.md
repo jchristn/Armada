@@ -60,8 +60,35 @@ and actions as the browser, following the VS Code theme.
   manage what it offers; the backlog form picks its vessel.
 - **Activity**: All Activity over the last hour, day, week or month (or all time), API Requests with its chart,
   Events, Signals, the Token Usage heatmap, Captain Usage and Concurrency.
-- **Captains**: Captains, Model Profiles (each model as served: tier, recovery policy, timeouts, discovered context
-  and capabilities), Docks, Battery Packs and Evaluations. A `mdl_` id opens its model profile page.
+- **Captains**: Captains, Logins (`/captains/logins`), Model Profiles (each model as served: tier, recovery policy,
+  timeouts, discovered context and capabilities), Docks, Battery Packs and Evaluations. A `mdl_` id opens its model
+  profile page and an `rlg_` id its login page.
+
+### Runtime logins
+
+On an Admiral with 1.6.0 or later, a captain can run as one of several vendor accounts (a runtime login) for its harness
+on its host. The extension shows and uses them without ever handling a credential:
+
+- **Captains view and captain pickers**: each captain shows the account it runs as (for example
+  `personal@example.com`), or nothing when it uses the host default login. A captain whose login is signed out or
+  expired gets a warning icon and a tooltip that says to sign in again and verify. The captain quick pick (Refine and
+  Plan with a Captain) shows the same login text.
+- **Logins** (the Captains hub's Logins page; with `armada.pages.openRecords` set to `details`, the native Logins record
+  kind): every login with its account,
+  runtime, host and status. Actions: **Verify** (probe it on its host now), **Show Sign-in Commands** and **Copy
+  Sign-in Command** (the exact command for the host's shell; run it in a terminal on that host, then Verify), **Import
+  Current Login**, **Set API Key...** for API-key logins (sent once in a password box; only the last four characters
+  come back), **Show Usage**, **Show Captains**, **Drain**, and **Delete and Unbind Captains**. The create form makes a
+  login on the Admiral host or a Harbor; the captain create form takes a Login.
+- **Who runs it**: the native Dispatch Mission and Dispatch Voyage forms (with `armada.pages.openRecords` set to
+  `details`) offer default routing plus the four target modes: **This captain**, **Any captain on a login**, **Any
+  captain of a runtime** and **Lowest usage of a runtime** (an optional exact model narrows a runtime target).
+  **Strict** (wait for a matching captain rather than fall back to other routing) defaults on for login and runtime
+  targets and off for a captain. After dispatching, the notification says who the Admiral would pick now and the
+  runner-up (`POST /api/v1/captain-selection/preview`), for example "Will run on: claude-2, foundation@example.org, 62%
+  left". The dashboard's own Dispatch and Create Voyage pages carry the same choice.
+
+Older Admirals have no logins: the Logins kind shows the server's error and the forms dispatch with default routing.
 - **API Explorer**: every route at once from the built-in catalog, upgraded with the server's request schemas when its
   OpenAPI document loads.
 
@@ -257,7 +284,10 @@ or expired confirm token (409), a missing black box object (410), and an unavail
   that breaks a non-browser host fails here and in the mobile app.
 - **Shared client gaps.** `src/transport/hostClient.ts` holds the few things the shared client does not: pointing it at
   an Admiral with the extension's credential, a typed reading of the health response (the shared `getHealth` returns a
-  plain record), the mission/voyage/entry id dispatch for black box lookups, and dashboard URL builders.
+  plain record), the mission/voyage/entry id dispatch for black box lookups, the runtime login routes
+  (`/api/v1/runtime-logins*`) and the mission-less selection preview (`POST /api/v1/captain-selection/preview`) until
+  the shared client has them, and dashboard URL builders. `src/surfaces/ops/captainTargets.ts` builds the
+  `CaptainTarget` each dispatch mode sends.
   `src/transport/errors.ts` turns the shared client's errors into messages.
 - **Dashboard page tabs.** `webview/dashboard/` renders the dashboard's routes (`Armada.Dashboard/src/AppRoutes.tsx`)
   under a MemoryRouter and a slim shell in a webview, bundled by `esbuild.mjs` into `dist/webview/` from the dashboard's

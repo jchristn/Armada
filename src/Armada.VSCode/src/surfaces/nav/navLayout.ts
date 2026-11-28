@@ -73,9 +73,11 @@ export function dashboardHubs(): NavHub[] {
       ],
     },
     {
-      key: 'captains', label: 'Captains', icon: 'person', section: 'Build', route: '/captains', tooltip: 'AI coding agents that execute missions, the model profiles they run, their docks, battery packs and evaluations',
+      key: 'captains', label: 'Captains', icon: 'person', section: 'Build', route: '/captains', tooltip: 'AI coding agents that execute missions, the logins they run as, the model profiles they run, their docks, battery packs and evaluations',
       pages: [
-        ...tabs('/captains', 'tab', [['captains', 'Captains', 'person'], ['profiles', 'Model Profiles', 'hubot'], ['reliability', 'Reliability', 'pulse'], ['docks', 'Docks', 'git-branch'], ['battery', 'Battery Packs', 'beaker'], ['battery-runs', 'Battery Runs', 'history']]),
+        ...tabs('/captains', 'tab', [['captains', 'Captains', 'person']]),
+        { label: 'Logins', icon: 'key', route: '/captains/logins', tooltip: 'Vendor accounts the captains run as, per harness and host: status, account and usage' },
+        ...tabs('/captains', 'tab', [['profiles', 'Model Profiles', 'hubot'], ['reliability', 'Reliability', 'pulse'], ['docks', 'Docks', 'git-branch'], ['battery', 'Battery Packs', 'beaker'], ['battery-runs', 'Battery Runs', 'history']]),
         { label: 'Evaluations', icon: 'checklist', route: '/evaluations', tooltip: 'Model evaluations and their scorecards' },
       ],
     },

@@ -27,11 +27,12 @@ import {
 import type { InboxItem, Vessel } from '@dashboard/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { describeError } from '../../transport/errors';
-import { dashboardPageUrl } from '../../transport/hostClient';
+import { CaptainTargetBody, dashboardPageUrl, listAllRuntimeLogins, previewCaptainTarget, RuntimeLogin } from '../../transport/hostClient';
+import { captainTargetFields, describePreview, targetFromForm } from './captainTargets';
 import { readGitRemoteUrls, sameRepository } from '../../util/repoUrl';
 import { openAsPage } from '../dashboard/pageRouting';
 import { DetailKind, DetailPanelManager } from './detailPanels';
-import { showForm } from './formPanel';
+import { FormField, showForm } from './formPanel';
 import { openArmadaDocument } from './opsDocuments';
 import { OpsStore } from './opsStore';
 import { OpsNode } from './opsTrees';
@@ -366,8 +367,36 @@ function vesselOptions(store: OpsStore): Array<{ value: string; label: string }>
   return store.vessels.filter((v) => v.active !== false).map((v) => ({ value: v.id, label: v.repoUrl ? `${v.name} (${v.repoUrl})` : v.name }));
 }
 
+/** The target section of the dispatch forms, with the captains and logins it offers (logins are empty on an older Admiral). */
+async function targetSection(store: OpsStore): Promise<{ fields: FormField[]; logins: RuntimeLogin[] }> {
+  if (store.state('captains') !== 'ready') await store.refresh('captains');
+  let logins: RuntimeLogin[] = [];
+  try {
+    logins = await listAllRuntimeLogins();
+  } catch {
+    logins = [];
+  }
+  return { fields: captainTargetFields(store.captains, logins), logins };
+}
+
+/** "Will run on: ..." for a target, or undefined when the Admiral cannot preview (older than 1.6.0, or an error). */
+async function previewSentence(store: OpsStore, logins: RuntimeLogin[], target: CaptainTargetBody | undefined, vesselId: string): Promise<string | undefined> {
+  if (!target) return undefined;
+  try {
+    const preview = await previewCaptainTarget({ target, vesselId, pageSize: 1 });
+    return describePreview(preview, (id) => store.captainName(id) || undefined, (id) => {
+      const login = logins.find((l) => l.id === id);
+      return login ? login.accountEmail || login.name : undefined;
+    });
+  } catch {
+    return undefined;
+  }
+}
+
 async function dispatchForm(store: OpsStore, details: DetailPanelManager, vesselId?: string): Promise<void> {
   const preferred = vesselId ?? workspaceVessel(store.vessels)?.id ?? store.vessels[0]?.id ?? '';
+  const section = await targetSection(store);
+  let preview: string | undefined;
   const missionIdCreated = await showForm<string>({
     title: 'Dispatch a Mission',
     intro: 'A captain picks the mission up, works it in its own dock, and lands the result the way the vessel is configured to.',
@@ -377,29 +406,41 @@ async function dispatchForm(store: OpsStore, details: DetailPanelManager, vessel
       { key: 'title', label: 'Title', type: 'text', required: true, placeholder: 'Fix the flaky login test' },
       { key: 'description', label: 'Brief', type: 'textarea', placeholder: 'What to do, where, and how to know it is done.', hint: 'The captain works from this. Name files, expected behavior and how to verify.' },
       { key: 'priority', label: 'Priority', type: 'number', value: '100', hint: 'Lower runs sooner.' },
+      ...section.fields,
     ],
   }, async (values) => {
+    let captainTarget: CaptainTargetBody | undefined;
+    try {
+      captainTarget = targetFromForm(values);
+    } catch (err) {
+      return { error: describeError(err) };
+    }
     try {
       const priority = Number.parseInt(values.priority ?? '', 10);
-      const mission = await dispatchMission({
+      const request = {
         vesselId: values.vesselId,
         title: values.title.trim(),
         description: values.description?.trim() || undefined,
         priority: Number.isFinite(priority) ? priority : undefined,
-      });
+        ...(captainTarget ? { captainTarget } : {}),
+      };
+      const mission = await dispatchMission(request as Parameters<typeof dispatchMission>[0]);
+      preview = await previewSentence(store, section.logins, captainTarget, values.vesselId);
       return { result: mission.id };
     } catch (err) {
       return { error: describeError(err) };
     }
   });
   if (!missionIdCreated) return;
-  void vscode.window.showInformationMessage('Armada: mission dispatched.');
+  void vscode.window.showInformationMessage(preview ? `Armada: mission dispatched. ${preview}` : 'Armada: mission dispatched.');
   void store.refresh('missions');
   await details.open('mission', missionIdCreated);
 }
 
 async function voyageForm(store: OpsStore, details: DetailPanelManager): Promise<void> {
   const preferred = workspaceVessel(store.vessels)?.id ?? store.vessels[0]?.id ?? '';
+  const section = await targetSection(store);
+  let preview: string | undefined;
   const voyageIdCreated = await showForm<string>({
     title: 'Dispatch a Voyage',
     intro: 'A voyage is a batch of related missions on one vessel. Each line of Missions becomes a mission; write "Title: brief" to give one a brief.',
@@ -409,22 +450,32 @@ async function voyageForm(store: OpsStore, details: DetailPanelManager): Promise
       { key: 'title', label: 'Voyage title', type: 'text', required: true, placeholder: 'Harden the login flow' },
       { key: 'description', label: 'Description', type: 'textarea', placeholder: 'The goal of the voyage, shared by its missions.' },
       { key: 'missions', label: 'Missions', type: 'textarea', required: true, placeholder: 'Add rate limiting to /login: limit to 5 attempts a minute per IP\nCover the lockout with tests' },
+      ...section.fields,
     ],
   }, async (values) => {
+    let captainTarget: CaptainTargetBody | undefined;
+    try {
+      captainTarget = targetFromForm(values);
+    } catch (err) {
+      return { error: describeError(err) };
+    }
     const missions = (values.missions ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
       const at = line.indexOf(':');
       return at > 0 ? { vesselId: values.vesselId, title: line.slice(0, at).trim(), description: line.slice(at + 1).trim() || undefined } : { vesselId: values.vesselId, title: line };
     });
     if (!missions.length) return { error: 'Add at least one mission, one per line.' };
     try {
-      const voyage = await createVoyage({ title: values.title.trim(), description: values.description?.trim() || undefined, vesselId: values.vesselId, missions });
+      // The voyage's CaptainTarget is the default for every mission that names neither a target nor a captain.
+      const request = { title: values.title.trim(), description: values.description?.trim() || undefined, vesselId: values.vesselId, missions, ...(captainTarget ? { captainTarget } : {}) };
+      const voyage = await createVoyage(request as Parameters<typeof createVoyage>[0]);
+      preview = await previewSentence(store, section.logins, captainTarget, values.vesselId);
       return { result: voyage.id };
     } catch (err) {
       return { error: describeError(err) };
     }
   });
   if (!voyageIdCreated) return;
-  void vscode.window.showInformationMessage('Armada: voyage dispatched.');
+  void vscode.window.showInformationMessage(preview ? `Armada: voyage dispatched. ${preview}` : 'Armada: voyage dispatched.');
   void store.refresh('voyages');
   void store.refresh('missions');
   await details.open('voyage', voyageIdCreated);
