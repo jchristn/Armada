@@ -291,6 +291,15 @@ notifications are not available.
 | An Ask reply says the CLI "is not installed on the Admiral host" | The Admiral (for example a Docker image) has no agent CLI. Connect a Harbor on a machine where the CLI and its login live: Ask turns then run there (see [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run)) |
 | An Ask reply says "No Harbor is connected to run this captain" | `requireHarborForLaunch` is on and none of your Harbors that advertises the captain's runtime is connected. Start your Harbor, or check that its `AccessKey` is one of your credentials |
 
+## Runtime logins (planned)
+
+A Logins tab for the Captains hub is planned for the mobile app and is not in it yet. When it lands it will list each
+runtime login with its harness, host, account and status, open a login to verify it or copy its sign-in command, and
+add a Login field to the captain sheet and a target choice ("any Claude Code", "lowest usage Codex") to the dispatch
+forms. The phone will not create login directories; signing in to a vendor account happens in a terminal on the
+login's host. Until then, logins are managed from the REST API or MCP, and the app shows captains as before. See
+[RUNTIME_LOGINS.md](RUNTIME_LOGINS.md).
+
 ## Persona routing configuration
 
 Persona detail exposes Captain priorities with ordered runtime, model, Mux endpoint, and minimum-tier matching fields. Add, remove, and reorder classes independently of the persona's role. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
