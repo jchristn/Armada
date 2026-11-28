@@ -39,6 +39,7 @@ export const KIND_ROUTES: Record<string, string> = {
   vessel: '/vessels',
   fleet: '/vessels?tab=fleets',
   captain: '/captains',
+  runtimeLogin: '/captains/logins',
   planningSession: '/dispatch?tab=planning',
   backlog: '/dispatch?tab=backlog',
   fleetAction: '/fleet-actions?tab=actions',
@@ -110,7 +111,7 @@ export function createRoute(kind: string): string | undefined {
 const ROUTE_PATTERNS: RegExp[] = [
   '/', '/dispatch', '/backlog/:id', '/objectives/:id', '/fleets/:id', '/vessels', '/vessels/import', '/vessels/health',
   '/vessels/:id', '/vessels/:id/onboarding', '/vessels/:id/history', '/workspace/:id', '/workspace/:id/:panel',
-  '/captains', '/captains/:id', '/evaluations', '/evaluations/:id', '/model-profiles/:id', '/missions', '/missions/:id', '/voyages/create',
+  '/captains', '/captains/logins', '/captains/logins/:id', '/captains/:id', '/evaluations', '/evaluations/:id', '/model-profiles/:id', '/missions', '/missions/:id', '/voyages/create',
   '/voyages/:id', '/activity', '/signals/:id', '/events/:id', '/docks/:id', '/merge-queue/:id', '/configuration',
   '/personas/:id', '/pipelines/:id', '/prompt-templates/create', '/prompt-templates/:id', '/playbooks/:id',
   '/workflow-profiles/:id', '/project-profiles/:id', '/skills/:id', '/inbox', '/blackbox/:id', '/delivery',
@@ -140,12 +141,13 @@ export function entityRoute(kind: 'mission' | 'voyage' | 'captain' | 'merge', id
   return `/merge-queue/${encoded}`;
 }
 
-/** The page an entity id opens by its prefix (msn_, vyg_, cpt_, mrg_, vsl_, flt_, dck_, mdl_), or undefined. */
+/** The page an entity id opens by its prefix (msn_, vyg_, cpt_, rlg_, mrg_, vsl_, flt_, dck_, mdl_), or undefined. */
 export function routeForId(id: string): string | undefined {
   const encoded = encodeURIComponent(id);
   if (id.startsWith('msn_')) return `/missions/${encoded}`;
   if (id.startsWith('vyg_')) return `/voyages/${encoded}`;
   if (id.startsWith('cpt_')) return `/captains/${encoded}`;
+  if (id.startsWith('rlg_')) return `/captains/logins/${encoded}`;
   if (id.startsWith('mrg_')) return `/merge-queue/${encoded}`;
   if (id.startsWith('vsl_')) return `/vessels/${encoded}`;
   if (id.startsWith('flt_')) return `/fleets/${encoded}`;

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- **Runtime logins** (Admiral 1.6.0): a **Logins** record kind lists every vendor account captains can run as, with
+  account, runtime, host and status, and acts on it: Verify, Show Sign-in Commands, Copy Sign-in Command, Import
+  Current Login, Set API Key (password box, write-only), Show Usage, Show Captains, Drain, and Delete and Unbind
+  Captains. The extension never reads or stores a credential.
+- **Login on captains**: Captains view items and the captain quick pick show the account each captain runs as; a
+  captain on a signed-out or expired login shows a warning. The captain create form takes a Login.
+- **Who runs it**: the native Dispatch Mission and Dispatch Voyage forms offer This captain, Any captain on a login,
+  Any captain of a runtime and Lowest usage of a runtime, with Strict on by default for login and runtime targets, and
+  the dispatch notification names who would run it and the runner-up from the selection preview.
+- **Logins page**: Manage lists the Captains hub's Logins tab (`/captains/logins`), and `rlg_` ids open their login page
+  in an editor tab.
+- `hostClient.ts` has typed calls for every `/api/v1/runtime-logins` route and `POST /api/v1/captain-selection/preview`.
+
 ## 1.5.0 (unreleased)
 
 - **Mission attempts in the mission view**: the compact mission view lists every stage attempt from the Admiral's

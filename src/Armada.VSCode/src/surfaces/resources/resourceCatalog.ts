@@ -11,6 +11,8 @@ import * as api from '@dashboard/api/client';
 import type { Credential, Harbor } from '@dashboard/types/models';
 import { ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
+import * as host from '../../transport/hostClient';
+import { HARNESS_RUNTIMES, runtimeLoginDescription, statusText } from '../ops/captainTargets';
 
 /** Interactive helpers the catalog's actions need. */
 export interface CatalogDeps {
@@ -85,11 +87,12 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       create: (d) => api.createCaptain(d as never),
       update: (i, d) => api.updateCaptain(i, d as never),
       remove: (i) => api.deleteCaptain(i),
-      readOnly: ['state', 'processId', 'recoveryAttempts', 'lastHeartbeatUtc', 'activeMissionIds', 'activeMissionCount', 'currentSessionId', 'usageCaptureActive', 'supportsPlanningSessions', 'planningSessionSupportReason'],
+      readOnly: ['state', 'processId', 'recoveryAttempts', 'lastHeartbeatUtc', 'activeMissionIds', 'activeMissionCount', 'currentSessionId', 'usageCaptureActive', 'supportsPlanningSessions', 'planningSessionSupportReason', 'login'],
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'runtime', label: 'Runtime', type: 'select', value: 'ClaudeCode', options: ['ClaudeCode', 'Codex', 'Gemini', 'Cursor', 'Mux', 'OpenCode', 'Pi', 'ApiEndpoint'].map((v) => ({ value: v, label: v })) },
         { key: 'model', label: 'Model', type: 'text', hint: 'Optional; the runtime default when empty.' },
+        { key: 'loginId', label: 'Login', type: 'text', placeholder: 'rlg_...', hint: 'Optional: the runtime login (Configuration, Logins) the captain runs as. Its runtime and host must match. Empty uses the host default login.' },
         { key: 'systemInstructions', label: 'System instructions', type: 'textarea' },
       ],
       actions: [{
@@ -102,6 +105,84 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
         },
       }],
       route: (r) => `/captains/${id(r)}`,
+    },
+    {
+      // Runtime logins (1.6.0): the vendor accounts captains run as. Credentials stay on the login's host.
+      key: 'runtimeLogin', label: 'Login', plural: 'Logins', icon: 'key', view: 'configuration',
+      list: async () => (await host.listAllRuntimeLogins()) as unknown as ResourceRecord[],
+      get: async (i) => asRecord(await host.getRuntimeLogin(i)),
+      create: (d) => host.createRuntimeLogin(d as host.RuntimeLoginRequest),
+      update: (i, d) => host.updateRuntimeLogin(i, d as host.RuntimeLoginRequest),
+      remove: (i) => host.deleteRuntimeLogin(i),
+      editable: ['name', 'configDirectory', 'maxConcurrentMissions', 'notes', 'active'],
+      describe: (r) => runtimeLoginDescription(r),
+      createFields: [
+        { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'Personal' },
+        { key: 'runtime', label: 'Runtime', type: 'select', value: 'ClaudeCode', options: HARNESS_RUNTIMES.map((v) => ({ value: v, label: v })) },
+        { key: 'harborId', label: 'Harbor', type: 'text', hint: 'Optional: the Harbor (hbr_) that hosts the login. Empty for the Admiral host.' },
+        { key: 'mode', label: 'Mode', type: 'select', value: 'ConfigDirectory', options: [{ value: 'ConfigDirectory', label: 'A directory of its own (sign in to a new account)' }, { value: 'HostDefault', label: 'The host default login' }, { value: 'ApiKey', label: 'API key' }] },
+        { key: 'configDirectory', label: 'Config directory', type: 'text', placeholder: '~/.armada/logins/personal', hint: 'Optional: empty picks a managed directory on the host.' },
+        { key: 'maxConcurrentMissions', label: 'Most missions at once', type: 'number', kind: 'number', hint: 'Optional, 1 to 64, across every captain on the login.' },
+        { key: 'notes', label: 'Notes', type: 'textarea' },
+      ],
+      actions: [
+        {
+          label: 'Verify',
+          run: async (r) => {
+            const login = await host.verifyRuntimeLogin(id(r));
+            void vscode.window.showInformationMessage(`Armada: ${login.name} is ${statusText(login.status)}${login.accountEmail ? ` as ${login.accountEmail}` : ''}.`);
+            return login;
+          },
+        },
+        { label: 'Show Sign-in Commands', when: (r) => str(r, 'mode') !== 'ApiKey', showResult: 'Sign-in commands', run: (r) => host.getRuntimeLoginSignIn(id(r)) },
+        {
+          label: 'Copy Sign-in Command',
+          when: (r) => str(r, 'mode') !== 'ApiKey',
+          run: async (r) => {
+            const signIn = await host.getRuntimeLoginSignIn(id(r));
+            const command = signIn.commands[0]?.command;
+            if (!command) {
+              void vscode.window.showWarningMessage(`Armada: ${signIn.notes[0] ?? 'this login has no sign-in command.'}`);
+              return undefined;
+            }
+            await vscode.env.clipboard.writeText(command);
+            void vscode.window.showInformationMessage(`Armada: sign-in command for ${signIn.hostPlatform} (${signIn.commands[0].shell}) copied. Run it in a terminal on the login's host, then choose Verify.`);
+            return undefined;
+          },
+        },
+        {
+          label: 'Import Current Login',
+          when: (r) => str(r, 'mode') === 'ConfigDirectory',
+          confirm: (r) => `Copy the host's current ${str(r, 'runtime')} login into "${str(r, 'name')}"? The original is never moved or changed.`,
+          run: (r) => host.importRuntimeLogin(id(r), { source: 'CurrentLogin' }),
+        },
+        {
+          label: 'Set API Key...',
+          when: (r) => str(r, 'mode') === 'ApiKey',
+          run: async (r) => {
+            const apiKey = await vscode.window.showInputBox({ title: `API key for ${str(r, 'name')}`, prompt: 'Written on the login\'s host with owner-only access; Armada keeps only the last four characters.', password: true, ignoreFocusOut: true });
+            if (!apiKey) return undefined;
+            const result = await host.setRuntimeLoginApiKey(id(r), apiKey);
+            void vscode.window.showInformationMessage(`Armada: API key ending ${result.apiKeyPreview ?? '****'} stored.`);
+            return undefined;
+          },
+        },
+        { label: 'Show Usage', showResult: 'Login usage', run: (r) => host.getRuntimeLoginUsage(id(r)) },
+        { label: 'Show Captains', showResult: 'Captains on this login', run: (r) => host.listRuntimeLoginCaptains(id(r), 1, 100) },
+        {
+          label: 'Drain',
+          when: (r) => r.active !== false,
+          confirm: (r) => `Stop new missions on "${str(r, 'name')}"? Running missions finish. Reactivate it by editing Active.`,
+          showResult: 'Drain',
+          run: (r) => host.drainRuntimeLogin(id(r)),
+        },
+        {
+          label: 'Delete and Unbind Captains',
+          confirm: (r) => `Delete "${str(r, 'name')}" and return its captains to the host default login?`,
+          run: (r) => host.deleteRuntimeLogin(id(r), { unbind: true }),
+        },
+      ],
+      route: (r) => `/captains/logins/${id(r)}`,
     },
 
     // Backlog

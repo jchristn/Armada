@@ -51,6 +51,12 @@ namespace Armada.Core.Hosting
         /// </summary>
         public bool IsStatusLine { get; set; } = false;
 
+        /// <summary>
+        /// True for the tray's login warning: an item that runs <see cref="Command"/>, whose text the host supplies, shown only
+        /// while the host has a warning (a login is signed out).
+        /// </summary>
+        public bool IsWarningLine { get; set; } = false;
+
         #endregion
 
         #region Constructors-and-Factories
@@ -118,6 +124,16 @@ namespace Armada.Core.Hosting
         public static HarborMenuEntry StatusLine()
         {
             return new HarborMenuEntry { IsStatusLine = true };
+        }
+
+        /// <summary>
+        /// The tray's login warning, which runs a command when chosen and is hidden while the host has no warning.
+        /// </summary>
+        /// <param name="command">Command the item runs.</param>
+        /// <returns>The entry.</returns>
+        public static HarborMenuEntry WarningLine(HarborMenuCommandEnum command)
+        {
+            return new HarborMenuEntry { IsWarningLine = true, Command = command };
         }
 
         #endregion

@@ -44,6 +44,14 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// The tray's login warning while a login Armada uses on this computer is signed out, else null.
+        /// </summary>
+        public string? WarningLine
+        {
+            get { return _Session?.Logins.Warning; }
+        }
+
+        /// <summary>
         /// The Harbor icon for windows, or null when the asset is missing.
         /// </summary>
         public WindowIcon? WindowIcon { get; private set; } = null;
@@ -101,6 +109,7 @@ namespace Armada.Harbor
                 _Window = new MainWindow(_Settings);
                 _Session = new HarborSession(_Settings, _Window);
                 _Session.Changed += (sender, args) => RefreshMenus();
+                _Session.Logins.Changed += (sender, args) => RefreshMenus();
                 // Every Harbor window (main, Status, Settings, About, dialogs) carries the menu bar, so the macOS
                 // menu bar keeps its menus whichever window is in front.
                 Window.WindowOpenedEvent.AddClassHandler<Window>((window, args) => AttachWindowMenu(window));
@@ -121,6 +130,7 @@ namespace Armada.Harbor
                 ApplyDockIcon();
                 InstallTray();
                 _ = _Session.ResolveAdmiralAsync();
+                _Session.Logins.Start();
             }
 
             base.OnFrameworkInitializationCompleted();
@@ -167,6 +177,7 @@ namespace Armada.Harbor
                 case HarborMenuCommandEnum.Status:
                 case HarborMenuCommandEnum.Activity:
                 case HarborMenuCommandEnum.Logs:
+                case HarborMenuCommandEnum.Logins:
                 case HarborMenuCommandEnum.CopyHarborId:
                 case HarborMenuCommandEnum.CopyDiagnostics:
                     return _Session != null;
@@ -243,6 +254,9 @@ namespace Armada.Harbor
                     break;
                 case HarborMenuCommandEnum.Logs:
                     ShowStatus(StatusTabEnum.Logs);
+                    break;
+                case HarborMenuCommandEnum.Logins:
+                    ShowStatus(StatusTabEnum.Logins);
                     break;
                 case HarborMenuCommandEnum.Connect:
                     _Window?.Connect();

@@ -65,6 +65,7 @@ namespace Armada.Core.Hosting
                 HarborMenuEntry.Item("Status", HarborMenuCommandEnum.Status, HarborMenuKeyEnum.I),
                 HarborMenuEntry.Item("Activity", HarborMenuCommandEnum.Activity),
                 HarborMenuEntry.Item("Logs", HarborMenuCommandEnum.Logs, HarborMenuKeyEnum.L),
+                HarborMenuEntry.Item("Logins", HarborMenuCommandEnum.Logins),
                 HarborMenuEntry.Separator(),
                 HarborMenuEntry.Submenu("Appearance", new List<HarborMenuEntry>
                 {
@@ -127,7 +128,8 @@ namespace Armada.Core.Hosting
         }
 
         /// <summary>
-        /// The tray (menu bar extra) menu: the link status, the three windows, connect and disconnect, the dashboard,
+        /// The tray (menu bar extra) menu: the link status, a warning while a login is signed out (it opens the Logins tab),
+        /// the three windows, connect and disconnect, the dashboard,
         /// and Quit. Tray items carry no shortcuts: those work only while a Harbor window is focused.
         /// </summary>
         /// <returns>Entries.</returns>
@@ -136,6 +138,7 @@ namespace Armada.Core.Hosting
             return new List<HarborMenuEntry>
             {
                 HarborMenuEntry.StatusLine(),
+                HarborMenuEntry.WarningLine(HarborMenuCommandEnum.Logins),
                 HarborMenuEntry.Separator(),
                 HarborMenuEntry.Item("Open Armada Harbor", HarborMenuCommandEnum.ShowWindow),
                 HarborMenuEntry.Item("Status", HarborMenuCommandEnum.Status),

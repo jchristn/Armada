@@ -67,7 +67,7 @@ namespace Armada.Harbor
         #region Private-Members
 
         private readonly HarborAppSettings _Settings;
-        private readonly Armada.Runtimes.Logins.RuntimeLoginHostOperations _RuntimeLoginHandler = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
+        private Armada.Runtimes.Logins.RuntimeLoginHostOperations? _RuntimeLoginHandler = null;
         private readonly LoggingModule _Logging;
         private readonly HarborRuntimeDetector _RuntimeDetector = new HarborRuntimeDetector();
         private LocalHostCommandExecutor? _Executor = null;
@@ -119,6 +119,8 @@ namespace Armada.Harbor
                 // settings, and every launch, usage check and exclusive login operation on this host shares the one lease
                 // table (RuntimeLoginHost.Leases).
                 Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins);
+                // Built after Configure, so probe, discovery, sign-in and import use the configured planner and managed root.
+                _RuntimeLoginHandler = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
 
                 // The host-side usage helper is built once and kept for the host's lifetime, so the account
                 // identity it derives (the persisted host identity and key under the Harbor's settings
@@ -155,6 +157,7 @@ namespace Armada.Harbor
             Armada.Runtimes.LocalHarborJobRunner jobRunner = _JobRunner;
             HarborDockManager dockManager = _DockManager;
             Armada.Runtimes.UsageProbeHostRunner usageProbeRunner = _UsageProbeRunner!;
+            Armada.Runtimes.Logins.RuntimeLoginHostOperations runtimeLoginHandler = _RuntimeLoginHandler!;
 
             while (!token.IsCancellationRequested)
             {
@@ -179,7 +182,7 @@ namespace Armada.Harbor
                     client.RuntimeLoginSecrets = request => new Armada.Runtimes.Logins.RuntimeLoginSecretWriter().Handle(request);
                     client.RuntimeLoginCleanup = (request, cleanupToken) => new Armada.Runtimes.Logins.RuntimeLoginHostCleanup().HandleAsync(request, cleanupToken);
                     // Probe, discovery, sign-in and import requests for this Harbor's logins run here.
-                    client.RuntimeLoginHandler = _RuntimeLoginHandler;
+                    client.RuntimeLoginHandler = runtimeLoginHandler;
                     client.StorageCollector = async storageToken =>
                     {
                         HarborDockSettings storageDocks = _Settings.BuildDockSettings();

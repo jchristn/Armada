@@ -41,6 +41,40 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(200, statusCode);
             }));
 
+            cases.Add(Case("try_authorize_allows_runtime_login_routes", "TryAuthorize relays the 1.6.0 runtime login and captain selection preview routes unchanged (ML-10.7)", TestTags.Positive, () =>
+            {
+                ProxyRoutePolicyService service = new ProxyRoutePolicyService();
+                string[][] routes = new string[][]
+                {
+                    new string[] { "GET", "/api/v1/runtime-logins" },
+                    new string[] { "POST", "/api/v1/runtime-logins/enumerate" },
+                    new string[] { "POST", "/api/v1/runtime-logins" },
+                    new string[] { "GET", "/api/v1/runtime-logins/discover" },
+                    new string[] { "POST", "/api/v1/runtime-logins/adopt" },
+                    new string[] { "GET", "/api/v1/runtime-logins/rlg_abc123" },
+                    new string[] { "PUT", "/api/v1/runtime-logins/rlg_abc123" },
+                    new string[] { "DELETE", "/api/v1/runtime-logins/rlg_abc123" },
+                    new string[] { "POST", "/api/v1/runtime-logins/rlg_abc123/verify" },
+                    new string[] { "GET", "/api/v1/runtime-logins/rlg_abc123/sign-in" },
+                    new string[] { "GET", "/api/v1/runtime-logins/rlg_abc123/usage" },
+                    new string[] { "GET", "/api/v1/runtime-logins/rlg_abc123/captains" },
+                    new string[] { "POST", "/api/v1/runtime-logins/rlg_abc123/captains/enumerate" },
+                    new string[] { "POST", "/api/v1/runtime-logins/rlg_abc123/import" },
+                    new string[] { "PUT", "/api/v1/runtime-logins/rlg_abc123/api-key" },
+                    new string[] { "POST", "/api/v1/runtime-logins/rlg_abc123/drain" },
+                    new string[] { "POST", "/api/v1/captain-selection/preview" }
+                };
+
+                foreach (string[] route in routes)
+                {
+                    RemoteTunnelHttpRelayRequest request = new RemoteTunnelHttpRelayRequest { Method = route[0], Path = route[1] };
+                    bool allowed = service.TryAuthorize(request, out int statusCode, out string? message);
+                    AssertTrue(allowed, route[0] + " " + route[1] + ": " + (message ?? "should be relayed"));
+                    AssertEqual(200, statusCode, route[0] + " " + route[1]);
+                    AssertEqual(route[1], request.Path, "the path is relayed unchanged");
+                }
+            }));
+
             cases.Add(Case("try_authorize_denies_high_risk_administrative_writes", "TryAuthorize DeniesHighRiskAdministrativeWrites", TestTags.Negative, () =>
             {
                 ProxyRoutePolicyService service = new ProxyRoutePolicyService();

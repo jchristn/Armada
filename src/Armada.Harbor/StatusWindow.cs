@@ -8,7 +8,7 @@ namespace Armada.Harbor
     /// <summary>
     /// The Status window ("Armada Harbor - Status"): an Overview tab (this Harbor and its link, the last 24 hours in
     /// three small charts, the Admiral's health and workload, and data directory disk usage), an Activity tab (this
-    /// Harbor's charts over 1h, 24h, or 7d), and a Logs tab. The Status and Logs menu items and buttons open it on
+    /// Harbor's charts over 1h, 24h, or 7d), a Logins tab (this computer's harness logins), and a Logs tab. The Status and Logs menu items and buttons open it on
     /// the matching tab.
     /// </summary>
     public class StatusWindow : Window
@@ -42,6 +42,7 @@ namespace Armada.Harbor
             _Logs = new LogBrowserView(session);
             Add(StatusTabEnum.Overview, "Overview", new StatusView(session));
             Add(StatusTabEnum.Activity, "Activity", new HarborActivityView(session));
+            Add(StatusTabEnum.Logins, "Logins", new HarborLoginsView(session));
             Add(StatusTabEnum.Logs, "Logs", _Logs);
 
             _Tabs.Margin = new Thickness(12, 4, 0, 0);

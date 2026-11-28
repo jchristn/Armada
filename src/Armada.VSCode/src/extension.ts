@@ -40,6 +40,7 @@ import { dashboardPageUrl } from './transport/hostClient';
 import { DashboardPages, OPEN_PAGE_COMMAND } from './surfaces/dashboard/dashboardPages';
 import { setPageOpener } from './surfaces/dashboard/pageRouting';
 import { KIND_ROUTES } from './surfaces/dashboard/routes';
+import { captainPickItem } from './surfaces/ops/captainTargets';
 
 /** Objects created on activation, returned for the integration tests. */
 export interface ArmadaExtensionApi {
@@ -127,7 +128,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const specs = resourceCatalog({
     pickCaptain: async (title) => {
       if (ops.state('captains') !== 'ready') await ops.refresh('captains');
-      return pickOne(title, ops.captains.map((c) => ({ label: c.name, description: `${c.runtime}${c.model ? ` · ${c.model}` : ''} · ${c.state}`, id: c.id })));
+      return pickOne(title, ops.captains.map((c) => captainPickItem(c)));
     },
     pickVessel: async (title) => {
       if (ops.state('fleet') !== 'ready') await ops.refresh('fleet');

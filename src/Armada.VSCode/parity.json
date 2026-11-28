@@ -5953,6 +5953,14 @@
     },
     {
       "kind": "harbor",
+      "key": "menu:Logins",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V7",
+      "notes": "Captains, Logins opens the dashboard Logins tab (/captains/logins); the Logins resource kind lists, verifies and signs in logins natively"
+    },
+    {
+      "kind": "harbor",
       "key": "menu:Logs",
       "status": "implemented",
       "surface": "command:armada.harbor.openLogs",
