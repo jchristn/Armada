@@ -28,6 +28,11 @@ namespace Armada.Runtimes
         /// </summary>
         public RuntimeLogin? Login { get; set; } = null;
 
+        /// <summary>
+        /// Null: a Harbor launch does not report the harness version back to the Admiral yet.
+        /// </summary>
+        public string? LaunchedHarnessVersion => null;
+
         /// <inheritdoc />
         public string Name => _RuntimeType.ToString();
 

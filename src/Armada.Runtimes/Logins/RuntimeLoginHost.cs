@@ -26,11 +26,23 @@ namespace Armada.Runtimes.Logins
             set => _Planner = value ?? throw new ArgumentNullException(nameof(Planner));
         }
 
+        /// <summary>
+        /// The Antigravity capability check run before every Google-account session on this host, cached per executable and
+        /// version. Default: default settings; a host replaces it at startup with its configured settings.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public static AntigravityCompatibilityProbe AntigravityProbe
+        {
+            get => _AntigravityProbe;
+            set => _AntigravityProbe = value ?? throw new ArgumentNullException(nameof(AntigravityProbe));
+        }
+
         #endregion
 
         #region Private-Members
 
         private static RuntimeLoginEnvironmentPlanner _Planner = new RuntimeLoginEnvironmentPlanner();
+        private static AntigravityCompatibilityProbe _AntigravityProbe = new AntigravityCompatibilityProbe();
 
         #endregion
     }

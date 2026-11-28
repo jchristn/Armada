@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Runtimes.Interfaces;
     using Armada.Runtimes.Logins;
@@ -210,7 +211,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(keychain.Items.ContainsKey(ClaudeCredentialStore.DefaultServiceName), "the default login is untouched");
             });
 
-            Add(cases, "claude_runtime_bridges_only_bound_launches", "ClaudeCodeRuntime synchronizes at launch only for a captain bound to a login whose launch sets CLAUDE_CONFIG_DIR", async token =>
+            Add(cases, "claude_runtime_bridges_only_bound_launches", "ClaudeCodeRuntime synchronizes at launch only for a launch bound to a subscription login whose CLAUDE_CONFIG_DIR is the login directory", async token =>
             {
                 using LoginTestDirectory root = new LoginTestDirectory();
                 string directory = root.Login("bound");
@@ -221,16 +222,19 @@ namespace Test.Shared.Suites.Services
                 CredentialSessionClaudeRuntime runtime = new CredentialSessionClaudeRuntime(logging) { KeychainBridge = new ClaudeKeychainBridge(keychain) };
                 ProcessStartInfo info = new ProcessStartInfo("claude");
                 info.Environment["CLAUDE_CONFIG_DIR"] = directory;
-                AssertNull(await runtime.BeginAsync(info, new Captain("unbound"), token).ConfigureAwait(false), "a host default captain is never bridged");
+                AssertNull(await runtime.BeginAsync(info, new Captain("unbound"), new RuntimeLoginLaunchPlan(), token).ConfigureAwait(false), "a host default launch is never bridged");
                 AssertEqual(0, keychain.Writes);
                 Captain bound = new Captain("bound") { LoginId = "rlg_bridge_test" };
-                IRuntimeCredentialSession? session = await runtime.BeginAsync(info, bound, token).ConfigureAwait(false);
+                RuntimeLoginLaunchPlan plan = new RuntimeLoginLaunchPlan { LoginId = "rlg_bridge_test", Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = directory };
+                IRuntimeCredentialSession? session = await runtime.BeginAsync(info, bound, plan, token).ConfigureAwait(false);
                 AssertNotNull(session, "a bound launch is bridged");
                 AssertEqual(LoginTestDirectory.Claude("saved", 1000), keychain.Items[ClaudeCredentialStore.ServiceName(directory)], "the login was restored before launch");
-                await session.EndAsync(token).ConfigureAwait(false);
-                ProcessStartInfo withoutDirectory = new ProcessStartInfo("claude");
-                withoutDirectory.Environment.Remove("CLAUDE_CONFIG_DIR");
-                AssertNull(await runtime.BeginAsync(withoutDirectory, bound, token).ConfigureAwait(false), "a launch without a login directory is never bridged");
+                await session!.EndAsync(token).ConfigureAwait(false);
+                RuntimeLoginLaunchPlan apiKey = new RuntimeLoginLaunchPlan { LoginId = "rlg_bridge_test", Mode = RuntimeLoginModeEnum.ApiKey, ConfigDirectory = directory };
+                AssertNull(await runtime.BeginAsync(info, bound, apiKey, token).ConfigureAwait(false), "an API-key launch is never bridged");
+                ProcessStartInfo otherDirectory = new ProcessStartInfo("claude");
+                otherDirectory.Environment["CLAUDE_CONFIG_DIR"] = directory + "-other";
+                await AssertThrowsAsync<InvalidOperationException>(() => runtime.BeginAsync(otherDirectory, bound, plan, token), "a CLAUDE_CONFIG_DIR that is not the login directory stops the launch");
             });
 
             return new TestSuiteDescriptor(SuiteId, "Claude Code Keychain bridge for runtime logins", cases);

@@ -3,9 +3,13 @@ namespace Armada.Runtimes
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
+    using System.Threading;
+    using System.Threading.Tasks;
     using Armada.Core.Models;
     using Armada.Core.Protocol;
     using Armada.Core.Services;
+    using Armada.Runtimes.Interfaces;
+    using Armada.Runtimes.Logins;
     using SyslogLogging;
 
     /// <summary>
@@ -44,11 +48,24 @@ namespace Armada.Runtimes
             }
         }
 
+        /// <summary>
+        /// Capability check run before a Google-account session. Default <see cref="RuntimeLoginHost.AntigravityProbe"/>;
+        /// setting null restores it.
+        /// </summary>
+        public AntigravityCompatibilityProbe CompatibilityProbe
+        {
+            get => _CompatibilityProbe ?? RuntimeLoginHost.AntigravityProbe;
+            set => _CompatibilityProbe = value;
+        }
+
         #endregion
 
         #region Private-Members
 
         private string _ExecutablePath = "agy";
+        private AntigravityCompatibilityProbe? _CompatibilityProbe = null;
+        private readonly LoggingModule _Logging;
+        private readonly string _Header = "[AntigravityRuntime] ";
         private readonly AntigravityFinalMessage _FinalMessage = new AntigravityFinalMessage();
 
         #endregion
@@ -61,6 +78,7 @@ namespace Armada.Runtimes
         /// <param name="logging">Logging module.</param>
         public AntigravityRuntime(LoggingModule logging) : base(logging)
         {
+            _Logging = logging;
         }
 
         #endregion
@@ -171,6 +189,45 @@ namespace Armada.Runtimes
         protected override void ApplyEnvironment(ProcessStartInfo startInfo, Captain? captain)
         {
             startInfo.Environment[AntigravityLoginEnvironment.DisableAutoUpdateVariable] = "true";
+        }
+
+        /// <summary>
+        /// Put launch-plan and login arguments (<c>--gemini_dir</c>, <c>--settings</c>, isolation) before the print flag, so
+        /// the prompt stays the last argument.
+        /// </summary>
+        /// <param name="args">The runtime's arguments, modified in place.</param>
+        /// <param name="extraArguments">The arguments to add.</param>
+        protected override void AppendLaunchArguments(List<string> args, List<string> extraArguments)
+        {
+            int index = args.FindIndex(a => a == "--print" || a.StartsWith("--print=", StringComparison.Ordinal));
+            if (index < 0) args.AddRange(extraArguments);
+            else args.InsertRange(index, extraArguments);
+        }
+
+        /// <summary>
+        /// Before a Google-account session, run the capability check (<see cref="AntigravityCompatibilityProbe"/>) with the
+        /// launch's executable and final environment, while the login's shared lease is held. Records the version on
+        /// <see cref="BaseAgentRuntime.LaunchedHarnessVersion"/>, logs a one-time warning for an unverified version, and
+        /// refuses the launch when a required capability is missing or the version is below the minimum.
+        /// </summary>
+        /// <param name="startInfo">The launch's final start info.</param>
+        /// <param name="captain">Captain, or null.</param>
+        /// <param name="loginPlan">The launch's login plan.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Null: nothing to finish after exit.</returns>
+        /// <exception cref="RuntimeLoginUnavailableException">The installed agy cannot isolate the login.</exception>
+        protected override async Task<IRuntimeCredentialSession?> BeginCredentialSessionAsync(ProcessStartInfo startInfo, Captain? captain, RuntimeLoginLaunchPlan loginPlan, CancellationToken token)
+        {
+            if (loginPlan == null || !loginPlan.IsBound || !loginPlan.RequiresAccountIsolation) return null;
+
+            Dictionary<string, string?> environment = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string?> kvp in startInfo.Environment) environment[kvp.Key] = kvp.Value;
+            AntigravityCompatibilityReport report = await CompatibilityProbe.CheckAsync(startInfo.FileName, environment, true, token).ConfigureAwait(false);
+            LaunchedHarnessVersion = report.Version;
+            if (report.Warning != null && report.WarningIsNew) _Logging.Warn(_Header + report.Warning);
+            if (!report.CanLaunch)
+                throw new RuntimeLoginUnavailableException(Armada.Core.Enums.AgentRuntimeEnum.Antigravity, loginPlan.LoginId, report.RefusalReason ?? "Antigravity cannot isolate this login.");
+            return null;
         }
 
         #endregion

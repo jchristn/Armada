@@ -295,16 +295,21 @@ namespace Armada.Runtimes
         protected override bool UsePromptStdin => true;
 
         /// <summary>
-        /// For a captain bound to a runtime login whose launch sets <c>CLAUDE_CONFIG_DIR</c>, synchronize the login's scoped
-        /// macOS Keychain item with its file under the login's preparation lock (restoring the file only when the item is
-        /// missing, blanked or older, and skipping the restore while another mission on the login runs). The returned
-        /// session saves a refreshed Keychain login back to the file after exit. Host default captains are untouched.
+        /// For a launch bound to a subscription runtime login, synchronize the login's scoped macOS Keychain item with its
+        /// file under the login's preparation lock (restoring the file only when the item is missing, blanked or older, and
+        /// skipping the restore while another mission on the login runs). Runs while the login's shared lease is held. The
+        /// Keychain item name is hashed from the exact <c>CLAUDE_CONFIG_DIR</c> the launch exports, which is the login
+        /// directory resolved by <see cref="Logins.RuntimeLoginDirectory.Resolve(string?)"/>. The returned session saves a
+        /// refreshed Keychain login back to the file after exit. Host default and API-key launches are untouched.
         /// </summary>
-        /// <exception cref="InvalidOperationException">The Keychain could not be read or written; the launch must not start.</exception>
-        protected override async Task<Interfaces.IRuntimeCredentialSession?> BeginCredentialSessionAsync(ProcessStartInfo startInfo, Captain? captain, CancellationToken token)
+        /// <exception cref="InvalidOperationException">The Keychain could not be read or written, or the launch's
+        /// CLAUDE_CONFIG_DIR is not the login directory; the launch must not start.</exception>
+        protected override async Task<Interfaces.IRuntimeCredentialSession?> BeginCredentialSessionAsync(ProcessStartInfo startInfo, Captain? captain, Logins.RuntimeLoginLaunchPlan loginPlan, CancellationToken token)
         {
-            if (captain?.LoginId == null || !_KeychainBridge.Enabled) return null;
-            if (!startInfo.Environment.TryGetValue("CLAUDE_CONFIG_DIR", out string? directory) || String.IsNullOrWhiteSpace(directory)) return null;
+            if (loginPlan == null || !loginPlan.IsBound || loginPlan.Mode != Armada.Core.Enums.RuntimeLoginModeEnum.ConfigDirectory || !_KeychainBridge.Enabled) return null;
+            string directory = loginPlan.ConfigDirectory!;
+            if (!startInfo.Environment.TryGetValue("CLAUDE_CONFIG_DIR", out string? exported) || !String.Equals(exported, directory, StringComparison.Ordinal))
+                throw new InvalidOperationException("The launch of runtime login " + loginPlan.LoginId + " does not export its login directory as CLAUDE_CONFIG_DIR, so its Keychain item cannot be matched.");
             return await _KeychainBridge.BeginLaunchAsync(directory, token).ConfigureAwait(false);
         }
 
