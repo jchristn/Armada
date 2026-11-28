@@ -172,6 +172,8 @@ namespace Armada.Harbor
         private Button Action(string text, string tip, Action onClick)
         {
             Button button = HarborUi.Button(text, onClick, tip);
+            // Every row has the same buttons, so a screen reader names the login each one acts on.
+            AutomationProperties.SetName(button, text + ": " + RuntimeLoginLocalInventory.RuntimeName(Entry.Runtime) + " login " + Entry.Label);
             _Buttons.Add(button);
             return button;
         }
