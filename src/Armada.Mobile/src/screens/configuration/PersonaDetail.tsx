@@ -1,5 +1,8 @@
 import { PersonaPrioritySheet } from './PersonaPrioritySheet';
 import { prioritySummary } from '@dashboard/lib/personaPriorities';
+import { STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
+import { loginIdentity } from '@dashboard/lib/runtimeLogins';
+import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -48,6 +51,7 @@ export function PersonaDetailView({ name, embedded, onDeleted, onChanged }: Pers
   const { confirm, dialog } = useConfirm('persona-confirm');
   const captains = useReference<Captain>(() => listCaptains(ALL));
   const templateNames = useReference(() => listPromptTemplates(ALL)).map((x) => x.name);
+  const loginOptions = useRuntimeLoginOptions();
   const [priorityEditing, setPriorityEditing] = useState(false);
   const [ladderEditing, setLadderEditing] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -68,6 +72,10 @@ export function PersonaDetailView({ name, embedded, onDeleted, onChanged }: Pers
   if (!data) return <DetailPending loading={loading} error={error} onRetry={() => void reload()} />;
   const { persona: p, prompt, promptError } = data;
   const editable = canEdit(viewer, p);
+  const summaryNames = {
+    captainName: (cid: string) => captains.find((c) => c.id === cid)?.name,
+    loginName: (lid: string) => { const l = loginOptions.logins.find((x) => x.id === lid); return l ? loginIdentity(l) : null; },
+  };
   const captainName = p.defaultCaptainId ? (captains.find((c) => c.id === p.defaultCaptainId)?.name ?? p.defaultCaptainId) : t('None (default routing)');
 
   function remove() {
@@ -148,8 +156,9 @@ export function PersonaDetailView({ name, embedded, onDeleted, onChanged }: Pers
       <FieldCard>
         <Field label={t('Description')} value={p.description} testID="persona-description" />
         <Field label={t('Prompt Template Name')} value={p.promptTemplateName} onPress={p.promptTemplateName ? () => router.push(`/prompt-templates/${encodeURIComponent(p.promptTemplateName)}` as Href) : undefined} />
-        <Field label={t('Captain priorities')} value={(p.captainPriorities ?? []).map(prioritySummary).join(' → ') || t('None (default routing)')} onPress={editable ? () => setPriorityEditing(true) : undefined} />
-        <Field label={t('Escalation ladder')} value={(p.escalationLadder ?? []).map(prioritySummary).join(' → ') || t('None (higher tier only)')} onPress={editable ? () => setLadderEditing(true) : undefined} />
+        <Field label={t('Captain priorities')} value={(p.captainPriorities ?? []).map((x) => prioritySummary(x, summaryNames)).join(' → ') || t('None (default routing)')} onPress={editable ? () => setPriorityEditing(true) : undefined} />
+        <Field label={t('Escalation ladder')} value={(p.escalationLadder ?? []).map((x) => prioritySummary(x, summaryNames)).join(' → ') || t('None (higher tier only)')} onPress={editable ? () => setLadderEditing(true) : undefined} />
+        <Field label={t('Selection strategy')} value={p.selectionStrategy ? t(STRATEGY_TEXT[p.selectionStrategy]) : t('Server setting')} onPress={editable ? () => setPriorityEditing(true) : undefined} testID="persona-strategy-value" />
         <Field label={t('Default Captain')} value={captainName} onPress={p.defaultCaptainId ? () => router.push(`/captains/${p.defaultCaptainId}` as Href) : undefined} />
         <Field label={t('Built-in')} value={p.isBuiltIn ? t('Yes') : t('No')} />
         <Field label={t('Created')} value={formatDateTime(p.createdUtc)} />
