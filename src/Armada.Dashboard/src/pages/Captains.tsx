@@ -443,7 +443,7 @@ export default function Captains() {
       key: 'runtime', label: t('Runtime'), sortKey: 'runtime', headerTitle: t('Agent program the captain runs, such as ClaudeCode, Codex, Mux or ApiEndpoint. Click to sort.'), cellClassName: 'text-dim',
       clearFilter: () => setColFilter('runtime', ''),
       filter: <input type="text" className="col-filter" aria-label={t('Runtime')} title={t('Show only captains whose runtime contains this text, for example codex.')} value={colFilters.runtime} onChange={e => setColFilter('runtime', e.target.value)} placeholder={t('Filter...')} />,
-      render: (c) => c.runtime,
+      render: (c) => <span title={c.runtime}>{runtimeLabel(c.runtime)}</span>,
     },
     {
       key: 'login', label: t('Login'), headerTitle: t('The vendor account the captain runs as. Host default login is whatever the host user is signed into. Pick a login below to show only its captains.'), interactive: true,
