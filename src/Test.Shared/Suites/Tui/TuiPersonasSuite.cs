@@ -152,6 +152,49 @@ namespace Test.Shared.Suites.Tui
                 host.Press("esc");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "login_matcher_and_strategy", "A priority matches a captain and a login; the persona form sends the selection strategy (1.6.0)", () =>
+            {
+                StubHttpHandler stub = Server();
+                stub.Page("/api/v1/model-endpoints/enumerate", "[]");
+                stub.Json("GET", "/api/v1/captains", StubHttpHandler.PageJson("[{\"Id\":\"cpt_a\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\"}]"));
+                stub.Json("GET", "/api/v1/runtime-logins", StubHttpHandler.PageJson("[{\"Id\":\"rlg_w\",\"Name\":\"work\",\"Runtime\":\"ClaudeCode\",\"AccountEmail\":\"work@example.net\"}]"));
+                string? posted = null;
+                stub.On("POST", "/api/v1/personas", body =>
+                {
+                    posted = body;
+                    return StubHttpHandler.Response(HttpStatusCode.Created, Persona("prs_new", "Reviewer", false));
+                });
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/configuration?tab=personas");
+                PersonasScreen screen = TuiEntityFixtures.Screen<PersonasScreen>(host);
+                TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 2, "rows");
+                host.Press("n");
+                FormDialog form = TuiConfigTestHelpers.Dialog(host, "Create Persona");
+                TuiConfigTestHelpers.Input(form, "Name").Value = "Reviewer";
+                SelectField<string> template = TuiConfigTestHelpers.Field<SelectField<string>>(form, "Prompt Template Name");
+                template.Choose(template.Options.First(o => o.Value == "persona.worker"));
+                SelectField<string> strategy = TuiConfigTestHelpers.Field<SelectField<string>>(form, "Selection strategy");
+                AssertEqual("", strategy.Value, "server setting by default");
+                strategy.Choose(strategy.Options.First(o => o.Value == "MostRemainingAllowance"));
+                RecordListField<Armada.Core.Models.PersonaCaptainPriority> priorities = TuiConfigTestHelpers.Field<RecordListField<Armada.Core.Models.PersonaCaptainPriority>>(form, "Captain priorities");
+                priorities.AddNew();
+                TuiEntityFixtures.WaitFor(host, () => host.App.Modals.Top is FormDialog top && top != form, "priority picker");
+                FormDialog picker = (FormDialog)host.App.Modals.Top!;
+                SelectField<string> captain = TuiConfigTestHelpers.Field<SelectField<string>>(picker, "Captain");
+                SelectField<string> login = TuiConfigTestHelpers.Field<SelectField<string>>(picker, "Login");
+                captain.Choose(captain.Options.First(o => o.Value == "cpt_a"));
+                login.Choose(login.Options.First(o => o.Value == "rlg_w"));
+                TuiCase.Contains(String.Join("|", login.Options.Select(o => o.Label)), "work - work@example.net", "login shows its account");
+                host.Press("ctrl+s");
+                TuiEntityFixtures.WaitFor(host, () => priorities.Items.Count == 1 && ReferenceEquals(host.App.Modals.Top, form), "priority added");
+                TuiCase.Contains(host.Screen(), "captain claude-1 / login work", "priority row names the captain and login");
+                host.Press("ctrl+s");
+                TuiEntityFixtures.WaitFor(host, () => posted != null && !host.App.Modals.IsActive, "posted");
+                Armada.Core.Models.Persona sent = JsonHelper.Deserialize<Armada.Core.Models.Persona>(posted!);
+                AssertEqual("cpt_a", sent.CaptainPriorities[0].CaptainId, "captain matcher: " + posted);
+                AssertEqual("rlg_w", sent.CaptainPriorities[0].LoginId, "login matcher: " + posted);
+                AssertEqual(Armada.Core.Enums.CaptainSelectionStrategyEnum.MostRemainingAllowance, sent.SelectionStrategy, "strategy: " + posted);
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "escalation_ladder_rung_added", "The persona form edits the escalation ladder with the same rung picker, apart from the priorities (RS-5.6)", () =>
             {
                 StubHttpHandler stub = Server();

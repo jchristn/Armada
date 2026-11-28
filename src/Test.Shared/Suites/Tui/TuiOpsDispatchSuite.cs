@@ -48,6 +48,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(voyage.Missions.Any(m => (m.Title == "Fix it" || m.Description == "Fix it") && m.Priority == 100), "mission from the prompt at priority 100: " + create.Body);
                     AssertTrue(voyage.CaptainAssignments != null && voyage.CaptainAssignments.Any(a => a.Persona == "Worker"), "worker step captain: " + create.Body);
                     AssertTrue(voyage.SelectedPlaybooks != null && voyage.SelectedPlaybooks.Any(p => p.PlaybookId == "pbk_1"), "playbook: " + create.Body);
+                    AssertFalse(JsonShape.HasPropertyAnywhere(create.Body, "CaptainTarget"), "Default routing sends no captain target: " + create.Body);
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Success && t.Text.Contains("Dispatched voyage with 2 pipeline stages"))), "toast");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/voyages/vyg_9", 4000), "navigates to the voyage");
                 }
