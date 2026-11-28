@@ -114,7 +114,7 @@ namespace Armada.Runtimes.Usage
             if (!String.IsNullOrWhiteSpace(selection?.ApiKeyHelper))
                 return UsageProbeResult.Unsupported("ApiKeyMode", "the login's CLI authentication selection does not use the subscription account; no OAuth quota read is made");
 
-            bool renewable = _Renewer != null && directory != null && host.LoginMode != RuntimeLoginModeEnum.HostDefault;
+            bool renewable = host.RenewalEnabled && _Renewer != null && directory != null && host.LoginMode != RuntimeLoginModeEnum.HostDefault;
             RuntimeLoginRenewalReport? renewal = null;
             if (renewable)
             {

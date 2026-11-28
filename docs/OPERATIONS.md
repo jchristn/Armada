@@ -647,6 +647,8 @@ own.
 | Setting | Default | Range | Effect |
 |---|---|---|---|
 | `ManagedRoot` | `~/.armada/logins` | | Directory under which Armada creates new login directories (`<ManagedRoot>/<login id>`) and looks for untracked ones during discovery. `~`, `$HOME` and `%USERPROFILE%` expand on the login's host, so on Windows the default is `%USERPROFILE%\.armada\logins`. Blank restores the default |
+| `VerificationEnabled` | true | | Whether the Admiral re-verifies active logins on its own every `VerifyIntervalMinutes` (and a Harbor rescans its Logins tab in the background). `false` stops only the schedule: Verify on any surface still probes on demand and launches are unchanged. Turn it off on a demo or test Admiral whose logins point at directories that do not exist, so their recorded state is kept |
+| `RenewalEnabled` | true | | Whether a host renews an idle subscription sign-in within `RenewalLeadMinutes` of expiry during its usage refresh. `false` leaves every sign-in as the CLI wrote it; the CLI still renews it when a captain runs |
 | `VerifyIntervalMinutes` | 60 | 5 to 1440 | Minutes between scheduled verifications of each active login. The first pass after an Admiral start verifies every login. A login that turns `SignedOut` or `Expired` quarantines its idle captains until it verifies again |
 | `ProbeTimeoutSeconds` | 20 | 5 to 120 | Deadline for one verification probe (the harness's status command) on the login's host |
 | `ExpiryWarningDays` | 7 | 1 to 90 | Days before a reported sign-in expiry at which the health check, `armada doctor` and the event log warn |

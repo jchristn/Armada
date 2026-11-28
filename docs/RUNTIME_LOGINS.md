@@ -266,6 +266,13 @@ all; Antigravity logins report token totals only.
 One limit to know about: renewal rides on usage capture, and usage capture is scheduled per bound captain. A login with
 no captains bound to it is verified on schedule but not refreshed.
 
+Set `RuntimeLogins.RenewalEnabled` to `false` to stop renewal on a host; sign-ins are then left exactly as the CLI wrote
+them, and the CLI renews its own token when a captain runs. Setting `RuntimeLogins.VerificationEnabled` to `false` stops
+the scheduled verification pass (and a Harbor's background rescan); Verify on any surface still probes on demand. Neither
+probing, verification, usage refresh nor renewal ever creates a login directory: a directory that is missing is reported
+as `SignedOut` (verification) or `AuthMissing` with "directory not found" (usage), and only sign-in, an API key write or
+an import creates one.
+
 ## What happens when a login signs out or runs out
 
 **Signed out or expired.** Scheduled verification re-probes every active login every `RuntimeLogins.VerifyIntervalMinutes`

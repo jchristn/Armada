@@ -248,7 +248,8 @@ namespace Armada.Core.Services
                 LoginId = login?.Id,
                 LoginMode = login?.Mode,
                 ConfigDirectory = login?.ConfigDirectory,
-                RenewalLeadMinutes = settings.RuntimeLogins.RenewalLeadMinutes
+                RenewalLeadMinutes = settings.RuntimeLogins.RenewalLeadMinutes,
+                RenewalEnabled = settings.RuntimeLogins.RenewalEnabled
             };
         }
 

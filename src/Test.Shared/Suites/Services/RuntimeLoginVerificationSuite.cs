@@ -187,6 +187,34 @@ namespace Test.Shared.Suites.Services
                 await service.StopAsync(ct).ConfigureAwait(false);
             }));
 
+            cases.Add(Case("scheduled_verification_can_be_disabled", "RuntimeLogins.VerificationEnabled=false stops the scheduled pass (nothing is probed) while an explicit pass still verifies; the setting defaults to true", TestTags.Database, async ct =>
+            {
+                AssertTrue(new RuntimeLoginSettings().VerificationEnabled, "scheduled verification is on by default");
+                AssertTrue(new RuntimeLoginSettings().RenewalEnabled, "renewal is on by default");
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                RuntimeLoginOperationsFixture fixture = new RuntimeLoginOperationsFixture(db);
+                string tenant = await fixture.NewTenantAsync("verify-disabled").ConfigureAwait(false);
+                RuntimeLogin login = await fixture.Logins.CreateAsync(new RuntimeLogin { TenantId = tenant, Name = "Seeded", Runtime = AgentRuntimeEnum.ClaudeCode }, ct).ConfigureAwait(false);
+                fixture.Host.Set(login.Id, RuntimeLoginStatusEnum.SignedOut);
+
+                RuntimeLoginSettings settings = new RuntimeLoginSettings { VerificationEnabled = false };
+                using RuntimeLoginVerificationService service = new RuntimeLoginVerificationService(fixture.Operations, db, settings, RuntimeLoginTestKit.QuietLogging());
+                AssertEqual(-1, await service.RunScheduledPassAsync(true, ct).ConfigureAwait(false), "a disabled schedule runs no pass");
+                AssertEqual(0, fixture.Host.Probes, "nothing is probed while the schedule is off");
+                service.CheckIntervalSeconds = 5;
+                service.Start();
+                await Task.Delay(300, ct).ConfigureAwait(false);
+                await service.StopAsync(ct).ConfigureAwait(false);
+                AssertEqual(0, fixture.Host.Probes, "the background loop probes nothing while the schedule is off");
+                RuntimeLogin kept = (await db.RuntimeLogins.ReadAsync(login.Id, ct).ConfigureAwait(false))!;
+                AssertEqual(RuntimeLoginStatusEnum.Unverified, kept.Status, "the recorded status is kept");
+
+                settings.VerificationEnabled = true;
+                AssertEqual(1, await service.RunScheduledPassAsync(true, ct).ConfigureAwait(false), "turned back on, the pass verifies");
+                AssertEqual(1, fixture.Host.Probes);
+            }));
+
             cases.Add(Case("api_key_auth_failure_reaches_probe", "An API-key login's probe is told when a bound captain was quarantined for a provider auth failure", TestTags.Database, async ct =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

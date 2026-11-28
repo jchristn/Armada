@@ -37,6 +37,21 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Whether the Admiral re-verifies active logins on its own every <see cref="VerifyIntervalMinutes"/>. Default
+        /// true. False stops only the scheduled pass: Verify on any surface still probes a login on demand, and launches
+        /// are unchanged. Turn it off on a demo or test Admiral whose logins point at directories that do not exist, so
+        /// their recorded state is kept.
+        /// </summary>
+        public bool VerificationEnabled { get; set; } = true;
+
+        /// <summary>
+        /// Whether a host renews an idle subscription sign-in before it expires (see <see cref="RenewalLeadMinutes"/>)
+        /// during its usage refresh. Default true. False leaves every sign-in as the CLI wrote it; the CLI still renews
+        /// it when a captain runs.
+        /// </summary>
+        public bool RenewalEnabled { get; set; } = true;
+
+        /// <summary>
         /// Deadline in seconds for one verification probe (a CLI status call) on the login's host. Default 20, clamped to
         /// 5..120.
         /// </summary>

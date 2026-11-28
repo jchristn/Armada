@@ -196,6 +196,20 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Run one scheduled pass when <see cref="RuntimeLoginSettings.VerificationEnabled"/> is on: the same work as
+        /// <see cref="RunOnceAsync"/>. With the schedule off nothing is probed and the method returns -1.
+        /// </summary>
+        /// <param name="all">Verify every active login regardless of when it was last attempted.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The number of logins verified, or -1 when scheduled verification is disabled.</returns>
+        /// <exception cref="OperationCanceledException">The token was canceled.</exception>
+        public async Task<int> RunScheduledPassAsync(bool all = false, CancellationToken token = default)
+        {
+            if (!_Settings.VerificationEnabled) return -1;
+            return await RunOnceAsync(all, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Stop the loop and release resources.
         /// </summary>
         public void Dispose()
@@ -233,8 +247,8 @@ namespace Armada.Core.Services
             {
                 try
                 {
-                    await RunOnceAsync(first, token).ConfigureAwait(false);
-                    first = false;
+                    // A disabled schedule is re-read every tick, so turning it back on resumes with a full pass.
+                    if (await RunScheduledPassAsync(first, token).ConfigureAwait(false) >= 0) first = false;
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
