@@ -5572,6 +5572,43 @@ export interface RuntimeLoginSummary {
   active: boolean;
 }
 
+/** Why a login needs an operator (the summary route's reasons, most urgent first). */
+export type RuntimeLoginAttentionReason = 'SignedOut' | 'Expired' | 'Unreachable' | 'Error' | 'RenewalFailing' | 'Expiring';
+
+/** One login that needs an operator, from GET /api/v1/runtime-logins/summary. */
+export interface RuntimeLoginAttentionItem {
+  login: RuntimeLoginSummary;
+  reason: RuntimeLoginAttentionReason;
+  loginExpiresUtc?: string | null;
+}
+
+/** The active login with the least allowance left in one window, from GET /api/v1/runtime-logins/summary. */
+export interface RuntimeLoginClosestToLimit {
+  login: RuntimeLoginSummary;
+  leftPercent: number;
+  resetsUtc?: string | null;
+}
+
+/**
+ * GET /api/v1/runtime-logins/summary (1.6.0): every login that matches the filters, aggregated in one small read for
+ * the Logins summary strip. At most 25 attention rows are named; attentionCount counts them all.
+ */
+export interface RuntimeLoginOverview {
+  total: number;
+  active: number;
+  signedIn: number;
+  byStatus: { status: RuntimeLoginStatus; count: number }[];
+  byRuntime: { runtime: string; count: number; signedIn: number }[];
+  byHost: { harborId?: string | null; hostName: string; count: number; signedIn: number }[];
+  attentionCount: number;
+  attention: RuntimeLoginAttentionItem[];
+  closestWeekly?: RuntimeLoginClosestToLimit | null;
+  closestFiveHour?: RuntimeLoginClosestToLimit | null;
+  expiryWarningDays: number;
+  computedUtc: string;
+  totalMs?: number;
+}
+
 /** Body of POST and PUT /api/v1/runtime-logins. On PUT, omitted fields keep their values. */
 export interface RuntimeLoginRequest {
   name?: string;

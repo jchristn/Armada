@@ -106,6 +106,25 @@ namespace Armada.Server.Routes
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
 
+            app.Get("/api/v1/runtime-logins/summary", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                RuntimeLoginEnumerateRequest query = new RuntimeLoginEnumerateRequest();
+                query.ApplyLoginQuerystring(key => QueryValueReader.Read(req.Query, key));
+                return await _Logins.SummaryAsync(ctx, query, req.Http.Token).ConfigureAwait(false);
+            }), api => api.WithTag(Tag).WithSummary("Summarize runtime logins")
+                .WithDescription("One small read for an at-a-glance view of every login in the caller's tenant (a global administrator sees every tenant) that matches the filters, instead of reading every row: Total, Active, SignedIn; ByStatus (count per login status), ByRuntime (count and SignedIn per harness) and ByHost (count and SignedIn per host, with HostName); AttentionCount and Attention (at most 25 logins that need an operator, most urgent first: SignedOut, Expired, Unreachable, Error, RenewalFailing, then Expiring within RuntimeLogins.ExpiryWarningDays, each with its Login summary and LoginExpiresUtc); and ClosestWeekly and ClosestFiveHour (the active login with the least allowance left in that window, with LeftPercent and ResetsUtc, or null when no active login reports the window). Filters are the list's (runtime, harborId, admiralHostOnly, status, name, accountEmail, active); paging and sort parameters are ignored. Account emails follow RuntimeLogins.IdentityDisplay; never a credential. More matching logins than the usage sort limit (default 10,000) is 400.")
+                .WithParameter(OpenApiParameterMetadata.Query("runtime", "Only logins for this runtime", false))
+                .WithParameter(OpenApiParameterMetadata.Query("harborId", "Only logins on this Harbor", false))
+                .WithParameter(OpenApiParameterMetadata.Query("admiralHostOnly", "Only logins on the Admiral host (true or false)", false))
+                .WithParameter(OpenApiParameterMetadata.Query("status", "Login status: Unverified, SignedIn, SignedOut, Expired, Unreachable, Error", false))
+                .WithParameter(OpenApiParameterMetadata.Query("name", "Name contains, without regard to case", false))
+                .WithParameter(OpenApiParameterMetadata.Query("accountEmail", "Account email equals, without regard to case", false))
+                .WithParameter(OpenApiParameterMetadata.Query("active", "Only active (true) or inactive (false) logins", false))
+                .WithResponse(200, OpenApiJson.For<RuntimeLoginOverview>("Summary"))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(401, OpenApiJson.For<ApiErrorResponse>("Authentication required"))
+                .WithSecurity("ApiKey"));
+
             app.Post("/api/v1/runtime-logins", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
                 RuntimeLoginRequest body = ReadBody<RuntimeLoginRequest>(req) ?? throw new ArgumentException("A JSON body with at least Name is required.");

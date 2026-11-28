@@ -299,7 +299,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/vessels/{id}/health/dependencies` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped page of dependency rows; 404 for another tenant's vessel |
 | `/api/v1/vessels/{id}/health/overrides/{criterion}` | PUT, DELETE | TenantAdmin | Manual overrides |
 | `/api/v1/captains` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
-| `/api/v1/runtime-logins` | GET, POST `.../enumerate`, GET `/{id}`, `/{id}/usage`, `/{id}/captains` | Authenticated | Tenant-scoped reads (captain read permission). Create, update, delete, adopt, import, api-key, drain, verify, sign-in, open-terminal and discover are TenantAdmin (captain write permission); another tenant's login is 404 |
+| `/api/v1/runtime-logins` | GET, POST `.../enumerate`, GET `.../summary`, GET `/{id}`, `/{id}/usage`, `/{id}/captains` | Authenticated | Tenant-scoped reads (captain read permission). Create, update, delete, adopt, import, api-key, drain, verify, sign-in, open-terminal and discover are TenantAdmin (captain write permission); another tenant's login is 404 |
 | `/api/v1/captain-selection/preview` | POST | Authenticated | Tenant and user come from the caller; a referenced captain, login or vessel outside the caller's scope is 404 |
 | `/api/v1/captain-selection/persona-priorities/preview` | POST | Authenticated | Tenant and user come from the caller; only captains in the caller's scope are counted, and a vessel outside it is 404 |
 | `/api/v1/captains/{id}/cli-permission-policy` | PUT | TenantAdmin | Global admin, or a tenant admin of the captain's tenant |
@@ -4595,7 +4595,7 @@ redacted as before.
 Account emails follow the `RuntimeLogins.IdentityDisplay` setting on every response: `Full` (default) shows the email
 as observed, `Masked` shows the first character and the domain (`personal@example.com` becomes `p***@example.com`).
 
-**Scope and permissions.** Reads (list, enumerate, get, usage, captains) need captain read permission (any authenticated
+**Scope and permissions.** Reads (list, enumerate, summary, get, usage, captains) need captain read permission (any authenticated
 caller). Writes and host operations (create, update, delete, adopt, import, api-key, drain, verify, sign-in, discover)
 need captain write permission (`TenantAdmin`). Every route is tenant scoped: a global administrator sees every tenant,
 everyone else sees only their own tenant's logins, and a login (or Harbor) of another tenant is `404`.
@@ -4604,6 +4604,7 @@ everyone else sees only their own tenant's logins, and a login (or Harbor) of an
 |---|---|---|---|
 | GET | `/api/v1/runtime-logins` | Authenticated | One page of logins; filters in the querystring |
 | POST | `/api/v1/runtime-logins/enumerate` | Authenticated | One page of logins; `RuntimeLoginEnumerateRequest` body |
+| GET | `/api/v1/runtime-logins/summary` | Authenticated | Every matching login aggregated: counts, attention, closest to each limit |
 | POST | `/api/v1/runtime-logins` | TenantAdmin | Create a login |
 | GET | `/api/v1/runtime-logins/discover` | TenantAdmin | List untracked login locations on a host |
 | POST | `/api/v1/runtime-logins/adopt` | TenantAdmin | Track a discovered login and verify it |
@@ -4706,6 +4707,37 @@ Querystring values override the body.
 ```
 
 **Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[RuntimeLogin](#runtimelogin)\>
+
+#### GET /api/v1/runtime-logins/summary
+
+Every login that matches the filters, aggregated in one small read (the dashboard's and the mobile app's Logins
+summary strip): counts by status, harness and host, the logins that need attention (most urgent first, at most 25
+named, `AttentionCount` counts them all) and the active login closest to its weekly and to its five-hour limit. A
+drained login is never the closest. Filters are the list route's (`runtime`, `harborId`, `admiralHostOnly`, `status`,
+`name`, `accountEmail`, `active`); paging, sort and `includeUsage` are ignored. Account emails follow
+`RuntimeLogins.IdentityDisplay`. More matching logins than the usage sort limit (default 10,000) is `400`.
+
+**Permission:** Authenticated (tenant scoped)
+
+**Response:** `200 OK` - [RuntimeLoginOverview](#runtimeloginoverview)
+
+```bash
+curl "http://127.0.0.1:7890/api/v1/runtime-logins/summary" -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+```json
+{
+  "Total": 3, "Active": 3, "SignedIn": 2,
+  "ByStatus": [{ "Status": "SignedIn", "Count": 2 }, { "Status": "SignedOut", "Count": 1 }],
+  "ByRuntime": [{ "Runtime": "ClaudeCode", "Count": 2, "SignedIn": 2 }, { "Runtime": "Codex", "Count": 1, "SignedIn": 0 }],
+  "ByHost": [{ "HarborId": null, "HostName": "Admiral", "Count": 3, "SignedIn": 2 }],
+  "AttentionCount": 1,
+  "Attention": [{ "Login": { "Id": "rlg_abc123", "Name": "work", "AccountEmail": "work@example.net", "Status": "SignedOut", "Active": true }, "Reason": "SignedOut", "LoginExpiresUtc": null }],
+  "ClosestWeekly": { "Login": { "Id": "rlg_def456", "Name": "personal", "AccountEmail": "personal@example.com" }, "LeftPercent": 12, "ResetsUtc": "2026-12-02T00:00:00Z" },
+  "ClosestFiveHour": { "Login": { "Id": "rlg_ghi789", "Name": "foundation", "AccountEmail": "foundation@example.org" }, "LeftPercent": 38, "ResetsUtc": "2026-11-28T15:00:00Z" },
+  "ExpiryWarningDays": 7, "ComputedUtc": "2026-11-28T10:00:00Z", "TotalMs": 4.2
+}
+```
 
 #### POST /api/v1/runtime-logins
 
@@ -5033,6 +5065,24 @@ yet has `Band` `Unknown`, `Stale` true and `SnapshotCount` 0.
 | `Stale` | bool | The observation is older than twice its capture interval, the last capture failed, or there is none |
 | `Status` | string? | Status of the newest capture (`UsageSnapshotStatusEnum`) |
 | `SnapshotCount` | int | Account snapshots the login's captains report |
+
+#### RuntimeLoginOverview
+
+Response of [GET /api/v1/runtime-logins/summary](#get-apiv1runtime-loginssummary). Logins are summarized as
+[RuntimeLoginSummary](#captain) objects (`Id`, `Name`, `Runtime`, `HarborId`, `HostName`, `Mode`, `AccountEmail`,
+`Status`, `Active`); never a credential.
+
+| Field | Type | Description |
+|---|---|---|
+| `Total`, `Active`, `SignedIn` | int | Matching logins, those that accept new missions, and those whose status is `SignedIn` |
+| `ByStatus` | array | `{ Status, Count }` per login status, in status order; statuses with no login are left out |
+| `ByRuntime` | array | `{ Runtime, Count, SignedIn }` per harness, most logins first |
+| `ByHost` | array | `{ HarborId, HostName, Count, SignedIn }` per host, the Admiral host (`HarborId` null) first |
+| `AttentionCount` | int | Logins that need an operator |
+| `Attention` | array | At most 25 `{ Login, Reason, LoginExpiresUtc }`, most urgent first: `SignedOut`, `Expired`, `Unreachable`, `Error`, `RenewalFailing` (two or more renewals failed in a row), `Expiring` (within `ExpiryWarningDays`), then by name |
+| `ClosestWeekly`, `ClosestFiveHour` | object? | `{ Login, LeftPercent, ResetsUtc }`: the active login with the least allowance left in that window, or null when no active login reports it |
+| `ExpiryWarningDays` | int | `RuntimeLogins.ExpiryWarningDays` |
+| `ComputedUtc`, `TotalMs` | datetime, double | When the summary was computed and how long it took |
 
 ---
 

@@ -4,8 +4,11 @@
  * logins a deleted login's captains can move to, the captains a login can bind, and the account-name mismatch
  * warning after sign-in.
  */
-import type { Captain, RuntimeLogin, RuntimeLoginQuery, RuntimeLoginSort, RuntimeLoginStatus } from '../types/models';
-import { loginAttention, remainingPercent, type LoginAttention, type LoginUsageHeadline } from './runtimeLogins';
+import type {
+  Captain, RuntimeLogin, RuntimeLoginAttentionReason, RuntimeLoginClosestToLimit, RuntimeLoginOverview, RuntimeLoginQuery, RuntimeLoginSort,
+  RuntimeLoginStatus, RuntimeLoginSummary,
+} from '../types/models';
+import type { LoginAttention } from './runtimeLogins';
 
 /** The filter bar. `host` is '' (any), 'admiral' (the Admiral host) or a Harbor id. */
 export interface LoginFilters {
@@ -34,8 +37,7 @@ export const SERVER_SORTS: Record<LoginSortField, RuntimeLoginSort> = {
   expiry: 'LoginExpiresUtc',
 };
 
-/** Page size and page cap of the summary strip's read of every login (the route allows 1000 a page). */
-export const ALL_LOGINS_PAGE_SIZE = 1000;
+/** Page cap of the captain list read that counts each login's captains (pages of 1000, the route's maximum). */
 export const ALL_LOGINS_MAX_PAGES = 10;
 
 /**
@@ -128,15 +130,18 @@ export function accountMismatch(login: Pick<RuntimeLogin, 'name' | 'accountEmail
   return name !== email;
 }
 
+/** The login a summary card names: enough to link it and show its account. */
+export type SummaryLogin = Pick<RuntimeLoginSummary, 'id' | 'name' | 'accountEmail'>;
+
 /** One login that needs an operator, with the reason, for the Logins summary strip. */
 export interface LoginNeedingAttention {
-  login: RuntimeLogin;
+  login: SummaryLogin;
   reason: LoginAttention;
 }
 
 /** The login closest to one of its limits, with how much is left and when the window resets. */
 export interface LoginClosestToLimit {
-  login: RuntimeLogin;
+  login: SummaryLogin;
   leftPercent: number;
   resetsUtc: string | null;
 }
@@ -145,44 +150,43 @@ export interface LoginClosestToLimit {
 export interface LoginsSummary {
   total: number;
   signedIn: number;
+  /** Signed-out logins (the strip offers "Show signed-out logins" when there is more than one). */
+  signedOut: number;
+  /** Every login that needs attention; `attention` names at most the server's first 25. */
+  attentionCount: number;
   /** Signed out, expired, unreachable, failing or expiring logins, most urgent first. */
   attention: LoginNeedingAttention[];
   closestWeekly: LoginClosestToLimit | null;
   closestFiveHour: LoginClosestToLimit | null;
 }
 
-const ATTENTION_ORDER: Record<LoginAttention, number> = { signedOut: 0, expired: 1, unreachable: 2, error: 3, renewalFailing: 4, expiring: 5 };
+const ATTENTION_REASONS: Record<RuntimeLoginAttentionReason, LoginAttention> = {
+  SignedOut: 'signedOut', Expired: 'expired', Unreachable: 'unreachable', Error: 'error', RenewalFailing: 'renewalFailing', Expiring: 'expiring',
+};
 
-function closestToLimit(rows: readonly RuntimeLogin[], usage: Map<string, LoginUsageHeadline>, pick: (h: LoginUsageHeadline) => LoginUsageHeadline['weekly']): LoginClosestToLimit | null {
-  let best: LoginClosestToLimit | null = null;
-  for (const login of rows) {
-    if (!login.active) continue;
-    const headline = usage.get(login.id);
-    const window = headline ? pick(headline) : null;
-    const left = remainingPercent(window);
-    if (left === null) continue;
-    if (!best || left < best.leftPercent) best = { login, leftPercent: left, resetsUtc: window?.resetsUtc ?? null };
-  }
-  return best;
+function closestOf(value: RuntimeLoginClosestToLimit | null | undefined): LoginClosestToLimit | null {
+  return value ? { login: value.login, leftPercent: value.leftPercent, resetsUtc: value.resetsUtc ?? null } : null;
 }
 
 /**
- * The summary strip of the Logins tab: how many are signed in, which need attention (most urgent first), and the
- * active login closest to its weekly and to its five-hour limit. Drained logins are never the closest.
+ * The summary strip of the Logins tab from GET /api/v1/runtime-logins/summary, one small request (UX2-21): how many
+ * are signed in, which need attention (most urgent first), and the active login closest to its weekly and to its
+ * five-hour limit (the server never names a drained login). A reason this dashboard does not know is left out.
  */
-export function summarizeLogins(rows: readonly RuntimeLogin[], usage: Map<string, LoginUsageHeadline>, nowMs: number = Date.now()): LoginsSummary {
+export function loginsSummaryFromOverview(overview: RuntimeLoginOverview): LoginsSummary {
   const attention: LoginNeedingAttention[] = [];
-  for (const login of rows) {
-    const reason = loginAttention(login, nowMs);
-    if (reason) attention.push({ login, reason });
+  for (const item of overview.attention ?? []) {
+    const reason = ATTENTION_REASONS[item.reason];
+    if (reason) attention.push({ login: item.login, reason });
   }
-  attention.sort((a, b) => ATTENTION_ORDER[a.reason] - ATTENTION_ORDER[b.reason]);
   return {
-    total: rows.length,
-    signedIn: rows.filter((l) => l.status === 'SignedIn').length,
+    total: overview.total ?? 0,
+    signedIn: overview.signedIn ?? 0,
+    signedOut: (overview.byStatus ?? []).find((s) => s.status === 'SignedOut')?.count ?? 0,
+    attentionCount: Math.max(overview.attentionCount ?? 0, attention.length),
     attention,
-    closestWeekly: closestToLimit(rows, usage, (h) => h.weekly),
-    closestFiveHour: closestToLimit(rows, usage, (h) => h.fiveHour),
+    closestWeekly: closestOf(overview.closestWeekly),
+    closestFiveHour: closestOf(overview.closestFiveHour),
   };
 }
 

@@ -490,7 +490,7 @@ which schemas are sent, not what the token may do. CLI runtimes load MCP schemas
 | Kind | Tools |
 |---|---|
 | Captain (called by a mission's captain with its scoped token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the persona scope above (`PersonaToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
-| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and persona writers, and the runtime login tools (`get_runtime_login`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
+| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and persona writers, and the runtime login tools (`get_runtime_login`, `get_runtime_logins_summary`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
 
 A captain token carries its mission owner's permissions, so it can technically call an operator tool the owner may
 call; the scope only decides which schemas a captain sees first. `get_mission_attempts`, found through `armada_discover_mcp_tools`, reads
@@ -1159,11 +1159,12 @@ of another tenant is the structured not-found error. Account emails follow `Runt
 `HostName` (the Harbor name, or `Admiral`). List logins with `enumerate` and `entityType` `runtime_logins`.
 
 All of these are operator tools (see [Captain tools and operator tools](#captain-tools-and-operator-tools)).
-`get_runtime_login` needs captain read permission; the others need tenant admin (captain write).
+`get_runtime_login` and `get_runtime_logins_summary` need captain read permission; the others need tenant admin (captain write).
 
 | Tool | Kind | Arguments | Purpose |
 |---|---|---|---|
 | `get_runtime_login` | Operator | `loginId` | One login: host, mode, directory, observed account, status, expiry |
+| `get_runtime_logins_summary` | Operator | optional `runtime`, `harborId`, `name` (contains), `active` | Every matching login aggregated in one read (1.6.0): `Total`, `Active`, `SignedIn`, `ByStatus`, `ByRuntime`, `ByHost`, `AttentionCount` and `Attention` (at most 25, most urgent first), `ClosestWeekly` and `ClosestFiveHour`. Same body as REST `GET /api/v1/runtime-logins/summary` |
 | `create_runtime_login` | Operator | `name`, optional `runtime` (default ClaudeCode; not ApiEndpoint or Custom), `harborId`, `mode` (`HostDefault`, `ConfigDirectory` default, `ApiKey`), `configDirectory`, `apiKey`, `maxConcurrentMissions` (1 to 64), `notes`, `active` | Create a login in the caller's tenant; it starts `Unverified` |
 | `update_runtime_login` | Operator | `loginId`, then any create field | Omitted fields keep their values; an empty string clears `configDirectory`, `harborId` and `notes`; `maxConcurrentMissions` 0 clears the cap; `active` false drains the login |
 | `delete_runtime_login` | Operator | `loginId`, optional `replacementLoginId` or `unbind` | Delete; bound captains move to the replacement (same runtime and host) or return to the host default login |

@@ -65,6 +65,12 @@ namespace Test.Shared.Suites.Client
                 AssertNotNull(byUsage.Objects.Single().Usage, "usage attached");
                 EnumerationResult<RuntimeLogin> byExpiry = (await c.RuntimeLogins.EnumerateAsync(new RuntimeLoginQuery { Name = name, SortBy = RuntimeLoginSortEnum.LoginExpiresUtc }))!;
                 AssertEqual(created.Id, byExpiry.Objects.Single().Id, "SortBy LoginExpiresUtc sent in the body");
+                RuntimeLoginOverview summary = (await c.RuntimeLogins.GetSummaryAsync(new RuntimeLoginQuery { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode }))!;
+                AssertEqual(1, summary.Total, "summary filtered by name and runtime");
+                AssertEqual(RuntimeLoginStatusEnum.Unverified, summary.ByStatus.Single().Status, "summary counts by status");
+                AssertEqual(0, (await c.RuntimeLogins.GetSummaryAsync(new RuntimeLoginQuery { Name = name, Runtime = AgentRuntimeEnum.Codex }))!.Total, "summary runtime filter sent");
+                AssertNotNull(await c.RuntimeLogins.GetSummaryAsync(), "summary with no filters");
+                await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.GetSummaryAsync(new RuntimeLoginQuery { Status = "Sleeping" }), "summary with a bad status", 400, 400);
                 AssertNotNull(await c.RuntimeLogins.ListAsync(), "no query");
                 AssertNotNull(await c.RuntimeLogins.EnumerateAsync(), "no body");
 

@@ -1,6 +1,6 @@
 import type { MissionAttemptHistory, PersonaPriorityPreview, PersonaPriorityPreviewRequest, StageSubmission } from '../types/models';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models';
-import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models';
+import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability';
 import type {
   ScopeEnum,
@@ -2793,6 +2793,15 @@ export const listRuntimeLogins = (query: RuntimeLoginQuery = {}, opts?: RequestO
 /** The same page with a JSON body. */
 export const enumerateRuntimeLogins = (query: RuntimeLoginQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<RuntimeLogin>>('/api/v1/runtime-logins/enumerate', query, opts);
+/**
+ * Every login that matches the filters, aggregated in one small read (counts, the logins that need attention, the
+ * active login closest to each limit): the Logins summary strip. Paging, sort and includeUsage are not sent.
+ */
+export const getRuntimeLoginsSummary = (filters: RuntimeLoginQuery = {}, opts?: RequestOptions) =>
+  get<RuntimeLoginOverview>(`/api/v1/runtime-logins/summary${runtimeLoginQuery({
+    runtime: filters.runtime, harborId: filters.harborId, admiralHostOnly: filters.admiralHostOnly, status: filters.status,
+    name: filters.name, accountEmail: filters.accountEmail, active: filters.active,
+  })}`, opts);
 export const getRuntimeLogin = (id: string, opts?: RequestOptions) => get<RuntimeLogin>(loginPath(id), opts);
 /** Create a login; it starts Unverified. An ApiKey login sends its key once here; responses never carry it. */
 export const createRuntimeLogin = (body: RuntimeLoginRequest) => post<RuntimeLogin>('/api/v1/runtime-logins', body);

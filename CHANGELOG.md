@@ -180,6 +180,17 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   key, an English template that the i18n catalog translates in every locale, and its parameters (UX1-27). The
   strategies read Lowest usage (`MostRemainingAllowance`) and Drain one login first (`MostUsedAllowance`) on every
   surface, including the shared English catalog and the strict-target reason text; the enum names are unchanged.
+- **Runtime login summary.** `GET /api/v1/runtime-logins/summary` (MCP `get_runtime_logins_summary`, SDK
+  `client.RuntimeLogins.GetSummaryAsync`) aggregates every matching login in one small read: `Total`, `Active`,
+  `SignedIn`, counts by status, runtime and host, the logins that need attention most urgent first (at most 25 named,
+  `AttentionCount` counts them all) and the active login closest to its weekly and to its 5-hour limit. It takes the
+  list's filters and stays tenant scoped. The dashboard's Logins summary strip and the mobile Logins summary now use it
+  instead of reading every login in pages of 1000 (UX2-21).
+- **UX pass 2 polish.** The Captains tab usage chip says "% left" like the Logins tab (UX2-26); the Drain confirm
+  button uses the danger tone (UX2-20); the bind button and the bind and delete messages say "Bind 1 captain" and
+  "3 captains" instead of "captain(s)" (UX2-23); and a login save, drain, delete, verify or discovery failure without
+  a server reason says what to do next (the status and the Admiral log, or the connection) instead of "Save failed."
+  (UX2-18). Dashboard and mobile.
 - **Postman.** A "Runtime Logins" folder with example accounts, plus "Dispatch to lowest usage Claude Code" and "Any
   Codex" examples (ML-7.4).
 - **Demo and performance seeds.** The demo Admiral seeds three Claude Code logins, two Codex logins (one on an API

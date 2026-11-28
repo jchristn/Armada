@@ -27,8 +27,8 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 564 | 15 |
-| MCP tools | 293 | 8 |
+| REST routes | 565 | 15 |
+| MCP tools | 294 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
@@ -450,6 +450,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/runtime-logins/adopt` | TenantAdmin | `RuntimeLoginAdoptRequest` | 201 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/runtime-logins/discover` | TenantAdmin |  | 200 `RuntimeLoginDiscoveryResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | POST | `/api/v1/runtime-logins/enumerate` | Authenticated | `RuntimeLoginEnumerateRequest` (optional) | 200 `EnumerationResult<RuntimeLogin>`, 400 |  |
+| GET | `/api/v1/runtime-logins/summary` | Authenticated |  | 200 `RuntimeLoginOverview`, 400, 401 `ApiErrorResponse` |  |
 | DELETE | `/api/v1/runtime-logins/{id}` | TenantAdmin | `RuntimeLoginDeleteOptions` (optional) | 200 `RuntimeLoginDeleteResult`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/runtime-logins/{id}` | Authenticated |  | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
 | PUT | `/api/v1/runtime-logins/{id}` | TenantAdmin | `RuntimeLoginRequest` | 200 `RuntimeLogin`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse`, 503 `ApiStatusErrorResponse` |  |
@@ -764,6 +765,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `get_runbook_execution` | Authenticated | `runbookExecutionId*: string` |  |
 | `get_runtime_login` | Authenticated | `loginId*: string` |  |
 | `get_runtime_login_sign_in` | TenantAdmin | `loginId*: string` |  |
+| `get_runtime_logins_summary` | Authenticated | `active: boolean`, `harborId: string`, `name: string`, `runtime: string` |  |
 | `get_stage_outcome` | Authenticated | `outcomeId*: string` |  |
 | `get_usage_selection_settings` | AdminOnly |  |  |
 | `get_vessel` | Authenticated | `vesselId*: string` |  |

@@ -3,7 +3,7 @@ import { apiErrorMessage, listCaptains, updateCaptain } from '../../api/client';
 import { listAll } from '../../api/paging';
 import { useLocale } from '../../context/LocaleContext';
 import type { Captain, RuntimeLogin } from '../../types/models';
-import { captainLoginText, loginIdentity, runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
+import { captainLoginText, loginFailureText, loginIdentity, runtimeLabel } from '../../lib/runtimeLogins';
 import { canBindCaptain, captainLaunchHost } from '../../lib/loginsTab';
 import DialogShell from '../shared/DialogShell';
 import LoadingIndicator from '../shared/LoadingIndicator';
@@ -56,9 +56,7 @@ export default function BindCaptainsDialog({ login, hostLabel, onClose, onBound 
     for (const id of selected) {
       try { await updateCaptain(id, { loginId: login.id }); } catch (err: unknown) {
         failed++;
-        const detail = runtimeLoginErrorDetail(err);
-        const known = detail ? runtimeLoginErrorText(detail.code) : null;
-        lastError = known ? t(known) : apiErrorMessage(err, t('Save failed.'));
+        lastError = loginFailureText(err, t('Save failed.'), t);
       }
     }
     setBusy(false);
@@ -77,7 +75,7 @@ export default function BindCaptainsDialog({ login, hostLabel, onClose, onBound 
       dismissible={!busy}
       footer={(
         <>
-          <button type="button" className="btn btn-primary" disabled={busy || selected.length === 0} onClick={() => void bind()}>{busy ? t('Saving...') : t('Bind {{count}} captain(s)', { count: selected.length })}</button>
+          <button type="button" className="btn btn-primary" disabled={busy || selected.length === 0} onClick={() => void bind()}>{busy ? t('Saving...') : t('{count, plural, one {Bind # captain} other {Bind # captains}}', { count: selected.length })}</button>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
         </>
       )}

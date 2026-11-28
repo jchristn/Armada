@@ -17,6 +17,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
 import { captainHeadline, captainCaptureActive } from '@dashboard/lib/usage';
 import { captainLoginText, isHarnessRuntime } from '@dashboard/lib/runtimeLogins';
+import { percentText } from './logins/loginsModel';
 import { CaptainDetailScreen } from './CaptainDetailScreen';
 import { CaptainFormSheet } from './CaptainFormSheet';
 import { TierBadge } from './TierBadge';
@@ -134,7 +135,7 @@ export function CaptainsTab() {
   const renderRow = ({ item }: { item: Captain }) => {
     const headline = captainHeadline((usage.data?.objects ?? []).filter((v) => v.captainIds.includes(item.id)));
     const subtitle = [
-      !captainCaptureActive(item) ? t("Capture disabled") : headline?.window?.usedPercent != null ? `${headline.window.usedPercent}% · ${t("Usage")}` : t(usage.error ? "Usage could not be loaded." : usage.loading ? "Loading usage..." : "No usage observed yet"),
+      !captainCaptureActive(item) ? t("Capture disabled") : headline?.window?.usedPercent != null ? t('{{percent}} left', { percent: percentText(100 - headline.window.usedPercent) }) :t(usage.error ? "Usage could not be loaded." : usage.loading ? "Loading usage..." : "No usage observed yet"),
       item.runtime,
       isHarnessRuntime(item.runtime) ? t('Runs as {{account}}', { account: captainLoginText(item, t) }) : null,
       `${t('Active')}: ${t(item.active === false ? 'No' : 'Yes')}`,

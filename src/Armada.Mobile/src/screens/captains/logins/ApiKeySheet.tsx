@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { setRuntimeLoginApiKey } from '@dashboard/api/client';
-import { loginIdentity } from '@dashboard/lib/runtimeLogins';
+import { loginFailureText, loginIdentity } from '@dashboard/lib/runtimeLogins';
 import type { RuntimeLogin, RuntimeLoginApiKeyResult } from '@dashboard/types/models';
 import { AppText, Banner, BottomSheet, Button, FormActions, TextField } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
 import { useNotifications } from '../../../notifications/NotificationContext';
-import { loginErrorText } from './loginsModel';
 
 /**
  * Set or rotate an API key login's key (PUT /api/v1/runtime-logins/{id}/api-key). The key is typed into a secure
@@ -41,7 +40,7 @@ export function ApiKeySheet({ open, login, onClose, onSaved }: {
       pushToast('success', t('API key saved for {{name}}. It ends {{preview}}.', { name: loginIdentity(login), preview: result.apiKeyPreview ?? '????' }));
       onSaved(result);
     } catch (err: unknown) {
-      setError(loginErrorText(err, t('Save failed.'), t));
+      setError(loginFailureText(err, t('Save failed.'), t));
     } finally {
       setSaving(false);
     }

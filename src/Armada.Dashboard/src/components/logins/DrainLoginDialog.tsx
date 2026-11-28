@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiErrorMessage, drainRuntimeLogin, listRuntimeLoginCaptains } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import type { Captain, RuntimeLogin, RuntimeLoginDrainResult } from '../../types/models';
-import { loginIdentity, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
+import { loginFailureText, loginIdentity } from '../../lib/runtimeLogins';
 import DialogShell from '../shared/DialogShell';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import './LoginsPages.css';
@@ -53,9 +53,7 @@ export default function DrainLoginDialog({ login, onClose, onDrained }: DrainLog
     try {
       onDrained(await drainRuntimeLogin(login.id));
     } catch (err: unknown) {
-      const detail = runtimeLoginErrorDetail(err);
-      const known = detail ? runtimeLoginErrorText(detail.code) : null;
-      setError(known ? t(known) : apiErrorMessage(err, t('Save failed.')));
+      setError(loginFailureText(err, t('Save failed.'), t));
     } finally {
       setBusy(false);
     }
@@ -70,7 +68,7 @@ export default function DrainLoginDialog({ login, onClose, onDrained }: DrainLog
       dismissible={!busy}
       footer={(
         <>
-          <button type="button" className="btn btn-primary" onClick={() => void confirm()} disabled={busy || captains === null}>{busy ? t('Working...') : t('Drain login')}</button>
+          <button type="button" className="btn btn-danger" onClick={() => void confirm()} disabled={busy || captains === null}>{busy ? t('Working...') : t('Drain login')}</button>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
         </>
       )}

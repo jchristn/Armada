@@ -10,7 +10,7 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.Services;
 
     /// <summary>
-    /// MCP tools for runtime logins (ML-6.3): get, create, update, delete, verify, sign-in guidance, the sign-in terminal and discovery. Listing
+    /// MCP tools for runtime logins (ML-6.3): get, summary, create, update, delete, verify, sign-in guidance, the sign-in terminal and discovery. Listing
     /// is the <c>runtime_logins</c> entity type of <c>enumerate</c>. Every tool is scoped to the caller's tenant through
     /// <see cref="RuntimeLoginAccessService"/>; no tool returns an API key.
     /// </summary>
@@ -45,6 +45,22 @@ namespace Armada.Server.Mcp.Tools
                 idOnly,
                 args => RunAsync(logins, args, async (service, request, caller) =>
                     (object)await service.ReadAsync(caller, Require(request.LoginId)).ConfigureAwait(false)));
+
+            register("get_runtime_logins_summary",
+                "Summarize every runtime login in the caller's tenant in one small read: total, active and signed-in counts; counts by status, by harness and by host; the logins that need an operator (at most 25, most urgent first: SignedOut, Expired, Unreachable, Error, RenewalFailing, Expiring) with attentionCount; and the active login closest to its weekly and to its five-hour limit (leftPercent, resetsUtc). Optional runtime, harborId, name (contains) and active filters. Same as REST GET /api/v1/runtime-logins/summary. Never a credential.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        runtime = new { type = "string", description = "Only logins for this runtime: " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() },
+                        harborId = new { type = "string", description = "Only logins on this Harbor (hbr_ prefix)" },
+                        name = new { type = "string", description = "Only logins whose name contains this text" },
+                        active = new { type = "boolean", description = "Only active (true) or inactive (false) logins" }
+                    }
+                },
+                args => RunAsync(logins, args, async (service, request, caller) =>
+                    (object)await service.SummaryAsync(caller, new RuntimeLoginEnumerateRequest { Runtime = request.Runtime, HarborId = request.HarborId, Name = request.Name, Active = request.Active }).ConfigureAwait(false)));
 
             register("create_runtime_login",
                 "Create a runtime login in the caller's tenant. runtime is " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() + " (not ApiEndpoint or Custom); mode is " + McpToolHelpers.EnumNames<RuntimeLoginModeEnum>() + " (default ConfigDirectory, with a managed directory when configDirectory is omitted). apiKey is write-only. The login starts Unverified: sign in on the host (get_runtime_login_sign_in), then verify_runtime_login.",

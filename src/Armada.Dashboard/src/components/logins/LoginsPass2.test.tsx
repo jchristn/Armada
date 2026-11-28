@@ -41,6 +41,9 @@ describe('DrainLoginDialog', () => {
     expect(screen.getByText('claude-1')).toBeInTheDocument();
     expect(screen.getByText('claude-2')).toBeInTheDocument();
     expect(drainRuntimeLogin).not.toHaveBeenCalled();
+    // A destructive confirm uses the danger tone, like every other destructive confirm (UX2-20).
+    expect(screen.getByRole('button', { name: 'Drain login' })).toHaveClass('btn-danger');
+    expect(screen.getByRole('button', { name: 'Drain login' })).not.toHaveClass('btn-primary');
     fireEvent.click(screen.getByRole('button', { name: 'Drain login' }));
     await waitFor(() => expect(onDrained).toHaveBeenCalled());
     expect(drainRuntimeLogin).toHaveBeenCalledWith('rlg_1');

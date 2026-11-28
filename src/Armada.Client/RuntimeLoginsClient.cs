@@ -62,6 +62,21 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// GET /api/v1/runtime-logins/summary: every login that matches the filters, aggregated in one small read
+        /// (counts by status, harness and host; the logins that need attention, most urgent first; the active login
+        /// closest to its weekly and to its five-hour limit).
+        /// </summary>
+        /// <param name="filters">Filters (Runtime, HarborId, AdmiralHostOnly, Status, Name, AccountEmail, Active), or null for every login. Paging, sort and IncludeUsage are not sent.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The summary.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getRuntimeLoginsSummary")]
+        public Task<RuntimeLoginOverview?> GetSummaryAsync(RuntimeLoginQuery? filters = null, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<RuntimeLoginOverview>(Root + "/summary" + FilterQueryOf(filters ?? new RuntimeLoginQuery()), null, token);
+        }
+
+        /// <summary>
         /// GET /api/v1/runtime-logins/{id}.
         /// </summary>
         /// <param name="id">Login id (rlg_ prefix).</param>
@@ -322,6 +337,21 @@ namespace Armada.Client
                 new KeyValuePair<string, string?>("active", query.Active.HasValue ? (query.Active.Value ? "true" : "false") : null),
                 new KeyValuePair<string, string?>("sortBy", query.SortBy.ToString()),
                 new KeyValuePair<string, string?>("includeUsage", query.IncludeUsage ? "true" : null)
+            };
+            return ArmadaQueryString.FromPairs(pairs);
+        }
+
+        private static string FilterQueryOf(RuntimeLoginQuery query)
+        {
+            List<KeyValuePair<string, string?>> pairs = new List<KeyValuePair<string, string?>>
+            {
+                new KeyValuePair<string, string?>("status", query.Status),
+                new KeyValuePair<string, string?>("runtime", query.Runtime?.ToString()),
+                new KeyValuePair<string, string?>("harborId", query.HarborId),
+                new KeyValuePair<string, string?>("admiralHostOnly", query.AdmiralHostOnly ? "true" : null),
+                new KeyValuePair<string, string?>("name", query.Name),
+                new KeyValuePair<string, string?>("accountEmail", query.AccountEmail),
+                new KeyValuePair<string, string?>("active", query.Active.HasValue ? (query.Active.Value ? "true" : "false") : null)
             };
             return ArmadaQueryString.FromPairs(pairs);
         }

@@ -29,11 +29,12 @@ export default function CaptainUsageCell({ captain, views, status }: CaptainUsag
   const percent = headline.window.usedPercent as number;
   const level = usageLevel(percent);
   const percentText = `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(percent)}%`;
+  const leftText = `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.max(0, Math.min(100, 100 - percent)))}%`;
   const label = usageWindowLabel(headline.window, t);
   return (
     <Link to={captainUsagePath(captain.id)} className={`usage-cell usage-level-${level}`}
       title={`${t('{{window}} at {{percent}} ({{level}}), observed {{age}}. Open the captain usage section.', { window: label, percent: percentText, level: t(USAGE_LEVEL_TEXT[level]), age: age ?? '-' })}${captain.login ? ` ${t('Login: {{account}}.', { account: loginIdentity(captain.login) })}` : ''}`}>
-      <span className="usage-cell-value">{t('{{percent}} used', { percent: percentText })}</span>
+      <span className="usage-cell-value">{t('{{percent}} left', { percent: leftText })}</span>
       {' · '}
       <span className="usage-cell-window">{label}</span>
       {kind !== 'ok' && <UsageState kind={kind} compact host={host} age={age} />}

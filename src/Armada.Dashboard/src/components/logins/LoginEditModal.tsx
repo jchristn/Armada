@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { apiErrorMessage, setRuntimeLoginApiKey, updateRuntimeLogin } from '../../api/client';
+import { setRuntimeLoginApiKey, updateRuntimeLogin } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import type { RuntimeLogin, RuntimeLoginRequest } from '../../types/models';
-import { LOGIN_MODE_TEXT, runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../../lib/runtimeLogins';
+import { LOGIN_MODE_TEXT, loginFailureText, runtimeLabel } from '../../lib/runtimeLogins';
 import DialogShell from '../shared/DialogShell';
 import ApiKeyInput from './ApiKeyInput';
 import './LoginsPages.css';
@@ -76,9 +76,7 @@ export default function LoginEditModal({ login, hostLabel, onClose, onSaved }: L
       }
       onSaved(saved);
     } catch (err: unknown) {
-      const detail = runtimeLoginErrorDetail(err);
-      const known = detail ? runtimeLoginErrorText(detail.code) : null;
-      setError(known ? t(known) : apiErrorMessage(err, t('Save failed.')));
+      setError(loginFailureText(err, t('Save failed.'), t));
     } finally {
       setSaving(false);
     }

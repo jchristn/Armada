@@ -8746,7 +8746,14 @@
         "Last Verified (UTC)": "Última verificación (UTC)",
         "Last Renewed (UTC)": "Última renovación (UTC)",
         "Last Renewal Outcome": "Resultado de la última renovación",
-        "Renewal Failure Streak": "Renovaciones fallidas seguidas"
+        "Renewal Failure Streak": "Renovaciones fallidas seguidas",
+        "{count, plural, one {Bind # captain} other {Bind # captains}}": "{count, plural, one {Vincular # capitán} other {Vincular # capitanes}}",
+        "{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}": "{count, plural, one {# capitán se ejecuta ahora como {{name}}.} other {# capitanes se ejecutan ahora como {{name}}.}}",
+        "Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}": "Inicio de sesión {{name}} eliminado. {count, plural, one {# capitán se movió al inicio de sesión de reemplazo.} other {# capitanes se movieron al inicio de sesión de reemplazo.}}",
+        "Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}": "Inicio de sesión {{name}} eliminado. {count, plural, one {# capitán usa ahora el inicio de sesión predeterminado del host.} other {# capitanes usan ahora el inicio de sesión predeterminado del host.}}",
+        "{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}": "{count, plural, one {# capitán usa este inicio de sesión:} other {# capitanes usan este inicio de sesión:}}",
+        "{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.": "{{failed}} El Admiral respondió {{status}} sin indicar el motivo. Revisa el registro del Admiral e inténtalo de nuevo.",
+        "{{failed}} Check the connection to the Admiral, then try again.": "{{failed}} Comprueba la conexión con el Admiral e inténtalo de nuevo."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16442,7 +16449,14 @@
         "Last Renewed (UTC)": "上次续期 (UTC)",
         "Last Renewal Outcome": "上次续期结果",
         "Renewal Failure Streak": "连续续期失败次数",
-        "Credential": "凭据"
+        "Credential": "凭据",
+        "{count, plural, one {Bind # captain} other {Bind # captains}}": "{count, plural, one {绑定 # 个 captain} other {绑定 # 个 captain}}",
+        "{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}": "{count, plural, one {# 个 captain 现在使用 {{name}} 运行。} other {# 个 captain 现在使用 {{name}} 运行。}}",
+        "Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}": "登录 {{name}} 已删除。{count, plural, one {# 个 captain 已移到替代登录。} other {# 个 captain 已移到替代登录。}}",
+        "Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}": "登录 {{name}} 已删除。{count, plural, one {# 个 captain 现在使用主机默认登录。} other {# 个 captain 现在使用主机默认登录。}}",
+        "{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}": "{count, plural, one {# 个 captain 使用此登录运行：} other {# 个 captain 使用此登录运行：}}",
+        "{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.": "{{failed}} Admiral 返回了 {{status}}，但没有说明原因。请查看 Admiral 日志，然后重试。",
+        "{{failed}} Check the connection to the Admiral, then try again.": "{{failed}} 请检查与 Admiral 的连接，然后重试。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -24101,7 +24115,14 @@
         "Last Renewed (UTC)": "上次續期 (UTC)",
         "Last Renewal Outcome": "上次續期結果",
         "Renewal Failure Streak": "連續續期失敗次數",
-        "Credential": "憑證"
+        "Credential": "憑證",
+        "{count, plural, one {Bind # captain} other {Bind # captains}}": "{count, plural, one {綁定 # 個 captain} other {綁定 # 個 captain}}",
+        "{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}": "{count, plural, one {# 個 captain 現在使用 {{name}} 執行。} other {# 個 captain 現在使用 {{name}} 執行。}}",
+        "Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}": "登入 {{name}} 已刪除。{count, plural, one {# 個 captain 已移到替代登入。} other {# 個 captain 已移到替代登入。}}",
+        "Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}": "登入 {{name}} 已刪除。{count, plural, one {# 個 captain 現在使用主機預設登入。} other {# 個 captain 現在使用主機預設登入。}}",
+        "{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}": "{count, plural, one {# 個 captain 使用此登入執行：} other {# 個 captain 使用此登入執行：}}",
+        "{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.": "{{failed}} Admiral 回應了 {{status}}，但沒有說明原因。請查看 Admiral 記錄，然後再試一次。",
+        "{{failed}} Check the connection to the Admiral, then try again.": "{{failed}} 請檢查與 Admiral 的連線，然後再試一次。"
       },
       "sections": {}
     },
@@ -31722,7 +31743,14 @@
         "Last Renewed (UTC)": "上次續期 (UTC)",
         "Last Renewal Outcome": "上次續期結果",
         "Renewal Failure Streak": "連續續期失敗次數",
-        "Credential": "憑證"
+        "Credential": "憑證",
+        "{count, plural, one {Bind # captain} other {Bind # captains}}": "{count, plural, one {綁定 # 個 captain} other {綁定 # 個 captain}}",
+        "{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}": "{count, plural, one {# 個 captain 而家用 {{name}} 行。} other {# 個 captain 而家用 {{name}} 行。}}",
+        "Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}": "登入 {{name}} 已刪除。{count, plural, one {# 個 captain 已經搬去替代登入。} other {# 個 captain 已經搬去替代登入。}}",
+        "Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}": "登入 {{name}} 已刪除。{count, plural, one {# 個 captain 而家用主機預設登入。} other {# 個 captain 而家用主機預設登入。}}",
+        "{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}": "{count, plural, one {# 個 captain 用呢個登入行：} other {# 個 captain 用呢個登入行：}}",
+        "{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.": "{{failed}} Admiral 回咗 {{status}}，但冇講原因。睇吓 Admiral 記錄，然後再試一次。",
+        "{{failed}} Check the connection to the Admiral, then try again.": "{{failed}} 檢查吓同 Admiral 嘅連線，然後再試一次。"
       },
       "sections": {}
     },
@@ -39359,7 +39387,14 @@
         "Last Renewed (UTC)": "前回の更新 (UTC)",
         "Last Renewal Outcome": "前回の更新結果",
         "Renewal Failure Streak": "連続した更新失敗",
-        "Credential": "資格情報"
+        "Credential": "資格情報",
+        "{count, plural, one {Bind # captain} other {Bind # captains}}": "{count, plural, one {# 件のキャプテンを紐づけ} other {# 件のキャプテンを紐づけ}}",
+        "{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}": "{count, plural, one {# 件のキャプテンが {{name}} で実行されるようになりました。} other {# 件のキャプテンが {{name}} で実行されるようになりました。}}",
+        "Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}": "ログイン {{name}} を削除しました。{count, plural, one {# 件のキャプテンを代替ログインに移しました。} other {# 件のキャプテンを代替ログインに移しました。}}",
+        "Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}": "ログイン {{name}} を削除しました。{count, plural, one {# 件のキャプテンは現在ホストの既定ログインを使います。} other {# 件のキャプテンは現在ホストの既定ログインを使います。}}",
+        "{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}": "{count, plural, one {# 件のキャプテンがこのログインで実行されています:} other {# 件のキャプテンがこのログインで実行されています:}}",
+        "{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.": "{{failed}} Admiral は理由を示さずに {{status}} を返しました。Admiral のログを確認してから、もう一度お試しください。",
+        "{{failed}} Check the connection to the Admiral, then try again.": "{{failed}} Admiral への接続を確認してから、もう一度お試しください。"
       },
       "sections": {}
     },
@@ -46987,7 +47022,14 @@
         "Last Renewed (UTC)": "Zuletzt erneuert (UTC)",
         "Last Renewal Outcome": "Ergebnis der letzten Erneuerung",
         "Renewal Failure Streak": "Fehlgeschlagene Erneuerungen in Folge",
-        "Credential": "Zugangsdaten"
+        "Credential": "Zugangsdaten",
+        "{count, plural, one {Bind # captain} other {Bind # captains}}": "{count, plural, one {# Captain binden} other {# Captains binden}}",
+        "{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}": "{count, plural, one {# Captain läuft jetzt als {{name}}.} other {# Captains laufen jetzt als {{name}}.}}",
+        "Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}": "Anmeldung {{name}} gelöscht. {count, plural, one {# Captain wurde zur Ersatzanmeldung verschoben.} other {# Captains wurden zur Ersatzanmeldung verschoben.}}",
+        "Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}": "Anmeldung {{name}} gelöscht. {count, plural, one {# Captain verwendet jetzt die Standardanmeldung des Hosts.} other {# Captains verwenden jetzt die Standardanmeldung des Hosts.}}",
+        "{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}": "{count, plural, one {# Captain läuft mit dieser Anmeldung:} other {# Captains laufen mit dieser Anmeldung:}}",
+        "{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.": "{{failed}} Der Admiral hat {{status}} ohne Begründung geantwortet. Prüfen Sie das Protokoll des Admirals und versuchen Sie es dann erneut.",
+        "{{failed}} Check the connection to the Admiral, then try again.": "{{failed}} Prüfen Sie die Verbindung zum Admiral und versuchen Sie es dann erneut."
       },
       "sections": {}
     },
@@ -54615,7 +54657,14 @@
         "Last Renewed (UTC)": "Dernier renouvellement (UTC)",
         "Last Renewal Outcome": "Résultat du dernier renouvellement",
         "Renewal Failure Streak": "Échecs de renouvellement consécutifs",
-        "Credential": "Identifiant"
+        "Credential": "Identifiant",
+        "{count, plural, one {Bind # captain} other {Bind # captains}}": "{count, plural, one {Lier # captain} other {Lier # captains}}",
+        "{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}": "{count, plural, one {# captain s'exécute maintenant en tant que {{name}}.} other {# captains s'exécutent maintenant en tant que {{name}}.}}",
+        "Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}": "Connexion {{name}} supprimée. {count, plural, one {# captain a été déplacé vers la connexion de remplacement.} other {# captains ont été déplacés vers la connexion de remplacement.}}",
+        "Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}": "Connexion {{name}} supprimée. {count, plural, one {# captain utilise maintenant la connexion par défaut de l'hôte.} other {# captains utilisent maintenant la connexion par défaut de l'hôte.}}",
+        "{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}": "{count, plural, one {# captain s'exécute avec cette connexion :} other {# captains s'exécutent avec cette connexion :}}",
+        "{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.": "{{failed}} L'Admiral a répondu {{status}} sans donner de raison. Consultez le journal de l'Admiral, puis réessayez.",
+        "{{failed}} Check the connection to the Admiral, then try again.": "{{failed}} Vérifiez la connexion à l'Admiral, puis réessayez."
       },
       "sections": {}
     },
@@ -62243,7 +62292,14 @@
         "Last Renewed (UTC)": "Ultimo rinnovo (UTC)",
         "Last Renewal Outcome": "Esito dell'ultimo rinnovo",
         "Renewal Failure Streak": "Rinnovi falliti consecutivi",
-        "Credential": "Credenziale"
+        "Credential": "Credenziale",
+        "{count, plural, one {Bind # captain} other {Bind # captains}}": "{count, plural, one {Collega # captain} other {Collega # captain}}",
+        "{count, plural, one {# captain now runs as {{name}}.} other {# captains now run as {{name}}.}}": "{count, plural, one {# captain ora è eseguito come {{name}}.} other {# captain ora sono eseguiti come {{name}}.}}",
+        "Login {{name}} deleted. {count, plural, one {# captain moved to the replacement login.} other {# captains moved to the replacement login.}}": "Accesso {{name}} eliminato. {count, plural, one {# captain spostato sull'accesso sostitutivo.} other {# captain spostati sull'accesso sostitutivo.}}",
+        "Login {{name}} deleted. {count, plural, one {# captain uses the host default login now.} other {# captains use the host default login now.}}": "Accesso {{name}} eliminato. {count, plural, one {# captain usa ora l'accesso predefinito dell'host.} other {# captain usano ora l'accesso predefinito dell'host.}}",
+        "{count, plural, one {# captain runs as this login:} other {# captains run as this login:}}": "{count, plural, one {# captain è eseguito con questo accesso:} other {# captain sono eseguiti con questo accesso:}}",
+        "{{failed}} The Admiral answered {{status}} without a reason. Check the Admiral log, then try again.": "{{failed}} L'Admiral ha risposto {{status}} senza indicare il motivo. Controlla il log dell'Admiral, poi riprova.",
+        "{{failed}} Check the connection to the Admiral, then try again.": "{{failed}} Controlla la connessione all'Admiral, poi riprova."
       },
       "sections": {}
     }

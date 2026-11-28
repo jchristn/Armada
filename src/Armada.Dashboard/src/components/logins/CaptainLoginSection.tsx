@@ -5,7 +5,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import type { Captain } from '../../types/models';
 import { buildCaptainPayload, captainFormFromCaptain } from '../../lib/captainForm';
-import { isHarnessRuntime, LOGIN_MODE_TEXT, loginUsageHeadline, runtimeLoginErrorDetail, runtimeLoginErrorText, type LoginUsageHeadline } from '../../lib/runtimeLogins';
+import { isHarnessRuntime, LOGIN_MODE_TEXT, loginFailureText, loginUsageHeadline, runtimeLoginErrorDetail, type LoginUsageHeadline } from '../../lib/runtimeLogins';
 import { useRuntimeLoginOptions } from '../../lib/useRuntimeLoginOptions';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import CaptainLoginField from './CaptainLoginField';
@@ -68,7 +68,7 @@ export default function CaptainLoginSection({ captain, canManage, onCaptainSaved
       onCaptainSaved(saved);
     } catch (err: unknown) {
       const detail = runtimeLoginErrorDetail(err);
-      setFieldError(detail ? (detail.reason || t(runtimeLoginErrorText(detail.code) ?? 'Save failed.')) : (err instanceof Error ? err.message : t('Save failed.')));
+      setFieldError(detail?.reason || loginFailureText(err, t('Save failed.'), t));
     } finally {
       setSaving(false);
     }

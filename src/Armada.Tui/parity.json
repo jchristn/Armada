@@ -3255,6 +3255,14 @@
     },
     {
       "kind": "api",
+      "key": "getRuntimeLoginsSummary",
+      "status": "implemented",
+      "tui": "ArmadaClient.RuntimeLogins.GetSummaryAsync",
+      "workstream": "W0.2",
+      "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "tui": "ArmadaClient.Server.GetSettingsAsync",
