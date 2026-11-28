@@ -394,6 +394,14 @@ namespace Armada.Core.Services
             if (logins.Count == 0) return null;
 
             HashSet<string> loginIds = new HashSet<string>(logins.Select(f => f.LoginId), StringComparer.Ordinal);
+            return LoginConcurrencyBlocker(logins, selection.Visible.Where(c => c.LoginId != null && loginIds.Contains(c.LoginId)).SelectMany(c => c.ActiveMissionIds));
+        }
+
+        // The LoginConcurrencyLimit hold for logins at their MaxConcurrentMissions, naming the missions that hold the slots.
+        // Shared by admission and by the claim transaction's re-check (a claim refused because a concurrent dispatch took
+        // the login's last slot).
+        internal static MissionAssignmentBlocker LoginConcurrencyBlocker(List<RuntimeLoginRoutingFact> logins, IEnumerable<string> blockingMissionIds)
+        {
             MissionAssignmentBlocker blocker = new MissionAssignmentBlocker
             {
                 Reason = MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit,
@@ -402,7 +410,7 @@ namespace Armada.Core.Services
                     .Select(f => "login " + f.LoginId + " runs " + f.ActiveMissionCount + " / limit " + f.MaxConcurrentMissions!.Value))
                     + ". A slot opens when a mission on the login finishes."
             };
-            blocker.SetBlockingMissions(selection.Visible.Where(c => c.LoginId != null && loginIds.Contains(c.LoginId)).SelectMany(c => c.ActiveMissionIds));
+            blocker.SetBlockingMissions(blockingMissionIds);
             foreach (RuntimeLoginRoutingFact login in logins.Take(MissionAssignmentBlocker.MaxListed))
             {
                 int limit = login.MaxConcurrentMissions!.Value;

@@ -96,12 +96,18 @@ namespace Armada.Core.Database
             using DbTransaction tx = await BeginAdmissionTransactionAsync(selection, token).ConfigureAwait(false);
             try
             {
+                // The login lock comes first, before any mission, captain or account lock, so claims for two captains on
+                // one capped login serialize on the login row and never wait on each other's captain rows.
+                await LockCappedLoginAsync(tx, captainId, token).ConfigureAwait(false);
                 if (selection != null && !await SelectionScopeMatchesAsync(tx, selection, captainId, missionId, pendingOnly: true, token).ConfigureAwait(false)) return false;
                 if (selection?.Decision.Mode == UsageSelectionModeEnum.Enforce && !await LockSelectionMissionAsync(tx, selection, "Pending", token).ConfigureAwait(false)) return false;
                 using DbCommand row = Command(tx, "UPDATE captains SET active_mission_count=active_mission_count WHERE id=@id;", captainId);
                 await row.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 if (selection?.Decision.Mode == UsageSelectionModeEnum.Enforce
                     && !await CaptainSelectionEnforcement.ValidateEnforcementAsync(_Connection, tx, selection, ceiling, token).ConfigureAwait(false)) return false;
+                // ML-2.9 follow-up: admission checked the login's MaxConcurrentMissions from counts read before this
+                // transaction; a concurrent dispatch may have taken the last slot since, so it is checked again here.
+                if (!await LoginHasRoomAsync(tx, captainId, token).ConfigureAwait(false)) return false;
                 // Updating the captain row serializes claims before the unique mission-slot insertion.
                 using DbCommand claim = Command(tx, @"UPDATE captains SET state='Working',
                     last_heartbeat_utc=@now,last_update_utc=@now,last_assigned_utc=@now,active_mission_count=active_mission_count+1
@@ -133,6 +139,40 @@ namespace Armada.Core.Database
                 await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                 return false;
             }
+        }
+
+        // Lock the captain's runtime login row when the login caps its concurrent missions. A login without a cap is not
+        // locked, so its claims do not serialize.
+        private async Task LockCappedLoginAsync(DbTransaction transaction, string captainId, CancellationToken token)
+        {
+            using DbCommand locked = Command(transaction, "UPDATE runtime_logins SET max_concurrent_missions=max_concurrent_missions "
+                + "WHERE id=(SELECT login_id FROM captains WHERE id=@id) AND max_concurrent_missions IS NOT NULL;", captainId);
+            await locked.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+        }
+
+        // Whether the captain's runtime login has a free slot: no login, no cap, or fewer missions across the login's
+        // captains than MaxConcurrentMissions. Read under the login lock; MySQL reads the counts with a locking read, so a
+        // claim that committed after this transaction's snapshot is counted.
+        private async Task<bool> LoginHasRoomAsync(DbTransaction transaction, string captainId, CancellationToken token)
+        {
+            using DbCommand limit = Command(transaction, "SELECT l.id, l.max_concurrent_missions FROM runtime_logins l JOIN captains c ON c.login_id=l.id "
+                + "WHERE c.id=@id AND l.max_concurrent_missions IS NOT NULL;", captainId);
+            string? loginId = null;
+            int maximum = 0;
+            using (DbDataReader reader = await limit.ExecuteReaderAsync(token).ConfigureAwait(false))
+            {
+                if (await reader.ReadAsync(token).ConfigureAwait(false))
+                {
+                    loginId = Convert.ToString(reader[0], CultureInfo.InvariantCulture);
+                    maximum = Convert.ToInt32(reader[1], CultureInfo.InvariantCulture);
+                }
+            }
+
+            if (String.IsNullOrEmpty(loginId)) return true;
+            using DbCommand running = Command(transaction, "SELECT COALESCE(SUM(active_mission_count),0) FROM captains WHERE login_id=@value"
+                + (_Mysql ? " LOCK IN SHARE MODE" : "") + ";", value: loginId);
+            int count = Convert.ToInt32(await running.ExecuteScalarAsync(token).ConfigureAwait(false), CultureInfo.InvariantCulture);
+            return count < maximum;
         }
 
         // The recorded decision must name this captain and mission, and both must share its tenant and owner.

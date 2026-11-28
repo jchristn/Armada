@@ -166,7 +166,7 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(signIn.NoteDetails.All(n => n.Key != null && n.Template != null), "notes carry keys and catalog templates");
                 AssertTrue(signIn.NoteDetails.Any(n => n.Key == Armada.Core.Services.RuntimeLoginSignInNotes.ConfirmAccount), "the confirm-account note is keyed");
                 AssertTrue(signIn.Commands.Any(command => command.Command.Contains(signInDirectory, StringComparison.Ordinal)), "the commands name the temp directory");
-                AssertTrue(Directory.Exists(signInDirectory), "sign-in created the temp directory");
+                AssertFalse(Directory.Exists(signInDirectory), "showing sign-in commands creates nothing (UX2-T20); the command creates the directory when it runs");
 
                 await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.VerifyAsync("rlg_missing"), "verify unknown", 404, 404);
                 await ClientContract.ExpectErrorAsync(() => c.RuntimeLogins.DiscoverAsync("hbr_missing"), "discover unknown harbor", 404, 404);

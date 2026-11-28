@@ -138,7 +138,7 @@ namespace Armada.Core.Database
             string scope = membershipId != null ? "m.id=@membership" : "m.effective_to_utc IS NULL AND m.captain_id IN (" + String.Join(",", names) + ")";
             using DbCommand command = Command(connection, transaction, @"SELECT m.id AS membership_id,m.captain_id,m.host_id,m.runtime,m.account_key,m.provider,m.configuration_revision,m.effective_from_utc,
                 l.capture_context_key,l.last_good_snapshot_id,l.last_good_captured_utc,l.last_good_status,l.effective_interval_seconds,
-                s.source,s.windows_json,s.probe_started_utc,
+                s.source,s.windows_json,s.probe_started_utc,s.login_id AS snapshot_login_id,
                 (SELECT MAX(c.retry_after_utc) FROM usage_account_cooldowns c WHERE c.tenant_id=m.tenant_id AND c.host_id=m.host_id AND c.runtime=m.runtime AND c.account_key=m.account_key AND c.active=1) AS cooldown_until_utc
                 FROM usage_account_memberships m
                 LEFT JOIN usage_latest_state l ON l.tenant_id=m.tenant_id AND l.host_id=m.host_id AND l.runtime=m.runtime AND l.account_key=m.account_key AND l.expired_utc IS NULL
@@ -162,7 +162,7 @@ namespace Armada.Core.Database
                     EffectiveFromUtc = Date("effective_from_utc")!.Value,
                     Status = Enum.TryParse(Text("last_good_status"), out UsageSnapshotStatusEnum status) ? status : UsageSnapshotStatusEnum.Failed,
                     Source = Enum.TryParse(Text("source"), out UsageCaptureSourceEnum source) ? source : UsageCaptureSourceEnum.Derived,
-                    WindowsJson = Text("windows_json"),
+                    WindowsJson = Text("windows_json"), SnapshotLoginId = Text("snapshot_login_id"),
                     EffectiveIntervalSeconds = reader["effective_interval_seconds"] == DBNull.Value ? 60 : Convert.ToInt32(reader["effective_interval_seconds"], CultureInfo.InvariantCulture)
                 });
             }

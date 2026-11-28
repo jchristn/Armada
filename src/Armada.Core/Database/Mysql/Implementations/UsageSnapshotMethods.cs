@@ -85,6 +85,7 @@ namespace Armada.Core.Database.Mysql.Implementations
                     MysqlCommandHelper.Add(cmd, "@windows_json", snapshot.WindowsJson);
                     MysqlCommandHelper.Add(cmd, "@raw_excerpt", snapshot.RawExcerpt);
                     MysqlCommandHelper.Add(cmd, "@error_code", String.IsNullOrEmpty(snapshot.ErrorCode) ? null : snapshot.ErrorCode);
+                    MysqlCommandHelper.Add(cmd, "@login_id", String.IsNullOrEmpty(snapshot.LoginId) ? null : snapshot.LoginId);
                 }, token).ConfigureAwait(false);
 
                 foreach (string captainId in members)
@@ -479,6 +480,7 @@ namespace Armada.Core.Database.Mysql.Implementations
             snapshot.WindowsJson = MysqlCommandHelper.ReadString(reader["windows_json"]);
             snapshot.RawExcerpt = MysqlCommandHelper.ReadString(reader["raw_excerpt"]);
             snapshot.ErrorCode = MysqlCommandHelper.ReadString(reader["error_code"]);
+            snapshot.LoginId = MysqlCommandHelper.ReadString(reader["login_id"]);
             return snapshot;
         }
 

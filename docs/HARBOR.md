@@ -214,7 +214,7 @@ Where the rows come from:
 
 - **This computer.** Harbor runs the same discovery the Admiral asks a Harbor for (`runtimeLoginDiscover`): the default
   location of each harness CLI installed here, and each directory under the managed root
-  (`RuntimeLogins.ManagedRoot` in `~/.armada-harbor/settings.json`, default `~/.armada/logins`) whose contents identify
+  (`RuntimeLogins.ManagedRoot` in `~/.armada-harbor/settings.json`, default `~/.armada/logins`, or `<ARMADA_HARBOR_HOME>/logins` when `ARMADA_HARBOR_HOME` is set) whose contents identify
   a harness. It probes each one with the harness's own status command, as Verify does.
 - **The Admiral.** When the Admiral can be asked (the link address maps to its REST address and the access key may
   read captains), Harbor also lists the logins the Admiral tracks on this Harbor, with their usage

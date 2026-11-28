@@ -223,7 +223,7 @@ namespace Armada.DemoSeed
 
             UsageSnapshot snapshot = new UsageSnapshot
             {
-                TenantId = _Tenant, HostId = _AdmiralHostId, HarborId = null, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
+                TenantId = _Tenant, HostId = _AdmiralHostId, HarborId = null, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey, LoginId = login.Id,
                 CapturedUtc = captured, ReceivedUtc = captured, Status = UsageSnapshotStatusEnum.Ok,
                 Source = login.Runtime == AgentRuntimeEnum.Codex ? UsageCaptureSourceEnum.AppServer : UsageCaptureSourceEnum.OAuthEndpoint,
                 WindowsJson = UsageWindowsJson.Serialize(windows)

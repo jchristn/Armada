@@ -96,7 +96,7 @@ namespace Armada.Harbor
         public HarborLoginMonitor(HarborSession session)
         {
             _Session = session ?? throw new ArgumentNullException(nameof(session));
-            RuntimeLoginHost.Configure(_Session.Settings.RuntimeLogins);
+            RuntimeLoginHost.Configure(_Session.Settings.RuntimeLogins, HarborAppSettings.LoginDataDirectory());
             _Operations = new RuntimeLoginHostOperations();
             _Inventory = new RuntimeLoginLocalInventory(_Operations);
             _Terminal = new RuntimeLoginTerminalLauncher(_Operations, Path.Combine(HarborAppSettings.SettingsDirectory(), "launchers"));

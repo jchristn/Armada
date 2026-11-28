@@ -1577,7 +1577,8 @@ namespace Armada.Core.Database.Mysql
                 Armada.Core.Database.MissionCaptainTargetSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Mysql),
                 Armada.Core.Database.PersonaLoginMatchersSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Mysql),
                 Armada.Core.Database.PipelineStageCaptainTargetSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Mysql),
-                Armada.Core.Database.VoyageCaptainAssignmentsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Mysql)
+                Armada.Core.Database.VoyageCaptainAssignmentsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Mysql),
+                Armada.Core.Database.UsageSnapshotLoginSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Mysql)
 
             };
         }

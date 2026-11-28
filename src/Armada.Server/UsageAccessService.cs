@@ -99,7 +99,7 @@ namespace Armada.Server
             foreach (UsageSnapshot row in page.Objects)
             {
                 rows.Add(new UsageSnapshotView { Id = row.Id, TenantId = row.TenantId, HostId = row.HostId, HarborId = row.HarborId,
-                    Runtime = row.Runtime, Provider = row.Provider, AccountKey = row.AccountKey, CapturedUtc = row.CapturedUtc,
+                    Runtime = row.Runtime, Provider = row.Provider, AccountKey = row.AccountKey, LoginId = row.LoginId, CapturedUtc = row.CapturedUtc,
                     ObservedUtc = row.CapturedUtc, Status = row.Status, ErrorCode = row.ErrorCode, Windows = UsageWindowsJson.Deserialize(row.WindowsJson),
                     CaptainIds = await _Database.UsageSnapshots.ReadCaptainsAsync(row.Id, query.TenantId!).ConfigureAwait(false) });
             }
@@ -108,7 +108,23 @@ namespace Armada.Server
         }
 
         /// <summary>LatestAsync: account usage contract.</summary>
-        public async Task<EnumerationResult<UsageSnapshotView>> LatestAsync(AuthContext caller, UsageQuery query)
+        public Task<EnumerationResult<UsageSnapshotView>> LatestAsync(AuthContext caller, UsageQuery query)
+            => LatestAsync(caller, query, null);
+
+        /// <summary>
+        /// Latest account usage, optionally restricted to observations captured under the given runtime logins. With
+        /// <paramref name="loginIds"/> set, an account is kept only when the observation its windows come from (the last
+        /// good snapshot, else the last error) was captured under one of those logins, so a login never shows usage its
+        /// captains reported while bound to another login (UX2-T19).
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="query">Filters and paging.</param>
+        /// <param name="loginIds">Runtime login ids to keep, or null for no login filter.</param>
+        /// <returns>One page of latest views.</returns>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not authenticated or is out of scope.</exception>
+        /// <exception cref="ArgumentException">Thrown when a filter or paging value is invalid.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when a named captain or Harbor is not in the caller's tenant.</exception>
+        public async Task<EnumerationResult<UsageSnapshotView>> LatestAsync(AuthContext caller, UsageQuery query, IReadOnlyCollection<string>? loginIds)
         {
             using UsageTelemetryOperation telemetry = UsageTelemetry.Start("latest-query");
             Stopwatch timer = Stopwatch.StartNew();
@@ -148,6 +164,12 @@ namespace Armada.Server
                 if (query.CaptainIds != null && !query.CaptainIds.Any(members.Contains)) continue;
                 UsageSnapshot? snapshot = id == null ? null : await _Database.UsageSnapshots.ReadAsync(id, query.TenantId!).ConfigureAwait(false);
                 if (query.HarborId != null && state.HostId != query.HarborId) continue;
+                // The windows come from the last good observation, so that observation's login is the view's login.
+                UsageSnapshot? windowsSource = snapshot;
+                if (failed && state.LastGoodSnapshotId != null && state.LastGoodSnapshotId != id)
+                    windowsSource = await _Database.UsageSnapshots.ReadAsync(state.LastGoodSnapshotId, query.TenantId!).ConfigureAwait(false) ?? snapshot;
+                string? loginId = windowsSource?.LoginId;
+                if (loginIds != null && (loginId == null || !loginIds.Contains(loginId))) continue;
                 DateTime capturedUtc = (failed ? state.LastErrorCapturedUtc : state.LastGoodCapturedUtc) ?? state.LastUpdateUtc;
                 if ((query.FromUtc.HasValue && capturedUtc < query.FromUtc.Value) || (query.ToUtc.HasValue && capturedUtc >= query.ToUtc.Value)) continue;
                 int requestedInterval = state.RequestedIntervalSeconds ?? 300;
@@ -163,7 +185,7 @@ namespace Armada.Server
                 }
                 int interval = state.EffectiveIntervalSeconds ?? Math.Max(requestedInterval, _Settings.MinimumIntervalSeconds);
                 rows.Add(new UsageSnapshotView { Id = id, AccountId = state.Id, TenantId = state.TenantId, HostId = state.HostId, HarborId = snapshot?.HarborId ?? (state.HostId.StartsWith("hbr_", StringComparison.Ordinal) ? state.HostId : null),
-                    Runtime = state.Runtime, Provider = state.Provider, AccountKey = state.AccountKey, CaptainIds = members.Distinct(StringComparer.Ordinal).OrderBy(member => member, StringComparer.Ordinal).ToList(),
+                    Runtime = state.Runtime, Provider = state.Provider, AccountKey = state.AccountKey, LoginId = loginId, CaptainIds = members.Distinct(StringComparer.Ordinal).OrderBy(member => member, StringComparer.Ordinal).ToList(),
                     CapturedUtc = (failed ? state.LastErrorCapturedUtc : state.LastGoodCapturedUtc) ?? state.LastUpdateUtc,
                     ObservedUtc = state.LastGoodCapturedUtc, Status = (failed ? state.LastErrorStatus : state.LastGoodStatus) ?? Armada.Core.Enums.UsageSnapshotStatusEnum.Failed,
                     ErrorCode = failed ? state.LastErrorCode : null, Windows = UsageWindowsJson.Deserialize(state.LastGoodWindowsJson),

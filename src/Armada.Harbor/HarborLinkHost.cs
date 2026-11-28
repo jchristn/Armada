@@ -118,7 +118,7 @@ namespace Armada.Harbor
                 // Runtime logins hosted here: this process's planner and Antigravity probe follow the Harbor's RuntimeLogins
                 // settings, and every launch, usage check and exclusive login operation on this host shares the one lease
                 // table (RuntimeLoginHost.Leases).
-                Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins);
+                Armada.Runtimes.Logins.RuntimeLoginHost.Configure(_Settings.RuntimeLogins, HarborAppSettings.LoginDataDirectory());
                 // Built after Configure, so probe, discovery, sign-in and import use the configured planner and managed root.
                 _RuntimeLoginHandler = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
                 // The Admiral's "Open terminal" for a login on this Harbor opens a sign-in terminal on this desktop, with the

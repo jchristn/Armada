@@ -4847,6 +4847,9 @@ unavailable
 #### GET /api/v1/runtime-logins/{id}/sign-in
 
 The exact command that signs this login in on its host. Armada never runs it; the operator does, then verifies.
+Asking for the commands writes nothing on the host. A login with no directory is assigned
+`<ManagedRoot>/<login id>` (stored on the login, returned as `ConfigDirectory`); while that directory does not exist,
+each command starts by creating it owner-only, so it appears only when the sign-in runs (1.6.0).
 
 **Permission:** TenantAdmin
 
@@ -4936,14 +4939,16 @@ is not connected; `503` (`RuntimeLoginOperationsUnavailable`) when this Admiral 
 
 #### GET /api/v1/runtime-logins/{id}/usage
 
-The latest usage snapshot for each account the login's bound captains report (five-hour, weekly and model windows,
-band, freshness).
+The latest usage snapshot for each account observed under this login (five-hour, weekly and model windows, band,
+freshness). A snapshot belongs to the login it was captured under: after a captain is bound to another login, the
+usage it reported before stays with the login it was captured under, and the new login shows only what is captured
+under it.
 
 **Permission:** Authenticated
 
 **Response:** `200 OK` - `RuntimeLoginUsage`: `LoginId`, `CaptainIds` (bound captains read, at most 100), `Snapshots`
-(at most 100 [UsageSnapshotView](#account-usage) rows, newest first) and `EvaluatedUtc`. Empty lists when nothing was
-captured yet.
+(at most 100 [UsageSnapshotView](#account-usage) rows, newest first) and `EvaluatedUtc`. `Snapshots` is empty when
+nothing was captured under this login yet, for example a login that was just added and bound.
 
 #### GET /api/v1/runtime-logins/{id}/captains
 
@@ -5051,9 +5056,10 @@ key or delete. Reactivate with `PUT` and `"Active": true`, which wakes dispatch 
 
 #### RuntimeLoginUsageSummary
 
-Compact usage of a login, from the newest usage snapshot of the accounts its captains report (whole-account windows
-only, not per-model ones). Percentages and times only; no account keys. A login with no captains or nothing captured
-yet has `Band` `Unknown`, `Stale` true and `SnapshotCount` 0.
+Compact usage of a login, from the newest usage snapshot captured under the login (whole-account windows only, not
+per-model ones). Percentages and times only; no account keys. A snapshot a captain reported while bound to another
+login never counts here. A login with nothing captured under it yet has `Band` `Unknown`, `Stale` true and
+`SnapshotCount` 0.
 
 | Field | Type | Description |
 |---|---|---|
@@ -5064,7 +5070,7 @@ yet has `Band` `Unknown`, `Stale` true and `SnapshotCount` 0.
 | `ObservedUtc` | datetime? | Newest successful observation |
 | `Stale` | bool | The observation is older than twice its capture interval, the last capture failed, or there is none |
 | `Status` | string? | Status of the newest capture (`UsageSnapshotStatusEnum`) |
-| `SnapshotCount` | int | Account snapshots the login's captains report |
+| `SnapshotCount` | int | Account snapshots captured under the login |
 
 #### RuntimeLoginOverview
 
@@ -11257,7 +11263,11 @@ age and stale flag. Explicit dates still restrict latest observations. Latest su
 `sortDirection=ascending|descending` (default descending), before paging, with stable
 account ID tie-breaking. The legacy `totalTokens` default maps to `updated`.
 `UsageSnapshotView.AccountId` is the stable persisted `ust_` account-state ID;
-`Id` remains the selected observation ID for compatibility.
+`Id` remains the selected observation ID for compatibility. `UsageSnapshotView.LoginId`
+(1.6.0) is the runtime login the shown observation was captured under (for latest,
+the observation the windows come from), or null for the host default login and for
+observations stored before migration 150. Unlike `CaptainIds`, it does not follow a
+captain that was later bound to another login.
 
 Migration 116 makes capture atomic across the raw observation, latest account state
 and durable captain links on every database provider. Requested/effective intervals

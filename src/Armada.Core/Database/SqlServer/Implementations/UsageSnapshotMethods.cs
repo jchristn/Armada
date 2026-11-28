@@ -91,6 +91,7 @@ namespace Armada.Core.Database.SqlServer.Implementations
                     SqlServerCommandHelper.Add(cmd, "@windows_json", snapshot.WindowsJson);
                     SqlServerCommandHelper.Add(cmd, "@raw_excerpt", snapshot.RawExcerpt);
                     SqlServerCommandHelper.Add(cmd, "@error_code", String.IsNullOrEmpty(snapshot.ErrorCode) ? null : snapshot.ErrorCode);
+                    SqlServerCommandHelper.Add(cmd, "@login_id", String.IsNullOrEmpty(snapshot.LoginId) ? null : snapshot.LoginId);
                 }, token).ConfigureAwait(false);
 
                 foreach (string captainId in members)
@@ -485,6 +486,7 @@ namespace Armada.Core.Database.SqlServer.Implementations
             snapshot.WindowsJson = SqlServerCommandHelper.ReadString(reader["windows_json"]);
             snapshot.RawExcerpt = SqlServerCommandHelper.ReadString(reader["raw_excerpt"]);
             snapshot.ErrorCode = SqlServerCommandHelper.ReadString(reader["error_code"]);
+            snapshot.LoginId = SqlServerCommandHelper.ReadString(reader["login_id"]);
             return snapshot;
         }
 

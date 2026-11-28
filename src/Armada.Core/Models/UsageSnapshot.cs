@@ -134,6 +134,14 @@ namespace Armada.Core.Models
         /// </summary>
         public string? ErrorCode { get; set; } = null;
 
+        /// <summary>
+        /// Runtime login (<c>rlg_</c>) the snapshot was captured under, recorded at capture time
+        /// (usage_snapshots.login_id, migration 150). Null for the host default login and for snapshots stored before
+        /// migration 150. A login's usage and lowest-usage routing read only snapshots captured under that login, never
+        /// a snapshot taken while one of its captains was bound to another login.
+        /// </summary>
+        public string? LoginId { get; set; } = null;
+
         #endregion
 
         #region Private-Members

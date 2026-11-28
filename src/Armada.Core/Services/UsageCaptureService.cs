@@ -669,7 +669,8 @@ namespace Armada.Core.Services
                 Source = probe.Source,
                 WindowsJson = UsageWindowsJson.Serialize(probe.Windows),
                 RawExcerpt = CapExcerpt(probe.RawExcerpt),
-                ErrorCode = probe.ErrorCode
+                ErrorCode = probe.ErrorCode,
+                LoginId = String.IsNullOrWhiteSpace(group.LoginId) ? null : group.LoginId
             };
 
             UsageLatestState? latestState = await BuildLatestStateAsync(group, memberCaptainIds, snapshot, token).ConfigureAwait(false);

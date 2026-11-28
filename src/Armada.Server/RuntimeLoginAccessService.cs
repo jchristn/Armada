@@ -328,12 +328,14 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Usage read model for a login: the latest snapshot of each account its captains report.
+        /// Usage read model for a login: the latest snapshot of each account observed under this login. A snapshot is
+        /// attributed to the login it was captured under, so usage a captain reported while bound to another login never
+        /// appears here, and a login nothing was captured under yet has no snapshots (Unknown usage).
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="id">Login id.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The usage view, empty when nothing was captured.</returns>
+        /// <returns>The usage view, empty when nothing was captured under the login.</returns>
         /// <exception cref="KeyNotFoundException">Thrown when the login does not exist in the caller's scope.</exception>
         public async Task<RuntimeLoginUsage> UsageAsync(AuthContext caller, string id, CancellationToken token = default)
         {
@@ -341,16 +343,19 @@ namespace Armada.Server
             List<Captain> bound = await _Logins.EnumerateCaptainsAsync(login.TenantId, login.Id, token).ConfigureAwait(false);
             RuntimeLoginUsage usage = new RuntimeLoginUsage { LoginId = login.Id };
             usage.CaptainIds = bound.Select(c => c.Id).Take(RuntimeLoginUsage.MaxCaptains).ToList();
-            if (_Usage == null || usage.CaptainIds.Count == 0 || String.IsNullOrEmpty(login.TenantId)) return usage;
-            UsageQuery query = new UsageQuery { TenantId = login.TenantId, CaptainIds = new List<string>(usage.CaptainIds), PageNumber = 1, PageSize = 100, SortBy = "updated", SortDirection = "descending" };
-            EnumerationResult<UsageSnapshotView> latest = await _Usage.LatestAsync(caller, query).ConfigureAwait(false);
+            if (_Usage == null || String.IsNullOrEmpty(login.TenantId)) return usage;
+            UsageQuery query = new UsageQuery { TenantId = login.TenantId, PageNumber = 1, PageSize = 100, SortBy = "updated", SortDirection = "descending" };
+            HashSet<string> loginIds = new HashSet<string>(StringComparer.Ordinal) { login.Id };
+            EnumerationResult<UsageSnapshotView> latest = await _Usage.LatestAsync(caller, query, loginIds).ConfigureAwait(false);
             usage.Snapshots = latest.Objects.Take(RuntimeLoginUsage.MaxCaptains).ToList();
             return usage;
         }
 
         /// <summary>
         /// Attach the compact usage summary to each login: one latest-usage read per tenant on the page, matched to each
-        /// login through the captains bound to it. A login with no captains or no captured usage gets an Unknown summary.
+        /// login by the login its snapshots were captured under, never through the captains bound to it now (a captain's
+        /// earlier snapshots belong to the login it was bound to then). A login with no captured usage gets an Unknown
+        /// summary.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="logins">Logins to annotate (already scoped to the caller).</param>
@@ -362,46 +367,39 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(logins);
             RuntimeLoginUsageSummaryBuilder builder = new RuntimeLoginUsageSummaryBuilder { ComfortableHeadroomPercent = _Settings.EffectiveUsageSelection.ComfortableHeadroomPercent };
-            Dictionary<string, List<string>> captainsByLogin = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-            foreach (RuntimeLogin login in logins)
-            {
-                token.ThrowIfCancellationRequested();
-                List<Captain> bound = await _Logins.EnumerateCaptainsAsync(login.TenantId, login.Id, token).ConfigureAwait(false);
-                captainsByLogin[login.Id] = bound.Select(c => c.Id).ToList();
-            }
-
-            Dictionary<string, List<UsageSnapshotView>> snapshotsByTenant = new Dictionary<string, List<UsageSnapshotView>>(StringComparer.Ordinal);
+            Dictionary<string, List<UsageSnapshotView>> snapshotsByLogin = new Dictionary<string, List<UsageSnapshotView>>(StringComparer.Ordinal);
             if (_Usage != null)
             {
                 foreach (IGrouping<string, RuntimeLogin> tenant in logins.Where(l => !String.IsNullOrEmpty(l.TenantId)).GroupBy(l => l.TenantId!, StringComparer.Ordinal))
                 {
-                    List<string> captainIds = tenant.SelectMany(l => captainsByLogin[l.Id]).Distinct(StringComparer.Ordinal).ToList();
-                    if (captainIds.Count == 0) continue;
-                    // The usage read takes at most 100 captain ids and returns at most 100 rows per page.
+                    HashSet<string> loginIds = new HashSet<string>(tenant.Select(l => l.Id), StringComparer.Ordinal);
+                    // The usage read returns at most 100 rows per page.
                     Dictionary<string, UsageSnapshotView> found = new Dictionary<string, UsageSnapshotView>(StringComparer.Ordinal);
-                    for (int start = 0; start < captainIds.Count; start += _UsageBatch)
+                    for (int pageNumber = 1; pageNumber <= _UsageMaxPages; pageNumber++)
                     {
-                        List<string> batch = captainIds.Skip(start).Take(_UsageBatch).ToList();
-                        for (int pageNumber = 1; pageNumber <= _UsageMaxPages; pageNumber++)
-                        {
-                            token.ThrowIfCancellationRequested();
-                            UsageQuery query = new UsageQuery { TenantId = tenant.Key, CaptainIds = batch, PageNumber = pageNumber, PageSize = _UsageBatch, SortBy = "updated", SortDirection = "descending" };
-                            EnumerationResult<UsageSnapshotView> latest = await _Usage.LatestAsync(caller, query).ConfigureAwait(false);
-                            foreach (UsageSnapshotView view in latest.Objects) found[view.AccountId ?? view.Id ?? Guid.NewGuid().ToString("N")] = view;
-                            if (pageNumber >= latest.TotalPages) break;
-                        }
+                        token.ThrowIfCancellationRequested();
+                        UsageQuery query = new UsageQuery { TenantId = tenant.Key, PageNumber = pageNumber, PageSize = _UsageBatch, SortBy = "updated", SortDirection = "descending" };
+                        EnumerationResult<UsageSnapshotView> latest = await _Usage.LatestAsync(caller, query, loginIds).ConfigureAwait(false);
+                        foreach (UsageSnapshotView view in latest.Objects) found[view.AccountId ?? view.Id ?? Guid.NewGuid().ToString("N")] = view;
+                        if (pageNumber >= latest.TotalPages) break;
                     }
 
-                    snapshotsByTenant[tenant.Key] = found.Values.ToList();
+                    foreach (UsageSnapshotView view in found.Values)
+                    {
+                        if (view.LoginId == null) continue;
+                        if (!snapshotsByLogin.TryGetValue(view.LoginId, out List<UsageSnapshotView>? attributed))
+                        {
+                            attributed = new List<UsageSnapshotView>();
+                            snapshotsByLogin[view.LoginId] = attributed;
+                        }
+                        attributed.Add(view);
+                    }
                 }
             }
 
             foreach (RuntimeLogin login in logins)
             {
-                HashSet<string> captains = new HashSet<string>(captainsByLogin[login.Id], StringComparer.Ordinal);
-                List<UsageSnapshotView> mine = new List<UsageSnapshotView>();
-                if (captains.Count > 0 && !String.IsNullOrEmpty(login.TenantId) && snapshotsByTenant.TryGetValue(login.TenantId!, out List<UsageSnapshotView>? tenantSnapshots))
-                    mine = tenantSnapshots.Where(s => s.CaptainIds != null && s.CaptainIds.Any(captains.Contains)).ToList();
+                List<UsageSnapshotView> mine = snapshotsByLogin.TryGetValue(login.Id, out List<UsageSnapshotView>? attributed) ? attributed : new List<UsageSnapshotView>();
                 login.Usage = builder.Build(mine);
             }
         }

@@ -117,7 +117,7 @@ namespace Test.Shared.Suites.Services
                 RuntimeLoginSignIn signIn = await fixture.Operations.GetSignInAsync(tenant, fresh.Id, ct).ConfigureAwait(false);
                 string expected = Path.Combine(kit.Platform.ManagedRoot, fresh.Id);
                 AssertEqual(expected, signIn.ConfigDirectory);
-                AssertTrue(Directory.Exists(expected), "created on the host");
+                AssertFalse(Directory.Exists(expected), "showing sign-in commands creates nothing on the host (UX2-T20)");
                 AssertTrue(signIn.Commands.Count >= 2, "a command per shell");
                 AssertContains("--email work@example.net", signIn.Commands[0].Command);
                 AssertFalse(signIn.CanOpenTerminal, "the Admiral host has no Harbor terminal");
@@ -169,8 +169,11 @@ namespace Test.Shared.Suites.Services
 
                 harbor.Client.RuntimeLoginHandler = kit.Operations;
                 RuntimeLoginSignIn signIn = await fixture.Operations.GetSignInAsync(tenant, login.Id, ct).ConfigureAwait(false);
-                AssertEqual(Path.Combine(kit.Platform.ManagedRoot, login.Id), signIn.ConfigDirectory, "created on the Harbor host");
+                AssertEqual(Path.Combine(kit.Platform.ManagedRoot, login.Id), signIn.ConfigDirectory, "assigned on the Harbor host");
+                AssertFalse(Directory.Exists(signIn.ConfigDirectory!), "showing sign-in commands creates nothing on the Harbor host (UX2-T20)");
                 AssertEqual(RuntimeLoginPlatforms.CurrentPlatform(), signIn.HostPlatform);
+                // The operator runs the sign-in command, which creates the directory owner-only.
+                kit.Platform.CreatePrivateDirectory(signIn.ConfigDirectory!);
                 RuntimeLogin verified = await fixture.Operations.VerifyAsync(tenant, login.Id, ct).ConfigureAwait(false);
                 AssertEqual(RuntimeLoginStatusEnum.SignedIn, verified.Status, verified.StatusDetail);
                 AssertEqual("personal@example.com", verified.AccountEmail);

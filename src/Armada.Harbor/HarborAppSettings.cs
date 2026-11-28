@@ -341,6 +341,18 @@ namespace Armada.Harbor
             return Path.Combine(home, ".armada-harbor");
         }
 
+        /// <summary>
+        /// The folder this Harbor resolves the default runtime login root under (UX2-T20): the ARMADA_HARBOR_HOME folder when
+        /// that variable is set, so a relocated Harbor creates its logins in <c>&lt;ARMADA_HARBOR_HOME&gt;/logins</c> and
+        /// nothing under the real home; null otherwise, which keeps the 1.6.0 default <c>~/.armada/logins</c>.
+        /// </summary>
+        /// <returns>Full path, or null.</returns>
+        public static string? LoginDataDirectory()
+        {
+            string? overrideDir = Environment.GetEnvironmentVariable("ARMADA_HARBOR_HOME");
+            return String.IsNullOrWhiteSpace(overrideDir) ? null : SettingsDirectory();
+        }
+
         #endregion
     }
 }

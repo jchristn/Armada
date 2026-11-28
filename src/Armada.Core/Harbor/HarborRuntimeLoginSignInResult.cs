@@ -11,12 +11,14 @@ namespace Armada.Core.Harbor
         #region Public-Members
 
         /// <summary>
-        /// The login directory on the host (created owner-only when it was missing), or null for a host default login.
+        /// The login directory on the host, or null for a host default login. Since 1.6.0 the host does not create it here:
+        /// the commands create a missing directory owner-only when they run (UX2-T20).
         /// </summary>
         public string? ConfigDirectory { get; set; } = null;
 
         /// <summary>
-        /// Whether the host created the directory for this request.
+        /// Whether the host created the directory for this request. Always false from a 1.6.0 host, which writes nothing
+        /// when it only shows sign-in commands; an older Harbor may still report true.
         /// </summary>
         public bool CreatedDirectory { get; set; } = false;
 

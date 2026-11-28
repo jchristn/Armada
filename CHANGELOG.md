@@ -70,6 +70,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   account as observed at launch (masked per `IdentityDisplay`) and the harness version (ML-2.8).
 - **Per-login concurrency.** Admission counts active missions across every captain on a login and holds new work with
   the blocker `LoginConcurrencyLimit` when `MaxConcurrentMissions` is reached (ML-2.9).
+- **The login limit is re-checked when the captain is claimed.** The claim transaction that assigns a mission to a
+  captain locks a capped login's row and counts the missions across its captains again, so two dispatches that passed
+  admission on the same counts cannot exceed `MaxConcurrentMissions`. The refused mission stays `Pending` with the
+  `LoginConcurrencyLimit` blocker naming the missions that hold the login's slots (ML-2.9 follow-up).
 - **Split mode.** A 1.6.0 Harbor advertises `runtime-logins`, resolves and validates login directories locally, and
   answers additive probe, discover, sign-in, import, set-secret and cleanup messages (the protocol stays 1.0). The
   Admiral never sends a bound captain to a Harbor without the capability, and an offline Harbor's logins are
@@ -91,6 +95,12 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   dashboard's pages inside VS Code, and that `armada.pages.openRecords: "details"` shows the extension's native pages
   (UX2-T71); those native pages translate their generic field labels, form titles ("New Runtime Login"), Open in
   Browser and Yes/No in every locale (UX2-T72).
+- **Login directories stay in the data directory and appear only when a sign-in runs.** With the default
+  `RuntimeLogins.ManagedRoot`, an Admiral assigns new login directories under its data directory
+  (`<DataDirectory>/logins`, so `ARMADA_DATA_DIR` moves them; `~/.armada/logins` otherwise) and a Harbor under
+  `ARMADA_HARBOR_HOME` when that is set. Adding a login or showing its sign-in commands no longer creates
+  `~/.armada/logins/<id>`: the sign-in command creates the directory owner-only when it runs, and the terminal opener
+  creates it before it starts (UX2-T20).
 
 ### Antigravity runtime
 
@@ -116,6 +126,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   with the file store and falls back to the login's session logs; Gemini reads the login's files. Three logins produce
   three account keys, captured once per login however many captains share it. Captains with no login keep their 1.5.0
   account keys, so their history stays joined (ML-4.1 to ML-4.3).
+- **Usage stays with the login it was captured under.** Each usage snapshot records the login it was captured under
+  (`usage_snapshots.login_id`, migration 150; `LoginId` on usage views). A login's usage summary, its `/usage` read
+  and lowest-usage ranking read only those snapshots, so a captain bound to a new login no longer shows, or ranks by,
+  the previous account's windows, and a never-verified login shows unknown usage (UX2-T19).
 - **A limit cools down only its login.** A usage limit on a bound captain records the cooldown under that login's
   account and holds the login's idle captains with the same reset time; the other logins keep working (ML-4.4).
 - **Idle Claude sign-ins are renewed.** Claude access tokens last about eight hours. Within
@@ -201,10 +215,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 
 ### Upgrade notes and behavior changes
 
-- **Migrations 144 to 149** add the login table and `captains.login_id` (144), fold Mux config directories into
+- **Migrations 144 to 150** add the login table and `captains.login_id` (144), fold Mux config directories into
   logins (145), store mission targets and explained decisions as typed columns (146), add persona login matchers and
   strategy (147) and pipeline stage targets (148), and move voyage assignments into `voyage_captain_assignments` with a
-  backfill from `CaptainOverridesJson` (149). Routing reads the new rows first and new voyages write only the rows. The
+  backfill from `CaptainOverridesJson` (149), and record the login each usage snapshot was captured under (150). Routing reads the new rows first and new voyages write only the rows. The
   JSON column will be deprecated once the dashboard and mobile voyage pages read `captainAssignments`. See
   [UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-160).
 - **Usage quota holds are applied.** `ApplyUsageQuotaAsync` had no live caller in 1.5.0. An account observed at 100%

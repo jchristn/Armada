@@ -36,6 +36,12 @@ namespace Armada.Core.Models
         public UsageSnapshotStatusEnum Status { get; set; } = UsageSnapshotStatusEnum.Failed;
         /// <summary>Good source classification; missing source is conservatively Derived.</summary>
         public UsageCaptureSourceEnum Source { get; set; } = UsageCaptureSourceEnum.Derived;
+        /// <summary>
+        /// Runtime login the latest good snapshot was captured under, or null for the host default login (and for a
+        /// snapshot stored before migration 150 or no longer retained). Evidence whose login is not the captain's
+        /// current login never ranks the captain.
+        /// </summary>
+        public string? SnapshotLoginId { get; set; }
         /// <summary>Bounded normalized source windows, not a managed selection record.</summary>
         public string? WindowsJson { get; set; }
         /// <summary>Effective account capture interval in seconds.</summary>

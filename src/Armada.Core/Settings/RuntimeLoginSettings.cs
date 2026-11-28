@@ -17,9 +17,19 @@ namespace Armada.Core.Settings
         #region Public-Members
 
         /// <summary>
-        /// Root under which Armada creates managed login directories on each host, in that host's form. Default
-        /// <c>~/.armada/logins</c>; <c>~</c>, <c>$HOME</c> and <c>%USERPROFILE%</c> are expanded on the host. Null or blank
-        /// restores the default.
+        /// The <see cref="ManagedRoot"/> default as text, <c>~/.armada/logins</c>. While the setting has this value, each host
+        /// resolves it under its own data directory: the Admiral to <c>&lt;DataDirectory&gt;/logins</c> (so
+        /// <c>ARMADA_DATA_DIR</c> moves it, and with no override it is <c>~/.armada/logins</c>), a Harbor to
+        /// <c>&lt;ARMADA_HARBOR_HOME&gt;/logins</c> when that is set and to <c>~/.armada/logins</c> otherwise.
+        /// </summary>
+        public const string DefaultManagedRoot = "~/.armada/logins";
+
+        /// <summary>
+        /// Root under which Armada assigns managed login directories on each host, in that host's form. Default
+        /// <see cref="DefaultManagedRoot"/>, resolved under the host's data directory; any other value is used as written,
+        /// with <c>~</c>, <c>$HOME</c> and <c>%USERPROFILE%</c> expanded on the host. Null or blank restores the default. A
+        /// directory is created only when its sign-in runs (or a terminal is opened for it), an API key is written or a
+        /// sign-in is imported, never when sign-in commands are shown or a login is added.
         /// </summary>
         public string ManagedRoot
         {
@@ -165,7 +175,7 @@ namespace Armada.Core.Settings
 
         #region Private-Members
 
-        private static readonly string _DefaultManagedRoot = "~/.armada/logins";
+        private static readonly string _DefaultManagedRoot = DefaultManagedRoot;
         private static readonly string _DefaultAntigravityMinimumVersion = "1.5.7";
         private static readonly string[] _DefaultAntigravityKnownGoodVersions = new string[] { "1.5.7", "1.5.18" };
 
@@ -189,6 +199,21 @@ namespace Armada.Core.Settings
         /// </summary>
         public RuntimeLoginSettings()
         {
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Whether a managed root is the default text (<see cref="DefaultManagedRoot"/>, or null or blank, which the setting
+        /// turns into the default), which each host resolves under its own data directory.
+        /// </summary>
+        /// <param name="managedRoot">The managed root as configured, or null.</param>
+        /// <returns>True for the default.</returns>
+        public static bool IsDefaultManagedRoot(string? managedRoot)
+        {
+            return String.IsNullOrWhiteSpace(managedRoot) || String.Equals(managedRoot.Trim(), DefaultManagedRoot, StringComparison.Ordinal);
         }
 
         #endregion

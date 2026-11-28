@@ -151,42 +151,24 @@ namespace Armada.Runtimes.Logins
         /// the runtime cannot run as a login.</exception>
         public RuntimeLoginLaunchPlan Plan(AgentRuntimeEnum runtime, string? loginId, RuntimeLoginModeEnum mode, string? configDirectory)
         {
-            RuntimeLoginLaunchPlan plan = new RuntimeLoginLaunchPlan { LoginId = String.IsNullOrWhiteSpace(loginId) ? null : loginId, Mode = mode };
-            if (mode == RuntimeLoginModeEnum.HostDefault) return plan;
+            return Plan(runtime, loginId, mode, configDirectory, true);
+        }
 
-            if (!SupportsLogins(runtime))
-                throw new RuntimeLoginUnavailableException(runtime, loginId, runtime + " captains cannot run as a runtime login; " + runtime + " accounts are configured on model endpoints.");
-            if (String.IsNullOrWhiteSpace(configDirectory))
-                throw new RuntimeLoginUnavailableException(runtime, loginId, "Runtime login " + loginId + " has no config directory on this host. Create the login on its host first.");
-
-            string directory;
-            try
-            {
-                directory = Platform.ResolveDirectory(configDirectory);
-            }
-            catch (ArgumentException ex)
-            {
-                throw new RuntimeLoginUnavailableException(runtime, loginId, ex.Message, ex);
-            }
-
-            if (!Directory.Exists(Platform.ToIoPath(directory)))
-                throw new RuntimeLoginUnavailableException(runtime, loginId, "The config directory '" + directory + "' of runtime login " + loginId + " does not exist on this host. Sign in again or restore the directory; Armada does not fall back to the host default login.");
-
-            try
-            {
-                Platform.EnsureNoLinks(directory);
-            }
-            catch (IOException ex)
-            {
-                throw new RuntimeLoginUnavailableException(runtime, loginId, ex.Message, ex);
-            }
-
-            plan.ConfigDirectory = directory;
-            plan.AccessWarning = SafeAccessWarning(directory);
-            plan.RemoveVariables.AddRange(Settings.InheritedCredentialVariables);
-            string? apiKey = mode == RuntimeLoginModeEnum.ApiKey ? ApplyApiKey(plan, runtime, loginId, directory) : null;
-            ApplyRuntimeContract(plan, runtime, mode, directory, apiKey);
-            return plan;
+        /// <summary>
+        /// Build the variables a sign-in command sets for a subscription login whose directory may not exist yet (UX2-T20):
+        /// the same contract as a launch in <see cref="RuntimeLoginModeEnum.ConfigDirectory"/> mode, but a missing directory
+        /// is allowed, because showing sign-in commands must not create it. The path is still resolved and checked for links.
+        /// Nothing is read or written.
+        /// </summary>
+        /// <param name="runtime">The harness.</param>
+        /// <param name="loginId">The login, or null.</param>
+        /// <param name="configDirectory">The directory as written on this host.</param>
+        /// <returns>The plan; <see cref="RuntimeLoginLaunchPlan.AccessWarning"/> is set only when the directory exists.</returns>
+        /// <exception cref="RuntimeLoginUnavailableException">The directory is unusable on this host, or the runtime cannot run
+        /// as a login.</exception>
+        public RuntimeLoginLaunchPlan PlanSignIn(AgentRuntimeEnum runtime, string? loginId, string? configDirectory)
+        {
+            return Plan(runtime, loginId, RuntimeLoginModeEnum.ConfigDirectory, configDirectory, false);
         }
 
         /// <summary>
@@ -285,6 +267,46 @@ namespace Armada.Runtimes.Logins
 
         #region Private-Methods
 
+        private RuntimeLoginLaunchPlan Plan(AgentRuntimeEnum runtime, string? loginId, RuntimeLoginModeEnum mode, string? configDirectory, bool requireDirectory)
+        {
+            RuntimeLoginLaunchPlan plan = new RuntimeLoginLaunchPlan { LoginId = String.IsNullOrWhiteSpace(loginId) ? null : loginId, Mode = mode };
+            if (mode == RuntimeLoginModeEnum.HostDefault) return plan;
+
+            if (!SupportsLogins(runtime))
+                throw new RuntimeLoginUnavailableException(runtime, loginId, runtime + " captains cannot run as a runtime login; " + runtime + " accounts are configured on model endpoints.");
+            if (String.IsNullOrWhiteSpace(configDirectory))
+                throw new RuntimeLoginUnavailableException(runtime, loginId, "Runtime login " + loginId + " has no config directory on this host. Create the login on its host first.");
+
+            string directory;
+            try
+            {
+                directory = Platform.ResolveDirectory(configDirectory);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new RuntimeLoginUnavailableException(runtime, loginId, ex.Message, ex);
+            }
+
+            bool exists = Directory.Exists(Platform.ToIoPath(directory));
+            if (requireDirectory && !exists)
+                throw new RuntimeLoginUnavailableException(runtime, loginId, "The config directory '" + directory + "' of runtime login " + loginId + " does not exist on this host. Sign in again or restore the directory; Armada does not fall back to the host default login.");
+
+            try
+            {
+                Platform.EnsureNoLinks(directory);
+            }
+            catch (IOException ex)
+            {
+                throw new RuntimeLoginUnavailableException(runtime, loginId, ex.Message, ex);
+            }
+
+            plan.ConfigDirectory = directory;
+            plan.AccessWarning = exists ? SafeAccessWarning(directory) : null;
+            plan.RemoveVariables.AddRange(Settings.InheritedCredentialVariables);
+            string? apiKey = mode == RuntimeLoginModeEnum.ApiKey ? ApplyApiKey(plan, runtime, loginId, directory) : null;
+            ApplyRuntimeContract(plan, runtime, mode, directory, apiKey);
+            return plan;
+        }
         private void ApplyRuntimeContract(RuntimeLoginLaunchPlan plan, AgentRuntimeEnum runtime, RuntimeLoginModeEnum mode, string directory, string? apiKey)
         {
             switch (runtime)

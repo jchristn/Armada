@@ -24,6 +24,12 @@ namespace Armada.Core.Models
         public string? Provider { get; set; }
         /// <summary>AccountKey: account usage contract.</summary>
         public string? AccountKey { get; set; }
+        /// <summary>
+        /// Runtime login the shown observation was captured under (for a latest view, the observation its windows come
+        /// from), or null for the host default login. Unlike <see cref="CaptainIds"/>, this does not follow a captain
+        /// that was later bound to another login.
+        /// </summary>
+        public string? LoginId { get; set; }
         /// <summary>CaptainIds: account usage contract.</summary>
         [CollectionBound(100)]
         public List<string> CaptainIds { get; set; } = new List<string>();

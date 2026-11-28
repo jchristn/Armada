@@ -22,5 +22,12 @@ namespace Armada.Runtimes.Logins
         /// Arguments.
         /// </summary>
         public List<string> Arguments { get; } = new List<string>();
+
+        /// <summary>
+        /// Directory the written command creates owner-only before it signs in, or null when there is nothing to create
+        /// (a host default login, or a directory that already exists). Showing sign-in commands never creates a login
+        /// directory; running the command does (UX2-T20).
+        /// </summary>
+        public string? CreateDirectory { get; set; } = null;
     }
 }

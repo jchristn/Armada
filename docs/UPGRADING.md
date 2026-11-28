@@ -35,7 +35,7 @@ be set up to keep working. A captain with no login runs as the host user's defau
 dispatch with no target routes as before, and the server-wide usage strategy still applies when nothing overrides it.
 [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md) covers the new setup when you want it.
 
-Six schema migrations run on the first start, on all four providers:
+Seven schema migrations run on the first start, on all four providers:
 
 | Migration | Adds |
 |---|---|
@@ -45,6 +45,7 @@ Six schema migrations run on the first start, on all four providers:
 | 147 | Captain and login matchers on persona priorities and escalation rungs, and `personas.selection_strategy` |
 | 148 | `pipeline_stage_captain_targets`, one optional target per pipeline stage |
 | 149 | `voyage_captain_assignments`, the voyage's per-persona assignments as rows, backfilled from `voyages.captain_overrides_json` |
+| 150 | `usage_snapshots.login_id`, the runtime login each usage snapshot was captured under. Not backfilled: earlier snapshots count as host default usage, and a bound captain's next capture (within `RuntimeLogins.UsageRefreshMinutes`) records its login |
 
 Migrations 145 and 149 are the two that read existing rows. Migration 145 looks at every Mux captain without a login,
 groups them by tenant, launch host and config directory, creates one `ConfigDirectory` login per group (named "Mux",

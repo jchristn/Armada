@@ -587,6 +587,16 @@ namespace Armada.Core.Services
             _Context.MissionDispatchPass.PassRevalidateUnderLock();
             if (!claimed)
             {
+                // The claim transaction re-checks the login's MaxConcurrentMissions; a concurrent dispatch that took the
+                // login's last slot holds this mission with the typed login blocker instead of "claimed by another mission".
+                MissionAssignmentBlocker? loginFull = await LoginConcurrencyRefusalAsync(mission, captain, token).ConfigureAwait(false);
+                if (loginFull != null)
+                {
+                    _Logging.Info(_Header + "mission " + mission.Id + " waits: runtime login " + captain.LoginId + " reached its MaxConcurrentMissions before captain " + captain.Id + " was claimed");
+                    _Context.MissionWaitCoordinator.NoteWait(mission, loginFull);
+                    return false;
+                }
+
                 _Logging.Info(_Header + "captain " + captain.Id + " was claimed by another mission before " + mission.Id + " could take it; retrying next cycle");
                 _Context.MissionWaitCoordinator.NoteUnadmitted(mission, "Captain " + captain.Id + " was claimed by another mission first; Armada retries on the next dispatch cycle.");
                 return false;
@@ -1030,6 +1040,34 @@ namespace Armada.Core.Services
             catch (Exception ex)
             {
                 _Logging.Warn(_Header + "could not settle dependents or voyage after mission " + mission.Id + " failed: " + ex.Message);
+            }
+        }
+
+        // A refused claim of a captain on a capped login: the LoginConcurrencyLimit hold when the login is at its
+        // MaxConcurrentMissions now, else null (the captain itself was taken, or the slot freed again).
+        private async Task<MissionAssignmentBlocker?> LoginConcurrencyRefusalAsync(Mission mission, Captain captain, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(captain.LoginId)) return null;
+            try
+            {
+                // Read the stored login and its captains, the same rows the claim transaction counted, rather than the
+                // routing facts admission used (those may be the stale counts the claim just corrected).
+                RuntimeLogin? login = await _Database.RuntimeLogins.ReadAsync(captain.LoginId, token).ConfigureAwait(false);
+                if (login == null || !login.MaxConcurrentMissions.HasValue) return null;
+                List<Captain> bound = await _Database.Captains.EnumerateByLoginAsync(login.TenantId, login.Id, token).ConfigureAwait(false);
+                RuntimeLoginRoutingFact fact = new RuntimeLoginRoutingFact
+                {
+                    LoginId = login.Id,
+                    MaxConcurrentMissions = login.MaxConcurrentMissions,
+                    ActiveMissionCount = bound.Sum(c => Math.Max(c.ActiveMissionCount, c.ActiveMissionIds.Count))
+                };
+                if (fact.ActiveMissionCount < login.MaxConcurrentMissions.Value) return null;
+                return MissionAdmissionPipeline.LoginConcurrencyBlocker(new List<RuntimeLoginRoutingFact> { fact }, bound.SelectMany(c => c.ActiveMissionIds));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Debug(_Header + "could not read runtime login " + captain.LoginId + " after a refused claim: " + ex.Message);
+                return null;
             }
         }
 
