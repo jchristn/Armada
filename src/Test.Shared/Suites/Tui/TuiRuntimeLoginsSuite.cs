@@ -213,6 +213,43 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("", Armada.Tui.Screens.Kit.CaptainTargetText.Counts(loc, 0, 0), "no counts before routing");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "strings_translated", "Every English string of the login screens, forms and the target selector is in the shared catalog for every locale", () =>
+            {
+                string root = Test.Shared.Infrastructure.ApiSurface.ApiSurfaceFiles.FindRepositoryRoot();
+                Armada.Client.Models.I18nCatalog catalog = Armada.Client.ArmadaJson.Deserialize<Armada.Client.Models.I18nCatalog>(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "src", "Armada.Server", "wwwroot", "i18n", "armada.json")))
+                    ?? throw new AssertionException("catalog");
+                string[] files = new[]
+                {
+                    "Screens/Build/RuntimeLoginsScreen.cs", "Screens/Build/RuntimeLoginScreen.cs", "Screens/Build/RuntimeLoginForms.cs", "Screens/Build/RuntimeLoginText.cs",
+                    "Screens/Kit/CaptainTargetSelector.cs", "Screens/Kit/CaptainTargetText.cs"
+                };
+                System.Text.RegularExpressions.Regex literal = new System.Text.RegularExpressions.Regex("(?<![A-Za-z0-9_])\"((?:[^\"\\\\]|\\\\.)*)\"");
+                HashSet<string> skip = new HashSet<string>(StringComparer.Ordinal) { "fiveHour", "PowerShell", "Enter", "Del", "Stored (...", "); type to replace", "API key ...", "macOS", "Windows", "Linux", "Admiral" };
+                List<string> missing = new List<string>();
+                foreach (string file in files)
+                {
+                    foreach (string line in System.IO.File.ReadAllLines(System.IO.Path.Combine(root, "src", "Armada.Tui", file)))
+                    {
+                        string trimmed = line.Trim();
+                        if (trimmed.StartsWith("//", StringComparison.Ordinal)) continue;
+                        foreach (System.Text.RegularExpressions.Match m in literal.Matches(trimmed))
+                        {
+                            string text = System.Text.RegularExpressions.Regex.Unescape(m.Groups[1].Value).Trim();
+                            if (text.Length < 3 || !text.Any(Char.IsLower) || skip.Contains(text) || text.StartsWith("/", StringComparison.Ordinal)) continue;
+                            if (!text.Contains(' ') && text.All(c => Char.IsLower(c) || Char.IsDigit(c) || c == '.' || c == '_' || c == '-' || c == ':' || c == '?' || c == '=' || c == '/')) continue;
+                            foreach (KeyValuePair<string, Armada.Client.Models.I18nLocalePack> pack in catalog.Locales)
+                            {
+                                bool found = (pack.Value.Phrases != null && pack.Value.Phrases.ContainsKey(text)) || (pack.Value.Sections != null && pack.Value.Sections.ContainsKey(text))
+                                    || (!text.Contains(' ') && pack.Value.Terms != null && pack.Value.Terms.ContainsKey(text));
+                                if (!found) missing.Add(pack.Key + ": " + text);
+                            }
+                        }
+                    }
+                }
+
+                AssertEqual(0, missing.Count, "untranslated: " + String.Join("\n", missing.Distinct().Take(40)));
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "detail_open_terminal_when_host_can", "The login page offers Open sign-in terminal only when the sign-in read says the host can, and posts open-terminal", () =>
             {
                 StubHttpHandler stub = RuntimeLoginFixtures.Stub();
