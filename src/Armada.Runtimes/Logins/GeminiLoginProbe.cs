@@ -82,6 +82,7 @@ namespace Armada.Runtimes.Logins
             {
                 FileInfo info = new FileInfo(path);
                 if (!info.Exists || info.Length > MaxAccountsFileBytes) return null;
+                if (info.LinkTarget != null || (info.Attributes & FileAttributes.ReparsePoint) != 0) return null;
                 GeminiGoogleAccounts? accounts = JsonSerializer.Deserialize<GeminiGoogleAccounts>(File.ReadAllText(path));
                 return NonEmpty(accounts?.Active);
             }
