@@ -195,6 +195,18 @@ namespace Armada.Core.Services
             return null;
         }
 
+        // Whether the mission's strict pin (a strict Captain target or voyage assignment, an escalation to the requested
+        // captain, or a strict Login or Runtime target) lets this captain take it at all. EvaluateCaptainIneligibility
+        // reports a login hold before the pin, so a hold built from login reasons (an older Harbor, a full login) must skip
+        // captains the pin rules out: freeing their login would not start the mission.
+        internal static bool TargetAdmits(Captain captain, Mission mission, CaptainEligibilityContext context)
+        {
+            if (!String.IsNullOrEmpty(mission.RequestedCaptainId))
+                return captain.Id == mission.RequestedCaptainId || !(context.StrictCaptainOverride || context.EscalatedToRequestedCaptain);
+            CaptainTarget? target = context.Routing.BucketTarget;
+            return target == null || !target.Strict || CaptainTargetResolver.MismatchReason(target, captain) == null;
+        }
+
         internal static bool CaptainVisibleToMission(Captain captain, Mission mission)
         {
             return captain.TenantId == mission.TenantId && (captain.UserId == null || mission.PreviewAnyUser || captain.UserId == mission.UserId);

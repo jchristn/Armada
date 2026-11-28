@@ -264,6 +264,42 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(facts[login.Id].HarborLacksRuntimeLogins, "a host default login runs on an older Harbor as in 1.5.0");
             }));
 
+            cases.Add(Case("old_harbor_hold_ignores_captains_a_strict_target_excludes", "A mission pinned to one captain is not held for an older Harbor that only another captain's login lives on (ML-13.4 split-mode run)", TestTags.Negative, async token =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                MissionService missions = BuildMissions(db);
+                missions.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(db) { HarborSupportsRuntimeLogins = harborId => harborId == "hbr_old" ? false : null };
+                Vessel vessel = await AddVesselAsync(db).ConfigureAwait(false);
+                RuntimeLogin login = Login(null, "other@example.com", AgentRuntimeEnum.ClaudeCode, "hbr_old");
+                login.Status = RuntimeLoginStatusEnum.SignedIn;
+                login = await db.RuntimeLogins.CreateAsync(login).ConfigureAwait(false);
+                await db.Captains.CreateAsync(new Captain("old-harbor", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, UsageCaptureHarborId = "hbr_old", MaxConcurrency = 1 }).ConfigureAwait(false);
+                Captain pinned = await db.Captains.CreateAsync(new Captain("pinned", AgentRuntimeEnum.ClaudeCode)
+                {
+                    MaxConcurrency = 1,
+                    State = CaptainStateEnum.Quarantined,
+                    QuarantineUntilUtc = DateTime.UtcNow.AddHours(1),
+                    QuarantineReason = "test quarantine"
+                }).ConfigureAwait(false);
+
+                Mission strict = await db.Missions.CreateAsync(new Mission("pinned mission")
+                {
+                    VesselId = vessel.Id,
+                    RequestedCaptainId = pinned.Id,
+                    CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Captain, CaptainId = pinned.Id, Strict = true }
+                }).ConfigureAwait(false);
+                MissionAssignmentBlocker? blocker = await missions.GetAssignmentBlockerAsync(strict, token).ConfigureAwait(false);
+                AssertNotNull(blocker, "the pinned mission is held");
+                AssertTrue(blocker!.Reason != MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins,
+                    "updating a Harbor the pinned captain does not run on would not start the mission: " + blocker.Reason + ": " + blocker.Summary);
+                AssertFalse(blocker.Summary.Contains("hbr_old", StringComparison.Ordinal), "the hold does not name the other captain's Harbor: " + blocker.Summary);
+
+                Mission open = await db.Missions.CreateAsync(new Mission("open mission") { VesselId = vessel.Id }).ConfigureAwait(false);
+                MissionAssignmentBlocker? openBlocker = await missions.GetAssignmentBlockerAsync(open, token).ConfigureAwait(false);
+                AssertEqual(MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins, openBlocker!.Reason, "an unpinned mission still waits for the Harbor update: " + openBlocker.Summary);
+            }));
+
             cases.Add(Case("drained_login_holds_admission_until_reactivated", "An inactive (drained) login holds new missions with LoginInactive naming the missions still running; reactivating it lifts the hold", TestTags.Positive, async token =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

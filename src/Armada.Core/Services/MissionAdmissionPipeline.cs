@@ -379,7 +379,8 @@ namespace Armada.Core.Services
         internal static MissionAssignmentBlocker? LoginConcurrencyBlocker(Mission mission, CaptainAdmissionSelection selection)
         {
             List<Captain> held = selection.Available
-                .Where(c => MissionCaptainRouter.EvaluateCaptainIneligibility(c, mission, selection.Eligibility)?.Code == UsageSelectionReasonCodes.LoginConcurrencyLimit)
+                .Where(c => MissionCaptainRouter.EvaluateCaptainIneligibility(c, mission, selection.Eligibility)?.Code == UsageSelectionReasonCodes.LoginConcurrencyLimit
+                    && MissionCaptainRouter.TargetAdmits(c, mission, selection.Eligibility))
                 .ToList();
             if (held.Count == 0) return null;
 
@@ -495,7 +496,7 @@ namespace Armada.Core.Services
         private static List<Captain> HeldBy(Mission mission, CaptainAdmissionSelection selection, string code)
         {
             return selection.Available
-                .Where(c => MissionCaptainRouter.EvaluateCaptainIneligibility(c, mission, selection.Eligibility)?.Code == code)
+                .Where(c => MissionCaptainRouter.EvaluateCaptainIneligibility(c, mission, selection.Eligibility)?.Code == code && MissionCaptainRouter.TargetAdmits(c, mission, selection.Eligibility))
                 .ToList();
         }
 

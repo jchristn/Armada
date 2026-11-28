@@ -2,6 +2,7 @@ namespace Test.Shared.Infrastructure
 {
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
     /// What the upgrade suite seeded through the baseline Admiral's API, and what it expects to find after the
@@ -246,5 +247,65 @@ namespace Test.Shared.Infrastructure
         /// Request history rows recorded by the baseline.
         /// </summary>
         public long RequestHistoryCount { get; set; } = 0;
+
+        /// <summary>
+        /// True when the baseline (v1.5+) was seeded with the 1.6.0 upgrade inputs below.
+        /// </summary>
+        public bool SeedsLoginUpgradeInputs { get; set; } = false;
+
+        /// <summary>
+        /// Mux captains seeded with a config directory option (name to id), which migration 145 folds into runtime logins.
+        /// </summary>
+        public Dictionary<string, string> MuxCaptainIds { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>
+        /// The config directory each seeded Mux captain names (captain id to directory; absent for a Mux captain with none).
+        /// </summary>
+        public Dictionary<string, string> MuxCaptainDirectories { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>
+        /// Persona seeded with ordered captain priorities and non-default availability and exhaustion policies.
+        /// </summary>
+        public string PrioritizedPersonaName { get; set; } = "";
+
+        /// <summary>
+        /// The priorities the baseline stored for that persona, in order.
+        /// </summary>
+        public List<PersonaCaptainPriority> PrioritizedPersonaPriorities { get; set; } = new List<PersonaCaptainPriority>();
+
+        /// <summary>
+        /// The baseline's availability policy for that persona.
+        /// </summary>
+        public PersonaPriorityAvailabilityEnum PrioritizedPersonaAvailability { get; set; } = PersonaPriorityAvailabilityEnum.FallThrough;
+
+        /// <summary>
+        /// The baseline's exhaustion policy for that persona.
+        /// </summary>
+        public PersonaPriorityExhaustionEnum PrioritizedPersonaExhaustion { get; set; } = PersonaPriorityExhaustionEnum.Wait;
+
+        /// <summary>
+        /// Voyage seeded with per-persona captain assignments, stored by the baseline as captain_overrides_json.
+        /// </summary>
+        public string AssignedVoyageId { get; set; } = "";
+
+        /// <summary>
+        /// The JSON the baseline stored for that voyage's assignments.
+        /// </summary>
+        public string AssignedVoyageJson { get; set; } = "";
+
+        /// <summary>
+        /// The assignments sent to the baseline, in order.
+        /// </summary>
+        public List<CaptainAssignmentOverride> AssignedVoyageAssignments { get; set; } = new List<CaptainAssignmentOverride>();
+
+        /// <summary>
+        /// Usage snapshot written on the baseline schema, before migration 150 added usage_snapshots.login_id.
+        /// </summary>
+        public string UsageSnapshotId { get; set; } = "";
+
+        /// <summary>
+        /// Tenant of the seeded captain and usage snapshot.
+        /// </summary>
+        public string CaptainTenantId { get; set; } = "";
     }
 }

@@ -29,7 +29,9 @@ namespace Test.Shared.Suites.Upgrade
     /// pre-migration backup check runs and migrations apply, every seeded record is verified in the database, and the
     /// current Admiral is started on it to verify the data through its API, that edited templates, personas, and
     /// pipelines were preserved, and that built-in upgrades (new templates, persona memory recall, the FullPipeline
-    /// Recorder stage, fleet action built-ins) were applied.
+    /// Recorder stage, fleet action built-ins) were applied. For a 1.6.0 upgrade it also seeds Mux captains with a config
+    /// directory option (migration 145 binds them to runtime logins), a voyage with JSON captain assignments (migration
+    /// 149 backfills the rows), a persona with captain priorities, and a usage snapshot without a login (migration 150).
     /// Requires ARMADA_UPGRADE_BASELINE_HOST (see scripts/common/run-upgrade-test.sh); skipped otherwise. Cases share
     /// state and run in order.
     /// </summary>
@@ -302,6 +304,11 @@ namespace Test.Shared.Suites.Upgrade
             Signal mail = await SendAsync<Signal>(api, HttpMethod.Post, "/api/v1/signals", new { Type = "Mail", Payload = "upgrade mail" }).ConfigureAwait(false);
             _Seed.SignalIds = new List<string> { nudge.Id, mail.Id };
 
+            // 1.6.0 upgrade inputs (MULTIPLE_HARNESS_LOGINS_PLAN.md ML-13.3, gate A9), seeded on a v1.5+ baseline, which has
+            // persona priorities and voyage captain assignments.
+            _Seed.SeedsLoginUpgradeInputs = baselineVersion != null && baselineVersion >= new Version(1, 5);
+            if (_Seed.SeedsLoginUpgradeInputs) await SeedLoginUpgradeInputsAsync(api, captain).ConfigureAwait(false);
+
             // Backlog objective.
             _Seed.ObjectiveTitle = "Upgrade backlog objective";
             Objective objective = await SendAsync<Objective>(api, HttpMethod.Post, "/api/v1/objectives", new { Title = _Seed.ObjectiveTitle, Description = "Seeded on the baseline." }).ConfigureAwait(false);
@@ -326,6 +333,59 @@ namespace Test.Shared.Suites.Upgrade
                 Fleet tenantFleet = await SendAsync<Fleet>(tenantApi, HttpMethod.Post, "/api/v1/fleets", new { Name = "upgrade-tenant-fleet", Description = "Created with the tenant credential." }).ConfigureAwait(false);
                 _Seed.TenantFleetId = tenantFleet.Id;
             }
+        }
+
+        private async Task SeedLoginUpgradeInputsAsync(HttpClient api, Captain captain)
+        {
+            // Mux captains: created here and turned into Mux captains with a configDirectory option on the baseline schema
+            // once it stops (the baseline's Mux validation would need a Mux executable). Two share a directory, one has its
+            // own, one names none.
+            foreach (string muxName in new[] { "upgrade-mux-a1", "upgrade-mux-a2", "upgrade-mux-b", "upgrade-mux-none" })
+            {
+                Captain mux = await SendAsync<Captain>(api, HttpMethod.Post, "/api/v1/captains", new { Name = muxName, Runtime = "ClaudeCode" }).ConfigureAwait(false);
+                _Seed.MuxCaptainIds[muxName] = mux.Id;
+            }
+
+            _Seed.MuxCaptainDirectories[_Seed.MuxCaptainIds["upgrade-mux-a1"]] = "/srv/upgrade-mux-a";
+            _Seed.MuxCaptainDirectories[_Seed.MuxCaptainIds["upgrade-mux-a2"]] = "/srv/upgrade-mux-a";
+            _Seed.MuxCaptainDirectories[_Seed.MuxCaptainIds["upgrade-mux-b"]] = "/srv/upgrade-mux-b";
+
+            // A persona with ordered priorities and non-default policies.
+            _Seed.PrioritizedPersonaName = "UpgradePrioritized";
+            await SendAsync<Persona>(api, HttpMethod.Post, "/api/v1/personas", new { Name = _Seed.PrioritizedPersonaName, Description = "Persona with captain priorities seeded on the baseline.", PromptTemplateName = "persona.worker" }).ConfigureAwait(false);
+            Persona prioritized = await SendAsync<Persona>(api, HttpMethod.Put, "/api/v1/personas/" + _Seed.PrioritizedPersonaName, new
+            {
+                CaptainPriorities = new object[]
+                {
+                    new { Runtime = "Mux", Model = "gpt-oss:120b", Endpoint = "upgrade-test" },
+                    new { Runtime = "ClaudeCode", MinimumTier = "Premium" }
+                },
+                PriorityAvailability = "WaitForFirstPriority",
+                PriorityExhaustion = "UseEligibleCaptain",
+                DefaultCaptainId = captain.Id
+            }).ConfigureAwait(false);
+            AssertEqual(2, prioritized.CaptainPriorities.Count, "baseline stored the persona priorities");
+            _Seed.PrioritizedPersonaPriorities = prioritized.CaptainPriorities;
+            _Seed.PrioritizedPersonaAvailability = prioritized.PriorityAvailability;
+            _Seed.PrioritizedPersonaExhaustion = prioritized.PriorityExhaustion;
+
+            // A bare voyage with per-persona captain assignments, which the baseline stores as captain_overrides_json.
+            _Seed.AssignedVoyageAssignments = new List<CaptainAssignmentOverride>
+            {
+                new CaptainAssignmentOverride("Worker", captain.Id, CaptainTierEnum.Premium) { PromptVariant = PromptVariantEnum.Lean },
+                new CaptainAssignmentOverride("Judge", _Seed.MuxCaptainIds["upgrade-mux-b"], null) { StrictCaptain = true }
+            };
+            Voyage assigned = await SendAsync<Voyage>(api, HttpMethod.Post, "/api/v1/voyages", new
+            {
+                Title = "upgrade-assigned-voyage",
+                Description = "Voyage with captain assignments.",
+                CaptainAssignments = new object[]
+                {
+                    new { Persona = "Worker", CaptainId = captain.Id, FallbackTier = "Premium", PromptVariant = "Lean" },
+                    new { Persona = "Judge", CaptainId = _Seed.MuxCaptainIds["upgrade-mux-b"], StrictCaptain = true }
+                }
+            }).ConfigureAwait(false);
+            _Seed.AssignedVoyageId = assigned.Id;
         }
 
         private async Task BaselineStopsAsync(CancellationToken ct)
@@ -357,6 +417,32 @@ namespace Test.Shared.Suites.Upgrade
             }
 
             await isolated.QueryStringsAsync("UPDATE missions SET persona = 'Judge', depends_on_mission_id = '" + ids["slice0"] + "' WHERE id = '" + ids["judge"] + "'", ct).ConfigureAwait(false);
+
+            if (_Seed.SeedsLoginUpgradeInputs)
+            {
+                // Mux captains with a configDirectory option, the shape the 1.5.0 Mux captain dialog stores.
+                foreach (string muxId in _Seed.MuxCaptainIds.Values)
+                {
+                    string options = _Seed.MuxCaptainDirectories.TryGetValue(muxId, out string? muxDirectory)
+                        ? "{\"schemaVersion\":1,\"configDirectory\":\"" + muxDirectory + "\",\"endpoint\":\"upgrade-test\"}"
+                        : "{\"schemaVersion\":1,\"endpoint\":\"upgrade-test\"}";
+                    await isolated.QueryStringsAsync("UPDATE captains SET runtime = 'Mux', runtime_options_json = '" + options + "' WHERE id = '" + muxId + "'", ct).ConfigureAwait(false);
+                }
+
+                List<string> overridesJson = await isolated.QueryStringsAsync("SELECT captain_overrides_json FROM voyages WHERE id = '" + _Seed.AssignedVoyageId + "'", ct).ConfigureAwait(false);
+                AssertEqual(1, overridesJson.Count, "assigned voyage stored");
+                AssertTrue(overridesJson[0].Contains(_Seed.CaptainId, StringComparison.Ordinal), "baseline stored the assignments as JSON: " + overridesJson[0]);
+                _Seed.AssignedVoyageJson = overridesJson[0];
+
+                // A usage snapshot on the baseline schema, which has no usage_snapshots.login_id yet (migration 150).
+                List<string> captainTenant = await isolated.QueryStringsAsync("SELECT tenant_id FROM captains WHERE id = '" + _Seed.CaptainId + "'", ct).ConfigureAwait(false);
+                _Seed.CaptainTenantId = captainTenant.Count > 0 ? captainTenant[0] : "";
+                AssertFalse(String.IsNullOrEmpty(_Seed.CaptainTenantId), "seeded captain has a tenant");
+                _Seed.UsageSnapshotId = "usn_upgrade_seeded_snapshot";
+                await isolated.QueryStringsAsync("INSERT INTO usage_snapshots (id, tenant_id, captain_id, harbor_id, host_id, runtime, provider, account_key, captured_utc, received_utc, status, source, windows_json, raw_excerpt, error_code) "
+                    + "VALUES ('" + _Seed.UsageSnapshotId + "', '" + _Seed.CaptainTenantId + "', '" + _Seed.CaptainId + "', NULL, 'admiral', 'ClaudeCode', 'Anthropic', 'upgrade-account', "
+                    + early + ", " + early + ", 'Ok', 'OAuthEndpoint', NULL, NULL, NULL)", ct).ConfigureAwait(false);
+            }
 
             _Seed.EventCount = await isolated.CountAsync("events", ct).ConfigureAwait(false);
             List<string> baselineSchema = await isolated.QueryStringsAsync("SELECT MAX(version) FROM schema_migrations", ct).ConfigureAwait(false);
@@ -433,26 +519,36 @@ namespace Test.Shared.Suites.Upgrade
 
                 AssertEqual(_AllStatuses.Length + 2, _Seed.MissionStatuses.Count, "one mission per status plus two voyage missions");
 
-                // Migration 133 moved the text markers into typed columns and left the descriptions as written.
+                // Migration 133 moved the text markers into typed columns and left the descriptions as written. A baseline
+                // at or past 133 (v1.5.0) writes the typed columns itself, so there the markers are only checked as text.
                 Dictionary<string, string> marker = _Seed.MarkerMissionIds;
-                Mission escalated = (await db.Missions.ReadAsync(marker["escalated"], ct).ConfigureAwait(false))!;
-                AssertEqual(1, escalated.EscalationCount, "escalation heading backfilled");
-                AssertTrue(escalated.Description!.Contains("## Escalated to opus", StringComparison.Ordinal), "escalated description kept");
-                Mission architectMission = (await db.Missions.ReadAsync(marker["architect"], ct).ConfigureAwait(false))!;
-                AssertTrue(architectMission.FanOutCompletedUtc.HasValue, "fan-out completion backfilled");
-                AssertEqual(0, architectMission.EscalationCount, "architect not escalated");
-                for (int i = 0; i < 3; i++)
+                if (_Seed.BaselineSchemaVersion < MissionTypedStateSchema.Version)
                 {
-                    Mission slice = (await db.Missions.ReadAsync(marker["slice" + i], ct).ConfigureAwait(false))!;
-                    AssertEqual(marker["architect"], slice.ArchitectSourceMissionId, "slice " + i + " source backfilled");
-                    AssertEqual((int?)i, slice.ArchitectPlanIndex, "slice " + i + " plan index backfilled");
+                    Mission escalated = (await db.Missions.ReadAsync(marker["escalated"], ct).ConfigureAwait(false))!;
+                    AssertEqual(1, escalated.EscalationCount, "escalation heading backfilled");
+                    AssertTrue(escalated.Description!.Contains("## Escalated to opus", StringComparison.Ordinal), "escalated description kept");
+                    Mission architectMission = (await db.Missions.ReadAsync(marker["architect"], ct).ConfigureAwait(false))!;
+                    AssertTrue(architectMission.FanOutCompletedUtc.HasValue, "fan-out completion backfilled");
+                    AssertEqual(0, architectMission.EscalationCount, "architect not escalated");
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Mission slice = (await db.Missions.ReadAsync(marker["slice" + i], ct).ConfigureAwait(false))!;
+                        AssertEqual(marker["architect"], slice.ArchitectSourceMissionId, "slice " + i + " source backfilled");
+                        AssertEqual((int?)i, slice.ArchitectPlanIndex, "slice " + i + " plan index backfilled");
+                    }
+
+                    Mission judgeMission = (await db.Missions.ReadAsync(marker["judge"], ct).ConfigureAwait(false))!;
+                    AssertNull(judgeMission.ArchitectSourceMissionId, "a Judge with the marker is not a slice");
+                    Mission plainMission = (await db.Missions.ReadAsync(_Seed.MissionStatuses.Keys.First(), ct).ConfigureAwait(false))!;
+                    AssertEqual(0, plainMission.EscalationCount, "an unmarked mission is not escalated");
+                    AssertNull(plainMission.ArchitectSourceMissionId, "an unmarked mission is not a slice");
+                }
+                else
+                {
+                    Mission escalatedText = (await db.Missions.ReadAsync(marker["escalated"], ct).ConfigureAwait(false))!;
+                    AssertTrue(escalatedText.Description!.Contains("## Escalated to opus", StringComparison.Ordinal), "escalated description kept");
                 }
 
-                Mission judgeMission = (await db.Missions.ReadAsync(marker["judge"], ct).ConfigureAwait(false))!;
-                AssertNull(judgeMission.ArchitectSourceMissionId, "a Judge with the marker is not a slice");
-                Mission plainMission = (await db.Missions.ReadAsync(_Seed.MissionStatuses.Keys.First(), ct).ConfigureAwait(false))!;
-                AssertEqual(0, plainMission.EscalationCount, "an unmarked mission is not escalated");
-                AssertNull(plainMission.ArchitectSourceMissionId, "an unmarked mission is not a slice");
                 AssertNotNull(await db.Voyages.ReadAsync(_Seed.VoyageId, ct).ConfigureAwait(false), "voyage");
                 AssertNotNull(await db.Voyages.ReadAsync(_Seed.BareVoyageId, ct).ConfigureAwait(false), "bare voyage");
                 foreach (string missionId in _Seed.VoyageMissionIds)
@@ -499,6 +595,8 @@ namespace Test.Shared.Suites.Upgrade
                 AssertEqual(_Seed.BearerToken, credential!.BearerToken, "credential token");
                 AssertEqual(_Seed.TenantId, (await db.Fleets.ReadAsync(_Seed.TenantFleetId, ct).ConfigureAwait(false))!.TenantId, "tenant fleet ownership");
 
+                if (_Seed.SeedsLoginUpgradeInputs) await VerifyLoginUpgradeInDatabaseAsync(db, isolated, ct).ConfigureAwait(false);
+
                 AssertTrue(await isolated.CountAsync("events", ct).ConfigureAwait(false) >= _Seed.EventCount, "events kept");
                 AssertTrue(await isolated.CountAsync("request_history", ct).ConfigureAwait(false) >= _Seed.RequestHistoryCount, "request history kept");
             }
@@ -540,6 +638,7 @@ namespace Test.Shared.Suites.Upgrade
             Captain upgradedCaptain = await GetAsync<Captain>(api, "/api/v1/captains/" + _Seed.CaptainId).ConfigureAwait(false);
             AssertEqual(1, upgradedCaptain.MaxConcurrency, "a Claude Code captain runs one mission");
             await GetAsync<Objective>(api, "/api/v1/objectives/" + _Seed.ObjectiveId).ConfigureAwait(false);
+            if (_Seed.SeedsLoginUpgradeInputs) await VerifyLoginUpgradeThroughApiAsync(api).ConfigureAwait(false);
 
             // Usage selection after upgrade: Observe/FirstAvailable defaults, a readable revision, and pre-upgrade missions
             // that answer selection reads with no fabricated history (migrations 123-128 never invent decisions).
@@ -617,6 +716,123 @@ namespace Test.Shared.Suites.Upgrade
 
             EnumerationResult<FleetAction> actions = await SendAsync<EnumerationResult<FleetAction>>(api, HttpMethod.Post, "/api/v1/fleet-actions/enumerate", new { PageSize = 100 }).ConfigureAwait(false);
             AssertTrue(actions.Objects.Any(a => a.IsBuiltIn), "built-in fleet actions seeded for existing tenants");
+        }
+
+        private async Task VerifyLoginUpgradeInDatabaseAsync(DatabaseDriver db, IsolatedTestDatabase isolated, CancellationToken ct)
+        {
+            // Every captain that existed before 1.6.0 and is not a Mux captain with a directory keeps running with no login.
+            Captain? plainCaptain = await db.Captains.ReadAsync(_Seed.CaptainId, ct).ConfigureAwait(false);
+            AssertNull(plainCaptain!.LoginId, "a pre-1.6.0 Claude Code captain has no login");
+
+            // Migration 145: one Mux login per distinct directory, captains bound, the option left in place.
+            Dictionary<string, string> loginByDirectory = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> mux in _Seed.MuxCaptainIds)
+            {
+                Captain? muxCaptain = await db.Captains.ReadAsync(mux.Value, ct).ConfigureAwait(false);
+                AssertNotNull(muxCaptain, "Mux captain " + mux.Key);
+                AssertEqual(AgentRuntimeEnum.Mux, muxCaptain!.Runtime, mux.Key + " runtime");
+                if (!_Seed.MuxCaptainDirectories.TryGetValue(mux.Value, out string? directory))
+                {
+                    AssertNull(muxCaptain.LoginId, mux.Key + " names no directory and stays on the host default login");
+                    continue;
+                }
+
+                AssertNotNull(muxCaptain.LoginId, mux.Key + " bound to a login by the Mux backfill");
+                AssertTrue(muxCaptain.RuntimeOptionsJson!.Contains(directory, StringComparison.Ordinal), mux.Key + " keeps its configDirectory option for one release");
+                RuntimeLogin? login = await db.RuntimeLogins.ReadAsync(muxCaptain.LoginId!, ct).ConfigureAwait(false);
+                AssertNotNull(login, mux.Key + " login exists");
+                AssertEqual(AgentRuntimeEnum.Mux, login!.Runtime, mux.Key + " login runtime");
+                AssertEqual(RuntimeLoginModeEnum.ConfigDirectory, login.Mode, mux.Key + " login mode");
+                AssertEqual(directory, login.ConfigDirectory, mux.Key + " login directory");
+                AssertNull(login.HarborId, mux.Key + " login is on the Admiral host");
+                AssertEqual(muxCaptain.TenantId, login.TenantId, mux.Key + " login tenant");
+                if (loginByDirectory.TryGetValue(directory, out string? existing))
+                    AssertEqual(existing, login.Id, "captains sharing a directory share one login");
+                else
+                    loginByDirectory[directory] = login.Id;
+            }
+
+            AssertEqual(2, loginByDirectory.Count, "one login per distinct Mux directory");
+            AssertEqual(2L, await isolated.CountAsync("runtime_logins", ct).ConfigureAwait(false), "the backfill created no other login");
+
+            // Migration 149: the voyage's JSON assignments become ordered rows, field for field.
+            List<CaptainAssignmentOverride> rows = await db.Voyages.ReadCaptainAssignmentsAsync(_Seed.AssignedVoyageId, ct).ConfigureAwait(false);
+            AssertAssignmentsMatch(_Seed.AssignedVoyageAssignments, rows, "voyage assignment rows");
+            List<CaptainAssignmentOverride> none = await db.Voyages.ReadCaptainAssignmentsAsync(_Seed.BareVoyageId, ct).ConfigureAwait(false);
+            AssertEqual(0, none.Count, "a voyage without assignments gets no rows");
+
+            // Persona priorities and policies survive unchanged; the new matchers are empty.
+            Persona? prioritized = await db.Personas.ReadByNameAsync(_Seed.PrioritizedPersonaName, ct).ConfigureAwait(false);
+            AssertPrioritiesMatch(prioritized, "database");
+
+            // Migration 150: the earlier snapshot reads as captured under the host default login.
+            List<string> nullLogin = await isolated.QueryStringsAsync("SELECT COUNT(*) FROM usage_snapshots WHERE id = '" + _Seed.UsageSnapshotId + "' AND login_id IS NULL", ct).ConfigureAwait(false);
+            AssertEqual("1", nullLogin[0], "usage_snapshots.login_id exists and is null for a pre-1.6.0 snapshot");
+            UsageSnapshot? snapshot = await db.UsageSnapshots.ReadAsync(_Seed.UsageSnapshotId, _Seed.CaptainTenantId, ct).ConfigureAwait(false);
+            AssertNotNull(snapshot, "pre-1.6.0 usage snapshot");
+            AssertNull(snapshot!.LoginId, "snapshot login");
+            AssertEqual(_Seed.CaptainId, snapshot.CaptainId, "snapshot captain");
+            AssertEqual(UsageSnapshotStatusEnum.Ok, snapshot.Status, "snapshot status");
+        }
+
+        private async Task VerifyLoginUpgradeThroughApiAsync(HttpClient api)
+        {
+            Captain plainCaptain = await GetAsync<Captain>(api, "/api/v1/captains/" + _Seed.CaptainId).ConfigureAwait(false);
+            AssertNull(plainCaptain.LoginId, "API: a pre-1.6.0 captain has no login");
+            foreach (KeyValuePair<string, string> mux in _Seed.MuxCaptainIds)
+            {
+                Captain muxCaptain = await GetAsync<Captain>(api, "/api/v1/captains/" + mux.Value).ConfigureAwait(false);
+                if (!_Seed.MuxCaptainDirectories.TryGetValue(mux.Value, out string? directory))
+                {
+                    AssertNull(muxCaptain.LoginId, "API: " + mux.Key + " has no login");
+                    continue;
+                }
+
+                AssertNotNull(muxCaptain.LoginId, "API: " + mux.Key + " login");
+                RuntimeLogin login = await GetAsync<RuntimeLogin>(api, "/api/v1/runtime-logins/" + muxCaptain.LoginId).ConfigureAwait(false);
+                AssertEqual(directory, login.ConfigDirectory, "API: " + mux.Key + " login directory");
+            }
+
+            VoyageProgress voyage = await GetAsync<VoyageProgress>(api, "/api/v1/voyages/" + _Seed.AssignedVoyageId).ConfigureAwait(false);
+            AssertNotNull(voyage.Voyage, "API: assigned voyage");
+            AssertAssignmentsMatch(_Seed.AssignedVoyageAssignments, voyage.Voyage.CaptainAssignments, "API voyage assignments");
+            Persona prioritized = await GetAsync<Persona>(api, "/api/v1/personas/" + _Seed.PrioritizedPersonaName).ConfigureAwait(false);
+            AssertPrioritiesMatch(prioritized, "API");
+        }
+
+        private void AssertPrioritiesMatch(Persona? persona, string where)
+        {
+            AssertNotNull(persona, where + ": prioritized persona");
+            AssertEqual(_Seed.PrioritizedPersonaAvailability, persona!.PriorityAvailability, where + ": availability policy");
+            AssertEqual(_Seed.PrioritizedPersonaExhaustion, persona.PriorityExhaustion, where + ": exhaustion policy");
+            AssertEqual(_Seed.CaptainId, persona.DefaultCaptainId, where + ": default captain");
+            AssertEqual(_Seed.PrioritizedPersonaPriorities.Count, persona.CaptainPriorities.Count, where + ": priority count");
+            for (int i = 0; i < persona.CaptainPriorities.Count; i++)
+            {
+                PersonaCaptainPriority expected = _Seed.PrioritizedPersonaPriorities[i];
+                PersonaCaptainPriority actual = persona.CaptainPriorities[i];
+                AssertEqual(expected.Runtime, actual.Runtime, where + ": priority " + i + " runtime");
+                AssertEqual(expected.Model, actual.Model, where + ": priority " + i + " model");
+                AssertEqual(expected.Endpoint, actual.Endpoint, where + ": priority " + i + " endpoint");
+                AssertEqual(expected.MinimumTier, actual.MinimumTier, where + ": priority " + i + " minimum tier");
+                AssertNull(actual.CaptainId, where + ": priority " + i + " has no captain matcher");
+                AssertNull(actual.LoginId, where + ": priority " + i + " has no login matcher");
+            }
+        }
+
+        private static void AssertAssignmentsMatch(List<CaptainAssignmentOverride> expected, List<CaptainAssignmentOverride> actual, string where)
+        {
+            AssertEqual(expected.Count, actual.Count, where + ": count");
+            for (int i = 0; i < expected.Count; i++)
+            {
+                AssertEqual(expected[i].Persona, actual[i].Persona, where + " " + i + ": persona");
+                AssertEqual(expected[i].CaptainId, actual[i].CaptainId, where + " " + i + ": captain");
+                AssertEqual(expected[i].FallbackTier, actual[i].FallbackTier, where + " " + i + ": fallback tier");
+                AssertEqual(expected[i].StrictCaptain, actual[i].StrictCaptain, where + " " + i + ": strict");
+                AssertEqual(expected[i].PromptVariant, actual[i].PromptVariant, where + " " + i + ": prompt variant");
+                AssertNull(actual[i].LoginId, where + " " + i + ": no login");
+                AssertNull(actual[i].Runtime, where + " " + i + ": no runtime");
+            }
         }
 
         private Task CleanupAsync(CancellationToken ct)
