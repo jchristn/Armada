@@ -20,16 +20,19 @@ namespace Armada.Server.Routes
     {
         private readonly DatabaseDriver _database;
         private readonly JsonSerializerOptions _jsonOptions;
+        private readonly Armada.Core.Services.Pricing.IUsageCostEstimator? _pricing;
 
         /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="jsonOptions">JSON serializer options.</param>
-        public TokenUsageRoutes(DatabaseDriver database, JsonSerializerOptions jsonOptions)
+        /// <param name="pricing">Weathertop pricing for the summary's cost fields, or null for none.</param>
+        public TokenUsageRoutes(DatabaseDriver database, JsonSerializerOptions jsonOptions, Armada.Core.Services.Pricing.IUsageCostEstimator? pricing = null)
         {
             _database = database ?? throw new ArgumentNullException(nameof(database));
             _jsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
+            _pricing = pricing;
         }
 
         /// <summary>
@@ -58,7 +61,8 @@ namespace Armada.Server.Routes
                 {
                     TokenUsageSummaryBuilder.ValidateWindow(query);
                     List<TokenUsageRecord> records = await _database.TokenUsage.EnumerateForSummaryAsync(query).ConfigureAwait(false);
-                    return (object)TokenUsageSummaryBuilder.Build(records, query);
+                    if (_pricing != null && _pricing.Enabled) await _pricing.PrepareAsync(records, req.CancellationToken).ConfigureAwait(false);
+                    return (object)TokenUsageSummaryBuilder.Build(records, query, _pricing);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -68,7 +72,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("TokenUsage")
                 .WithSummary("Summarize token usage")
-                .WithDescription("Returns token usage aggregated into time buckets (with a per-model breakdown), a whole-window per-model aggregate ordered most-used first, and grand totals: the data behind the dashboard token-usage charts. At most 1000 buckets: a window and bucketMinutes that would produce more is rejected with 400 (Data.Code CollectionLimitExceeded). ByModel and each bucket's Models list the modelLimit most-used models; the rest are summed into OtherModels (OtherModelCount says how many), so totals always add up.")
+                .WithDescription("Returns token usage aggregated into time buckets (with a per-model breakdown), a whole-window per-model aggregate ordered most-used first, and grand totals: the data behind the dashboard token-usage charts. At most 1000 buckets: a window and bucketMinutes that would produce more is rejected with 400 (Data.Code CollectionLimitExceeded). ByModel and each bucket's Models list the modelLimit most-used models; the rest are summed into OtherModels (OtherModelCount says how many), so totals always add up. While Weathertop pricing is enabled (Settings Weathertop.Enabled) the summary, each bucket and each model breakdown also carry EstimatedCost (API-equivalent USD at published rates, computed locally) and Cost (displayed cost: reported USD where the harness gave one, otherwise the estimate, with coverage), plus CostByProvider and Pricing; while disabled those fields are null.")
                 .WithParameter(OpenApiParameterMetadata.Query("fromUtc", "UTC summary start timestamp (default now-24h)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("toUtc", "UTC summary end timestamp (default now)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("bucketMinutes", "Bucket width in minutes; fractional allowed, e.g. 0.5 for 30-second buckets (default 15, at most 527040)", false))

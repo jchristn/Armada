@@ -101,6 +101,7 @@ namespace Armada.Core.Authorization
             Add("get_usage_selection_settings", "Server", ResourceOperationEnum.Admin, PermissionLevel.AdminOnly);
             Add("update_usage_selection_settings", "Server", ResourceOperationEnum.Admin, PermissionLevel.AdminOnly);
             Add("usage_status", "Usage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("get_usage_pricing_status", "Usage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("capture_captain_usage", "Usage", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("token_usage_summary", "TokenUsage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("vessel_health", "VesselHealth", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

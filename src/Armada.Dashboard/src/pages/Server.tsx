@@ -23,6 +23,7 @@ import { listAll } from '../api/paging';
 import type { Vessel } from '../types/models';
 import ImportFleetActionSettings from '../components/settings/ImportFleetActionSettings';
 import RetentionSettings from '../components/settings/RetentionSettings';
+import WeathertopSettings from '../components/settings/WeathertopSettings';
 import RuntimeLoginSettings from '../components/settings/RuntimeLoginSettings';
 import AskSettings from '../components/settings/AskSettings';
 import ReliabilitySettings, { type ReliabilitySettingsData } from '../components/settings/ReliabilitySettings';
@@ -978,6 +979,15 @@ export default function Server() {
       {settings && (
         <RetentionSettings
           retention={settings.retention}
+          locked={remoteSettingsLocked}
+          onSaved={(updated) => applyIncomingSettings(updated as unknown as ServerSettings)}
+          notify={showToast}
+        />
+      )}
+
+      {settings && isAdmin && (
+        <WeathertopSettings
+          weathertop={settings.weathertop}
           locked={remoteSettingsLocked}
           onSaved={(updated) => applyIncomingSettings(updated as unknown as ServerSettings)}
           notify={showToast}

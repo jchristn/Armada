@@ -201,6 +201,13 @@ namespace Armada.Server
         /// token. Applied live.
         /// </summary>
         public PushSettings? Push { get; set; }
+
+        /// <summary>
+        /// Optional Weathertop pricing settings update (Enabled, BaseUrl, RefreshIntervalMinutes, RequestTimeoutSeconds).
+        /// When supplied, replaces the full weathertop object; omitted fields take their defaults, BaseUrl must be an
+        /// absolute http or https URL and the numbers are clamped. Applied live.
+        /// </summary>
+        public WeathertopSettings? Weathertop { get; set; }
     
 
         /// <summary>

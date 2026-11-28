@@ -19,15 +19,55 @@ namespace Armada.Server
         private readonly HarborConnectionManager? _Harbors;
         private readonly Armada.Core.Settings.UsageCaptureSettings _Settings;
 
+        /// <summary>
+        /// Weathertop pricing behind the cost fields of the series and missions reads and the pricing status, or null when
+        /// the host has none (armada mcp stdio).
+        /// </summary>
+        public Armada.Core.Services.Pricing.UsagePricingService? Pricing { get; }
+
         /// <summary>UsageAccessService: account usage contract.</summary>
-        public UsageAccessService(DatabaseDriver database, UsageCaptureService capture, UsageCaptureScheduler scheduler, Armada.Core.Settings.UsageCaptureSettings? settings = null, HarborConnectionManager? harbors = null)
+        /// <param name="database">Database driver.</param>
+        /// <param name="capture">Usage capture service.</param>
+        /// <param name="scheduler">Usage capture scheduler.</param>
+        /// <param name="settings">Usage capture settings, or null for defaults.</param>
+        /// <param name="harbors">Harbor connections, or null.</param>
+        /// <param name="pricing">Weathertop pricing, or null for no cost fields.</param>
+        public UsageAccessService(DatabaseDriver database, UsageCaptureService capture, UsageCaptureScheduler scheduler, Armada.Core.Settings.UsageCaptureSettings? settings = null, HarborConnectionManager? harbors = null, Armada.Core.Services.Pricing.UsagePricingService? pricing = null)
         {
             _Database = database;
             _Capture = capture;
             _Scheduler = scheduler;
             _Settings = settings ?? new Armada.Core.Settings.UsageCaptureSettings();
-            _Aggregation = new UsageAggregationService(database, _Settings);
+            Pricing = pricing;
+            _Aggregation = new UsageAggregationService(database, _Settings, pricing);
             _Harbors = harbors;
+        }
+
+        /// <summary>
+        /// Weathertop pricing status. Any authenticated caller may read it; it holds no tenant data.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <returns>Status (Disabled when the host has no pricing service).</returns>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not authenticated.</exception>
+        public UsagePricingStatus PricingStatus(AuthContext caller)
+        {
+            if (caller == null || !caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
+            return Pricing?.Status() ?? new UsagePricingStatus();
+        }
+
+        /// <summary>
+        /// Refresh the Weathertop rate cards now and return the status (the dashboard's Test connection). Administrators only.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Status after the attempt.</returns>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not an administrator.</exception>
+        public async Task<UsagePricingStatus> RefreshPricingAsync(AuthContext caller, System.Threading.CancellationToken token = default)
+        {
+            if (caller == null || !caller.IsAuthenticated) throw new UnauthorizedAccessException("Authentication required.");
+            if (!caller.IsAdmin || caller.MissionId != null || caller.AskThreadId != null) throw new UnauthorizedAccessException("Only administrators may refresh pricing.");
+            if (Pricing == null) return new UsagePricingStatus();
+            return await Pricing.RefreshNowAsync(token).ConfigureAwait(false);
         }
 
         /// <summary>ScopeAsync: account usage contract.</summary>

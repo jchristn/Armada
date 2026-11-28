@@ -9,6 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Pricing;
     using Armada.Core.Settings;
 
     /// <summary>Tenant-scoped aggregation of persisted observations and completion-time token records.</summary>
@@ -16,12 +17,18 @@ namespace Armada.Core.Services
     {
         private readonly DatabaseDriver _Database;
         private readonly UsageCaptureSettings _Settings;
+        private readonly IUsageCostEstimator? _Pricing;
 
         /// <summary>Construct with database and retention policy.</summary>
-        public UsageAggregationService(DatabaseDriver database, UsageCaptureSettings? settings = null)
+        /// <param name="database">Database driver.</param>
+        /// <param name="settings">Usage capture settings, or null for defaults.</param>
+        /// <param name="pricing">Weathertop pricing; null or disabled leaves the cost fields null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when database is null.</exception>
+        public UsageAggregationService(DatabaseDriver database, UsageCaptureSettings? settings = null, IUsageCostEstimator? pricing = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Settings = settings ?? new UsageCaptureSettings();
+            _Pricing = pricing;
         }
 
         /// <summary>Validate required bounds, pagination and public chart options.</summary>
@@ -49,17 +56,27 @@ namespace Armada.Core.Services
             if (query.Metric == "tokens")
             {
                 List<TokenUsageRecord> records = await TokensAsync(query, result.Coverage, token).ConfigureAwait(false);
+                bool priced = await PrepareCostAsync(records, token).ConfigureAwait(false);
+                if (priced) result.Pricing = _Pricing!.Attribution();
                 foreach (IGrouping<string, TokenUsageRecord> group in records.GroupBy(r => Key(r.Provider ?? r.Runtime, query.GroupBy == "account" ? CapturedAccount(r) : null, query.GroupBy == "account" ? r.HostId : null, query.GroupBy == "account" ? r.Runtime : null, r.CostCurrency)))
                 {
                     TokenUsageRecord first = group.First();
                     UsageSeries series = new UsageSeries { Provider = first.Provider ?? first.Runtime, AccountKey = query.GroupBy == "account" ? CapturedAccount(first) : null, HostId = query.GroupBy == "account" ? first.HostId : null, Runtime = query.GroupBy == "account" ? first.Runtime : null, CostCurrency = first.CostCurrency };
+                    UsageCostAccumulator? seriesCost = priced ? new UsageCostAccumulator() : null;
                     foreach (IGrouping<DateTime, TokenUsageRecord> bucket in group.GroupBy(r => Bucket(query, r.CreatedUtc)).OrderBy(g => g.Key))
                     {
                         UsageSeriesPoint point = Point(query, bucket.Key);
                         point.InputTokens = bucket.Sum(r => r.InputTokens); point.OutputTokens = bucket.Sum(r => r.OutputTokens); point.CachedTokens = bucket.Sum(r => r.CachedTokens); point.TotalTokens = bucket.Sum(r => r.TotalTokens);
                         point.ReportedCost = bucket.Any(r => r.ReportedCost.HasValue && r.CostCurrency != null) ? bucket.Where(r => r.CostCurrency != null).Sum(r => r.ReportedCost ?? 0) : null;
                         point.CostCurrency = first.CostCurrency; point.Estimated = bucket.Any(r => r.Estimated); point.ObservationCount = bucket.Count(); series.Points.Add(point);
+                        if (seriesCost != null)
+                        {
+                            UsageCostAccumulator pointCost = CostOf(bucket);
+                            point.EstimatedCost = pointCost.EstimatedCost(); point.Cost = pointCost.ToCost();
+                            seriesCost.Merge(pointCost);
+                        }
                     }
+                    if (seriesCost != null) { series.EstimatedCost = seriesCost.EstimatedCost(); series.Cost = seriesCost.ToCost(true); }
                     result.Series.Add(series);
                 }
             }
@@ -81,6 +98,8 @@ namespace Armada.Core.Services
             if (query.SortDirection != "ascending" && query.SortDirection != "descending") throw new ArgumentException("Invalid sortDirection.");
             UsageMissionResult result = new UsageMissionResult { PageNumber = query.PageNumber, PageSize = query.PageSize };
             List<TokenUsageRecord> records = await TokensAsync(query, result.Coverage, token).ConfigureAwait(false);
+            bool priced = await PrepareCostAsync(records, token).ConfigureAwait(false);
+            if (priced) result.Pricing = _Pricing!.Attribution();
             List<UsageMissionRow> rows = new List<UsageMissionRow>();
             foreach (IGrouping<string, TokenUsageRecord> group in records.Where(r => r.Source == "mission" && !String.IsNullOrEmpty(r.SourceId)).GroupBy(r => Key(r.SourceId, r.CaptainId, r.MembershipId, CapturedAccount(r), r.HostId, r.CostCurrency)))
             {
@@ -89,8 +108,11 @@ namespace Armada.Core.Services
                 Vessel? vessel = mission?.VesselId == null ? null : await _Database.Vessels.ReadAsync(query.TenantId!, mission.VesselId, token).ConfigureAwait(false);
                 Captain? captain = first.CaptainId == null ? null : await _Database.Captains.ReadAsync(query.TenantId!, first.CaptainId, token).ConfigureAwait(false);
                 rows.Add(new UsageMissionRow { MissionId = first.SourceId!, Title = mission?.Title, Status = mission?.Status.ToString(), MissionUrl = mission == null ? null : "/missions/" + mission.Id, VesselId = mission?.VesselId, VesselName = vessel?.Name, CaptainId = first.CaptainId, CaptainName = captain?.Name, MembershipId = first.MembershipId, AccountKey = CapturedAccount(first), HostId = first.HostId, CompletedUtc = group.Max(r => r.CreatedUtc), InputTokens = group.Sum(r => r.InputTokens), OutputTokens = group.Sum(r => r.OutputTokens), CachedTokens = group.Sum(r => r.CachedTokens), TotalTokens = group.Sum(r => r.TotalTokens), ReportedCost = group.Any(r => r.ReportedCost.HasValue && r.CostCurrency != null) ? group.Where(r => r.CostCurrency != null).Sum(r => r.ReportedCost ?? 0) : null, CostCurrency = first.CostCurrency, Estimated = group.Any(r => r.Estimated), CostCoverage = (double)group.Count(r => r.ReportedCost.HasValue && r.CostCurrency != null) / group.Count() });
+                if (priced) { UsageCostAccumulator rowCost = CostOf(group); rows[rows.Count - 1].EstimatedCost = rowCost.EstimatedCost(); rows[rows.Count - 1].Cost = rowCost.ToCost(); }
             }
-            Func<UsageMissionRow, IComparable?> selector = query.SortBy switch { "name" => r => r.Title, "completion" => r => r.CompletedUtc, "cost" => r => r.ReportedCost, "inputTokens" => r => r.InputTokens, "outputTokens" => r => r.OutputTokens, "cachedTokens" => r => r.CachedTokens, _ => r => r.TotalTokens };
+            // With pricing on, cost sorts by the displayed USD cost (reported, else estimated); otherwise by the reported cost.
+            Func<UsageMissionRow, IComparable?> costKey = priced ? r => r.Cost?.Amount : r => r.ReportedCost;
+            Func<UsageMissionRow, IComparable?> selector = query.SortBy switch { "name" => r => r.Title, "completion" => r => r.CompletedUtc, "cost" => costKey, "inputTokens" => r => r.InputTokens, "outputTokens" => r => r.OutputTokens, "cachedTokens" => r => r.CachedTokens, _ => r => r.TotalTokens };
             IOrderedEnumerable<UsageMissionRow> ordered = query.SortDirection == "ascending" ? rows.OrderBy(selector) : rows.OrderByDescending(selector);
             result.TotalRecords = rows.Count; result.TotalPages = (int)Math.Ceiling((double)rows.Count / query.PageSize);
             result.Objects = ordered.ThenBy(r => r.MissionId, StringComparer.Ordinal).ThenBy(r => r.CaptainId, StringComparer.Ordinal).ThenBy(r => r.MembershipId, StringComparer.Ordinal).Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToList();
@@ -109,6 +131,20 @@ namespace Armada.Core.Services
             if (coverage.UnattributedRecords > 0) coverage.Warning = "Legacy records without captured membership are correlation only; account-specific views exclude them.";
             if (query.Window != null) coverage.Warning = (coverage.Warning == null ? String.Empty : coverage.Warning + " ") + "Window identifies quota context only; completed token records are not allocated to quota windows.";
             return records;
+        }
+
+        private async Task<bool> PrepareCostAsync(List<TokenUsageRecord> records, CancellationToken token)
+        {
+            if (_Pricing == null || !_Pricing.Enabled) return false;
+            await _Pricing.PrepareAsync(records, token).ConfigureAwait(false);
+            return true;
+        }
+
+        private UsageCostAccumulator CostOf(IEnumerable<TokenUsageRecord> records)
+        {
+            UsageCostAccumulator accumulator = new UsageCostAccumulator();
+            foreach (TokenUsageRecord record in records) accumulator.Add(record, _Pricing!.Estimate(record));
+            return accumulator;
         }
 
         private static string? CapturedAccount(TokenUsageRecord record) => String.IsNullOrEmpty(record.MembershipId) ? null : record.AccountKey;

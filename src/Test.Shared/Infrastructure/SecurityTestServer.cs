@@ -63,6 +63,11 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public string LogDirectory { get; private set; } = "";
 
+        /// <summary>
+        /// Handler for Weathertop rate card requests, so a test that turns pricing on never reaches the internet.
+        /// </summary>
+        public StubWeathertopHandler PricingHttpHandler { get; } = new StubWeathertopHandler();
+
         #endregion
 
         #region Private-Members
@@ -157,6 +162,7 @@ namespace Test.Shared.Infrastructure
                 ArmadaServer candidate = new ArmadaServer(logging, Settings, quiet: true);
                 candidate.RuntimeToolDiscoverySource = new RecordingRuntimeToolDiscoverySource();
                 candidate.PushTransport = new RecordingPushTransport();
+                candidate.PricingHttpHandler = PricingHttpHandler;
                 try
                 {
                     await candidate.StartAsync().ConfigureAwait(false);

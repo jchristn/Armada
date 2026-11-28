@@ -33,5 +33,11 @@
     "prometheusEnabled": false,
     "prometheusPort": 9464,
     "lokiEndpoint": null
+  },
+  "weathertop": {
+    "enabled": false,
+    "baseUrl": "https://weathertop.info",
+    "refreshIntervalMinutes": 60,
+    "requestTimeoutSeconds": 15
   }
 }

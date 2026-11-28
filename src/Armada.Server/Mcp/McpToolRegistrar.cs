@@ -161,7 +161,7 @@ namespace Armada.Server.Mcp
             McpSignalTools.Register(register, database);
             McpEventTools.Register(register, database, emitEvent);
             McpPapercutTools.Register(register, database);
-            McpTokenUsageTools.Register(register, database);
+            McpTokenUsageTools.Register(register, database, usage?.Pricing);
             McpUsageTools.Register(register, usage);
             McpCaptainSelectionTools.Register(register, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), usageSelectionConfiguration);
             McpDockTools.Register(register, database, dockService, emitEvent);

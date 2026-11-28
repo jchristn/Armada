@@ -1018,6 +1018,17 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Optional Weathertop rate cards for API-equivalent cost of token usage (enabled, base URL, refresh interval,
+        /// request timeout). Disabled by default, which makes no outbound request. Never null; setting null restores the
+        /// defaults.
+        /// </summary>
+        public WeathertopSettings Weathertop
+        {
+            get => _Weathertop;
+            set => _Weathertop = value ?? new WeathertopSettings();
+        }
+
+        /// <summary>
         /// Reserved: the intended deployment shape, Local (standalone, captains in-process) or Split (captains on
         /// attached Harbor runners). Defaults to Local. Informational in 1.0: nothing reads it. Routing to Harbors
         /// happens whenever a Harbor is connected, whatever this value, and <see cref="RequireHarborForLaunch"/> is
@@ -1315,6 +1326,7 @@ namespace Armada.Core.Settings
         private LoginRateLimitSettings _LoginRateLimit = new LoginRateLimitSettings();
         private RuntimeLoginSettings _RuntimeLogins = new RuntimeLoginSettings();
         private TelemetrySettings _Telemetry = new TelemetrySettings();
+        private WeathertopSettings _Weathertop = new WeathertopSettings();
         private HarborServerSettings _Harbor = new HarborServerSettings();
         private VesselImportSettings _Import = new VesselImportSettings();
         private FleetActionSettings _FleetActions = new FleetActionSettings();

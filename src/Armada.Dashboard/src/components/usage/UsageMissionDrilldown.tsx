@@ -4,6 +4,7 @@ import { getUsageMissions } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
 import { accountAlias } from '../../lib/usage';
+import { API_EQUIVALENT_TOOLTIP, formatCost, formatUsd } from '../../lib/usageCost';
 import type { UsageMissionFilter, UsageMissionResult, UsageMissionRow } from '../../types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import UsageState from './UsageState';
@@ -109,6 +110,18 @@ export default function UsageMissionDrilldown({ selection, onClose, refreshRevis
     }
     return Array.from(totals.entries()).map(([currency, total]) => formatUsageCost(total, currency || null) as string);
   }, [rows]);
+  // With Weathertop pricing on, each row carries a displayed USD cost (reported where the harness gave one, else estimated).
+  const pricing = status !== 'error' ? result?.pricing ?? null : null;
+  const pricedTotal = useMemo(() => {
+    let total = 0;
+    let any = false;
+    for (const row of rows) {
+      if (row.cost?.amount === null || row.cost?.amount === undefined) continue;
+      total += row.cost.amount;
+      any = true;
+    }
+    return any ? formatUsd(total) : null;
+  }, [rows]);
 
   const onSort = (field: string) => {
     if (field === sortField) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -140,8 +153,22 @@ export default function UsageMissionDrilldown({ selection, onClose, refreshRevis
       label: t('Cost'),
       sortKey: 'cost',
       className: 'usage-num',
-      cellTitle: (row) => t('Cost known for {{percent}}% of this mission\'s token records', { percent: Math.round((row.costCoverage ?? 0) * 100) }),
+      cellTitle: (row) => row.cost
+        ? `${t(API_EQUIVALENT_TOOLTIP)} ${t('Priced for {{percent}}% of this mission\'s tokens.', { percent: Math.round((row.cost.coverage ?? 0) * 100) })}`
+        : t('Cost known for {{percent}}% of this mission\'s token records', { percent: Math.round((row.costCoverage ?? 0) * 100) }),
       render: (row) => {
+        if (row.cost) {
+          const priced = formatCost(row.cost);
+          return (
+            <span>
+              {priced ?? <span className="text-dim">{t('Not priced')}</span>}
+              {priced && row.cost.basis === 'Reported' && <span className="usage-chart-flag">{t('Reported')}</span>}
+              {priced && row.cost.basis !== 'Reported' && <span className="usage-chart-flag" title={t(API_EQUIVALENT_TOOLTIP)}>{t('API-equivalent')}</span>}
+              {row.cost.partial && <span className="usage-chart-flag">{t('Partial')}</span>}
+              {row.estimated && <span className="usage-chart-flag">{t('Estimated')}</span>}
+            </span>
+          );
+        }
         const text = formatUsageCost(row.reportedCost, row.costCurrency);
         return (
           <span>
@@ -183,7 +210,14 @@ export default function UsageMissionDrilldown({ selection, onClose, refreshRevis
             <li>{t('{{count}} non-mission token records (chat, planning, other work) are not listed as missions.', { count: tokens.format(coverage.nonMissionRecords) })}</li>
           )}
           <li>{t('Cost known for {{known}} of {{total}} mission token records.', { known: tokens.format(coverage.knownCostRecords), total: tokens.format(coverage.missionRecords) })}</li>
-          {costTotals.length > 0 && <li>{t('Known cost on this page, per currency: {{totals}}', { totals: costTotals.join('; ') })}</li>}
+          {!pricing && costTotals.length > 0 && <li>{t('Known cost on this page, per currency: {{totals}}', { totals: costTotals.join('; ') })}</li>}
+          {pricing && (
+            <li>
+              {t('Cost is the USD cost the harness reported where it reported one, otherwise the API-equivalent cost at published rates. Prices from')}{' '}
+              <a href={pricing.sourceUrl} target="_blank" rel="noreferrer noopener">Weathertop</a>.
+              {pricedTotal && <> {t('Cost on this page: {{total}}', { total: pricedTotal })}</>}
+            </li>
+          )}
           {coverage.warning && <li className="usage-coverage-warning">{coverage.warning}</li>}
         </ul>
       )}

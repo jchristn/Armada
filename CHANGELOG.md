@@ -222,6 +222,30 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   Codex login, and selection history for every strategy (`docs/DEMO_ADMIRAL.md`). `Armada.PerfSeed --logins` binds the
   captains to logins at scale, and the baseline script measures the login routes (`docs/PERFORMANCE.md`) (ML-11.1, ML-11.2).
 
+### Usage cost (Weathertop)
+
+- **Optional API-equivalent cost of token usage.** With the new `Weathertop` setting on (off by default), the Admiral
+  downloads AI provider rate cards from [Weathertop](https://weathertop.info) (GET requests only; usage is never sent)
+  and prices every token-usage record locally, in decimal, at the rate in effect on its day. `Weathertop.Enabled`,
+  `BaseUrl` (default `https://weathertop.info`), `RefreshIntervalMinutes` (60, 5..10080) and `RequestTimeoutSeconds`
+  (15, 1..120) apply live: enabling fetches, disabling clears the cache, a new URL refetches. A failed refresh keeps the
+  last good rates. Model ids are matched exactly, then normalized (date suffix, `[1m]`, provider prefix), then by Claude
+  alias, then by a safe prefix; anything else stays unpriced and is never counted as zero (`docs/USAGE_COST.md`).
+- **Cost fields on the usage reads.** `GET /api/v1/token-usage/summary` (and `token_usage_summary`), each bucket and
+  model breakdown, `GET /api/v1/usage/series` (series and points) and `GET /api/v1/usage/missions` rows carry
+  `EstimatedCost` and `Cost` (`UsageCost`: displayed USD amount with basis Reported, Estimated or Mixed, coverage and a
+  `Partial` flag); the summary adds `CostByProvider`, and every priced response adds `Pricing` (source, URL, state,
+  refresh time). A harness-reported USD cost wins for display and `ReportedCost` is never overwritten. Models are priced
+  before they are folded into `(other)`. While the setting is off the fields are null and nothing else changes.
+- **Status route, MCP tool and SDK.** `GET /api/v1/usage/pricing`, `POST /api/v1/usage/pricing/refresh` (administrators;
+  the dashboard's Test connection), the `get_usage_pricing_status` MCP tool, and `ArmadaClient.Usage.GetPricingStatusAsync`
+  / `RefreshPricingAsync`.
+- **Dashboard.** Activity, Token Usage shows an API-equivalent cost tile, cost by provider and by model, a partial note
+  and the Weathertop attribution; the Captain Usage mission drilldown shows the displayed cost per mission; Server
+  settings has a Usage Cost (Weathertop) section with a status readout. Translated in every locale.
+- **Docker.** `docker/armada/compose.yaml` and `compose.split.yaml` gain an opt-in `weathertop` compose profile for a
+  local Weathertop; the bundled `armada.json` files carry the `weathertop` block, disabled (`docs/DOCKER.md`).
+
 ### Upgrade notes and behavior changes
 
 - **Migrations 144 to 150** add the login table and `captains.login_id` (144), fold Mux config directories into

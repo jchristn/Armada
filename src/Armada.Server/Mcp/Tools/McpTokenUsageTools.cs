@@ -28,11 +28,12 @@ namespace Armada.Server.Mcp.Tools
         /// </summary>
         /// <param name="register">Delegate to register each tool.</param>
         /// <param name="database">Database driver for token-usage data access.</param>
-        public static void Register(RegisterToolDelegate register, DatabaseDriver database)
+        /// <param name="pricing">Weathertop pricing for the cost fields, or null for none.</param>
+        public static void Register(RegisterToolDelegate register, DatabaseDriver database, Armada.Core.Services.Pricing.IUsageCostEstimator? pricing = null)
         {
             register(
                 "token_usage_summary",
-                "Summarize model token usage over a time window: time buckets with a per-model breakdown, a whole-window per-model aggregate ordered most-used first, and grand totals (input, output, cached, total). Counts are real where the runtime reports usage (for example Claude Code) and estimated otherwise; estimatedCount reports how many aggregated records were estimated. At most 1000 buckets: a window and bucketMinutes that would produce more fails with InvalidArgument (Code CollectionLimitExceeded). byModel and each bucket's models list the modelLimit most-used models; the rest are summed into otherModels (otherModelCount says how many).",
+                "Summarize model token usage over a time window: time buckets with a per-model breakdown, a whole-window per-model aggregate ordered most-used first, and grand totals (input, output, cached, total). Counts are real where the runtime reports usage (for example Claude Code) and estimated otherwise; estimatedCount reports how many aggregated records were estimated. At most 1000 buckets: a window and bucketMinutes that would produce more fails with InvalidArgument (Code CollectionLimitExceeded). byModel and each bucket's models list the modelLimit most-used models; the rest are summed into otherModels (otherModelCount says how many). While Weathertop pricing is enabled, estimatedCost (API-equivalent USD at published rates), cost (displayed cost with coverage), costByProvider and pricing are filled; otherwise they are null.",
                 new
                 {
                     type = "object",
@@ -111,7 +112,8 @@ namespace Armada.Server.Mcp.Tools
                     }
 
                     List<TokenUsageRecord> records = await database.TokenUsage.EnumerateForSummaryAsync(query).ConfigureAwait(false);
-                    TokenUsageSummaryResult summary = TokenUsageSummaryBuilder.Build(records, query);
+                    if (pricing != null && pricing.Enabled) await pricing.PrepareAsync(records).ConfigureAwait(false);
+                    TokenUsageSummaryResult summary = TokenUsageSummaryBuilder.Build(records, query, pricing);
                     return (object)summary;
                 });
         }

@@ -594,6 +594,8 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/usage/latest", "Usage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/usage/series", "Usage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/usage/missions", "Usage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/usage/pricing", "Usage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/usage/pricing/refresh", "Usage", ResourceOperationEnum.Update, PermissionLevel.AdminOnly);
             Add("POST", "/api/v1/captains/{id}/usage/capture", "Usage", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/token-usage/summary", "TokenUsage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/token-usage/synthetic", "TokenUsage", ResourceOperationEnum.Create, PermissionLevel.AdminOnly);

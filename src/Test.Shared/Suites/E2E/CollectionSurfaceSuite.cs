@@ -83,6 +83,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/settings"] = "Settings object",
             ["GET /api/v1/runtimes/installed"] = "One host inventory whose Runtimes list holds one entry per AgentRuntimeEnum value (bounded by the enum)",
             ["GET /api/v1/usage/series"] = "Bounded chart summary: at most 20 independent series with 576 points each; no stored row collection",
+            ["GET /api/v1/usage/pricing"] = "Single status object of the Weathertop rate catalog; no collection",
             ["GET /api/v1/token-usage/summary"] = "Aggregated summary buckets",
             ["GET /api/v1/runtime-logins/summary"] = "Aggregated summary: counts bounded by the status, runtime and host enums and Harbors, at most 25 attention rows",
             ["GET /api/v1/vessel-health/summary"] = "Aggregated summary",

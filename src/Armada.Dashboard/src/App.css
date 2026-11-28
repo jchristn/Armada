@@ -10042,3 +10042,18 @@ a.btn:hover { text-decoration: none; }
 .voyage-mission-hierarchy select, .voyage-mission-hierarchy input { margin-top: 2px; font-size: 13px; }
 
 .ask-folder-field input { min-width: 12rem; padding: 0.35rem 0.5rem; font-size: 0.82rem; font-family: var(--font-mono, monospace); }
+
+/* Usage cost (Weathertop pricing) */
+.usage-cost-off { margin: 0.5rem 0; font-size: 0.8125rem; }
+.usage-cost-panel { padding: 0.75rem 1rem; }
+.usage-cost-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.usage-cost-head h3 { margin: 0; font-size: 0.95rem; }
+.usage-cost-attribution { font-size: 0.8125rem; }
+.usage-cost-basis { margin: 0.25rem 0; font-size: 0.8125rem; }
+.usage-cost-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem; margin-top: 0.5rem; }
+.usage-cost-table { width: 100%; }
+.usage-cost-table caption { text-align: left; font-weight: 600; font-size: 0.85rem; padding-bottom: 0.25rem; }
+.usage-cost-table td:first-child { overflow-wrap: anywhere; }
+.weathertop-status { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0.75rem 0; font-size: 0.85rem; }
+.weathertop-status dt { color: var(--text-dim); }
+.weathertop-status dd { margin: 0; overflow-wrap: anywhere; }

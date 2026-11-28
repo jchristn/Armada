@@ -11,6 +11,8 @@ import RefreshButton from '../components/shared/RefreshButton';
 import { tokenHeatmapSpecForHours } from '../lib/tokenHeatmap';
 import { computeYTicks, formatTokens, splitTokenTypes, TOKEN_USAGE_TIME_RANGES } from '../lib/tokenUsage';
 import LoadingValue from '../components/shared/LoadingValue';
+import UsageCostPanel from '../components/usage/UsageCostPanel';
+import { API_EQUIVALENT_LABEL, API_EQUIVALENT_TOOLTIP, formatCost } from '../lib/usageCost';
 
 const TIME_RANGES = TOKEN_USAGE_TIME_RANGES;
 
@@ -290,6 +292,9 @@ export default function TokenUsage() {
         <span title={t('Prompt tokens sent to models in the selected window.')}><span className="mission-history-stat-value" style={{ color: TYPE_COLORS.input }}><LoadingValue loading={totalsLoading}>{formatTokens(totalInput)}</LoadingValue></span> {t('Input')}</span>
         <span title={t('Completion tokens the models generated in the selected window.')}><span className="mission-history-stat-value" style={{ color: TYPE_COLORS.output }}><LoadingValue loading={totalsLoading}>{formatTokens(totalOutput)}</LoadingValue></span> {t('Output')}</span>
         <span title={t('Prompt tokens served from the provider\'s prompt cache, usually billed at a lower rate.')}><span className="mission-history-stat-value" style={{ color: TYPE_COLORS.cached }}><LoadingValue loading={totalsLoading}>{formatTokens(totalCached)}</LoadingValue></span> {t('Cached')}</span>
+        {data?.cost && (
+          <span title={t(API_EQUIVALENT_TOOLTIP)} data-testid="token-usage-cost-tile"><span className="mission-history-stat-value">{formatCost(data.cost) ?? '-'}</span> {t(API_EQUIVALENT_LABEL)}{data.cost.partial && <span className="usage-chart-flag" title={t('Some of this usage could not be priced, so the cost is a lower bound.')}>{t('Partial')}</span>}</span>
+        )}
         {(data?.estimatedCount ?? 0) > 0 && (
           <span className="token-usage-estimated-note" title={t('Some runtimes do not report real usage, so Armada estimates those counts. Totals that include estimates are approximate.')}>{t('{{estimated}} of {{total}} records estimated', { estimated: data!.estimatedCount, total: data!.recordCount })}</span>
         )}
@@ -428,6 +433,8 @@ export default function TokenUsage() {
           </>
         )}
       </div>
+
+      {!loading && !loadFailed && <UsageCostPanel data={data} modelRows={modelRows} otherKey={OTHER_MODELS_KEY} />}
 
       {tooltip && createPortal(
         <div ref={tipRef} className="token-usage-tooltip" style={{ left: tipPos.left, top: tipPos.top }}>
