@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Models
     using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -169,6 +170,45 @@ namespace Test.Shared.Suites.Models
                 AssertEqual(RuntimeLoginChangeKindEnum.CaptainBound, change.Kind);
                 AssertFalse(JsonSerializer.Serialize(change).Contains("sk-example-secret-5678", StringComparison.Ordinal), "no key in the payload");
                 AssertThrows<ArgumentNullException>(() => new RuntimeLoginChange(null!, RuntimeLoginChangeKindEnum.Created), "null login");
+            }));
+
+            cases.Add(Case("settings_tree_validates", "RuntimeLogins is one settings tree: launch settings hang under it, Antigravity probe settings validate and clamp, and it round-trips through settings JSON", TestTags.Positive, () =>
+            {
+                RuntimeLoginSettings settings = new RuntimeLoginSettings();
+                AssertNotNull(settings.Launch, "launch settings present");
+                AssertEqual("1.5.7", settings.AntigravityMinimumVersion, "minimum default");
+                AssertEqual("1.5.7|1.5.18", String.Join("|", settings.AntigravityKnownGoodVersions), "known-good default");
+                AssertEqual(5, settings.AntigravityProbeTimeoutSeconds, "probe timeout default");
+                settings.AntigravityProbeTimeoutSeconds = 0;
+                AssertEqual(1, settings.AntigravityProbeTimeoutSeconds, "clamped low");
+                settings.AntigravityProbeTimeoutSeconds = 999;
+                AssertEqual(120, settings.AntigravityProbeTimeoutSeconds, "clamped high");
+                AssertThrows<ArgumentException>(() => settings.AntigravityMinimumVersion = "latest", "a version must be numeric");
+                settings.AntigravityMinimumVersion = " ";
+                AssertEqual("1.5.7", settings.AntigravityMinimumVersion, "blank restores the default");
+                settings.AntigravityKnownGoodVersions = new List<string> { " 1.6.0 ", "", "1.6.0" };
+                AssertEqual("1.6.0", String.Join("|", settings.AntigravityKnownGoodVersions), "trimmed and deduplicated");
+                settings.Launch = null!;
+                AssertNotNull(settings.Launch, "null launch restores defaults");
+                AssertEqual("GEMINI_API_KEY", settings.Launch.ApiKeyVariables[AgentRuntimeEnum.Antigravity], "Antigravity API key variable");
+
+                ArmadaSettings armada = new ArmadaSettings();
+                armada.RuntimeLogins.AntigravityMinimumVersion = "1.5.18";
+                armada.RuntimeLogins.Launch.GeminiForceFileStorage = false;
+                ArmadaSettings read = JsonSerializer.Deserialize<ArmadaSettings>(JsonSerializer.Serialize(armada))!;
+                AssertEqual("1.5.18", read.RuntimeLogins.AntigravityMinimumVersion, "minimum persisted");
+                AssertFalse(read.RuntimeLogins.Launch.GeminiForceFileStorage, "launch settings persisted under RuntimeLogins");
+
+                Armada.Runtimes.Logins.RuntimeLoginHost.Configure(read.RuntimeLogins);
+                try
+                {
+                    AssertEqual("1.5.18", Armada.Runtimes.Logins.RuntimeLoginHost.AntigravityProbe.MinimumVersion, "the host probe follows the settings");
+                    AssertFalse(Armada.Runtimes.Logins.RuntimeLoginHost.Planner.Settings.GeminiForceFileStorage, "the host planner follows the settings");
+                }
+                finally
+                {
+                    Armada.Runtimes.Logins.RuntimeLoginHost.Configure(new RuntimeLoginSettings());
+                }
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Runtime Login Model", cases: cases);

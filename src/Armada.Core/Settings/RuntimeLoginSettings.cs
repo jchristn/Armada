@@ -1,13 +1,16 @@
 namespace Armada.Core.Settings
 {
     using System;
+    using System.Collections.Generic;
+    using System.Globalization;
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Runtime login settings (ArmadaSettings.RuntimeLogins): where managed login directories live on a host, how often
-    /// logins are verified and their usage refreshed, and when an idle subscription sign-in is renewed. Out-of-range
-    /// values are clamped to the documented bounds so the settings file, the model and every API agree on the effective
-    /// value. Not thread safe.
+    /// Runtime login settings (ArmadaSettings.RuntimeLogins), the one settings tree for runtime logins: where managed login
+    /// directories live on a host, how often logins are verified and their usage refreshed, when an idle subscription
+    /// sign-in is renewed, how bound captains are launched (<see cref="Launch"/>), and the Antigravity capability check.
+    /// Out-of-range values are clamped to the documented bounds so the settings file, the model and every API agree on
+    /// the effective value. The Admiral and every Harbor read the same tree. Not thread safe.
     /// </summary>
     public class RuntimeLoginSettings
     {
@@ -77,11 +80,68 @@ namespace Armada.Core.Settings
             set => _UsageRefreshMinutes = Clamp(value, 5, 120);
         }
 
+        /// <summary>
+        /// How a host launches captains bound to a login: inherited credential variables stripped, the API key file and
+        /// the per-harness key variables. Null restores the defaults.
+        /// </summary>
+        public RuntimeLoginLaunchSettings Launch
+        {
+            get => _Launch;
+            set => _Launch = value ?? new RuntimeLoginLaunchSettings();
+        }
+
+        /// <summary>
+        /// Oldest <c>agy</c> version allowed for Antigravity Google-account logins. Default "1.5.7" (the oldest version whose
+        /// account isolation was verified). A numeric major.minor[.patch[.build]] version; null or blank restores the default.
+        /// Versions below it are refused at launch with a message naming the minimum.
+        /// </summary>
+        /// <exception cref="ArgumentException">The value is not a numeric version.</exception>
+        public string AntigravityMinimumVersion
+        {
+            get => _AntigravityMinimumVersion;
+            set
+            {
+                if (String.IsNullOrWhiteSpace(value))
+                {
+                    _AntigravityMinimumVersion = _DefaultAntigravityMinimumVersion;
+                    return;
+                }
+
+                string trimmed = value.Trim();
+                if (!IsNumericVersion(trimmed))
+                    throw new ArgumentException("AntigravityMinimumVersion must be a numeric version such as 1.5.7.", nameof(AntigravityMinimumVersion));
+                _AntigravityMinimumVersion = trimmed;
+            }
+        }
+
+        /// <summary>
+        /// <c>agy</c> versions verified with Armada. Default 1.5.7 and 1.5.18. Used only to suppress the one-time "not yet
+        /// verified with Armada" warning; a version outside the list still launches. Null restores the defaults; blank
+        /// entries are dropped.
+        /// </summary>
+        public List<string> AntigravityKnownGoodVersions
+        {
+            get => _AntigravityKnownGoodVersions;
+            set => _AntigravityKnownGoodVersions = CleanVersions(value);
+        }
+
+        /// <summary>
+        /// Time limit in seconds for each <c>agy</c> capability probe process (<c>agy --version</c> and the profile
+        /// isolation check). Default 5, clamped to 1..120.
+        /// </summary>
+        public int AntigravityProbeTimeoutSeconds
+        {
+            get => _AntigravityProbeTimeoutSeconds;
+            set => _AntigravityProbeTimeoutSeconds = Clamp(value, 1, 120);
+        }
+
         #endregion
 
         #region Private-Members
 
         private static readonly string _DefaultManagedRoot = "~/.armada/logins";
+        private static readonly string _DefaultAntigravityMinimumVersion = "1.5.7";
+        private static readonly string[] _DefaultAntigravityKnownGoodVersions = new string[] { "1.5.7", "1.5.18" };
 
         private string _ManagedRoot = _DefaultManagedRoot;
         private int _VerifyIntervalMinutes = 60;
@@ -89,6 +149,10 @@ namespace Armada.Core.Settings
         private int _ExpiryWarningDays = 7;
         private int _RenewalLeadMinutes = 30;
         private int _UsageRefreshMinutes = 15;
+        private RuntimeLoginLaunchSettings _Launch = new RuntimeLoginLaunchSettings();
+        private string _AntigravityMinimumVersion = _DefaultAntigravityMinimumVersion;
+        private List<string> _AntigravityKnownGoodVersions = new List<string>(_DefaultAntigravityKnownGoodVersions);
+        private int _AntigravityProbeTimeoutSeconds = 5;
 
         #endregion
 
@@ -104,6 +168,30 @@ namespace Armada.Core.Settings
         #endregion
 
         #region Private-Methods
+
+        private static bool IsNumericVersion(string value)
+        {
+            string[] parts = value.Split('.');
+            if (parts.Length < 2 || parts.Length > 4) return false;
+            foreach (string part in parts)
+            {
+                if (part.Length == 0 || !Int32.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out int _)) return false;
+            }
+            return true;
+        }
+
+        private static List<string> CleanVersions(List<string>? values)
+        {
+            if (values == null) return new List<string>(_DefaultAntigravityKnownGoodVersions);
+            List<string> cleaned = new List<string>();
+            foreach (string value in values)
+            {
+                if (String.IsNullOrWhiteSpace(value)) continue;
+                string trimmed = value.Trim();
+                if (!cleaned.Contains(trimmed)) cleaned.Add(trimmed);
+            }
+            return cleaned;
+        }
 
         private static int Clamp(int value, int min, int max)
         {
