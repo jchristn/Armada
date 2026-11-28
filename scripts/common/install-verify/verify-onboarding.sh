@@ -117,6 +117,7 @@ iv_smoke --base-url "http://127.0.0.1:${REST_PORT}" --password "$PASSWORD" \
   --stub-url "http://127.0.0.1:${STUB_PORT}/v1" --repo-url "$IV_WORK/origin.git" \
   --working-directory "$IV_WORK/myproject" --landing-mode LocalMerge \
   --expect landed --timings --health-timeout 120 --mission-timeout 300 || RESULT=1
+iv_assert_no_login_dirs || RESULT=1
 T3="$(now)"
 
 iv_log "4. the landed change is in the local checkout"

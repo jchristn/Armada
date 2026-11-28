@@ -122,6 +122,7 @@ IV_PIDS+=("$SERVER_PID")
 
 iv_smoke --base-url "http://127.0.0.1:${REST_PORT}" --password "$PASSWORD" \
   --stub-url "http://127.0.0.1:${STUB_PORT}/v1" --repo-url "$IV_WORK/origin.git" || FAIL=1
+iv_assert_no_login_dirs || FAIL=1
 
 if [ "$FAIL" -ne 0 ]; then
   iv_log "server output tail:"; tail -30 "$IV_WORK/server.out"

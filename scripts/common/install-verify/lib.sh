@@ -80,6 +80,19 @@ iv_smoke() {
   "$py" "${IV_LIB_DIR}/smoke.py" "$@"
 }
 
+# A fresh install creates no runtime login directories until a login is added and signed in (ML-13.9): neither the
+# Admiral's managed root under the data directory nor the default ~/.armada/logins. HOME is the script's temp home.
+# iv_assert_no_login_dirs prints PASS or FAIL and returns 1 on failure.
+iv_assert_no_login_dirs() {
+  local d found=0
+  for d in "${ARMADA_DATA_DIR:-}/logins" "${HOME:-}/.armada/logins"; do
+    [ "$d" = "/logins" ] && continue
+    if [ -e "$d" ]; then echo "FAIL  a fresh install created the login directory $d"; found=1; fi
+  done
+  [ "$found" -eq 0 ] && echo "PASS  a fresh install created no login directories"
+  return "$found"
+}
+
 # Stop every PID we started (and its children), newest first. Never matches by name.
 iv_stop_pids() {
   local i pid

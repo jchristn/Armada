@@ -51,6 +51,11 @@ jobs:
       - name: Smoke tests
         run: dotnet run --project src/Test.Automated -c Release --no-build --framework net10.0 -- --suites Models,Client,Metrics,Database,Runtimes
 
+      # Runtime logins (1.6.0): environment planning, quoting, directory and link checks, API keys, tenant scoping and
+      # per-login usage, with fake harness executables. The OS matrix runs them all in full.yml.
+      - name: Runtime login suites
+        run: dotnet run --project src/Test.Automated -c Release --no-build --framework net10.0 -- --suites Services.RuntimeLogin,Services.UsagePerLogin,Services.UsageLoginAttribution,Services.HarborRuntimeLogins,Services.ClaudeKeychainBridge,E2E.RuntimeLogin
+
       - name: Pipeline and lifecycle regressions
         run: dotnet run --project src/Test.Automated -c Release --no-build --framework net10.0 -- --suites Services.GitService,Services.ArchitectPlanParser,Services.PromptTemplateService,Services.PromptSignalConsistency,Services.RecorderSeeding,Services.MissionPrompt,Services.MultiRuntimeFlow,Services.CaptainRouting,Services.AgentLifecycleHandler,Services.PipelineDispatch,Services.AdmiralService,Services.StallRecovery,Services.HarborMetricsRecorder,Services.HarborJobOutbox,Services.HarborJobReconcile,Services.HarborLinkResilience,Services.HarborDockAffinityLaunch,Services.CaptainService,Services.CaptainStopRoute
 
