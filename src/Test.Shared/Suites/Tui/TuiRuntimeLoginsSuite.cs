@@ -68,7 +68,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(screen.Grid.IsCompact, "compact usage columns at 80 columns\n" + frame);
                     TuiCase.Contains(frame, "5h left", "five-hour column kept");
                     TuiCase.Contains(frame, "Wk left", "weekly column kept");
-                    TuiCase.Contains(frame, "Captains", "captain count kept");
+                    TuiCase.Contains(frame, "Capt", "captain count kept (compact header)");
                     TuiCase.Contains(frame, "Claude Code", "harness kept");
                     TuiCase.Contains(frame, "! Signed out", "status words kept");
                     string foundation = frame.Split('\n').First(l => l.Contains("foundation@example.org", StringComparison.Ordinal));
