@@ -31,10 +31,17 @@ namespace Test.Shared.Infrastructure
         public UsageSelectionSettings Policy { get; } = new UsageSelectionSettings { Mode = UsageSelectionModeEnum.Enforce, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance };
         /// <summary>When set, captures report a provider-declared fixed window resetting at this time.</summary>
         public DateTime? FixedResetUtc { get; set; }
+        /// <summary>Account key of each captain, by index: one shared key (1.5.0 host default) or one per runtime login.</summary>
+        public List<string> AccountKeys { get; } = new List<string>();
         private UsageEnforcementFixture(TestDatabase fixture) { _Fixture = fixture; }
 
         /// <summary>Create two scoped candidates and one authoritative shared-account observation.</summary>
-        public static async Task<UsageEnforcementFixture> CreateAsync(double used = 87, CancellationToken token = default, int captainCount = 2)
+        /// <param name="used">Five-hour percent used.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <param name="captainCount">Number of captains.</param>
+        /// <param name="perLoginAccounts">When true each captain is bound to its own runtime login, so each has its own account
+        /// key (the same provider account namespaced by the login); otherwise every captain shares one host default account.</param>
+        public static async Task<UsageEnforcementFixture> CreateAsync(double used = 87, CancellationToken token = default, int captainCount = 2, bool perLoginAccounts = false)
         {
             TestDatabase database = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
             UsageEnforcementFixture fixture = new UsageEnforcementFixture(database);
@@ -46,10 +53,14 @@ namespace Test.Shared.Infrastructure
                 {
                     Captain captain = await fixture.Database.Captains.CreateAsync(new Captain("enforced-" + index) { TenantId = fixture.Tenant.Id, UserId = fixture.Owner.Id,
                         Model = "opus", Runtime = AgentRuntimeEnum.ClaudeCode, MaxConcurrency = 2, UsageCaptureEnabled = true }, token).ConfigureAwait(false);
+                    string account = perLoginAccounts
+                        ? new UsageAccountResolver("host", new string('9', 64)).DeriveAccountKey(fixture.Tenant.Id, AgentRuntimeEnum.ClaudeCode, "acct-shared", "rlg_enforced_" + index)!
+                        : "opaque-account";
+                    fixture.AccountKeys.Add(account);
                     fixture.Captains.Add(captain);
                     fixture.Missions.Add(await fixture.Database.Missions.CreateAsync(new Mission("enforced-" + index) { TenantId = fixture.Tenant.Id, UserId = fixture.Owner.Id }, token).ConfigureAwait(false));
                     await fixture.Database.UsageMemberships.CreateAsync(new UsageAccountMembership { TenantId = fixture.Tenant.Id, CaptainId = captain.Id, HostId = "host", Runtime = captain.Runtime,
-                        Provider = "anthropic", AccountKey = "opaque-account", ConfigurationRevision = UsageAccountResolver.ConfigurationRevision("host", captain.Runtime, null) }, token).ConfigureAwait(false);
+                        Provider = "anthropic", AccountKey = account, ConfigurationRevision = UsageAccountResolver.ConfigurationRevision("host", captain.Runtime, null) }, token).ConfigureAwait(false);
                 }
                 await fixture.CaptureAsync(used, token).ConfigureAwait(false);
                 return fixture;
@@ -61,13 +72,22 @@ namespace Test.Shared.Infrastructure
         public async Task CaptureAsync(double used, CancellationToken token = default, DateTime? capturedUtc = null, bool activeProbe = true)
         {
             DateTime captured = capturedUtc ?? DateTime.UtcNow;
-            Snapshot = new UsageSnapshot { TenantId = Tenant.Id, HostId = "host", AccountKey = "opaque-account", Runtime = AgentRuntimeEnum.ClaudeCode,
+            List<string> accounts = AccountKeys.Distinct().ToList();
+            for (int index = accounts.Count - 1; index >= 0; index--)
+                await CaptureAccountAsync(accounts[index], used, captured, activeProbe, token).ConfigureAwait(false);
+        }
+
+        /// <summary>Commit a newer observation for one account; its members are the captains holding that account key.</summary>
+        public async Task CaptureAccountAsync(string accountKey, double used, DateTime captured, bool activeProbe = true, CancellationToken token = default)
+        {
+            List<string> members = Captains.Where((c, i) => AccountKeys[i] == accountKey).Select(c => c.Id).ToList();
+            Snapshot = new UsageSnapshot { TenantId = Tenant.Id, HostId = "host", AccountKey = accountKey, Runtime = AgentRuntimeEnum.ClaudeCode,
                 Provider = "anthropic", Source = UsageCaptureSourceEnum.OAuthEndpoint, Status = UsageSnapshotStatusEnum.Ok, ProbeStartedUtc = activeProbe ? captured.AddMilliseconds(-10) : null, CapturedUtc = captured, ReceivedUtc = captured,
                 WindowsJson = UsageWindowsJson.Serialize(new List<UsageWindow> { new UsageWindow { Name = "five-hour", UsedPercent = used, ResetsUtc = FixedResetUtc,
                     ResetKind = FixedResetUtc.HasValue ? UsageWindowResetKindEnum.Fixed : null } }) };
-            await Database.UsageSnapshots.CreateAsync(Snapshot, Captains.Select(c => c.Id).ToList(), token).ConfigureAwait(false);
+            await Database.UsageSnapshots.CreateAsync(Snapshot, members, token).ConfigureAwait(false);
             string revision = UsageAccountResolver.ConfigurationRevision("host", AgentRuntimeEnum.ClaudeCode, null);
-            await Database.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = Tenant.Id, HostId = "host", AccountKey = "opaque-account", Runtime = AgentRuntimeEnum.ClaudeCode,
+            await Database.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = Tenant.Id, HostId = "host", AccountKey = accountKey, Runtime = AgentRuntimeEnum.ClaudeCode,
                 Provider = "anthropic", LastGoodSnapshotId = Snapshot.Id, LastGoodCapturedUtc = Snapshot.CapturedUtc, LastGoodReceivedUtc = Snapshot.ReceivedUtc, LastGoodStatus = Snapshot.Status,
                 LastGoodWindowsJson = Snapshot.WindowsJson, CaptureContextKey = UsageAccountResolver.CaptureContextKey(UsageAccountResolver.GroupKey(Tenant.Id, "host", AgentRuntimeEnum.ClaudeCode, null), revision) }, token).ConfigureAwait(false);
         }

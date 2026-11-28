@@ -503,6 +503,10 @@ namespace Armada.Server
                 _HarborConnectionManager,
                 _Logging,
                 lifetime: _TokenSource.Token);
+            // Committed observations set, extend or release each member captain's quota-owned hold. Captures are per
+            // runtime login, so an exhausted login holds only its own captains.
+            if (captainService is CaptainService quotaCaptains)
+                _UsageCapture.QuotaApplier = new Armada.Core.Services.UsageQuotaApplier(_Database, quotaCaptains, _Logging);
             _UsageCaptureScheduler = new Armada.Core.Services.UsageCaptureScheduler(
                 _UsageCapture,
                 _Database,

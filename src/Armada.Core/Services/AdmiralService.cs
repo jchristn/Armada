@@ -1271,6 +1271,21 @@ namespace Armada.Core.Services
             await EmitEventAsync("captain.quarantined",
                 "Captain " + captain.Name + " quarantined: " + reason,
                 entityType: "captain", entityId: captain.Id, captainId: captain.Id, token: token).ConfigureAwait(false);
+
+            // A usage limit belongs to the captain's runtime login: its idle siblings on that login wait for the same
+            // reset, and captains on other logins keep working.
+            if (kind == RuntimeFailureKindEnum.UsageLimit && captain.LoginId != null)
+            {
+                string siblingReason = reason + " on shared login";
+                List<Captain> siblings = await RuntimeLoginSiblingQuarantine.QuarantineAsync(_Database, captain, siblingReason, until, token).ConfigureAwait(false);
+                foreach (Captain sibling in siblings)
+                {
+                    _Logging.Warn(_Header + "quarantined captain " + sibling.Id + " (" + siblingReason + ") until " + until.ToString("o"));
+                    await EmitEventAsync("captain.quarantined",
+                        "Captain " + sibling.Name + " quarantined: " + siblingReason,
+                        entityType: "captain", entityId: sibling.Id, captainId: sibling.Id, token: token).ConfigureAwait(false);
+                }
+            }
         }
 
         #endregion
