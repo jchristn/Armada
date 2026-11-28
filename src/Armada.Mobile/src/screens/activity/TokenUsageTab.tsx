@@ -1,12 +1,16 @@
 import { TokenActivityHeatmap } from './TokenActivityHeatmap';
+import { UsageCostCard } from './UsageCostCard';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { getTokenUsage } from '@dashboard/api/client';
 import type { TokenUsageSummaryResult } from '@dashboard/types/models';
 import { formatTokens, TOKEN_USAGE_TIME_RANGES, type TokenUsageRangeValue } from '@dashboard/lib/tokenUsage';
+import { API_EQUIVALENT_LABEL, formatCost } from '@dashboard/lib/usageCost';
+import { useAuth } from '../../auth/AuthContext';
 import { DetailBody, FieldCard } from '../../components/resource/DetailParts';
 import { AppText } from '../../components/ui/AppText';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useLoad } from '../../resource/useLoad';
 import { useTheme } from '../../theme/ThemeContext';
@@ -47,11 +51,13 @@ function Legend({ series }: { series: Series[] }) {
 
 /**
  * Activity > Token Usage: totals (total, input, output, cached, estimated records), usage over time as stacked bars
- * (by model or by token type), and usage by model, for the last hour, day, week, or month.
+ * (by model or by token type), and usage by model, for the last hour, day, week, or month. With Weathertop cost on,
+ * an API-equivalent cost tile and the cost by provider and by model (UsageCostCard).
  */
 export function TokenUsageTab() {
   const { t, formatDateTime } = useLocale();
   const { colors } = useTheme();
+  const { isAdmin } = useAuth();
   const [range, setRange] = useState<TokenUsageRangeValue>('day');
   const [metric, setMetric] = useState<Metric>('total');
   const r = TOKEN_USAGE_TIME_RANGES.find((x) => x.value === range) ?? TOKEN_USAGE_TIME_RANGES[1];
@@ -89,6 +95,15 @@ export function TokenUsageTab() {
             <AppText variant="caption" muted>{s.label}</AppText>
           </View>
         ))}
+        {data?.cost ? (
+          <View style={[styles.stat, { borderColor: colors.border, backgroundColor: colors.surface }]} accessible accessibilityLabel={`${t(API_EQUIVALENT_LABEL)}: ${formatCost(data.cost) ?? '-'}${data.cost.partial ? `, ${t('Partial')}` : ''}`} testID="tokens-cost-tile">
+            <AppText variant="heading">{formatCost(data.cost) ?? '-'}</AppText>
+            <View style={styles.costLabel}>
+              <AppText variant="caption" muted>{t(API_EQUIVALENT_LABEL)}</AppText>
+              {data.cost.partial ? <StatusBadge label={t('Partial')} tone="warning" /> : null}
+            </View>
+          </View>
+        ) : null}
       </View>
       {(data?.estimatedCount ?? 0) > 0 ? (
         <AppText variant="caption" muted style={styles.pad}>{t('{{estimated}} of {{total}} records estimated', { estimated: data?.estimatedCount ?? 0, total: data?.recordCount ?? 0 })}</AppText>
@@ -149,6 +164,8 @@ export function TokenUsageTab() {
           </View>
         )}
       </FieldCard>
+
+      {!loading || data ? <UsageCostCard data={data} isAdmin={isAdmin} /> : null}
     </DetailBody>
   );
 }
@@ -157,6 +174,7 @@ const styles = StyleSheet.create({
   pad: { marginHorizontal: spacing.md, marginBottom: spacing.sm },
   inner: { padding: spacing.md, gap: spacing.sm },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginHorizontal: spacing.md, marginBottom: spacing.md },
+  costLabel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   stat: { flexGrow: 1, minWidth: 120, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, padding: spacing.md },
   plot: { height: 140, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   column: { width: 6, height: '100%', justifyContent: 'flex-end' },

@@ -3385,6 +3385,14 @@
     },
     {
       "kind": "api",
+      "key": "getUsagePricingStatus",
+      "status": "implemented",
+      "mobile": "src/screens/system/WeathertopSettingsSection.tsx",
+      "workstream": "W3.2",
+      "notes": "Usage Cost (Weathertop) status readout in Settings > Server; the shared dashboard API client."
+    },
+    {
+      "kind": "api",
       "key": "getUsageSeries",
       "status": "implemented",
       "mobile": "src/screens/usage/UsageView.tsx",
@@ -4494,6 +4502,14 @@
       "mobile": "src/screens/system/StorageTab.tsx",
       "workstream": "W4.4",
       "notes": "Administrator storage uses the shared dashboard API client; reads cached results and explicitly requests bounded collection."
+    },
+    {
+      "kind": "api",
+      "key": "refreshUsagePricing",
+      "status": "implemented",
+      "mobile": "src/screens/system/WeathertopSettingsSection.tsx",
+      "workstream": "W3.2",
+      "notes": "Test connection in the Usage Cost (Weathertop) section (administrators); the shared dashboard API client."
     },
     {
       "kind": "api",
@@ -6086,6 +6102,14 @@
       "mobile": "src/screens/system/ServerSettingsTab.tsx",
       "workstream": "W4.4",
       "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.weathertop",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerSettingsTab.tsx",
+      "workstream": "W4.4",
+      "notes": "Usage Cost (Weathertop) section (WeathertopSettingsSection): enable, URL, refresh interval, timeout, status, Test connection; Token Usage shows the API-equivalent cost (UsageCostCard)."
     }
   ]
 }
