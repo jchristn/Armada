@@ -137,7 +137,8 @@ describe('BindCaptainsDialog', () => {
     expect(screen.getByRole('checkbox', { name: /bravo/ })).toBeDisabled();
     expect(screen.queryByText('charlie')).toBeNull();
     expect(screen.getByText('Now: Host default login')).toBeInTheDocument();
-    fireEvent.click(alpha);
+    // The only captain that can take the login is chosen already, so Bind is one click away.
+    expect(alpha).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Bind 1 captain(s)' }));
     await waitFor(() => expect(updateCaptain).toHaveBeenCalledWith('cpt_a', { loginId: 'rlg_1' }));
     expect(onBound).toHaveBeenCalledWith(1, 0);

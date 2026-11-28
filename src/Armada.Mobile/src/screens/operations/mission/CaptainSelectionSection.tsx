@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, getCaptainSelectionCandidates, previewCaptainSelection } from '@dashboard/api/client';
 import { selectionOutcomeKey, selectionStrategyKey } from '@dashboard/lib/usageSelection';
-import { reasonKey as selectionReasonKey } from '../../captains/logins/loginsCompat';
+import { reasonKey as selectionReasonKey } from '../../captains/logins/loginsMobile';
 import type { CaptainSelectionCandidateView, CaptainSelectionDecisionView, CaptainSelectionSummary, CaptainSelectionDecisionDetail, CaptainSelectionPreview, EnumerationResult } from '@dashboard/types/models';
 import { JsonSheet } from '../../../components/app/JsonSheet';
 import { AppText, Button, IconButton, KeyValueRow, Section, SegmentedControl } from '../../../components/ui';

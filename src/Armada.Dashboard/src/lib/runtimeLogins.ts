@@ -18,6 +18,7 @@ import type {
   RuntimeLoginMode,
   RuntimeLoginRequest,
   RuntimeLoginShellCommand,
+  RuntimeLoginSignIn,
   RuntimeLoginStatus,
   RuntimeLoginSummary,
   UsageSnapshotView,
@@ -149,9 +150,9 @@ export const LOGIN_MODE_HINT: Record<RuntimeLoginMode, string> = {
 };
 
 /** Host label: the Harbor's name (or its id when the Harbor is not visible), else "Admiral host". */
-export function loginHostLabel(harborId: string | null | undefined, harbors: Pick<Harbor, 'id' | 'name'>[], t: Translate): string {
+export function loginHostLabel(harborId: string | null | undefined, harbors: Pick<Harbor, 'id' | 'name'>[], t: Translate, hostName?: string | null): string {
   if (!harborId) return t('Admiral host');
-  return harbors.find((h) => h.id === harborId)?.name ?? harborId;
+  return harbors.find((h) => h.id === harborId)?.name ?? (hostName || harborId);
 }
 
 /** Product names of the host platforms. */
@@ -192,6 +193,16 @@ export function signInHints(runtime: string): string[] {
     case 'Gemini': return ['Gemini signs in with a Google account in the browser. Confirm the account before you finish.'];
     default: return [];
   }
+}
+
+/**
+ * The server's sign-in notes in the operator's language. Newer servers send `noteDetails`: each note's English
+ * template is a catalog phrase, translated and filled with its parameters; a note without a template shows its
+ * English text. Older servers send only the English `notes`, shown as they are.
+ */
+export function localizedSignInNotes(signIn: Pick<RuntimeLoginSignIn, 'notes' | 'noteDetails'>, t: Translate): string[] {
+  if (!signIn.noteDetails || signIn.noteDetails.length === 0) return signIn.notes ?? [];
+  return signIn.noteDetails.map((note) => (note.template ? t(note.template, note.parameters ?? undefined) : note.text));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

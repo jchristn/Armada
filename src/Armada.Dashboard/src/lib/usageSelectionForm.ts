@@ -26,9 +26,9 @@ export const USAGE_SELECTION_NUMERIC_FIELDS = Object.keys(USAGE_SELECTION_BOUNDS
 
 /** Translation keys of the strategies. */
 export const USAGE_SELECTION_STRATEGY_KEYS: Record<CaptainSelectionStrategy, string> = {
-  FirstAvailable: 'usageSelection.firstAvailable',
-  MostRemainingAllowance: 'usageSelection.mostRemaining',
-  MostUsedAllowance: 'usageSelection.mostUsed',
+  FirstAvailable: 'First available',
+  MostRemainingAllowance: 'Lowest usage',
+  MostUsedAllowance: 'Drain one login first',
 };
 
 /** True when a value is a finite number inside the field's bounds (and whole when the field requires it). */

@@ -38,7 +38,8 @@ function UsageBar({ label, window, compact }: { label: string; window: UsageWind
           aria-valuenow={Math.round(used)}
           aria-valuetext={`${valueText}, ${t(USAGE_LEVEL_TEXT[level])}`}
         >
-          <span className="login-usage-fill" style={{ width: `${used}%` }} />
+          {/* The bar fills with what is left, like the text beside it: a full green bar is plenty, a short red one is near the limit. */}
+          <span className="login-usage-fill" style={{ width: `${left ?? 0}%` }} />
         </span>
       ) : (
         <span className="login-usage-track login-usage-unknown" aria-hidden="true" />
@@ -71,7 +72,8 @@ export default function LoginUsageBars({ headline, loading = false, failed = fal
     <div className={`login-usage${compact ? ' login-usage-compact' : ''}`}>
       <UsageBar label={t('5-hour')} window={headline.fiveHour} compact={compact} />
       <UsageBar label={t('Weekly')} window={headline.weekly} compact={compact} />
-      {headline.capturedUtc && (
+      {/* Table rows show the check time only when it is stale (the tooltip has it otherwise), to keep rows short. */}
+      {headline.capturedUtc && (!compact || headline.stale) && (
         <span className="login-usage-fresh text-dim" title={formatDateTime(headline.capturedUtc)}>
           {headline.stale ? t('Stale, checked {{time}}', { time: formatRelativeTime(headline.capturedUtc) }) : t('Checked {{time}}', { time: formatRelativeTime(headline.capturedUtc) })}
         </span>

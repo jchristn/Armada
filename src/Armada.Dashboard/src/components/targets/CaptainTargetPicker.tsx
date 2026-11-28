@@ -125,7 +125,7 @@ export default function CaptainTargetPicker({
                 <option value="">{loadedLogins === null && !givenLogins ? t('Loading...') : t('Choose a login...')}</option>
                 {logins.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {`${loginIdentity(l)} (${runtimeLabel(l.runtime)}, ${loginHostLabel(l.harborId, harbors, t)}) - ${t(LOGIN_STATUS_TEXT[l.status] ?? l.status)}`}
+                    {`${loginIdentity(l)} (${runtimeLabel(l.runtime)}, ${loginHostLabel(l.harborId, harbors, t, l.hostName)}) - ${t(LOGIN_STATUS_TEXT[l.status] ?? l.status)}`}
                   </option>
                 ))}
               </select>
@@ -137,8 +137,8 @@ export default function CaptainTargetPicker({
           {runtimeMode && (
             <>
               <label className="target-picker-field">
-                <span>{t('Runtime')}</span>
-                <select aria-label={t('Runtime')} value={value.runtime} disabled={disabled} onChange={(e) => set({ runtime: e.target.value })} aria-invalid={showValidation && !!error}>
+                <span>{t('Captain runtime')}</span>
+                <select aria-label={t('Captain runtime')} value={value.runtime} disabled={disabled} onChange={(e) => set({ runtime: e.target.value })} aria-invalid={showValidation && !!error}>
                   <option value="">{t('Choose a runtime...')}</option>
                   {TARGET_RUNTIMES.map((r) => <option key={r} value={r}>{runtimeLabel(r)}</option>)}
                 </select>

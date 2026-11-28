@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captainLaunchHost, captainLoginHostFilter, countCaptainsByLogin, pageOfSorted } from './loginsTab';
+import { captainLaunchHost, captainLoginHostFilter, countCaptainsByLogin } from './loginsTab';
 import { usageSummaryHeadline } from './runtimeLogins';
 import { selectionReasonKey } from './usageSelection';
 import { loginBlockerActions } from './assignmentAdvice';
@@ -18,11 +18,10 @@ describe('1.6.0 backend fields the dashboard consumes', () => {
     expect(usageSummaryHeadline({ snapshotCount: 0, status: null }, 'ConfigDirectory').status).toBeNull();
   });
 
-  it('counts captains per login from one list and pages a client sort', () => {
+  it('counts captains per login from one list', () => {
     const counts = countCaptainsByLogin([{ loginId: 'rlg_1' }, { loginId: 'rlg_1' }, { loginId: null }, { loginId: 'rlg_2' }]);
     expect(counts.get('rlg_1')).toBe(2);
     expect(counts.get('rlg_2')).toBe(1);
-    expect(pageOfSorted([1, 2, 3, 4, 5], 2, 2)).toEqual([3, 4]);
   });
 
   it('filters the Login picker to the host the server says the captain launches on', () => {

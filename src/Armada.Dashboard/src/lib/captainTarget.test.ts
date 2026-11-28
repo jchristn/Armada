@@ -63,7 +63,7 @@ describe('captain target drafts', () => {
     expect(describeCaptainTarget(null, t)).toBe('Automatic');
     expect(describeCaptainTarget({ kind: 'Runtime', runtime: 'ClaudeCode', strategy: 'MostRemainingAllowance', strict: true }, t)).toBe('Lowest usage of Claude Code (strict)');
     expect(describeCaptainTarget({ kind: 'Runtime', runtime: 'Codex', model: 'gpt-5' }, t)).toBe('Any Codex (gpt-5)');
-    expect(describeCaptainTarget({ kind: 'Runtime', runtime: 'Codex', strategy: 'MostUsedAllowance' }, t)).toBe('Codex, one login used up first');
+    expect(describeCaptainTarget({ kind: 'Runtime', runtime: 'Codex', strategy: 'MostUsedAllowance' }, t)).toBe('Codex, drain one login first');
     expect(describeCaptainTarget({ kind: 'Login', loginId: 'rlg_1' }, t, { loginName: () => 'personal@example.com' })).toBe('Any captain on personal@example.com');
     expect(describeCaptainTarget({ kind: 'Captain', captainId: 'cpt_1' }, t)).toBe('Captain cpt_1');
   });

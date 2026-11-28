@@ -270,8 +270,8 @@ export default function PersonaDetail() {
               </span>
             </label>
           </div>
-          <PersonaPriorityEditor value={routing} onChange={setRouting} />
-          <PersonaPriorityEditor value={routing} onChange={setRouting} list="escalationLadder" />
+          <PersonaPriorityEditor value={routing} onChange={setRouting} persona={name} />
+          <PersonaPriorityEditor value={routing} onChange={setRouting} list="escalationLadder" persona={name} />
         </form>
       </DialogShell>
 

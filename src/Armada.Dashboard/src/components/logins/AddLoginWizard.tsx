@@ -28,6 +28,8 @@ interface AddLoginWizardProps {
   onCreated: (login: RuntimeLogin) => void;
   /** Open on discovery for the Admiral host (the empty state's "Discover" action). */
   initialStep?: 'host' | 'harness';
+  /** Offered once the login is signed in: the page closes the wizard and opens Bind captains for it. */
+  onBindCaptains?: (login: RuntimeLogin) => void;
 }
 
 const STEP_ORDER: WizardStep[] = ['host', 'harness', 'details', 'signin', 'verify'];
@@ -37,7 +39,7 @@ const STEP_ORDER: WizardStep[] = ['host', 'harness', 'details', 'signin', 'verif
  * sign-in the exact command per shell, then Verify with polling. Discovery cards on the harness step adopt a login
  * already on the host in one click. Every step has Back (until the login exists), Cancel and a clear next action.
  */
-export default function AddLoginWizard({ open, onClose, onCreated, initialStep = 'host' }: AddLoginWizardProps) {
+export default function AddLoginWizard({ open, onClose, onCreated, initialStep = 'host', onBindCaptains }: AddLoginWizardProps) {
   const { t } = useLocale();
   const [step, setStep] = useState<WizardStep>(initialStep);
   const [form, setForm] = useState<AddLoginForm>(emptyAddLoginForm());
@@ -164,12 +166,17 @@ export default function AddLoginWizard({ open, onClose, onCreated, initialStep =
     signin: t('I have signed in: verify'),
   };
 
+  // Once the login is signed in, the next job is almost always to put a captain on it: offer that right here.
+  const ready = !!created && created.status === 'SignedIn' && (step === 'verify' || step === 'done');
   const footer = (
     <>
       {(step === 'harness' || step === 'details') && <button type="button" className="btn" onClick={back} disabled={busy}>{t('Back')}</button>}
       {nextLabel[step] && <button type="button" className="btn btn-primary" onClick={next} disabled={busy || (step === 'harness' && !form.runtime)}>{busy ? t('Working...') : nextLabel[step]}</button>}
+      {ready && onBindCaptains && created && (
+        <button type="button" className="btn btn-primary" onClick={() => onBindCaptains(created)} title={t('Choose captains that run as this login.')}>{t('Next: bind captains')}</button>
+      )}
       {step === 'done' || step === 'verify'
-        ? <button type="button" className="btn" onClick={onClose}>{step === 'done' ? t('Done') : t('Close')}</button>
+        ? <button type="button" className="btn" onClick={onClose}>{ready || step === 'done' ? t('Done') : t('Close')}</button>
         : <button type="button" className="btn" onClick={onClose} disabled={busy}>{created ? t('Close') : t('Cancel')}</button>}
     </>
   );
@@ -287,7 +294,7 @@ export default function AddLoginWizard({ open, onClose, onCreated, initialStep =
           <LoginStatusBadge status={created.status} title={created.statusDetail} />
           <p className="text-dim">
             {created.status === 'SignedIn'
-              ? t('Ready. Bind captains to it from the captain form or the login page.')
+              ? t('Ready. Bind captains to it now, or later from the captain form or the login page.')
               : t('The login is {{status}}. Open it to sign in or verify when you are ready.', { status: t(LOGIN_STATUS_TEXT[created.status] ?? created.status) })}
           </p>
         </div>

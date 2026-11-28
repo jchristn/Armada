@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../context/LocaleContext';
 import { CAPTAIN_TIERS } from '../../lib/captainForm';
-import { countPriorityMatches, PERSONA_STRATEGIES, personaStrategyPayload, personaPriorityTargets, priorityTarget, priorityTargetPatch } from '../../lib/personaPriorities';
+import { usePersonaPriorityPreview } from '../../lib/usePersonaPriorityPreview';
+import { PERSONA_STRATEGIES, personaStrategyPayload, personaPriorityTargets, priorityTarget, priorityTargetPatch } from '../../lib/personaPriorities';
 import type { PersonaRoutingForm } from '../../lib/personaPriorities';
 import { enumerateModelEndpoints, listCaptains } from '../../api/client';
 import { listAll } from '../../api/paging';
@@ -17,7 +18,7 @@ const MODEL_TIP = 'Match only captains whose Model is exactly this, ignoring cas
 const ENDPOINT_TIP = 'For Mux, match an endpoint name ignoring case. For API Endpoint, choose a specific configured inference endpoint.';
 const CAPTAIN_TIP = 'Match only this one captain (1.6.0). Combined with the other fields, which must also match. Any matches every captain.';
 const LOGIN_TIP = 'Match only captains bound to this runtime login (1.6.0), so this priority uses that account. Any matches every login, including the host default.';
-const STRATEGY_TIP = 'How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Use one login up first drains one login before the next. Server setting uses Settings > Usage selection.';
+const STRATEGY_TIP = 'How this persona picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Usage selection.';
 const AVAILABILITY_TIP = 'Try lower priorities: if no captain in a priority is idle, try the next one. Wait for the first priority: only ever use priority 1 and keep missions Pending until one is free.';
 const EXHAUSTION_TIP = 'When no priority has a free captain: Wait keeps the mission Pending and retries later; Use any eligible captain falls back to normal persona and tier routing. Not used when waiting for the first priority.';
 
@@ -26,11 +27,13 @@ interface Props {
   onChange: (value: PersonaRoutingForm) => void;
   /** Which list this editor edits: the captain priorities (default) or the escalation ladder (RS-5.6). */
   list?: 'captainPriorities' | 'escalationLadder';
+  /** The persona being edited (empty while creating one), for the router's "matches now" preview. */
+  persona?: string;
 }
 
 const LADDER_TIP = 'Captain classes, lowest rung first, that a work stage moves up when its captain cannot finish: after its resumes, repeated no-op runs, repeated malformed tool calls or Judge rejections past the rework budget. The work continues on the same branch with the first free captain on a higher rung, up to MaxEscalations hops. Empty means escalation goes only to a captain with a higher tier.';
 
-export default function PersonaPriorityEditor({ value, onChange, list = 'captainPriorities' }: Props) {
+export default function PersonaPriorityEditor({ value, onChange, list = 'captainPriorities', persona }: Props) {
   const { t } = useLocale();
   const ladder = list === 'escalationLadder';
   const items = value[list];
@@ -51,6 +54,7 @@ export default function PersonaPriorityEditor({ value, onChange, list = 'captain
     return () => { active = false; };
   }, []);
   const loginOptions = useRuntimeLoginOptions();
+  const preview = usePersonaPriorityPreview(persona, items, value.priorityAvailability, value.priorityExhaustion);
   const targets = personaPriorityTargets(endpoints);
   const rowTargets = (priority: PersonaCaptainPriority) => {
     const selected = priorityTarget(priority);
@@ -103,11 +107,17 @@ export default function PersonaPriorityEditor({ value, onChange, list = 'captain
             <button type="button" className="btn btn-sm" aria-label={t(ladder ? 'Remove rung' : 'Remove priority')} title={t('Remove this priority from the list. Nothing changes until you save the persona.')} onClick={() => set(items.filter((_, i) => i !== index))}><span aria-hidden="true">×</span></button>
           </div>
         </div>
-        {captains && (() => {
-          const matches = countPriorityMatches(captains, priority);
-          return <p className={`priority-matches${matches === 0 ? ' priority-matches-none' : ' text-dim'}`} role={matches === 0 ? 'status' : undefined}
-            title={t('Configured, active captains that match every field of this entry today, whether or not they are free right now.')}>
-            {matches === 0 ? t('Matches no captain today') : t('Captains matching now: {{count}}', { count: matches })}
+        {(() => {
+          // The router's own count for this row (unsaved edits included), never a guess from the captain list.
+          const row = preview.preview?.priorities.find((p) => p.index === index);
+          if (!row) return null;
+          return <p className={`priority-matches${row.matchCount === 0 ? ' priority-matches-none' : ' text-dim'}`} role={row.matchCount === 0 ? 'status' : undefined}
+            data-testid={`priority-matches-${index}`}
+            title={t('What the router would match for this entry right now: captains that fit every field, those that can take this work, and those free this moment.')}>
+            {row.matchCount === 0
+              ? t('Matches no captain today')
+              : t('Matches now: {{matched}} captains, {{eligible}} can take work, {{free}} free', { matched: row.matchCount, eligible: row.eligibleCount, free: row.freeCount })}
+            {!ladder && !row.considered && row.matchCount > 0 && <span> {t('(not tried while an earlier priority has a free captain)')}</span>}
           </p>;
         })()}
         <div className="persona-priority-fields">

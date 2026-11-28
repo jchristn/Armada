@@ -1,4 +1,4 @@
-import type { MissionAttemptHistory, StageSubmission } from '../types/models';
+import type { MissionAttemptHistory, PersonaPriorityPreview, PersonaPriorityPreviewRequest, StageSubmission } from '../types/models';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability';
@@ -2833,3 +2833,6 @@ export const drainRuntimeLogin = (id: string) => post<RuntimeLoginDrainResult>(`
 /** Who would run work for a captain target (and optional persona) right now, and the runner-up; never writes. */
 export const previewCaptainTargetSelection = (body: CaptainTargetPreviewRequest, signal?: AbortSignal) =>
   post<CaptainSelectionPreview>('/api/v1/captain-selection/preview', body, { signal });
+/** How many captains each persona priority matches, can take and has free right now (the router's own count); never writes. */
+export const previewPersonaPriorities = (body: PersonaPriorityPreviewRequest, signal?: AbortSignal) =>
+  post<PersonaPriorityPreview>('/api/v1/captain-selection/persona-priorities/preview', body, { signal });

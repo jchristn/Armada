@@ -112,7 +112,3 @@ export function captainMatchesPriority(captain: Captain, priority: PersonaCaptai
   return true;
 }
 
-/** How many configured, active captains a priority matches now (not whether they are free). */
-export function countPriorityMatches(captains: Captain[], priority: PersonaCaptainPriority): number {
-  return captains.filter((captain) => captainMatchesPriority(captain, priority)).length;
-}

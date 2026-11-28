@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Captain } from '../types/models';
 import {
-  PERSONA_STRATEGIES, captainMatchesPriority, captainTierRank, countPriorityMatches, personaRoutingForm, personaStrategyPayload,
+  PERSONA_STRATEGIES, captainMatchesPriority, captainTierRank, personaRoutingForm, personaStrategyPayload,
   prioritySummary, validatePersonaPriorities,
 } from './personaPriorities';
 import { captainLoginSuffix } from '../components/shared/CaptainPicker';
@@ -33,15 +33,15 @@ describe('persona captain and login matchers (1.6.0)', () => {
     expect(prioritySummary({ runtime: 'ClaudeCode', loginId: 'rlg_work' })).toBe('Claude Code / rlg_work');
   });
 
-  it('counts active captains that match every field', () => {
-    expect(countPriorityMatches(captains, { loginId: 'rlg_personal' })).toBe(1);
-    expect(countPriorityMatches(captains, { runtime: 'ClaudeCode' })).toBe(2);
-    expect(countPriorityMatches(captains, { runtime: 'ClaudeCode', loginId: 'rlg_work' })).toBe(1);
-    expect(countPriorityMatches(captains, { runtime: 'Codex', loginId: 'rlg_work' })).toBe(0);
-    expect(countPriorityMatches(captains, { captainId: 'cpt_c', model: 'GPT-5.4-MINI' })).toBe(1);
-    expect(countPriorityMatches(captains, { runtime: 'Mux', endpoint: 'local' })).toBe(1);
-    expect(countPriorityMatches(captains, { runtime: 'ApiEndpoint', endpoint: 'mep_2' })).toBe(0);
-    expect(countPriorityMatches(captains, { runtime: 'ApiEndpoint' })).toBe(1);
+  it('matches active captains on every field', () => {
+    expect(captains.filter((c) => captainMatchesPriority(c, { loginId: 'rlg_personal' })).length).toBe(1);
+    expect(captains.filter((c) => captainMatchesPriority(c, { runtime: 'ClaudeCode' })).length).toBe(2);
+    expect(captains.filter((c) => captainMatchesPriority(c, { runtime: 'ClaudeCode', loginId: 'rlg_work' })).length).toBe(1);
+    expect(captains.filter((c) => captainMatchesPriority(c, { runtime: 'Codex', loginId: 'rlg_work' })).length).toBe(0);
+    expect(captains.filter((c) => captainMatchesPriority(c, { captainId: 'cpt_c', model: 'GPT-5.4-MINI' })).length).toBe(1);
+    expect(captains.filter((c) => captainMatchesPriority(c, { runtime: 'Mux', endpoint: 'local' })).length).toBe(1);
+    expect(captains.filter((c) => captainMatchesPriority(c, { runtime: 'ApiEndpoint', endpoint: 'mep_2' })).length).toBe(0);
+    expect(captains.filter((c) => captainMatchesPriority(c, { runtime: 'ApiEndpoint' })).length).toBe(1);
   });
 
   it('estimates the tier floor from the explicit tier, the flagship default and the model name', () => {

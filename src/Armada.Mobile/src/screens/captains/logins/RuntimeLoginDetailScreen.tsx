@@ -15,7 +15,7 @@ import { sessionFor } from '../../../api/serverSession';
 import { useAuth } from '../../../auth/AuthContext';
 import { statusTone } from '../../../components/ask/statusTone';
 import { JsonSheet } from '../../../components/app/JsonSheet';
-import { AppText, Banner, Button, KeyValueRow, ListRow, Screen, Section, StatusBadge } from '../../../components/ui';
+import { AppText, Banner, Button, ConfirmDialog, KeyValueRow, ListRow, Screen, Section, StatusBadge } from '../../../components/ui';
 import { Disclosure } from '../../../components/ui/Disclosure';
 import { useLiveRefresh } from '../../../data/useLiveRefresh';
 import { useQuery } from '../../../data/useQuery';
@@ -30,7 +30,7 @@ import { LoginStatusBadge } from './LoginStatusBadge';
 import { LoginUsageBars } from './LoginUsageBars';
 import { SignInCommandsView } from './SignInCommandsView';
 import { LOGINS_TAB_ROUTE, loginErrorText, loginNeedsSignIn, loginStatusText } from './loginsModel';
-import { openRuntimeLoginTerminal, UNSUPPORTED_ON_HOST_CODE, type RuntimeLoginDrainOutcome } from './loginsCompat';
+import { openRuntimeLoginTerminal, UNSUPPORTED_ON_HOST_CODE, type RuntimeLoginDrainOutcome } from './loginsMobile';
 
 const RENEWAL_TEXT: Record<string, string> = {
   NotNeeded: 'Not needed',
@@ -68,6 +68,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
   const canWrite = !!isTenantAdmin;
   const [verifying, setVerifying] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmDrain, setConfirmDrain] = useState(false);
   const [actionError, setActionError] = useState('');
   const [json, setJson] = useState(false);
   const [keyOpen, setKeyOpen] = useState(false);
@@ -122,7 +123,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
   const harbors = query.data?.harbors ?? [];
   const identity = loginIdentity(login);
   const secondary = loginSecondary(login);
-  const host = loginHostLabel(login.harborId, harbors, t);
+  const host = loginHostLabel(login.harborId, harbors, t, login.hostName);
   const attention = loginAttention(login);
   const headline = usage.data ? loginUsageHeadline(usage.data.snapshots, login.mode) : null;
   const bound: Captain[] = captains.data?.objects ?? [];
@@ -218,7 +219,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
       {accountMismatch(login) ? (
         <Banner tone="danger" title={t('The account {{account}} does not match the login name {{name}}. If you signed in to the wrong account in the browser, sign out there and run the sign-in command again.', { account: login.accountEmail ?? '', name: login.name })} testID="login-detail-mismatch" />
       ) : null}
-      {actionError ? <Banner tone="danger" title={actionError} testID="login-detail-error" /> : null}
+      {actionError ? <Banner tone="danger" title={actionError} testID="login-detail-error" onDismiss={() => setActionError('')} dismissLabel={t('Dismiss')} /> : null}
       {verifying ? <AppText muted accessibilityLiveRegion="polite" style={styles.pad}>{t('Checking the login on its host. This can take up to a minute on a slow CLI.')}</AppText> : null}
 
       <DetailActions>
@@ -228,7 +229,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
         ) : null}
         {canWrite ? (
           <Button label={login.active ? t('Drain') : t('Activate')} variant="secondary" icon={login.active ? 'pause-circle-outline' : 'play-circle-outline'} busy={busy}
-            onPress={() => void toggleActive()}
+            onPress={() => (login.active ? setConfirmDrain(true) : void toggleActive())}
             accessibilityHint={login.active ? t('Stop new missions on this login. Running missions finish first.') : t('Let new missions start on this login again.')} testID="login-toggle-active" />
         ) : null}
         {canWrite && login.mode === 'ApiKey' ? (
@@ -308,6 +309,22 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
       </Section>
 
       <JsonSheet open={json} title={t('Login: {{name}}', { name: login.name })} data={login} onClose={() => setJson(false)} />
+      {/* Draining stops every captain on the login from taking work, so it names them before it happens. */}
+      <ConfirmDialog
+        open={confirmDrain}
+        title={t('Drain {{name}}', { name: identity })}
+        message={[
+          t('No new missions start on this login. Missions already running finish first. Activate it again at any time.'),
+          bound.length > 0
+            ? `${t('These captains stop taking new missions ({{count}}):', { count: captains.data?.totalRecords ?? bound.length })} ${bound.map((c) => c.name).join(', ')}`
+            : t('No captains run as this login, so no captain is affected.'),
+        ].join('\n\n')}
+        confirmLabel={t('Drain login')}
+        cancelLabel={t('Cancel')}
+        onConfirm={() => { setConfirmDrain(false); void toggleActive(); }}
+        onCancel={() => setConfirmDrain(false)}
+        testID="login-drain-confirm"
+      />
       <ApiKeySheet
         open={keyOpen}
         login={login}

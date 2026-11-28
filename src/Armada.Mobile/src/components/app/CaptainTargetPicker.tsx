@@ -12,7 +12,7 @@ import { HARNESS_RUNTIMES, LOGIN_STATUS_TEXT, captainLoginText, loginHostLabel, 
 import { useCaptainTargetPreview } from '@dashboard/lib/useCaptainTargetPreview';
 import type { Captain, Harbor, RuntimeLogin } from '@dashboard/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
-import { targetBlockAdvice, type CaptainSelectionPreviewWithCounts } from '../../screens/captains/logins/loginsCompat';
+import { targetBlockAdvice, type CaptainSelectionPreviewWithCounts } from '../../screens/captains/logins/loginsMobile';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';
@@ -148,7 +148,7 @@ export function CaptainTargetPicker({
         <SelectField
           label={t('Login')}
           value={value.loginId}
-          options={loginList.map((l) => ({ value: l.id, label: loginIdentity(l), description: `${runtimeLabel(l.runtime)} · ${loginHostLabel(l.harborId, harbors, t)} · ${t(LOGIN_STATUS_TEXT[l.status] ?? l.status)}` }))}
+          options={loginList.map((l) => ({ value: l.id, label: loginIdentity(l), description: `${runtimeLabel(l.runtime)} · ${loginHostLabel(l.harborId, harbors, t, l.hostName)} · ${t(LOGIN_STATUS_TEXT[l.status] ?? l.status)}` }))}
           onChange={(loginId) => set({ loginId })}
           placeholder={logins === null ? t('Loading...') : t('Choose a login...')}
           closeLabel={t('Close')}

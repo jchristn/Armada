@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CAPTAIN_TIERS } from '@dashboard/lib/captainForm';
-import { countPriorityMatches, PERSONA_STRATEGIES, personaRoutingForm, personaStrategyPayload, validatePersonaPriorities, personaPriorityTargets, priorityTarget, priorityTargetPatch, type PersonaRoutingForm } from '@dashboard/lib/personaPriorities';
+import { usePersonaPriorityPreview } from '@dashboard/lib/usePersonaPriorityPreview';
+import { PERSONA_STRATEGIES, personaRoutingForm, personaStrategyPayload, validatePersonaPriorities, personaPriorityTargets, priorityTarget, priorityTargetPatch, type PersonaRoutingForm } from '@dashboard/lib/personaPriorities';
 import { STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
 import { loginIdentity, runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
@@ -46,7 +47,7 @@ export function PersonaPrioritySheet({ persona, onClose, onSave, list = 'captain
       .catch(err => { if (active) setError(errorText(err, t('Failed to load endpoints.'))); });
     return () => { active = false; };
   }, [t]);
-  // Captains and logins feed the Captain and Login matchers and the "matches now" count (1.6.0).
+  // Captains and logins feed the Captain and Login matchers; "matches now" comes from the router preview (1.6.0).
   const [captains, setCaptains] = useState<Captain[] | null>(null);
   useEffect(() => {
     let active = true;
@@ -54,6 +55,7 @@ export function PersonaPrioritySheet({ persona, onClose, onSave, list = 'captain
     return () => { active = false; };
   }, []);
   const loginOptions = useRuntimeLoginOptions();
+  const preview = usePersonaPriorityPreview(persona?.name, routing[list], routing.priorityAvailability, routing.priorityExhaustion);
   const targets = personaPriorityTargets(endpoints);
   function choices(priority: PersonaCaptainPriority) {
     const selected = priorityTarget(priority);
@@ -104,12 +106,15 @@ export function PersonaPrioritySheet({ persona, onClose, onSave, list = 'captain
         options={[...any, ...loginOptions.logins.filter(l => !priority.runtime || l.runtime === priority.runtime || l.id === priority.loginId).map(l => ({ value: l.id, label: `${loginIdentity(l)} (${runtimeLabel(l.runtime)})` })),
           ...(priority.loginId && !loginOptions.logins.some(l => l.id === priority.loginId) ? [{ value: priority.loginId, label: priority.loginId }] : [])]}
         onChange={loginId => update(index, { loginId: loginId || null })} testID={`priority-login-${index}`} />
-      {captains ? (() => {
-        const matches = countPriorityMatches(captains, priority);
-        return <AppText variant="caption" color={matches === 0 ? 'warning' : undefined} muted={matches !== 0} accessibilityRole={matches === 0 ? 'alert' : undefined} style={styles.matches} testID={`priority-matches-${index}`}>
-          {matches === 0 ? t('Matches no captain today') : t('Captains matching now: {{count}}', { count: matches })}
+      {(() => {
+        // The router's own count for this row (unsaved edits included), never a guess from the captain list.
+        const row = preview.preview?.priorities.find((p) => p.index === index);
+        if (!row) return null;
+        const none = row.matchCount === 0;
+        return <AppText variant="caption" color={none ? 'warning' : undefined} muted={!none} accessibilityRole={none ? 'alert' : undefined} style={styles.matches} testID={`priority-matches-${index}`}>
+          {none ? t('Matches no captain today') : t('Matches now: {{matched}} captains, {{eligible}} can take work, {{free}} free', { matched: row.matchCount, eligible: row.eligibleCount, free: row.freeCount })}
         </AppText>;
-      })() : null}
+      })()}
       <View style={styles.actions}>
         <Button label={t('Move up')} icon="arrow-up" onPress={() => move(index, -1)} disabled={index === 0} variant="secondary" style={styles.button} />
         <Button label={t('Move down')} icon="arrow-down" onPress={() => move(index, 1)} disabled={index === routing[list].length - 1} variant="secondary" style={styles.button} />
