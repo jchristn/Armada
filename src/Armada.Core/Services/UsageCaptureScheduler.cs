@@ -159,9 +159,12 @@ namespace Armada.Core.Services
             Dictionary<string, string> activeLogins = new Dictionary<string, string>(StringComparer.Ordinal);
             int minimum = _Settings.UsageCapture.MinimumIntervalSeconds;
 
-            foreach (Captain captain in captains)
+            foreach (Captain stored in captains)
             {
-                if (captain == null || !captain.UsageCaptureActive) continue;
+                // ML-4.8: a captain bound to a runtime login is refreshed whatever its own capture settings say, so the
+                // login's usage and idle renewal continue without activity (UsageCaptureEligibility).
+                if (stored == null || !UsageCaptureEligibility.Captures(stored, _Settings)) continue;
+                Captain captain = UsageCaptureEligibility.CaptureView(stored, _Settings);
                 active.Add(new KeyValuePair<string, string>(captain.TenantId ?? String.Empty, captain.Id));
                 activeLogins[captain.Id] = captain.LoginId ?? String.Empty;
 
@@ -327,10 +330,13 @@ namespace Armada.Core.Services
                     _Logging.Info(_Header + "capture is disabled; in-flight captures stop and their results are discarded");
                 }
 
-                return receipts;
+                // Runtime logins keep refreshing (ML-4.8) unless usage selection is disabled.
+                if (!UsageCaptureEligibility.LoginRefreshEnabled(_Settings)) return receipts;
             }
-
-            _CaptureEnabledLastTick = true;
+            else
+            {
+                _CaptureEnabledLastTick = true;
+            }
 
             await RebuildAsync(token).ConfigureAwait(false);
 
@@ -339,6 +345,7 @@ namespace Armada.Core.Services
             foreach (UsageCaptureGroup group in Groups())
             {
                 if (token.IsCancellationRequested) break;
+                if (!UsageCaptureEligibility.GroupAllowed(group, _Settings)) continue;
 
                 DateTime? eligible = _Capture.NextEligibleUtc(group.GroupKey);
                 if (!eligible.HasValue) { UsageTelemetry.Schedule("Unsupported"); continue; } // an Unsupported source waits for a configuration change
