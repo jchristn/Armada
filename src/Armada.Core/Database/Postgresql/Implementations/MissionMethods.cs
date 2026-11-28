@@ -1128,10 +1128,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
             {
                 cmd.Transaction = tx;
                 cmd.Connection = conn;
-                cmd.CommandText = @"INSERT INTO missions (id, tenant_id, user_id, voyage_id, vessel_id, captain_id, requested_captain_id, assigned_harbor_id, title, description,
+                cmd.CommandText = @"INSERT INTO missions (id, tenant_id, user_id, voyage_id, vessel_id, captain_id, requested_captain_id, captain_target_kind, captain_target_captain_id, captain_target_login_id, captain_target_runtime, captain_target_model, captain_target_strategy, captain_target_strict, captain_target_source, escalated_from_login_id, assigned_harbor_id, title, description,
                     status, mode, priority, stall_recovery_attempts, parent_mission_id, rescue_of_mission_id, escalation_count, escalated_from_captain_id, escalated_from_model, fan_out_completed_utc, architect_source_mission_id, architect_plan_index, launch_intent_utc, launch_job_id, notes_json, base_branch_name, ready_utc, assigned_utc, owned_paths_json, reads_paths_json, depth, branch_strategy, branch_name, dock_id, process_id,
                     pr_url, commit_hash, diff_snapshot, agent_output, persona, depends_on_mission_id, failure_reason, failure_kind, last_blackbox_entry_id, start_commit, wait_for_voyage_workers, requires_review, review_deny_action, review_comment, reviewed_by_user_id, review_requested_utc, reviewed_utc, review_deadline_utc, total_runtime_ms, redispatch_attempts, output_repair_attempts, noop_redispatch_attempts, is_rescue, is_evaluation, worker_envelope_json, rework_round, rework_escalated, tier, created_utc, started_utc, completed_utc, last_update_utc, last_heartbeat_utc)
-                    VALUES (@id, @tenant_id, @user_id, @voyage_id, @vessel_id, @captain_id, @requested_captain_id, @assigned_harbor_id, @title, @description,
+                    VALUES (@id, @tenant_id, @user_id, @voyage_id, @vessel_id, @captain_id, @requested_captain_id, @captain_target_kind, @captain_target_captain_id, @captain_target_login_id, @captain_target_runtime, @captain_target_model, @captain_target_strategy, @captain_target_strict, @captain_target_source, @escalated_from_login_id, @assigned_harbor_id, @title, @description,
                     @status, @mode, @priority, @stall_recovery_attempts, @parent_mission_id, @rescue_of_mission_id, @escalation_count, @escalated_from_captain_id, @escalated_from_model, @fan_out_completed_utc, @architect_source_mission_id, @architect_plan_index, @launch_intent_utc, @launch_job_id, @notes_json, @base_branch_name, @ready_utc, @assigned_utc, @owned_paths_json, @reads_paths_json, @depth, @branch_strategy, @branch_name, @dock_id, @process_id,
                     @pr_url, @commit_hash, @diff_snapshot, @agent_output, @persona, @depends_on_mission_id, @failure_reason, @failure_kind, @last_blackbox_entry_id, @start_commit, @wait_for_voyage_workers, @requires_review, @review_deny_action, @review_comment, @reviewed_by_user_id, @review_requested_utc, @reviewed_utc, @review_deadline_utc, @total_runtime_ms, @redispatch_attempts, @output_repair_attempts, @noop_redispatch_attempts, @is_rescue, @is_evaluation, @worker_envelope_json, @rework_round, @rework_escalated, @tier, @created_utc, @started_utc, @completed_utc, @last_update_utc, @last_heartbeat_utc);";
                 AddMissionParameters(cmd, mission);
@@ -1172,7 +1172,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     tenant_id = @tenant_id,
                         user_id = @user_id,
                     voyage_id = @voyage_id, vessel_id = @vessel_id, captain_id = @captain_id,
-                    requested_captain_id = @requested_captain_id,
+                    requested_captain_id = @requested_captain_id, captain_target_kind = @captain_target_kind, captain_target_captain_id = @captain_target_captain_id, captain_target_login_id = @captain_target_login_id, captain_target_runtime = @captain_target_runtime, captain_target_model = @captain_target_model, captain_target_strategy = @captain_target_strategy, captain_target_strict = @captain_target_strict, captain_target_source = @captain_target_source, escalated_from_login_id = @escalated_from_login_id,
                     assigned_harbor_id = @assigned_harbor_id,
                     title = @title, description = @description, status = @status,
                     mode = @mode,
@@ -1221,6 +1221,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@vessel_id", (object?)mission.VesselId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@captain_id", (object?)mission.CaptainId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@requested_captain_id", (object?)mission.RequestedCaptainId ?? DBNull.Value);
+            Armada.Core.Database.CaptainTargetColumns.AddMissionParameters(cmd, mission);
             cmd.Parameters.AddWithValue("@assigned_harbor_id", (object?)mission.AssignedHarborId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@title", mission.Title);
             cmd.Parameters.AddWithValue("@description", (object?)mission.Description ?? DBNull.Value);
@@ -1356,6 +1357,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             mission.VesselId = NullableString(reader["vessel_id"]);
             mission.CaptainId = NullableString(reader["captain_id"]);
             try { mission.RequestedCaptainId = NullableString(reader["requested_captain_id"]); } catch { }
+            Armada.Core.Database.CaptainTargetColumns.ReadMission(reader, mission);
             try { mission.AssignedHarborId = NullableString(reader["assigned_harbor_id"]); } catch { }
             mission.Title = reader["title"].ToString()!;
             mission.Description = NullableString(reader["description"]);

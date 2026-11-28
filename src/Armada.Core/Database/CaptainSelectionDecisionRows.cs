@@ -13,7 +13,7 @@ namespace Armada.Core.Database
     {
         internal static async Task InsertCaptainSelectionDecisionAsync(DbConnection connection, DbTransaction transaction, CaptainSelectionDecision row, CancellationToken token)
         {
-            using DbCommand command = Command(connection, transaction, "INSERT INTO captain_selection_decisions(id,tenant_id,user_id,created_utc,last_update_utc,active,mission_id,voyage_id,execution_attempt_id,trigger_kind,mode,outcome,selected_captain_id,selected_provider,selected_model,hypothetical_captain_id,hypothetical_outcome,algorithm_version,policy_revision_id,routing_revision,evidence_fingerprint,previous_decision_id,evaluated_utc,next_reconsider_utc,primary_reason_code,override_actor_id,override_reason,candidate_count) VALUES(@id,@tenant_id,@user_id,@created_utc,@last_update_utc,@active,@mission_id,@voyage_id,@execution_attempt_id,@trigger_kind,@mode,@outcome,@selected_captain_id,@selected_provider,@selected_model,@hypothetical_captain_id,@hypothetical_outcome,@algorithm_version,@policy_revision_id,@routing_revision,@evidence_fingerprint,@previous_decision_id,@evaluated_utc,@next_reconsider_utc,@primary_reason_code,@override_actor_id,@override_reason,@candidate_count);");
+            using DbCommand command = Command(connection, transaction, "INSERT INTO captain_selection_decisions(id,tenant_id,user_id,created_utc,last_update_utc,active,mission_id,voyage_id,execution_attempt_id,trigger_kind,mode,outcome,selected_captain_id,selected_provider,selected_model,hypothetical_captain_id,hypothetical_outcome,algorithm_version,policy_revision_id,routing_revision,evidence_fingerprint,previous_decision_id,evaluated_utc,next_reconsider_utc,primary_reason_code,override_actor_id,override_reason,candidate_count,target_kind,target_captain_id,target_login_id,target_runtime,target_model,target_strict,target_source,effective_strategy,strategy_source,selected_login_id,selected_band,selected_available_percent,selected_routing_bucket) VALUES(@id,@tenant_id,@user_id,@created_utc,@last_update_utc,@active,@mission_id,@voyage_id,@execution_attempt_id,@trigger_kind,@mode,@outcome,@selected_captain_id,@selected_provider,@selected_model,@hypothetical_captain_id,@hypothetical_outcome,@algorithm_version,@policy_revision_id,@routing_revision,@evidence_fingerprint,@previous_decision_id,@evaluated_utc,@next_reconsider_utc,@primary_reason_code,@override_actor_id,@override_reason,@candidate_count,@target_kind,@target_captain_id,@target_login_id,@target_runtime,@target_model,@target_strict,@target_source,@effective_strategy,@strategy_source,@selected_login_id,@selected_band,@selected_available_percent,@selected_routing_bucket);");
             Add(command, "@id", row.Id);
             Add(command, "@tenant_id", row.TenantId);
             Add(command, "@user_id", row.UserId);
@@ -42,12 +42,25 @@ namespace Armada.Core.Database
             Add(command, "@override_actor_id", row.OverrideActorId);
             Add(command, "@override_reason", row.OverrideReason);
             Add(command, "@candidate_count", row.CandidateCount);
+            Add(command, "@target_kind", row.Target?.Kind.ToString());
+            Add(command, "@target_captain_id", row.Target?.CaptainId);
+            Add(command, "@target_login_id", row.Target?.LoginId);
+            Add(command, "@target_runtime", row.Target?.Runtime?.ToString());
+            Add(command, "@target_model", row.Target?.Model);
+            Add(command, "@target_strict", row.Target == null ? null : (object)(row.Target.Strict ? 1 : 0));
+            Add(command, "@target_source", row.TargetSource?.ToString());
+            Add(command, "@effective_strategy", row.EffectiveStrategy?.ToString());
+            Add(command, "@strategy_source", row.StrategySource?.ToString());
+            Add(command, "@selected_login_id", row.SelectedLoginId);
+            Add(command, "@selected_band", row.SelectedBand?.ToString());
+            Add(command, "@selected_available_percent", row.SelectedAvailablePercent);
+            Add(command, "@selected_routing_bucket", row.SelectedRoutingBucket);
             await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }
 
         internal static CaptainSelectionDecision MapCaptainSelectionDecision(DbDataReader reader)
         {
-            return new CaptainSelectionDecision
+            CaptainSelectionDecision decision = new CaptainSelectionDecision
             {
                 Id = Convert.ToString(reader["id"], System.Globalization.CultureInfo.InvariantCulture)!,
                 TenantId = Convert.ToString(reader["tenant_id"], System.Globalization.CultureInfo.InvariantCulture)!,
@@ -78,6 +91,23 @@ namespace Armada.Core.Database
                 OverrideReason = reader["override_reason"] == DBNull.Value ? null : Convert.ToString(reader["override_reason"], System.Globalization.CultureInfo.InvariantCulture)!,
                 CandidateCount = Convert.ToInt32(reader["candidate_count"], System.Globalization.CultureInfo.InvariantCulture),
             };
+            ReadTargetColumns(reader, decision);
+            return decision;
+        }
+
+        internal static void ReadTargetColumns(DbDataReader reader, CaptainSelectionDecision decision)
+        {
+            CaptainTargetKindEnum? kind = CaptainTargetColumns.ParseEnum<CaptainTargetKindEnum>(CaptainTargetColumns.Text(reader, "target_kind"));
+            decision.Target = kind == null ? null : CaptainTargetColumns.Target(kind.Value, CaptainTargetColumns.Text(reader, "target_captain_id"),
+                CaptainTargetColumns.Text(reader, "target_login_id"), CaptainTargetColumns.Text(reader, "target_runtime"), CaptainTargetColumns.Text(reader, "target_model"),
+                null, CaptainTargetColumns.Integer(reader, "target_strict"));
+            decision.TargetSource = CaptainTargetColumns.ParseEnum<CaptainTargetSourceEnum>(CaptainTargetColumns.Text(reader, "target_source"));
+            decision.EffectiveStrategy = CaptainTargetColumns.ParseEnum<CaptainSelectionStrategyEnum>(CaptainTargetColumns.Text(reader, "effective_strategy"));
+            decision.StrategySource = CaptainTargetColumns.ParseEnum<CaptainTargetSourceEnum>(CaptainTargetColumns.Text(reader, "strategy_source"));
+            decision.SelectedLoginId = CaptainTargetColumns.Text(reader, "selected_login_id");
+            decision.SelectedBand = CaptainTargetColumns.ParseEnum<UsageSelectionBandEnum>(CaptainTargetColumns.Text(reader, "selected_band"));
+            decision.SelectedAvailablePercent = CaptainTargetColumns.Number(reader, "selected_available_percent");
+            decision.SelectedRoutingBucket = CaptainTargetColumns.Text(reader, "selected_routing_bucket");
         }
     }
 }

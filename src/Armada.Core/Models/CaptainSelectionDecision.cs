@@ -50,6 +50,22 @@ namespace Armada.Core.Models
         public string? OverrideReason { get; set; }
         /// <summary>CandidateCount captured as candidate_count in the selection ledger.</summary>
         public int CandidateCount { get; set; }
+        /// <summary>The captain target that routed the mission (target_* columns), or null when none applied.</summary>
+        public CaptainTarget? Target { get; set; }
+        /// <summary>Where <see cref="Target"/> came from (target_source): Mission, Voyage, Stage or Persona; null without a target.</summary>
+        public CaptainTargetSourceEnum? TargetSource { get; set; }
+        /// <summary>Strategy the evaluation ranked by (effective_strategy); null on decisions recorded before 1.6.0.</summary>
+        public CaptainSelectionStrategyEnum? EffectiveStrategy { get; set; }
+        /// <summary>Where <see cref="EffectiveStrategy"/> came from (strategy_source): Mission, Voyage, Stage, Persona or Server.</summary>
+        public CaptainTargetSourceEnum? StrategySource { get; set; }
+        /// <summary>Runtime login of the selected captain (selected_login_id); null for a host default login.</summary>
+        public string? SelectedLoginId { get; set; }
+        /// <summary>Usage band of the selected captain's login (selected_band); null when nothing was selected.</summary>
+        public UsageSelectionBandEnum? SelectedBand { get; set; }
+        /// <summary>Remaining allowance of the selected login's binding window, 0 to 100 (selected_available_percent); null when unknown.</summary>
+        public double? SelectedAvailablePercent { get; set; }
+        /// <summary>Routing bucket the selected captain came from (selected_routing_bucket), for example RequestedTarget, PersonaPriority2 or EligibleCaptain: which matcher won.</summary>
+        public string? SelectedRoutingBucket { get; set; }
         /// <summary>Create an identified CaptainSelectionDecision record.</summary>
         public CaptainSelectionDecision() : base("csd_") { }
     }

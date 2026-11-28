@@ -2516,7 +2516,11 @@ namespace Armada.Core.Database.SqlServer.Queries
                 Armada.Core.Database.RoutingDataSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer),
                 Armada.Core.Database.ModelProfileTimeoutsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer),
                 Armada.Core.Database.ProbedCapabilitiesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer),
-                Armada.Core.Database.TimeBoundedScanSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer)
+                Armada.Core.Database.TimeBoundedScanSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer),
+                Armada.Core.Database.MissionCaptainTargetSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer),
+                Armada.Core.Database.PersonaLoginMatchersSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer),
+                Armada.Core.Database.PipelineStageCaptainTargetSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer),
+                Armada.Core.Database.VoyageCaptainAssignmentsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.SqlServer)
 
             };
         }

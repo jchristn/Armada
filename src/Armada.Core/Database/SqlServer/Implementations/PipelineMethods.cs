@@ -448,6 +448,7 @@ namespace Armada.Core.Database.SqlServer.Implementations
                 cmd.Parameters.AddWithValue("@review_deny_action", stage.ReviewDenyAction.ToString());
                 await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
             }
+            await Armada.Core.Database.CaptainTargetColumns.InsertStageTargetAsync(conn, transaction, stage, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -463,7 +464,7 @@ namespace Armada.Core.Database.SqlServer.Implementations
 
             using (SqlCommand cmd = conn.CreateCommand())
             {
-                cmd.CommandText = "SELECT * FROM pipeline_stages WHERE pipeline_id = @pipeline_id ORDER BY stage_order;";
+                cmd.CommandText = Armada.Core.Database.CaptainTargetColumns.StageSelectSql;
                 cmd.Parameters.AddWithValue("@pipeline_id", pipelineId);
                 using (SqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                 {
@@ -521,6 +522,7 @@ namespace Armada.Core.Database.SqlServer.Implementations
                 }
             }
             catch { }
+            stage.CaptainTarget = Armada.Core.Database.CaptainTargetColumns.ReadStageTarget(reader);
             return stage;
         }
 

@@ -14,6 +14,17 @@ namespace Armada.Core.Database.Interfaces
         Task<Voyage> CreateAsync(Voyage voyage, CancellationToken token = default);
 
         /// <summary>
+        /// Read a voyage's per-persona captain assignment rows (voyage_captain_assignments), in assignment order. An
+        /// empty list means the voyage has no rows: a voyage created before 1.6.0 without a backfill keeps its
+        /// assignments in <see cref="Voyage.CaptainOverridesJson"/>.
+        /// </summary>
+        /// <param name="voyageId">Voyage identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The assignment rows, possibly empty.</returns>
+        /// <exception cref="System.ArgumentNullException">The voyage identifier is null or empty.</exception>
+        Task<List<CaptainAssignmentOverride>> ReadCaptainAssignmentsAsync(string voyageId, CancellationToken token = default);
+
+        /// <summary>
         /// Read a voyage by identifier.
         /// </summary>
         Task<Voyage?> ReadAsync(string id, CancellationToken token = default);

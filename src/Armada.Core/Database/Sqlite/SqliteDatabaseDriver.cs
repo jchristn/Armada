@@ -802,6 +802,7 @@ namespace Armada.Core.Database.Sqlite
             mission.VesselId = NullableString(reader["vessel_id"]);
             mission.CaptainId = NullableString(reader["captain_id"]);
             try { mission.RequestedCaptainId = NullableString(reader["requested_captain_id"]); } catch { }
+            Armada.Core.Database.CaptainTargetColumns.ReadMission(reader, mission);
             try { mission.AssignedHarborId = NullableString(reader["assigned_harbor_id"]); } catch { }
             mission.Title = reader["title"].ToString()!;
             mission.Description = NullableString(reader["description"]);

@@ -35,6 +35,13 @@ namespace Armada.Core.Models
         public string? RequestedCaptainId { get; set; } = null;
 
         /// <summary>
+        /// Optional captain target for this mission's first stage: a specific captain, any captain on a runtime login,
+        /// or any captain of a runtime, with an optional strategy and strictness. When both this and
+        /// <see cref="RequestedCaptainId"/> are set, the target wins. Null routes as before.
+        /// </summary>
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
         /// Optional persona for this mission (REST, MCP, fleet actions). When every mission of a dispatch carries a
         /// persona and no pipeline is named, the vessel and fleet default pipelines are skipped and each mission runs as
         /// a single stage with its persona; with a single-stage pipeline the persona replaces the stage persona (the

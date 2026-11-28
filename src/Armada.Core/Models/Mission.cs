@@ -72,6 +72,23 @@ namespace Armada.Core.Models
         public string? RequestedCaptainId { get; set; } = null;
 
         /// <summary>
+        /// Optional captain target: a specific captain, any captain on a runtime login, or any captain of a runtime, with
+        /// an optional selection strategy and whether to wait for a match. Null routes exactly as before (requested
+        /// captain, voyage assignment, persona, general buckets). A Captain target is equivalent to
+        /// <see cref="RequestedCaptainId"/>; when both are sent the target wins. Stored in typed columns, never in the
+        /// description.
+        /// </summary>
+        public CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
+        /// Where <see cref="CaptainTarget"/> came from: <see cref="CaptainTargetSourceEnum.Mission"/> for a dispatch
+        /// target, <see cref="CaptainTargetSourceEnum.Stage"/> for a copy of the pipeline stage's target made when the
+        /// mission was created. A stage target ranks below the voyage assignment for the mission's persona. Null when
+        /// there is no target.
+        /// </summary>
+        public CaptainTargetSourceEnum? CaptainTargetSource { get; set; } = null;
+
+        /// <summary>
         /// Identifier of the Harbor (host runner) this mission was routed to when its dock was provisioned,
         /// or null when it runs on the Admiral's own host (Local mode) or has not yet been routed.
         /// </summary>
@@ -194,6 +211,9 @@ namespace Armada.Core.Models
 
         /// <summary>Model that held the mission when it was last escalated; null when it was never escalated or unknown.</summary>
         public string? EscalatedFromModel { get; set; } = null;
+
+        /// <summary>Runtime login (rlg_ prefix) of the captain that held the mission when it was last escalated; null when it was never escalated or that captain used its host default login.</summary>
+        public string? EscalatedFromLoginId { get; set; } = null;
 
         /// <summary>
         /// When this Architect's fan-out finished writing every slice and dependency; null while it has not, or for any
