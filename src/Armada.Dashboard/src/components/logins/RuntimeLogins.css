@@ -36,7 +36,7 @@
 .login-usage-track.usage-level-warning, .login-usage-track.usage-level-danger { font-weight: normal; }
 .login-usage-unknown { background: repeating-linear-gradient(90deg, var(--bg-hover) 0 6px, var(--border) 6px 8px); }
 .login-usage-value { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
-.login-usage-level { font-weight: 600; }
+.login-usage-level { display: block; font-weight: 600; font-size: 0.72rem; line-height: 1.1; }
 .login-usage-reset { grid-column: 2 / -1; font-size: 0.75rem; }
 .login-usage-fresh { font-size: 0.75rem; }
 
