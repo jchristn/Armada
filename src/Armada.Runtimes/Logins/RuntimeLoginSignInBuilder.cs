@@ -1,0 +1,315 @@
+namespace Armada.Runtimes.Logins
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Text;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+
+    /// <summary>
+    /// Builds sign-in guidance for a login on this host (ML-3.5, ML-3.9, ML-3.13). The variables come from
+    /// <see cref="RuntimeLoginEnvironmentPlanner"/> (and the Antigravity contract), so a sign-in writes exactly where a
+    /// launch reads; commands are written for each shell of the host, its preferred shell first (PowerShell then cmd on
+    /// Windows; POSIX sh then PowerShell on macOS and Linux), quoted by <see cref="RuntimeLoginShellQuoting"/>. Armada never
+    /// runs the command. Thread safe once configured.
+    /// </summary>
+    public class RuntimeLoginSignInBuilder
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// The planner whose platform and per-harness variables apply.
+        /// </summary>
+        public RuntimeLoginEnvironmentPlanner Planner { get; }
+
+        /// <summary>
+        /// Executable per harness, overriding the default command name. Empty by default.
+        /// </summary>
+        public Dictionary<AgentRuntimeEnum, string> Executables { get; } = new Dictionary<AgentRuntimeEnum, string>();
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="planner">The planner, or null for <see cref="RuntimeLoginHost.Planner"/>.</param>
+        public RuntimeLoginSignInBuilder(RuntimeLoginEnvironmentPlanner? planner = null)
+        {
+            Planner = planner ?? RuntimeLoginHost.Planner;
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Build the guidance for a login whose directory (if any) already exists on this host.
+        /// </summary>
+        /// <param name="loginId">The login.</param>
+        /// <param name="runtime">The harness.</param>
+        /// <param name="name">The login's name (an email-shaped name is a browser hint for Claude Code).</param>
+        /// <param name="mode">The login's mode.</param>
+        /// <param name="directory">The resolved directory, or null for a host default login.</param>
+        /// <returns>The guidance.</returns>
+        /// <exception cref="ArgumentNullException">loginId is null or empty.</exception>
+        /// <exception cref="RuntimeLoginUnavailableException">The directory is unusable on this host.</exception>
+        public RuntimeLoginSignIn Build(string loginId, AgentRuntimeEnum runtime, string? name, RuntimeLoginModeEnum mode, string? directory)
+        {
+            if (String.IsNullOrWhiteSpace(loginId)) throw new ArgumentNullException(nameof(loginId));
+            HostPlatformEnum platform = Planner.Platform.Platform;
+            RuntimeLoginSignIn signIn = new RuntimeLoginSignIn { LoginId = loginId, HostPlatform = platform, ConfigDirectory = directory };
+
+            if (mode == RuntimeLoginModeEnum.ApiKey)
+            {
+                signIn.Notes.Add("API-key logins need no sign-in. Set or rotate the key on the login, then choose Verify.");
+                return signIn;
+            }
+
+            RuntimeLoginSignInCommand? command = Describe(runtime, name, mode, directory);
+            if (command == null)
+            {
+                signIn.Notes.Add(runtime == AgentRuntimeEnum.Mux
+                    ? "Mux has no account sign-in. Import an endpoints.json into this login instead."
+                    : runtime + " has no sign-in command Armada can show.");
+                return signIn;
+            }
+
+            signIn.Commands.AddRange(Render(command, platform, signIn.Notes));
+            signIn.Notes.AddRange(NotesFor(runtime, name, mode, platform));
+            return signIn;
+        }
+
+        /// <summary>
+        /// The command a harness signs in with, with the login's variables, or null when the harness has none (Mux).
+        /// </summary>
+        /// <param name="runtime">The harness.</param>
+        /// <param name="name">The login's name.</param>
+        /// <param name="mode">The login's mode; HostDefault sets no variables.</param>
+        /// <param name="directory">The resolved directory, or null for a host default login.</param>
+        /// <returns>The command, or null.</returns>
+        /// <exception cref="RuntimeLoginUnavailableException">The directory is unusable on this host.</exception>
+        public RuntimeLoginSignInCommand? Describe(AgentRuntimeEnum runtime, string? name, RuntimeLoginModeEnum mode, string? directory)
+        {
+            RuntimeLoginSignInCommand command = new RuntimeLoginSignInCommand();
+            bool bound = mode != RuntimeLoginModeEnum.HostDefault && !String.IsNullOrWhiteSpace(directory);
+            List<string> loginArguments = new List<string>();
+
+            if (bound && runtime == AgentRuntimeEnum.Antigravity)
+            {
+                AntigravityLoginPlan plan = AntigravityLoginEnvironment.Plan(RuntimeLoginModeEnum.ConfigDirectory, directory, null, null);
+                foreach (KeyValuePair<string, string> variable in plan.SetEnvironment) command.Variables.Add(variable);
+                loginArguments.Add("--gemini_dir");
+                loginArguments.Add(directory!);
+            }
+            else if (bound && RuntimeLoginEnvironmentPlanner.SupportsLogins(runtime))
+            {
+                RuntimeLoginLaunchPlan plan = Planner.Plan(runtime, null, RuntimeLoginModeEnum.ConfigDirectory, directory);
+                foreach (KeyValuePair<string, string> variable in plan.EnvironmentOverrides) command.Variables.Add(variable);
+                loginArguments.AddRange(plan.ExtraArguments);
+            }
+
+            switch (runtime)
+            {
+                case AgentRuntimeEnum.ClaudeCode:
+                    command.Executable = ExecutableFor(runtime, "claude");
+                    command.Arguments.Add("auth");
+                    command.Arguments.Add("login");
+                    if (RuntimeLoginIdentity.IsEmailShaped(name))
+                    {
+                        command.Arguments.Add("--email");
+                        command.Arguments.Add(name!.Trim());
+                    }
+                    break;
+                case AgentRuntimeEnum.Codex:
+                    command.Executable = ExecutableFor(runtime, "codex");
+                    command.Arguments.AddRange(loginArguments);
+                    command.Arguments.Add("login");
+                    break;
+                case AgentRuntimeEnum.Gemini:
+                    command.Executable = ExecutableFor(runtime, "gemini");
+                    break;
+                case AgentRuntimeEnum.Antigravity:
+                    command.Executable = ExecutableFor(runtime, "agy");
+                    command.Arguments.AddRange(loginArguments);
+                    break;
+                case AgentRuntimeEnum.Cursor:
+                    command.Executable = ExecutableFor(runtime, "cursor-agent");
+                    command.Arguments.Add("login");
+                    break;
+                case AgentRuntimeEnum.OpenCode:
+                    command.Executable = ExecutableFor(runtime, "opencode");
+                    command.Arguments.Add("auth");
+                    command.Arguments.Add("login");
+                    if (bound) command.Arguments.Add("--standalone");
+                    break;
+                case AgentRuntimeEnum.Pi:
+                    command.Executable = ExecutableFor(runtime, "pi");
+                    break;
+                case AgentRuntimeEnum.Mux:
+                case AgentRuntimeEnum.ApiEndpoint:
+                case AgentRuntimeEnum.Custom:
+                default:
+                    return null;
+            }
+
+            return command;
+        }
+
+        /// <summary>
+        /// Write a command for each shell of a host platform, its preferred shell first. A shell that cannot carry a value
+        /// unchanged is omitted and a note says why.
+        /// </summary>
+        /// <param name="command">The command.</param>
+        /// <param name="platform">The host platform; Unknown is treated as macOS and Linux.</param>
+        /// <param name="notes">Receives a note for an omitted shell.</param>
+        /// <returns>Commands, the preferred shell first.</returns>
+        /// <exception cref="ArgumentNullException">command or notes is null.</exception>
+        public static List<RuntimeLoginShellCommand> Render(RuntimeLoginSignInCommand command, HostPlatformEnum platform, List<string> notes)
+        {
+            if (command == null) throw new ArgumentNullException(nameof(command));
+            if (notes == null) throw new ArgumentNullException(nameof(notes));
+            List<RuntimeLoginShellCommand> commands = new List<RuntimeLoginShellCommand>();
+            foreach (HostShellEnum shell in ShellsFor(platform))
+            {
+                string? text = RenderFor(command, shell);
+                if (text == null)
+                {
+                    notes.Add("No cmd command is shown because the login directory contains a character cmd expands (% or !). Use PowerShell.");
+                    continue;
+                }
+
+                commands.Add(new RuntimeLoginShellCommand { Shell = shell, Command = text });
+            }
+
+            return commands;
+        }
+
+        /// <summary>
+        /// The shells a host platform offers, its preferred shell first.
+        /// </summary>
+        /// <param name="platform">The host platform.</param>
+        /// <returns>The shells.</returns>
+        public static List<HostShellEnum> ShellsFor(HostPlatformEnum platform)
+        {
+            if (platform == HostPlatformEnum.Windows) return new List<HostShellEnum> { HostShellEnum.PowerShell, HostShellEnum.Cmd };
+            return new List<HostShellEnum> { HostShellEnum.Posix, HostShellEnum.PowerShell };
+        }
+
+        /// <summary>
+        /// Write a command for one shell.
+        /// </summary>
+        /// <param name="command">The command.</param>
+        /// <param name="shell">The shell.</param>
+        /// <returns>The command text, or null when the shell cannot carry a value unchanged.</returns>
+        /// <exception cref="ArgumentNullException">command is null.</exception>
+        public static string? RenderFor(RuntimeLoginSignInCommand command, HostShellEnum shell)
+        {
+            if (command == null) throw new ArgumentNullException(nameof(command));
+            StringBuilder text = new StringBuilder();
+            switch (shell)
+            {
+                case HostShellEnum.PowerShell:
+                    foreach (KeyValuePair<string, string> variable in command.Variables)
+                        text.Append("$env:").Append(variable.Key).Append(" = ").Append(QuoteAlways(variable.Value)).Append("; ");
+                    string executable = RuntimeLoginShellQuoting.PowerShell(command.Executable);
+                    if (!String.Equals(executable, command.Executable, StringComparison.Ordinal)) text.Append("& ");
+                    text.Append(executable);
+                    foreach (string argument in command.Arguments) text.Append(' ').Append(RuntimeLoginShellQuoting.PowerShell(argument));
+                    return text.ToString();
+                case HostShellEnum.Cmd:
+                    foreach (KeyValuePair<string, string> variable in command.Variables)
+                    {
+                        if (!RuntimeLoginShellQuoting.CanQuoteForCmd(variable.Value)) return null;
+                        text.Append("set \"").Append(variable.Key).Append('=').Append(variable.Value).Append("\" && ");
+                    }
+
+                    if (!RuntimeLoginShellQuoting.CanQuoteForCmd(command.Executable, false)) return null;
+                    text.Append(RuntimeLoginShellQuoting.Cmd(command.Executable));
+                    foreach (string argument in command.Arguments)
+                    {
+                        if (!RuntimeLoginShellQuoting.CanQuoteForCmd(argument, false)) return null;
+                        text.Append(' ').Append(RuntimeLoginShellQuoting.Cmd(argument));
+                    }
+
+                    return text.ToString();
+                case HostShellEnum.Posix:
+                default:
+                    foreach (KeyValuePair<string, string> variable in command.Variables)
+                        text.Append(variable.Key).Append('=').Append(RuntimeLoginShellQuoting.Posix(variable.Value)).Append(' ');
+                    text.Append(RuntimeLoginShellQuoting.Posix(command.Executable));
+                    foreach (string argument in command.Arguments) text.Append(' ').Append(RuntimeLoginShellQuoting.Posix(argument));
+                    return text.ToString();
+            }
+        }
+
+        /// <summary>
+        /// Operator notes for a harness's sign-in.
+        /// </summary>
+        /// <param name="runtime">The harness.</param>
+        /// <param name="name">The login's name.</param>
+        /// <param name="mode">The login's mode.</param>
+        /// <param name="platform">The host platform.</param>
+        /// <returns>The notes.</returns>
+        public static List<string> NotesFor(AgentRuntimeEnum runtime, string? name, RuntimeLoginModeEnum mode, HostPlatformEnum platform)
+        {
+            List<string> notes = new List<string>();
+            string host = platform == HostPlatformEnum.Unknown ? "the login's host" : "the login's " + platform + " host";
+            notes.Add("Armada does not run this command. Run it in a terminal on " + host + ", finish the sign-in, then choose Verify.");
+            if (mode == RuntimeLoginModeEnum.HostDefault)
+                notes.Add("This is the host default login: signing in here changes the account every captain without its own login uses.");
+
+            switch (runtime)
+            {
+                case AgentRuntimeEnum.ClaudeCode:
+                    if (RuntimeLoginIdentity.IsEmailShaped(name))
+                        notes.Add("--email only fills in " + name!.Trim() + " on the sign-in page; it does not choose the account.");
+                    break;
+                case AgentRuntimeEnum.Codex:
+                    notes.Add("Over SSH or on a host without a browser, add --device-auth after login to sign in with a code on another device.");
+                    break;
+                case AgentRuntimeEnum.Gemini:
+                    notes.Add("Choose Sign in with Google when gemini starts, then exit gemini.");
+                    break;
+                case AgentRuntimeEnum.Antigravity:
+                    notes.Add("agy prints a sign-in link. After you approve it in the browser, the browser shows a code: paste that code into the terminal running agy, not into Armada.");
+                    break;
+                case AgentRuntimeEnum.Cursor:
+                    notes.Add("The Cursor sign-in command has not been verified with this Armada version.");
+                    break;
+                case AgentRuntimeEnum.Pi:
+                    notes.Add("Type /login inside pi, sign in, then exit pi.");
+                    break;
+                case AgentRuntimeEnum.OpenCode:
+                case AgentRuntimeEnum.Mux:
+                case AgentRuntimeEnum.ApiEndpoint:
+                case AgentRuntimeEnum.Custom:
+                default:
+                    break;
+            }
+
+            if (runtime != AgentRuntimeEnum.Mux && runtime != AgentRuntimeEnum.Pi && runtime != AgentRuntimeEnum.OpenCode)
+                notes.Add("Confirm the account in the browser before you approve: the browser may already be signed in to another account, and Armada cannot keep browser sign-ins apart.");
+            return notes;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private string ExecutableFor(AgentRuntimeEnum runtime, string fallback)
+        {
+            return Executables.TryGetValue(runtime, out string? configured) && !String.IsNullOrWhiteSpace(configured) ? configured : fallback;
+        }
+
+        private static string QuoteAlways(string value)
+        {
+            string quoted = RuntimeLoginShellQuoting.PowerShell(value);
+            return quoted.StartsWith("'", StringComparison.Ordinal) ? quoted : "'" + quoted + "'";
+        }
+
+        #endregion
+    }
+}
