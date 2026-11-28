@@ -6,7 +6,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import type { RuntimeLogin } from '@dashboard/types/models';
+import type { RuntimeLoginOverview, RuntimeLoginSummary } from '@dashboard/types/models';
 import { selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { Banner, Button } from '../components/ui';
 import { loginsSummaryOf } from '../screens/captains/logins/LoginsSummary';
@@ -19,13 +19,6 @@ function Themed({ children }: { children: ReactNode }) {
   return <ThemeProvider>{children}</ThemeProvider>;
 }
 
-function login(over: Partial<RuntimeLogin> = {}): RuntimeLogin {
-  return {
-    id: 'rlg_1', name: 'Personal', runtime: 'ClaudeCode', harborId: null, hostPlatform: 'MacOs', mode: 'ConfigDirectory', hasApiKey: false,
-    accountEmail: 'personal@example.com', status: 'SignedIn', active: true, createdUtc: '', lastUpdateUtc: '', ...over,
-  };
-}
-
 beforeEach(() => {
   jest.clearAllMocks();
   info.isReduceMotionEnabled.mockResolvedValue(false);
@@ -33,17 +26,23 @@ beforeEach(() => {
 });
 
 describe('Logins summary', () => {
-  it('finds the login closest to its weekly limit and the one that needs attention first', () => {
-    const usage = (weekly: number) => ({ fiveHourUsedPercent: 10, weeklyUsedPercent: weekly, status: 'Ok' as const, snapshotCount: 1 });
-    const summary = loginsSummaryOf([
-      login({ id: 'a', accountEmail: 'a@example.com', usage: usage(30) }),
-      login({ id: 'b', accountEmail: 'b@example.com', usage: usage(95) }),
-      login({ id: 'c', accountEmail: 'c@example.com', status: 'SignedOut' }),
-    ]);
+  it('reads the closest login and the one that needs attention first from the summary route (UX2-21)', () => {
+    const brief = (id: string, status: RuntimeLoginSummary['status'] = 'SignedIn'): RuntimeLoginSummary => ({
+      id, name: id, runtime: 'ClaudeCode', harborId: null, hostName: 'Admiral', mode: 'ConfigDirectory', accountEmail: id + '@example.com', status, active: true,
+    });
+    const overview: RuntimeLoginOverview = {
+      total: 3, active: 3, signedIn: 2, byStatus: [{ status: 'SignedIn', count: 2 }, { status: 'SignedOut', count: 1 }], byRuntime: [], byHost: [],
+      attentionCount: 1, attention: [{ login: brief('c', 'SignedOut'), reason: 'SignedOut' }],
+      closestWeekly: { login: brief('b'), leftPercent: 5, resetsUtc: null }, closestFiveHour: null, expiryWarningDays: 7, computedUtc: '',
+    };
+    const summary = loginsSummaryOf(overview)!;
     expect(summary.signedIn).toBe(2);
     expect(summary.closestWeekly?.login.id).toBe('b');
     expect(summary.closestWeekly?.leftPercent).toBe(5);
     expect(summary.attention[0].login.id).toBe('c');
+    expect(summary.attention[0].reason).toBe('signedOut');
+    expect(loginsSummaryOf({ ...overview, total: 0 })).toBeNull();
+    expect(loginsSummaryOf(null)).toBeNull();
   });
 });
 

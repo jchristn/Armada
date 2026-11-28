@@ -1,13 +1,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RuntimeLogins from './RuntimeLogins';
-import { ApiError, getRuntimeLoginUsage, listCaptains, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from '../api/client';
+import { ApiError, getRuntimeLoginsSummary, getRuntimeLoginUsage, listCaptains, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins, verifyRuntimeLogin } from '../api/client';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
-import type { RuntimeLogin, WebSocketMessage } from '../types/models';
+import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary, WebSocketMessage } from '../types/models';
 
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
   listRuntimeLogins: vi.fn(),
+  getRuntimeLoginsSummary: vi.fn(),
   getRuntimeLoginUsage: vi.fn(),
   listRuntimeLoginCaptains: vi.fn(),
   listCaptains: vi.fn(),
@@ -61,6 +62,17 @@ const usageSnap = {
   ],
 };
 
+function brief(over: Partial<RuntimeLoginSummary> = {}): RuntimeLoginSummary {
+  return { id: 'rlg_1', name: 'Personal', runtime: 'ClaudeCode', harborId: null, hostName: 'Admiral', mode: 'ConfigDirectory', accountEmail: 'personal@example.com', status: 'SignedIn', active: true, ...over };
+}
+
+function overview(over: Partial<RuntimeLoginOverview> = {}): RuntimeLoginOverview {
+  return {
+    total: 0, active: 0, signedIn: 0, byStatus: [], byRuntime: [], byHost: [], attentionCount: 0, attention: [],
+    closestWeekly: null, closestFiveHour: null, expiryWarningDays: 7, computedUtc: '2026-11-28T00:00:00Z', ...over,
+  };
+}
+
 function renderTab() {
   return render(
     <MemoryRouter initialEntries={['/captains?tab=logins']}>
@@ -78,6 +90,7 @@ beforeEach(() => {
   auth.isTenantAdmin = true;
   vi.mocked(listHarbors).mockResolvedValue([{ id: 'hbr_1', name: 'studio-mac' } as never]);
   vi.mocked(getRuntimeLoginUsage).mockResolvedValue({ loginId: 'rlg_1', captainIds: [], snapshots: [usageSnap], evaluatedUtc: '' });
+  vi.mocked(getRuntimeLoginsSummary).mockResolvedValue(overview());
   vi.mocked(listRuntimeLoginCaptains).mockResolvedValue({ ...page([]), totalRecords: 2 } as never);
   vi.mocked(listCaptains).mockResolvedValue({ ...page([]), objects: [{ id: 'cpt_1', loginId: 'rlg_1' }, { id: 'cpt_2', loginId: 'rlg_1' }, { id: 'cpt_3', loginId: 'rlg_2' }, { id: 'cpt_4', loginId: 'rlg_2' }, { id: 'cpt_5', loginId: null }] } as never);
 });
@@ -132,9 +145,11 @@ describe('Logins tab', () => {
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('personal@example.com')).toBeInTheDocument();
-    // The table's retry repeats the table's request (the summary strip reads every login on its own, in pages of 1000).
-    const tableCalls = vi.mocked(listRuntimeLogins).mock.calls.filter((c) => c[0]?.pageSize === 25);
+    // The table's retry repeats the table's request; the summary strip has its own small request (UX2-21).
+    const tableCalls = vi.mocked(listRuntimeLogins).mock.calls;
+    expect(tableCalls).toHaveLength(2);
     expect(tableCalls[0]).toEqual(tableCalls[1]);
+    expect(getRuntimeLoginsSummary).toHaveBeenCalledTimes(1);
   });
 
   it('explains a host operations error in operator words', async () => {
@@ -181,6 +196,13 @@ describe('Logins tab', () => {
       login({ usage: usageSummary }),
       login({ id: 'rlg_2', name: 'Work', accountEmail: 'work@example.net', status: 'SignedOut', usage: { ...usageSummary, weeklyUsedPercent: 96, fiveHourUsedPercent: 20 } }),
     ]));
+    const work = brief({ id: 'rlg_2', name: 'Work', accountEmail: 'work@example.net', status: 'SignedOut' });
+    vi.mocked(getRuntimeLoginsSummary).mockResolvedValue(overview({
+      total: 2, active: 2, signedIn: 1, byStatus: [{ status: 'SignedIn', count: 1 }, { status: 'SignedOut', count: 1 }],
+      attentionCount: 1, attention: [{ login: work, reason: 'SignedOut' }],
+      closestWeekly: { login: work, leftPercent: 4, resetsUtc: '2026-12-02T00:00:00Z' },
+      closestFiveHour: { login: brief(), leftPercent: 62, resetsUtc: '2026-11-28T15:00:00Z' },
+    }));
     renderTab();
     const signedIn = await screen.findByTestId('logins-summary-signed-in');
     expect(signedIn).toHaveTextContent('1 of 2');

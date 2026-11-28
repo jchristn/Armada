@@ -1,26 +1,24 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { summarizeLogins, type LoginsSummary as Summary } from '@dashboard/lib/loginsTab';
-import { LOGIN_ATTENTION_TEXT, loginIdentity, usageSummaryHeadline } from '@dashboard/lib/runtimeLogins';
+import { getRuntimeLoginsSummary } from '@dashboard/api/client';
+import { loginsSummaryFromOverview, type LoginsSummary as Summary } from '@dashboard/lib/loginsTab';
+import { LOGIN_ATTENTION_TEXT, loginIdentity } from '@dashboard/lib/runtimeLogins';
+import type { RuntimeLoginOverview } from '@dashboard/types/models';
 import { AppText } from '../../../components/ui';
 import { KpiCard, KpiGrid } from '../../../components/ui/KpiCard';
 import { useLocale } from '../../../i18n/LocaleContext';
-import { listRuntimeLoginsWithUsage } from './loginsMobile';
 import { percentText } from './loginsModel';
 
-/** Logins read for the summary, in pages of 1000 (the route's maximum). */
-const SUMMARY_PAGE_SIZE = 1000;
-const SUMMARY_MAX_PAGES = 10;
-
-/** Pure: the summary of every login, from rows read with includeUsage (the dashboard's summary strip). */
-export function loginsSummaryOf(rows: Parameters<typeof summarizeLogins>[0]): Summary {
-  return summarizeLogins(rows, new Map(rows.map((l) => [l.id, usageSummaryHeadline(l.usage ?? null, l.mode)])));
+/** Pure: the summary cards from the summary route (the dashboard's summary strip), or null when there are no logins. */
+export function loginsSummaryOf(overview: RuntimeLoginOverview | null | undefined): Summary | null {
+  return overview && overview.total > 0 ? loginsSummaryFromOverview(overview) : null;
 }
 
 /**
  * The Logins tab's answer to the daily questions, above the list (the dashboard's summary strip): how many logins
- * are signed in, which one needs attention first, and which is closest to its weekly and five-hour limits. Each
- * card opens that login. `reloadKey` changes on live events, so the summary follows the list.
+ * are signed in, which one needs attention first, and which is closest to its weekly and five-hour limits, from one
+ * small summary request (UX2-21). Each card opens that login. `reloadKey` changes on live events, so the summary
+ * follows the list.
  */
 export function LoginsSummary({ reloadKey, onOpen }: { reloadKey: number; onOpen: (id: string) => void }) {
   const { t } = useLocale();
@@ -28,15 +26,9 @@ export function LoginsSummary({ reloadKey, onOpen }: { reloadKey: number; onOpen
 
   useEffect(() => {
     let live = true;
-    (async () => {
-      const rows = [];
-      for (let page = 1; page <= SUMMARY_MAX_PAGES; page++) {
-        const result = await listRuntimeLoginsWithUsage({ pageNumber: page, pageSize: SUMMARY_PAGE_SIZE });
-        rows.push(...(result.objects ?? []));
-        if (page >= (result.totalPages || 1)) break;
-      }
-      if (live) setSummary(rows.length ? loginsSummaryOf(rows) : null);
-    })().catch(() => { if (live) setSummary(null); });
+    getRuntimeLoginsSummary()
+      .then((overview) => { if (live) setSummary(loginsSummaryOf(overview)); })
+      .catch(() => { if (live) setSummary(null); });
     return () => { live = false; };
   }, [reloadKey]);
 
@@ -55,7 +47,7 @@ export function LoginsSummary({ reloadKey, onOpen }: { reloadKey: number; onOpen
         testID="logins-summary-attention"
       >
         {first ? <AppText variant="caption" muted style={styles.note}>{t(LOGIN_ATTENTION_TEXT[first.reason])}</AppText> : null}
-        {summary.attention.length > 1 ? <AppText variant="caption" muted style={styles.note}>{t('and {{count}} more', { count: summary.attention.length - 1 })}</AppText> : null}
+        {summary.attentionCount > 1 ? <AppText variant="caption" muted style={styles.note}>{t('and {{count}} more', { count: summary.attentionCount - 1 })}</AppText> : null}
       </KpiCard>
       {weekly ? (
         <KpiCard label={t('Closest to its weekly limit')} value={loginIdentity(weekly.login)} onPress={() => onOpen(weekly.login.id)}

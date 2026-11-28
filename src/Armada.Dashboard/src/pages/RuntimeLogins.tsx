@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, listCaptains, listHarbors, listRuntimeLogins } from '../api/client';
-import type { Harbor, RuntimeLogin } from '../types/models';
+import { apiErrorMessage, getRuntimeLoginsSummary, listCaptains, listHarbors, listRuntimeLogins } from '../api/client';
+import type { Harbor, RuntimeLogin, RuntimeLoginOverview } from '../types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu, { type ActionMenuItem } from '../components/shared/ActionMenu';
 import CopyButton from '../components/shared/CopyButton';
@@ -25,8 +25,8 @@ import {
   runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText, usageSummaryHeadline, type LoginUsageHeadline,
 } from '../lib/runtimeLogins';
 import {
-  ALL_LOGINS_MAX_PAGES, ALL_LOGINS_PAGE_SIZE, countCaptainsByLogin, emptyLoginFilters, loginListQuery,
-  statusFromQuery, summarizeLogins, type LoginFilters, type LoginSortField,
+  ALL_LOGINS_MAX_PAGES, countCaptainsByLogin, emptyLoginFilters, loginListQuery, loginsSummaryFromOverview,
+  statusFromQuery, type LoginFilters, type LoginSortField,
 } from '../lib/loginsTab';
 import { useNotifications } from '../context/NotificationContext';
 import '../components/logins/LoginsPages.css';
@@ -59,7 +59,7 @@ export default function RuntimeLogins() {
   const [totalRecords, setTotalRecords] = useState(0);
   // A link can open the tab already filtered by status (Home's "signed out" alert sends ?status=SignedOut).
   const [filters, setFilters] = useState<LoginFilters>(() => ({ ...emptyLoginFilters(), status: statusFromQuery(searchParams.get('status')) }));
-  const [summaryRows, setSummaryRows] = useState<RuntimeLogin[] | null>(null);
+  const [overview, setOverview] = useState<RuntimeLoginOverview | null>(null);
   const [binding, setBinding] = useState<RuntimeLogin | null>(null);
   const [applied, setApplied] = useState<LoginFilters>(filters);
   const [sortField, setSortField] = useState<LoginSortField>('name');
@@ -94,20 +94,15 @@ export default function RuntimeLogins() {
     }
   }, []);
 
-  // The summary strip covers every login, whatever the filters and page: one unfiltered read (pages of 1000) feeds
+  // The summary strip covers every login, whatever the filters and page: one small aggregate request (UX2-21) feeds
   // it on open and on each refresh or change, but not when only a filter, sort or page changes.
   const loadSummary = useCallback(async () => {
     const run = ++summaryRun.current;
     try {
-      const all: RuntimeLogin[] = [];
-      for (let page = 1; page <= ALL_LOGINS_MAX_PAGES; page++) {
-        const result = await listRuntimeLogins(loginListQuery(emptyLoginFilters(), page, ALL_LOGINS_PAGE_SIZE, 'usage', 'asc'));
-        all.push(...(result.objects ?? []));
-        if (page >= (result.totalPages || 1)) break;
-      }
-      if (run === summaryRun.current) setSummaryRows(all);
+      const overview = await getRuntimeLoginsSummary();
+      if (run === summaryRun.current) setOverview(overview);
     } catch {
-      if (run === summaryRun.current) setSummaryRows(null);
+      if (run === summaryRun.current) setOverview(null);
     }
   }, []);
 
@@ -156,11 +151,7 @@ export default function RuntimeLogins() {
   }
 
   const usage = useMemo(() => new Map<string, LoginUsageHeadline>(rows.map((l) => [l.id, usageSummaryHeadline(l.usage, l.mode)])), [rows]);
-  const summary = useMemo(() => {
-    if (!summaryRows || summaryRows.length === 0) return null;
-    const headlines = new Map<string, LoginUsageHeadline>(summaryRows.map((l) => [l.id, usageSummaryHeadline(l.usage, l.mode)]));
-    return summarizeLogins(summaryRows, headlines);
-  }, [summaryRows]);
+  const summary = useMemo(() => (overview && overview.total > 0 ? loginsSummaryFromOverview(overview) : null), [overview]);
   const set = (patch: Partial<LoginFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
   function rowItems(login: RuntimeLogin): ActionMenuItem[] {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { RuntimeLogin } from '../types/models';
-import { statusFromQuery, summarizeLogins } from './loginsTab';
-import { localizedSignInNotes, loginHostLabel, usageSummaryHeadline, type LoginUsageHeadline } from './runtimeLogins';
+import type { RuntimeLogin, RuntimeLoginOverview, RuntimeLoginSummary } from '../types/models';
+import { loginsSummaryFromOverview, statusFromQuery } from './loginsTab';
+import { localizedSignInNotes, loginAttention, loginHostLabel } from './runtimeLogins';
 import { runtimeLoginAlerts } from './dashboardStatus';
 import { selectionStrategyKey } from './usageSelection';
 import { USAGE_SELECTION_STRATEGY_KEYS } from './usageSelectionForm';
@@ -24,39 +24,53 @@ function usage(fiveHour: number | null, weekly: number | null) {
   return { fiveHourUsedPercent: fiveHour, weeklyUsedPercent: weekly, weeklyResetsUtc: '2026-12-02T00:00:00Z', fiveHourResetsUtc: '2026-11-28T15:00:00Z', status: 'Ok' as const, snapshotCount: 1 };
 }
 
-function headlines(rows: RuntimeLogin[]): Map<string, LoginUsageHeadline> {
-  return new Map(rows.map((l) => [l.id, usageSummaryHeadline(l.usage, l.mode)]));
+function brief(id: string, status: RuntimeLoginSummary['status'] = 'SignedIn'): RuntimeLoginSummary {
+  return { id, name: id, runtime: 'ClaudeCode', harborId: null, hostName: 'Admiral', mode: 'ConfigDirectory', accountEmail: id + '@example.com', status, active: true };
 }
 
-describe('Logins summary strip', () => {
-  const now = Date.parse('2026-11-28T00:00:00Z');
+function overview(over: Partial<RuntimeLoginOverview> = {}): RuntimeLoginOverview {
+  return {
+    total: 0, active: 0, signedIn: 0, byStatus: [], byRuntime: [], byHost: [], attentionCount: 0, attention: [],
+    closestWeekly: null, closestFiveHour: null, expiryWarningDays: 7, computedUtc: '2026-11-28T00:00:00Z', ...over,
+  };
+}
 
-  it('counts signed-in logins and finds the active login closest to each limit', () => {
-    const rows = [
-      login({ id: 'a', accountEmail: 'a@example.com', usage: usage(10, 40) }),
-      login({ id: 'b', accountEmail: 'b@example.com', usage: usage(90, 20) }),
-      login({ id: 'c', accountEmail: 'c@example.com', usage: usage(99, 99), active: false }),
-      login({ id: 'd', accountEmail: 'd@example.com', status: 'SignedOut' }),
-    ];
-    const summary = summarizeLogins(rows, headlines(rows), now);
+describe('Logins summary strip (one summary request, UX2-21)', () => {
+  it('reads the counts and the login closest to each limit from the summary route', () => {
+    const summary = loginsSummaryFromOverview(overview({
+      total: 4, active: 3, signedIn: 3, byStatus: [{ status: 'SignedIn', count: 3 }, { status: 'SignedOut', count: 1 }],
+      closestWeekly: { login: brief('a'), leftPercent: 60, resetsUtc: '2026-12-02T00:00:00Z' },
+      closestFiveHour: { login: brief('b'), leftPercent: 10 },
+    }));
     expect(summary.total).toBe(4);
     expect(summary.signedIn).toBe(3);
-    // The drained login is never "closest": it takes no work.
-    expect(summary.closestWeekly).toMatchObject({ leftPercent: 60 });
+    expect(summary.signedOut).toBe(1);
+    expect(summary.closestWeekly).toMatchObject({ leftPercent: 60, resetsUtc: '2026-12-02T00:00:00Z' });
     expect(summary.closestWeekly?.login.id).toBe('a');
     expect(summary.closestFiveHour?.login.id).toBe('b');
-    expect(summary.closestFiveHour?.leftPercent).toBe(10);
+    expect(summary.closestFiveHour?.resetsUtc).toBeNull();
   });
 
-  it('lists the logins that need attention, most urgent first, and reports no usage as null', () => {
-    const rows = [
-      login({ id: 'soon', loginExpiresUtc: '2026-11-30T00:00:00Z' }),
-      login({ id: 'out', status: 'SignedOut' }),
-      login({ id: 'exp', status: 'Expired' }),
-    ];
-    const summary = summarizeLogins(rows, headlines(rows), now);
+  it('maps the attention reasons in the server order, keeps the full count, and reports no usage as null', () => {
+    const summary = loginsSummaryFromOverview(overview({
+      total: 30, attentionCount: 30,
+      attention: [
+        { login: brief('out', 'SignedOut'), reason: 'SignedOut' },
+        { login: brief('exp', 'Expired'), reason: 'Expired' },
+        { login: brief('soon'), reason: 'Expiring', loginExpiresUtc: '2026-11-30T00:00:00Z' },
+      ],
+    }));
     expect(summary.attention.map((a) => [a.login.id, a.reason])).toEqual([['out', 'signedOut'], ['exp', 'expired'], ['soon', 'expiring']]);
+    expect(summary.attentionCount).toBe(30);
     expect(summary.closestWeekly).toBeNull();
+  });
+
+  it('the attention rule the server applies matches the shared one', () => {
+    const now = Date.parse('2026-11-28T00:00:00Z');
+    expect(loginAttention(login({ status: 'SignedOut' }), now)).toBe('signedOut');
+    expect(loginAttention(login({ loginExpiresUtc: '2026-11-30T00:00:00Z' }), now)).toBe('expiring');
+    expect(loginAttention(login({ renewalFailureStreak: 2 }), now)).toBe('renewalFailing');
+    expect(loginAttention(login({ usage: usage(10, 40) }), now)).toBeNull();
   });
 
   it('accepts only known statuses from the URL', () => {

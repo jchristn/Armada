@@ -22,7 +22,7 @@ export default function LoginsSummaryStrip({ summary, onShowSignedOut }: LoginsS
   const { t, formatRelativeTime, formatDateTime } = useLocale();
   const pct = (value: number) => `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)}%`;
   const loginLink = (id: string, text: string) => <Link className="logins-summary-account" to={`/captains/logins/${encodeURIComponent(id)}`}>{text}</Link>;
-  const signedOut = summary.attention.filter((a) => a.reason === 'signedOut').length;
+  const signedOut = summary.signedOut;
 
   function closest(label: string, leftText: (percent: string) => string, value: LoginClosestToLimit | null, testId: string) {
     const level = value ? (value.leftPercent <= 10 ? 'danger' : value.leftPercent <= 30 ? 'warning' : 'normal') : 'normal';
@@ -49,9 +49,9 @@ export default function LoginsSummaryStrip({ summary, onShowSignedOut }: LoginsS
         <span className="logins-summary-value">{t('{{count}} of {{total}}', { count: summary.signedIn, total: summary.total })}</span>
         <span className="logins-summary-note text-dim">{t('Logins captains can run as now')}</span>
       </div>
-      <div className={`logins-summary-card${summary.attention.length > 0 ? ' logins-summary-attention' : ''}`} data-testid="logins-summary-attention">
+      <div className={`logins-summary-card${summary.attentionCount > 0 ? ' logins-summary-attention' : ''}`} data-testid="logins-summary-attention">
         <span className="logins-summary-label">{t('Needs attention')}</span>
-        {summary.attention.length === 0 ? (
+        {summary.attentionCount === 0 ? (
           <span className="logins-summary-value">{t('None')}</span>
         ) : (
           <>
@@ -63,7 +63,7 @@ export default function LoginsSummaryStrip({ summary, onShowSignedOut }: LoginsS
                 </li>
               ))}
             </ul>
-            {summary.attention.length > NAMED_ATTENTION && <span className="logins-summary-note text-dim">{t('and {{count}} more', { count: summary.attention.length - NAMED_ATTENTION })}</span>}
+            {summary.attentionCount > NAMED_ATTENTION && <span className="logins-summary-note text-dim">{t('and {{count}} more', { count: summary.attentionCount - NAMED_ATTENTION })}</span>}
             {signedOut > 1 && onShowSignedOut && (
               <button type="button" className="btn btn-sm logins-summary-action" onClick={onShowSignedOut}>{t('Show signed-out logins')}</button>
             )}
