@@ -13,7 +13,8 @@ namespace Test.Shared.Suites.Tui.Build
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Captains and the captain page (W4.7) against a stubbed client: grid, form with Mux fields, tools, log, quarantine.
+    /// Captains and the captain page (W4.7) against a stubbed client: grid, form with Mux fields, tools, log, quarantine,
+    /// and the runtime login column and picker (ML-8.5).
     /// </summary>
     public sealed class TuiBuildCaptainsSuite : IArmadaTestSuite
     {
@@ -263,6 +264,63 @@ namespace Test.Shared.Suites.Tui.Build
                 AssertEqual("Architect,Worker", String.Join(",", CaptainEvaluate.PersonaOptions(candidate, packs)), "unparsable allowed list falls back");
                 AssertFalse(CaptainEvaluate.IsFinished(new ModelProbeRun { Status = ModelProbeRunStatusEnum.Queued }), "queued");
                 AssertTrue(CaptainEvaluate.IsFinished(new ModelProbeRun { Status = ModelProbeRunStatusEnum.Failed }), "failed");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "login", "The Login column shows each captain's login or Host default login; the picker offers the runtime's logins on the captain's host, sends LoginId, and unbinds", () =>
+            {
+                StubHttpHandler stub = Stub();
+                stub.Json("GET", "/api/v1/captains", "{\"Success\":true,\"Objects\":[" +
+                    "{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\",\"LoginId\":\"rlg_personal\",\"Login\":{\"Id\":\"rlg_personal\",\"Name\":\"personal\",\"Runtime\":\"ClaudeCode\",\"HostName\":\"Admiral\",\"AccountEmail\":\"personal@example.com\",\"Status\":\"SignedIn\",\"Active\":true},\"CreatedUtc\":\"2026-10-01T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-01T10:00:00Z\"}," +
+                    "{\"Id\":\"cpt_3\",\"Name\":\"codex-1\",\"Runtime\":\"Codex\",\"State\":\"Idle\",\"CreatedUtc\":\"2026-10-02T10:00:00Z\",\"LastUpdateUtc\":\"2026-10-02T10:00:00Z\"}],\"TotalRecords\":2}");
+                stub.Json("GET", "/api/v1/runtime-logins", RuntimeLoginFixtures.List());
+                stub.Page("/api/v1/harbors/enumerate", "[{\"Id\":\"hbr_mac\",\"Name\":\"studio-mac\",\"TenantId\":\"ten_default\",\"ConnectionStatus\":\"Connected\",\"Enabled\":true}]");
+                stub.Json("PUT", "/api/v1/captains/cpt_1", "{\"Id\":\"cpt_1\",\"Name\":\"claude-1\",\"Runtime\":\"ClaudeCode\",\"State\":\"Idle\"}");
+                using (TuiTestHost host = TuiCase.SignedIn(200, 50, "/captains", stub))
+                {
+                    AssertTrue(host.WaitForText("personal@example.com"), "login column\n" + host.Screen());
+                    TuiCase.Contains(host.Screen(), "Host default login", "unbound captain");
+                    CaptainsScreen screen = (CaptainsScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
+                    host.Press("home");
+                    AssertEqual("cpt_1", screen.Grid.Current!.Id, "claude first");
+                    host.Press("e");
+                    AssertTrue(host.WaitForText("Edit Captain"), "form");
+                    OpsFormDialog dialog = (OpsFormDialog)host.App.Modals.Top!;
+                    Armada.Tui.Widgets.SelectField<string> login = (Armada.Tui.Widgets.SelectField<string>)dialog.Form.Rows.First(r => r.Label == "Runtime login").Field!;
+                    AssertTrue(host.PumpUntil(() => login.Options.Any(o => o.Value == "rlg_foundation")), "logins loaded");
+                    AssertEqual(",rlg_foundation,rlg_personal", String.Join(",", login.Options.Select(o => o.Value)), "Claude Code logins on the Admiral host only");
+                    AssertEqual("rlg_personal", login.Value, "current login selected");
+                    Armada.Tui.Widgets.SelectField<string> harbor = (Armada.Tui.Widgets.SelectField<string>)dialog.Form.Rows.First(r => r.Label == "Credential Harbor").Field!;
+                    AssertTrue(host.PumpUntil(() => harbor.Options.Any(o => o.Value == "hbr_mac")), "harbors loaded");
+                    harbor.Choose(harbor.Options.First(o => o.Value == "hbr_mac"));
+                    TuiCase.Contains(String.Join(",", login.Options.Select(o => o.Value)), "rlg_work", "Harbor login offered on the Harbor");
+                    TuiCase.NotContains(String.Join(",", login.Options.Select(o => o.Value)), "rlg_foundation", "Admiral logins hidden for a Harbor captain");
+                    harbor.Choose(harbor.Options.First(o => o.Value == ""));
+                    login.Choose(login.Options.First(o => o.Value == "rlg_foundation"));
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("PUT", "/api/v1/captains/cpt_1") == 1), "update");
+                    AssertEqual("rlg_foundation", stub.LastBody<Captain>("PUT", "/api/v1/captains/cpt_1").LoginId, "LoginId sent");
+                    AssertTrue(host.PumpUntil(() => host.App.Modals.Top == null), "closed");
+
+                    host.Press("e");
+                    AssertTrue(host.WaitForText("Edit Captain"), "form again");
+                    dialog = (OpsFormDialog)host.App.Modals.Top!;
+                    login = (Armada.Tui.Widgets.SelectField<string>)dialog.Form.Rows.First(r => r.Label == "Runtime login").Field!;
+                    AssertTrue(host.PumpUntil(() => login.Options.Any(o => o.Value == "rlg_foundation")), "logins loaded again");
+                    login.Choose(login.Options.First(o => o.Value == ""));
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("PUT", "/api/v1/captains/cpt_1") == 3), "update then unbind: " + String.Join("\n", stub.Requests));
+                    AssertContains("\"LoginId\":\"\"", stub.Last("PUT", "/api/v1/captains/cpt_1").Body, "empty LoginId unbinds");
+                }
+
+                List<RuntimeLogin> all = new List<RuntimeLogin>
+                {
+                    new RuntimeLogin { Id = "rlg_a", Name = "b", Runtime = AgentRuntimeEnum.Codex },
+                    new RuntimeLogin { Id = "rlg_b", Name = "a", Runtime = AgentRuntimeEnum.Codex, HarborId = "hbr_1" },
+                    new RuntimeLogin { Id = "rlg_c", Name = "c", Runtime = AgentRuntimeEnum.ClaudeCode }
+                };
+                AssertEqual("rlg_a", String.Join(",", CaptainForm.LoginsFor(all, AgentRuntimeEnum.Codex, null).Select(l => l.Id)), "Admiral host");
+                AssertEqual("rlg_b", String.Join(",", CaptainForm.LoginsFor(all, AgentRuntimeEnum.Codex, "hbr_1").Select(l => l.Id)), "Harbor");
+                AssertEqual(0, CaptainForm.LoginsFor(all, null, null).Count, "no runtime");
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI captains", cases: cases);

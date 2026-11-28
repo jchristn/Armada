@@ -18,9 +18,10 @@ namespace Armada.Tui.Screens.Build
 
     /// <summary>
     /// Captains (W4.7, the Captains tab of <c>/captains</c>), the dashboard's Captains page: every captain (admin user
-    /// scope on the server), name, runtime, and state filters, sortable name, runtime, state, and created; the tier
+    /// scope on the server), name, runtime, and state filters, sortable name, runtime, login (ML-8.5: the account, or the login name
+    /// or Host default login), state, and created; the tier
     /// badge and quarantine tag; Delete Selected, Stop All (confirmed), and + Captain; and the row menu (View Detail,
-    /// Start Planning for idle captains that support it, Edit, Duplicate, View Tools, View JSON, View Notifications,
+    /// Start Planning for idle captains that support it, Open Login for bound captains, Edit, Duplicate, View Tools, View JSON, View Notifications,
     /// Stop, Recall, Restart, Delete). Refreshes on <c>captain.changed</c> and auto-refresh. Not thread-safe.
     /// </summary>
     public class CaptainsScreen : OpsListScreen<Captain>
@@ -85,6 +86,7 @@ namespace Armada.Tui.Screens.Build
             Column("runtime", "Runtime", c => c.Runtime.ToString(), 0, 12, c => c.Runtime.ToString().ToLowerInvariant());
             Column("state", "State", StateText, 0, 28, c => c.State.ToString().ToLowerInvariant(), (c, t) => StatusBadge.Style(c.State, t));
             Column("mission", "Current Mission", c => String.Join(", ", c.ActiveMissionIds.Select(BuildText.Short)), 0, 16);
+            Column("login", "Login", LoginText, 0, 26, c => LoginText(c).ToLowerInvariant(), (c, t) => c.Login != null && c.Login.Status != RuntimeLoginStatusEnum.SignedIn ? t.Warning : null);
             Column("heartbeat", "Heartbeat", c => c.LastHeartbeatUtc.HasValue ? Context.Loc.FormatRelative(c.LastHeartbeatUtc.Value, Context.Clock.UtcNow) : "-", 0, 14);
             Column("createdUtc", "Created", c => Context.Loc.FormatRelative(c.CreatedUtc, Context.Clock.UtcNow), 0, 14, c => c.CreatedUtc);
 
@@ -105,6 +107,7 @@ namespace Armada.Tui.Screens.Build
             RowActions.Add(new OpsAction<Captain>("json", "View JSON", c => ShowJson(Tr("Captain") + ": " + c.Name, c), "j"));
             RowActions.Add(new OpsAction<Captain>("notifications", "View Notifications", c => Context.Navigate("/inbox"), "i"));
             RowActions.Add(new OpsAction<Captain>("mission", "Open Mission", c => Context.Navigate("/missions/" + Uri.EscapeDataString(c.ActiveMissionIds[0])), "m", c => c.ActiveMissionIds.Count == 1));
+            RowActions.Add(new OpsAction<Captain>("login", "Open Login", c => Context.Navigate("/captains/logins/" + Uri.EscapeDataString(c.LoginId!)), "L", c => !String.IsNullOrEmpty(c.LoginId)));
             RowActions.Add(new OpsAction<Captain>("copy-id", "Copy ID", c => Copy(c.Id, "Captain ID"), "y"));
             RowActions.Add(new OpsAction<Captain>("stop", "Stop", Stop, "x"));
             RowActions.Add(new OpsAction<Captain>("recall", "Recall", Recall, "R"));
@@ -196,6 +199,15 @@ namespace Armada.Tui.Screens.Build
         #endregion
 
         #region Private-Methods
+
+        private string LoginText(Captain c)
+        {
+            if (c.Login == null) return String.IsNullOrEmpty(c.LoginId) ? Tr(CaptainForm.HostDefaultLabel) : c.LoginId!;
+            // The account is what identifies the login at a glance; the login name stands in until it is verified.
+            string text = String.IsNullOrEmpty(c.Login.AccountEmail) ? c.Login.Name : c.Login.AccountEmail!;
+            if (c.Login.Status != RuntimeLoginStatusEnum.SignedIn) text += "  [" + Tr(RuntimeLoginText.StatusWords(c.Login.Status)) + "]";
+            return text;
+        }
 
         private string StateText(Captain c)
         {

@@ -21,7 +21,15 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, MissionCreateSettings settings, CancellationToken cancellationToken)
         {
+            CaptainTargetBuildResult target = await BuildCaptainTargetAsync(settings).ConfigureAwait(false);
+            if (target.Error != null)
+            {
+                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(target.Error) + "[/]");
+                return 1;
+            }
+
             Mission mission = new Mission(settings.Title, settings.Description);
+            mission.CaptainTarget = target.Target;
 
             // Resolve vessel by name or ID
             if (!string.IsNullOrEmpty(settings.Vessel))
@@ -85,6 +93,8 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine($"  [dodgerblue1]Status:[/] {created.Status}");
             if (!string.IsNullOrEmpty(created.CaptainId))
                 AnsiConsole.MarkupLine($"  [dodgerblue1]Captain:[/] {Markup.Escape(created.CaptainId)}");
+            if (target.Target != null)
+                AnsiConsole.MarkupLine($"  [dodgerblue1]Target:[/] {Markup.Escape(CaptainTargetText.Describe(created.CaptainTarget ?? target.Target, target.DisplayName))}");
             if (!string.IsNullOrEmpty(result!.Warning))
                 AnsiConsole.MarkupLine($"  [gold1]Warning:[/] {Markup.Escape(result.Warning)}");
             AnsiConsole.MarkupLine($"  Run [green]armada watch[/] to monitor progress.");

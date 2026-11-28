@@ -123,6 +123,58 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "stage_target", "The stage editor pins a stage to lowest usage of a runtime; Default routing sends no target (1.6.0)", () =>
+            {
+                StubHttpHandler stub = Server();
+                string? posted = null;
+                stub.On("POST", "/api/v1/pipelines", body =>
+                {
+                    posted = body;
+                    return StubHttpHandler.Response(HttpStatusCode.Created, Pipeline("ppl_new", "Mine", false, 2));
+                });
+                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/configuration?tab=pipelines"))
+                {
+                    PipelinesScreen screen = TuiEntityFixtures.Screen<PipelinesScreen>(host);
+                    TuiEntityFixtures.WaitFor(host, () => screen.Grid.Rows.Count == 2, "rows");
+                    host.Press("n");
+                    TuiEntityFixtures.WaitFor(host, () => host.App.Modals.IsActive && host.Screen().Contains("Create Pipeline"), "form open");
+                    FormDialog dialog = (FormDialog)host.App.Modals.Top!;
+                    ((InputField)dialog.Form.Rows.First(r => r.Label == "Name").Field!).Value = "Mine";
+                    RecordListField<PipelineStage> stages = (RecordListField<PipelineStage>)dialog.Form.Rows.First(r => r.Label == "Stages").Field!;
+                    foreach (bool pinned in new[] { false, true })
+                    {
+                        AssertTrue(stages.AddNew(), "stage editor opens");
+                        TuiEntityFixtures.WaitFor(host, () => host.App.Modals.Top is FormDialog d && !ReferenceEquals(d, dialog), "stage dialog");
+                        FormDialog stageDialog = (FormDialog)host.App.Modals.Top!;
+                        SelectField<string> persona = (SelectField<string>)stageDialog.Form.Rows.First(r => r.Label == "Persona").Field!;
+                        persona.Choose(persona.Options.First(o => o.Value == "Worker"));
+                        SelectField<Armada.Tui.Screens.Kit.CaptainTargetModeEnum> mode = (SelectField<Armada.Tui.Screens.Kit.CaptainTargetModeEnum>)stageDialog.Form.Rows.First(r => r.Label == "Target").Field!;
+                        AssertEqual(Armada.Tui.Screens.Kit.CaptainTargetModeEnum.Default, mode.Value, "Default routing by default");
+                        if (pinned)
+                        {
+                            mode.Choose(mode.Options.First(o => o.Value == Armada.Tui.Screens.Kit.CaptainTargetModeEnum.LowestUsage));
+                            SelectField<string> runtime = (SelectField<string>)stageDialog.Form.Rows.First(r => r.Label == "Runtime").Field!;
+                            runtime.Choose(runtime.Options.First(o => o.Value == "Codex"));
+                        }
+
+                        host.Press("ctrl+s");
+                        int expected = pinned ? 2 : 1;
+                        TuiEntityFixtures.WaitFor(host, () => stages.Items.Count == expected && ReferenceEquals(host.App.Modals.Top, dialog), "stage added");
+                    }
+
+                    TuiCase.Contains(host.Screen(), "Lowest usage Codex, strict", "stage list shows the target");
+                    host.Press("ctrl+s");
+                    TuiEntityFixtures.WaitFor(host, () => posted != null && !host.App.Modals.IsActive, "posted");
+                    Pipeline sent = JsonHelper.Deserialize<Pipeline>(posted!);
+                    AssertNull(sent.Stages[0].CaptainTarget, "Default routing sends no stage target: " + posted);
+                    CaptainTarget? target = sent.Stages[1].CaptainTarget;
+                    AssertEqual(Armada.Core.Enums.CaptainTargetKindEnum.Runtime, target?.Kind, "runtime target: " + posted);
+                    AssertEqual(Armada.Core.Enums.AgentRuntimeEnum.Codex, target?.Runtime, "runtime: " + posted);
+                    AssertEqual(Armada.Core.Enums.CaptainSelectionStrategyEnum.MostRemainingAllowance, target?.Strategy, "lowest usage: " + posted);
+                    AssertTrue(target!.Strict, "strict by default: " + posted);
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "detail_run_pipeline", "Run Pipeline posts a voyage and opens it", () =>
             {
                 StubHttpHandler stub = Server();

@@ -31,9 +31,9 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 | MCP tools | 291 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
-| WebSocket event types | 84 | 0 |
-| CLI commands | 111 | 0 |
-| Settings keys | 375 | 12 |
+| WebSocket event types | 86 | 0 |
+| CLI commands | 124 | 0 |
+| Settings keys | 384 | 12 |
 
 ## REST API
 
@@ -968,6 +968,8 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `event.deleted` | tenant | generic |
 | `fleet.batch_deleted` | tenant | generic |
 | `incident.changed` | tenant | `Incident` |
+| `login.changed` | tenant | `loginId`, `name`, `runtime`, `harborId`, `kind`, `status`, `captainId`, `changedUtc` |
+| `login.renewal_failed` | tenant | `ArmadaEvent` |
 | `merge.batch_purged` | tenant | generic |
 | `merge.purged` | tenant | generic |
 | `mission.activity` | tenant | `id`, `voyageId`, `activity` |
@@ -1062,12 +1064,12 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada blackbox storage status` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada blackbox timeline` | `<id>*` | `--json`, `--newest-first`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada blackbox unpin` | `<ids>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada captain add` | `<name>*` | `--active`, `--json`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-config-dir`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--page`, `--page-size`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose` |
-| `armada captain list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada captain add` | `<name>*` | `--active`, `--json`, `--login`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-config-dir`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--page`, `--page-size`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose` |
+| `armada captain list` |  | `--json`, `--login`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada captain remove` | `<captain>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada captain stop` | `<captain>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada captain stop-all` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada captain update` | `<captain>*` | `--active`, `--json`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-config-dir`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--name\|-n`, `--page`, `--page-size`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose` |
+| `armada captain update` | `<captain>*` | `--active`, `--host-default`, `--json`, `--login`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-config-dir`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--name\|-n`, `--page`, `--page-size`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose` |
 | `armada config init` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada config set` | `<key>*` `<value>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada config show` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1076,7 +1078,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada fleet add` | `<name>*` | `--description\|-d`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada fleet list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada fleet remove` | `<fleet>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada go` | `<prompt>*` | `--approval-default`, `--approval-timeout`, `--approve-all`, `--json`, `--landing-mode`, `--log\|-l`, `--page`, `--page-size`, `--profile`, `--repo\|-r`, `--server`, `--task\|-t`, `--token`, `--verbose`, `--vessel\|-v` |
+| `armada go` | `<prompt>*` | `--approval-default`, `--approval-timeout`, `--approve-all`, `--captain`, `--json`, `--landing-mode`, `--log\|-l`, `--login`, `--model`, `--no-strict`, `--page`, `--page-size`, `--profile`, `--repo\|-r`, `--runtime`, `--server`, `--strategy`, `--strict`, `--task\|-t`, `--token`, `--verbose`, `--vessel\|-v` |
 | `armada health` |  | `--evaluate\|-e`, `--fleet\|-f`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--status\|-s`, `--token`, `--verbose` |
 | `armada inbox` |  | `--critical`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada log` | `<identifier>*` | `--follow\|-f`, `--json`, `--lines\|-n`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1085,7 +1087,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada mcp stdio` |  | `--profile`, `--server`, `--token` |
 | `armada mission attempts` | `<mission>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada mission cancel` | `<mission>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada mission create` | `<title>*` | `--branch-strategy`, `--description\|-d`, `--json`, `--max-files`, `--max-steps`, `--min-context-tokens`, `--mode`, `--page`, `--page-size`, `--parent`, `--persona`, `--priority\|-p`, `--profile`, `--require-tool`, `--server`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
+| `armada mission create` | `<title>*` | `--branch-strategy`, `--captain`, `--description\|-d`, `--json`, `--login`, `--max-files`, `--max-steps`, `--min-context-tokens`, `--mode`, `--model`, `--no-strict`, `--page`, `--page-size`, `--parent`, `--persona`, `--priority\|-p`, `--profile`, `--require-tool`, `--runtime`, `--server`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
 | `armada mission failure` | `<id>*` | `--brief`, `--json`, `--page`, `--page-size`, `--profile`, `--redact-hosts`, `--server`, `--token`, `--verbose` |
 | `armada mission lint-brief` |  | `--brief`, `--brief-file`, `--depends-on`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--title`, `--token`, `--verbose`, `--vessel`, `--voyage` |
 | `armada mission list` |  | `--captain\|-c`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--status\|-s`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
@@ -1099,6 +1101,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada model-profile update` | `<id>*` | `--escalate-after-resumes`, `--first-output-minutes`, `--json`, `--judge-rework-rounds`, `--max-resumes`, `--max-runtime-minutes`, `--output-repair-attempts`, `--page`, `--page-size`, `--profile`, `--server`, `--stall-minutes`, `--tier`, `--token`, `--tool-wait-minutes`, `--transient-grace`, `--unclassified-resumes`, `--verbose` |
 | `armada persona ladder` | `<name>*` | `--clear`, `--json`, `--page`, `--page-size`, `--profile`, `--rung`, `--server`, `--token`, `--verbose` |
 | `armada persona list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada persona priorities` | `<name>*` | `--clear`, `--json`, `--page`, `--page-size`, `--priority`, `--profile`, `--server`, `--strategy`, `--token`, `--verbose` |
 | `armada persona show` | `<name>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada playbook add` | `<file-name>*` | `--content\|-c`, `--description\|-d`, `--from-file\|-f`, `--inactive`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada playbook list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1109,6 +1112,18 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada profile remove` | `<name>*` |  |
 | `armada profile use` | `<name>*` |  |
 | `armada reset` |  | `--force\|-f`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login add` | `<name>*` | `--api-key-stdin`, `--config-dir`, `--harbor`, `--json`, `--max-concurrent`, `--mode`, `--no-verify`, `--notes`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose`, `--verify` |
+| `armada runtime-login adopt` | `<name>*` | `--config-dir`, `--harbor`, `--json`, `--mode`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login discover` |  | `--harbor`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login drain` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login import` | `<login>*` | `--file`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login list` |  | `--admiral-host`, `--harbor`, `--json`, `--name`, `--page`, `--page-size`, `--profile`, `--runtime`, `--server`, `--status`, `--token`, `--verbose` |
+| `armada runtime-login remove` | `<login>*` | `--json`, `--profile`, `--replacement`, `--server`, `--token`, `--unbind`, `--verbose`, `--yes\|-y` |
+| `armada runtime-login set-key` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login show` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login sign-in` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login update` | `<login>*` | `--active`, `--config-dir`, `--json`, `--max-concurrent`, `--mode`, `--name\|-n`, `--notes`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada runtime-login verify` | `<login>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada server restart` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada server start` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada server status` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1127,7 +1142,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada vessel update` | `<vessel>*` | `--json`, `--page`, `--page-size`, `--profile`, `--serialize-overlapping-missions`, `--server`, `--token`, `--verbose` |
 | `armada voyage cancel` | `<voyage>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada voyage cascade` | `<voyageId>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada voyage create` | `<title>*` | `--json`, `--mission\|-m`, `--mode`, `--page`, `--page-size`, `--persona`, `--playbook\|-p`, `--profile`, `--server`, `--token`, `--verbose`, `--vessel\|-v` |
+| `armada voyage create` | `<title>*` | `--captain`, `--json`, `--login`, `--mission\|-m`, `--mode`, `--model`, `--no-strict`, `--page`, `--page-size`, `--persona`, `--playbook\|-p`, `--profile`, `--runtime`, `--server`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v` |
 | `armada voyage failure` | `<id>*` | `--brief`, `--json`, `--page`, `--page-size`, `--profile`, `--redact-hosts`, `--server`, `--token`, `--verbose` |
 | `armada voyage list` |  | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--status\|-s`, `--token`, `--verbose` |
 | `armada voyage retry` | `<voyage>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1455,8 +1470,17 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `routingData.rankByOutcomes` | bool | `false` |  |
 | `routingData.suggestTiers` | bool | `false` |  |
 | `runtimeLogins` | object |  |  |
+| `runtimeLogins.antigravityKnownGoodVersions` | array<string> | `["1.5.7","1.5.18"]` |  |
+| `runtimeLogins.antigravityMinimumVersion` | string | `"1.5.7"` |  |
+| `runtimeLogins.antigravityProbeTimeoutSeconds` | int | `5` |  |
 | `runtimeLogins.expiryWarningDays` | int | `7` |  |
 | `runtimeLogins.identityDisplay` | enum RuntimeLoginIdentityDisplayEnum (Full\|Masked) | `"Full"` |  |
+| `runtimeLogins.launch` | object |  |  |
+| `runtimeLogins.launch.apiKeyFileName` | string | `"armada-api-key"` |  |
+| `runtimeLogins.launch.apiKeyVariables` | map<enum AgentRuntimeEnum (ClaudeCode\|Codex\|Gemini\|Cursor\|Mux\|OpenCode\|ApiEndpoint\|Custom\|Pi\|Antigravity),string> | `{"ClaudeCode":"ANTHROPIC_API_KEY","Codex":"OPENAI_API_KEY","Gemini":"GEMINI_A...` |  |
+| `runtimeLogins.launch.geminiForceFileStorage` | bool | `true` |  |
+| `runtimeLogins.launch.inheritedCredentialVariables` | array<string> | `["ANTHROPIC_API_KEY","ANTHROPIC_AUTH_TOKEN","ANTHROPIC_BASE_URL","ANTHROPIC_C...` |  |
+| `runtimeLogins.launch.maxApiKeyFileBytes` | int | `65536` |  |
 | `runtimeLogins.managedRoot` | string | `"~/.armada/logins"` |  |
 | `runtimeLogins.probeTimeoutSeconds` | int | `20` |  |
 | `runtimeLogins.renewalLeadMinutes` | int | `30` |  |

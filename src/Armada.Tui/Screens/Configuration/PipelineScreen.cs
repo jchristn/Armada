@@ -105,6 +105,7 @@ namespace Armada.Tui.Screens.Configuration
             Stages.AddColumn(new GridColumn<PipelineStage>("optional", "Optional", s => s.IsOptional ? T("Yes") : T("No")) { Width = 9 });
             Stages.AddColumn(new GridColumn<PipelineStage>("review", "Review", s => s.RequiresReview ? T("Required") : T("None")) { Width = 10, Style = (s, t) => s.RequiresReview ? t.Warning : t.Muted });
             Stages.AddColumn(new GridColumn<PipelineStage>("deny", "On Deny", s => s.RequiresReview ? PipelineForms.DenyLabel(Context, s.ReviewDenyAction) : "-") { Width = 14 });
+            Stages.AddColumn(new GridColumn<PipelineStage>("target", "Target", s => CaptainTargetText.Describe(Context.Loc, s.CaptainTarget)) { Weight = 2 });
             Stages.AddColumn(new GridColumn<PipelineStage>("description", "Description", s => EntityUi.Dash(s.Description)) { Weight = 3 });
             Stages.Activated += (s, stage) => Context.Navigate("/personas/" + Uri.EscapeDataString(stage.PersonaName));
             Flow.Translate = false;

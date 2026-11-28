@@ -4,7 +4,7 @@ namespace Armada.Tui.Screens.Build
 
     /// <summary>
     /// Registers the BUILD screens (W4: Vessels, Import wizard, Vessel Health, Vessel detail, onboarding, and history, Fleets,
-    /// Workspace, Captains, and Docks) with the screen factory, keeping the composition root's change to one line.
+    /// Workspace, Captains, runtime Logins, and Docks) with the screen factory, keeping the composition root's change to one line.
     /// </summary>
     public static class BuildScreens
     {
@@ -28,6 +28,8 @@ namespace Armada.Tui.Screens.Build
             screens.Register("BatteryRunsScreen", (m, c) => new BatteryRunsScreen(m, c));
             screens.Register("CaptainsScreen", (m, c) => new CaptainsScreen(m, c));
             screens.Register("CaptainScreen", (m, c) => new CaptainScreen(m, c));
+            screens.Register("RuntimeLoginsScreen", (m, c) => new RuntimeLoginsScreen(m, c));
+            screens.Register("RuntimeLoginScreen", (m, c) => new RuntimeLoginScreen(m, c));
             screens.Register("VesselsScreen", (m, c) => new VesselsScreen(m, c));
             screens.Register("VesselHealthScreen", (m, c) => new VesselHealthScreen(m, c));
             screens.Register("VesselScreen", (m, c) => new VesselScreen(m, c));

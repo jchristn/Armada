@@ -19984,6 +19984,31 @@
         "generic": false
       },
       {
+        "type": "login.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "loginId",
+          "name",
+          "runtime",
+          "harborId",
+          "kind",
+          "status",
+          "captainId",
+          "changedUtc"
+        ],
+        "generic": false
+      },
+      {
+        "type": "login.renewal_failed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": "ArmadaEvent",
+        "fields": [],
+        "generic": false
+      },
+      {
         "type": "merge.batch_purged",
         "scope": "tenant",
         "hasMessage": true,
@@ -24478,6 +24503,14 @@
         },
         {
           "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "model",
           "short": "m",
           "valueKind": "scalar",
@@ -24624,6 +24657,14 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -24900,10 +24941,26 @@
         },
         {
           "kind": "option",
+          "name": "host-default",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "json",
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -25634,6 +25691,14 @@
         },
         {
           "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "json",
           "short": null,
           "valueKind": "flag",
@@ -25654,6 +25719,30 @@
           "short": "l",
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "model",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "no-strict",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -25690,10 +25779,34 @@
         },
         {
           "kind": "option",
+          "name": "runtime",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "server",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "strategy",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "strict",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -26328,6 +26441,14 @@
         },
         {
           "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "description",
           "short": "d",
           "valueKind": "scalar",
@@ -26340,6 +26461,14 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -26372,6 +26501,22 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "model",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "no-strict",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -26432,10 +26577,34 @@
         },
         {
           "kind": "option",
+          "name": "runtime",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "server",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "strategy",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "strict",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -27631,6 +27800,100 @@
       ]
     },
     {
+      "command": "persona priorities",
+      "description": "Replace a persona's captain priorities, or set its selection strategy",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "clear",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page-size",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "priority",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "strategy",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "persona show",
       "description": "Show a persona's captain priorities and escalation ladder",
       "parameters": [
@@ -28126,6 +28389,886 @@
           "short": null,
           "valueKind": "scalar",
           "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login add",
+      "description": "Add a runtime login, print its sign-in commands and offer to verify",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "api-key-stdin",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "config-dir",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "harbor",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-concurrent",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "mode",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "no-verify",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "notes",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "runtime",
+          "short": "r",
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verify",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login adopt",
+      "description": "Track a discovered login and verify it",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "config-dir",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "harbor",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "mode",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "runtime",
+          "short": "r",
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login discover",
+      "description": "List untracked login locations on the Admiral host or a Harbor",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "harbor",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login drain",
+      "description": "Stop new missions on a runtime login and report what still runs",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login import",
+      "description": "Copy the host's current login (or --file) into a runtime login, then verify",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login list",
+      "description": "List runtime logins",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "admiral-host",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "harbor",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page-size",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "runtime",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "status",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login remove",
+      "description": "Remove a runtime login (--replacement <login> or --unbind for bound captains)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "replacement",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "unbind",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login set-key",
+      "description": "Set an API-key login's key from standard input (never an argument)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login show",
+      "description": "Show a runtime login, its usage and its captains (accepts name or ID)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login sign-in",
+      "description": "Print the commands that sign a runtime login in on its host",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login update",
+      "description": "Update a runtime login (omitted options keep their values)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "active",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "config-dir",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-concurrent",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "mode",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "name",
+          "short": "n",
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "notes",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "runtime-login verify",
+      "description": "Probe a runtime login on its host now",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -29580,10 +30723,26 @@
         },
         {
           "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "json",
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -29600,6 +30759,22 @@
           "short": null,
           "valueKind": "scalar",
           "type": "MissionModeEnum?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "model",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "no-strict",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -29644,10 +30819,34 @@
         },
         {
           "kind": "option",
+          "name": "runtime",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "server",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "strategy",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "strict",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -32081,6 +33280,24 @@
       "experimental": false
     },
     {
+      "key": "runtimeLogins.antigravityKnownGoodVersions",
+      "type": "array<string>",
+      "default": "[\"1.5.7\",\"1.5.18\"]",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.antigravityMinimumVersion",
+      "type": "string",
+      "default": "\"1.5.7\"",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.antigravityProbeTimeoutSeconds",
+      "type": "int",
+      "default": "5",
+      "experimental": false
+    },
+    {
       "key": "runtimeLogins.expiryWarningDays",
       "type": "int",
       "default": "7",
@@ -32096,6 +33313,42 @@
         "Full",
         "Masked"
       ]
+    },
+    {
+      "key": "runtimeLogins.launch",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.launch.apiKeyFileName",
+      "type": "string",
+      "default": "\"armada-api-key\"",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.launch.apiKeyVariables",
+      "type": "map<enum AgentRuntimeEnum (ClaudeCode|Codex|Gemini|Cursor|Mux|OpenCode|ApiEndpoint|Custom|Pi|Antigravity),string>",
+      "default": "{\"ClaudeCode\":\"ANTHROPIC_API_KEY\",\"Codex\":\"OPENAI_API_KEY\",\"Gemini\":\"GEMINI_API_KEY\",\"Antigravity\":\"GEMINI_API_KEY\",\"Cursor\":\"CURSOR_API_KEY\"}",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.launch.geminiForceFileStorage",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.launch.inheritedCredentialVariables",
+      "type": "array<string>",
+      "default": "[\"ANTHROPIC_API_KEY\",\"ANTHROPIC_AUTH_TOKEN\",\"ANTHROPIC_BASE_URL\",\"ANTHROPIC_CUSTOM_HEADERS\",\"ANTHROPIC_CONFIG_DIR\",\"ANTHROPIC_PROFILE\",\"ANTHROPIC_FEDERATION_RULE_ID\",\"ANTHROPIC_ORGANIZATION_ID\",\"ANTHROPIC_IDENTITY_TOKEN\",\"ANTHROPIC_IDENTITY_TOKEN_FILE\",\"CLAUDE_CODE_FEDERATION_CACHE_DIR\",\"CLAUDE_SECURESTORAGE_CONFIG_DIR\",\"CLAUDE_CODE_OAUTH_TOKEN\",\"CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR\",\"CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR\",\"CLAUDE_CODE_USE_BEDROCK\",\"CLAUDE_CODE_USE_VERTEX\",\"CLAUDE_CODE_USE_FOUNDRY\",\"CLAUDE_CONFIG_DIR\",\"OPENAI_API_KEY\",\"OPENAI_BASE_URL\",\"CODEX_API_KEY\",\"CODEX_HOME\",\"CODEX_ACCESS_TOKEN\",\"GEMINI_API_KEY\",\"GOOGLE_API_KEY\",\"GOOGLE_APPLICATION_CREDENTIALS\",\"GOOGLE_CLOUD_ACCESS_TOKEN\",\"GOOGLE_GENAI_USE_VERTEXAI\",\"GOOGLE_GENAI_USE_GCA\",\"GOOGLE_GEMINI_BASE_URL\",\"GEMINI_CLI_HOME\",\"GEMINI_FORCE_ENCRYPTED_FILE_STORAGE\",\"GEMINI_FORCE_FILE_STORAGE\",\"MUX_CONFIG_DIR\",\"CURSOR_API_KEY\",\"PI_CODING_AGENT_DIR\",\"AGY_ADC_AUTH\",\"AGY_ACCOUNT\",\"AGY_LLM_GATEWAY_API_KEY\",\"AGY_LLM_GATEWAY_URL\",\"AGY_LLM_GATEWAY_HEADERS\",\"AGY_CDE_ENTERPRISE_AUTH\",\"AGY_CDE_SEAMLESS_AUTH\",\"ANTIGRAVITY_GEMINI_DIR\",\"ANTIGRAVITY_CONFIG_REL_DIR\",\"ANTIGRAVITY_APP_DATA_DIR\",\"ANTIGRAVITY_CREDENTIAL_SCOPE\"]",
+      "experimental": false
+    },
+    {
+      "key": "runtimeLogins.launch.maxApiKeyFileBytes",
+      "type": "int",
+      "default": "65536",
+      "experimental": false
     },
     {
       "key": "runtimeLogins.managedRoot",

@@ -6,6 +6,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// Update an existing captain.
@@ -72,21 +73,42 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            object body = new
+            if (settings.HostDefault && !String.IsNullOrWhiteSpace(settings.Login))
             {
-                Id = current.Id,
-                TenantId = current.TenantId,
-                UserId = current.UserId,
-                Name = String.IsNullOrWhiteSpace(settings.Name) ? current.Name : settings.Name.Trim(),
-                Runtime = runtime,
-                Active = settings.Active ?? current.Active,
-                ModelEndpointId = modelEndpointId,
-                Model = settings.Model != null ? (String.IsNullOrWhiteSpace(settings.Model) ? null : settings.Model.Trim()) : current.Model,
-                SystemInstructions = current.SystemInstructions,
-                AllowedPersonas = current.AllowedPersonas,
-                PreferredPersona = current.PreferredPersona,
-                RuntimeOptionsJson = runtime == AgentRuntimeEnum.Mux ? CaptainRuntimeOptions.Serialize(muxOptions) : null
+                HelmConsole.Error.MarkupLine("[red]Use --login or --host-default, not both.[/]");
+                return 1;
+            }
+
+            Dictionary<string, object?> body = new Dictionary<string, object?>
+            {
+                ["Id"] = current.Id,
+                ["TenantId"] = current.TenantId,
+                ["UserId"] = current.UserId,
+                ["Name"] = String.IsNullOrWhiteSpace(settings.Name) ? current.Name : settings.Name.Trim(),
+                ["Runtime"] = runtime,
+                ["Active"] = settings.Active ?? current.Active,
+                ["ModelEndpointId"] = modelEndpointId,
+                ["Model"] = settings.Model != null ? (String.IsNullOrWhiteSpace(settings.Model) ? null : settings.Model.Trim()) : current.Model,
+                ["SystemInstructions"] = current.SystemInstructions,
+                ["AllowedPersonas"] = current.AllowedPersonas,
+                ["PreferredPersona"] = current.PreferredPersona,
+                ["RuntimeOptionsJson"] = runtime == AgentRuntimeEnum.Mux ? CaptainRuntimeOptions.Serialize(muxOptions) : null
             };
+
+            // LoginId is sent only when it changes: omitted keeps the binding, an empty string returns the captain to
+            // the host default login.
+            if (settings.HostDefault) body["LoginId"] = "";
+            else if (!String.IsNullOrWhiteSpace(settings.Login))
+            {
+                RuntimeLoginLookup lookup = await FindRuntimeLoginAsync(settings.Login, runtime).ConfigureAwait(false);
+                if (lookup.Login == null)
+                {
+                    HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(lookup.Error ?? "Runtime login not found.") + "[/]");
+                    return 1;
+                }
+
+                body["LoginId"] = lookup.Login.Id;
+            }
 
             Captain? updated = await PutAsync<Captain>("/api/v1/captains/" + current.Id, body).ConfigureAwait(false);
             if (updated == null)
@@ -96,6 +118,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.MarkupLine($"[green]Captain updated:[/] [bold]{Markup.Escape(updated.Name)}[/] [dim]({Markup.Escape(updated.Id)})[/]");
+            AnsiConsole.MarkupLine("  Login: " + Markup.Escape(updated.Login != null ? RuntimeLoginRendering.SummaryText(updated.Login) : "host default"));
             return 0;
         }
     }

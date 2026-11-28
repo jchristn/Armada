@@ -2,9 +2,12 @@ namespace Test.Shared.Suites.Tui
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Ask;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -133,8 +136,234 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "target_modes_build_targets", "Default sends no target; each mode builds its CaptainTarget; Strict follows the mode", () =>
+            {
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/missions", TuiFixtures.SignedInServer()))
+                {
+                    CaptainTargetSelector selector = new CaptainTargetSelector(host.Tui.Context, null, false);
+                    selector.SetCaptains(new List<Captain> { new Captain { Id = "cpt_alpha", Name = "Alpha captain", Runtime = AgentRuntimeEnum.ClaudeCode } });
+                    selector.SetLogins(new List<RuntimeLogin> { Login() });
+                    AssertEqual(CaptainTargetModeEnum.Default, selector.Mode.Value, "Default routing is the default");
+                    AssertNull(selector.Build(), "Default routing builds no target");
+                    AssertFalse(selector.Strict.Value, "Default is not strict");
+
+                    selector.SelectMode(CaptainTargetModeEnum.Captain);
+                    AssertFalse(selector.Strict.Value, "This captain is not strict by default");
+                    AssertNull(selector.Build(), "no captain chosen yet");
+                    AssertNotNull(selector.Validate(), "a captain is required");
+                    selector.Captain.Choose(selector.Captain.Options.First(o => o.Value == "cpt_alpha"));
+                    CaptainTarget captain = selector.Build()!;
+                    AssertEqual(CaptainTargetKindEnum.Captain, captain.Kind);
+                    AssertEqual("cpt_alpha", captain.CaptainId);
+                    captain.Validate();
+
+                    selector.SelectMode(CaptainTargetModeEnum.Login);
+                    AssertTrue(selector.Strict.Value, "Any on login is strict by default");
+                    selector.Login.Choose(selector.Login.Options.First(o => o.Value == "rlg_found"));
+                    CaptainTarget login = selector.Build()!;
+                    AssertEqual(CaptainTargetKindEnum.Login, login.Kind);
+                    AssertEqual("rlg_found", login.LoginId);
+                    AssertTrue(login.Strict, "strict sent");
+                    login.Validate();
+
+                    selector.SelectMode(CaptainTargetModeEnum.Runtime);
+                    AssertTrue(selector.Strict.Value, "Any of runtime is strict by default");
+                    selector.Runtime.Choose(selector.Runtime.Options.First(o => o.Value == "Codex"));
+                    selector.Model.Value = "gpt-5";
+                    selector.Strategy.Choose(selector.Strategy.Options.First(o => o.Value == "MostUsedAllowance"));
+                    selector.Strict.SetValue(false);
+                    CaptainTarget runtime = selector.Build()!;
+                    AssertEqual(CaptainTargetKindEnum.Runtime, runtime.Kind);
+                    AssertEqual(AgentRuntimeEnum.Codex, runtime.Runtime);
+                    AssertEqual("gpt-5", runtime.Model);
+                    AssertEqual(CaptainSelectionStrategyEnum.MostUsedAllowance, runtime.Strategy);
+                    AssertFalse(runtime.Strict, "Strict can be turned off");
+                    runtime.Validate();
+
+                    selector.SelectMode(CaptainTargetModeEnum.LowestUsage);
+                    AssertTrue(selector.Strict.Value, "Lowest usage turns Strict back on");
+                    AssertFalse(selector.Strategy.Visible, "Lowest usage fixes the strategy");
+                    CaptainTarget lowest = selector.Build()!;
+                    AssertEqual(CaptainTargetKindEnum.Runtime, lowest.Kind);
+                    AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, lowest.Strategy);
+
+                    selector.SetTarget(new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, Strict = false });
+                    AssertEqual(CaptainTargetModeEnum.LowestUsage, selector.Mode.Value, "a lowest-usage target round-trips");
+                    AssertFalse(selector.Strict.Value, "a saved Strict=false is kept");
+                    selector.SetTarget(null);
+                    AssertNull(selector.Build(), "SetTarget(null) returns to Default routing");
+                    selector.Dispose();
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "target_preview_line", "The preview line posts the target and shows who would run it, the login and the remaining percent, or the wait reason", () =>
+            {
+                StubHttpHandler stub = TuiFixtures.SignedInServer();
+                stub.Json("GET", "/api/v1/runtime-logins", StubHttpHandler.PageJson("[" + ArmadaJson.Serialize(Login()) + "]"));
+                CaptainSelectionPreview preview = new CaptainSelectionPreview { Mode = UsageSelectionModeEnum.Enforce, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance,
+                    ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom, EvaluatedUtc = DateTime.UtcNow, ActualCaptainId = "cpt_alpha", RunnerUpCaptainId = "cpt_beta",
+                    SelectedLoginId = "rlg_found", SelectedAvailablePercent = 62, SelectedBand = UsageSelectionBandEnum.Comfortable, Candidates = Candidates() };
+                stub.Json("POST", "/api/v1/captain-selection/preview", ArmadaJson.Serialize(preview));
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/missions", stub))
+                {
+                    CaptainTargetSelector selector = new CaptainTargetSelector(host.Tui.Context);
+                    selector.PreviewDelayMilliseconds = 0;
+                    selector.VesselId = () => "vsl_demo";
+                    selector.Persona = () => "Worker";
+                    selector.LoadLogins();
+                    AssertTrue(host.PumpUntil(() => selector.Logins.Count == 1), "logins loaded");
+                    AssertFalse(selector.PreviewLine.Visible, "no preview line for Default routing");
+                    selector.SelectMode(CaptainTargetModeEnum.LowestUsage);
+                    AssertTrue(selector.PreviewLine.Visible, "preview line shown for a target");
+                    AssertTrue(host.PumpUntil(() => selector.PreviewCount == 1), "preview ran");
+                    string line = selector.PreviewLine.Text;
+                    TuiCase.Contains(line, "Will run on: Alpha captain", "chosen captain");
+                    TuiCase.Contains(line, "foundation - foundation@example.org", "chosen login and account");
+                    TuiCase.Contains(line, "62% left", "remaining percent");
+                    TuiCase.Contains(line, "Runner-up: Beta captain", "runner-up");
+                    CaptainTargetPreviewRequest sent = stub.LastBody<CaptainTargetPreviewRequest>("POST", "/api/v1/captain-selection/preview");
+                    AssertEqual(CaptainTargetKindEnum.Runtime, sent.Target!.Kind, "runtime target");
+                    AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, sent.Target.Strategy, "lowest usage");
+                    AssertTrue(sent.Target.Strict, "strict by default");
+                    AssertEqual("vsl_demo", sent.VesselId, "vessel");
+                    AssertEqual("Worker", sent.Persona, "persona");
+
+                    CaptainSelectionPreview waiting = new CaptainSelectionPreview { ReasonCode = UsageSelectionReasonCodes.LoginSignedOut, EvaluatedUtc = DateTime.UtcNow };
+                    stub.Json("POST", "/api/v1/captain-selection/preview", ArmadaJson.Serialize(waiting));
+                    selector.SelectMode(CaptainTargetModeEnum.Runtime);
+                    AssertTrue(host.PumpUntil(() => selector.PreviewCount == 2), "second preview ran");
+                    TuiCase.Contains(selector.PreviewLine.Text, "Would wait: The captain's login is signed out", "wait reason with the fix");
+                    selector.Dispose();
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "dispatch_sends_target", "Dispatch sends the chosen captain target on the voyage; the selector fits at 80x24", () =>
+            {
+                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_9\",\"Title\":\"Fix it\"}");
+                stub.Json("GET", "/api/v1/runtime-logins", StubHttpHandler.PageJson("[" + ArmadaJson.Serialize(Login()) + "]"));
+                stub.Json("POST", "/api/v1/captain-selection/preview", ArmadaJson.Serialize(new CaptainSelectionPreview { ReasonCode = UsageSelectionReasonCodes.SelectedForHeadroom, ActualCaptainId = "cpt_1", EvaluatedUtc = DateTime.UtcNow }));
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/dispatch", stub))
+                {
+                    AssertTrue(host.WaitForText("Describe the work you want Armada to dispatch"), "dispatch\n" + host.Screen());
+                    DispatchScreen screen = (DispatchScreen)((Armada.Tui.Screens.HubScreen)host.Tui.Shell.Screen!).Content;
+                    AssertTrue(host.PumpUntil(() => screen.Vessel.Options.Count > 0 && screen.Target.Logins.Count == 1 && screen.Target.Captains.Count == 2), "choices loaded");
+                    screen.Description.Text = "Fix it";
+                    screen.Vessel.Choose(screen.Vessel.Options.First(o => o.Value == "vsl_demo"));
+                    screen.Target.SelectMode(CaptainTargetModeEnum.Login);
+                    host.Press("ctrl+s");
+                    AssertTrue(host.WaitForText("Select a login for the target"), "a login is required\n" + host.Screen());
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/voyages"), "nothing sent without a login");
+                    screen.Target.Login.Choose(screen.Target.Login.Options.First(o => o.Value == "rlg_found"));
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/voyages") == 1), "voyage created");
+                    Armada.Client.Models.VoyageCreateRequest voyage = stub.Last("POST", "/api/v1/voyages").BodyAs<Armada.Client.Models.VoyageCreateRequest>();
+                    AssertEqual(CaptainTargetKindEnum.Login, voyage.CaptainTarget?.Kind, "login target");
+                    AssertEqual("rlg_found", voyage.CaptainTarget?.LoginId, "login id");
+                    AssertTrue(voyage.CaptainTarget!.Strict, "strict by default for a login");
+                }
+
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/dispatch", stub))
+                {
+                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is Armada.Tui.Screens.HubScreen h && h.Content is DispatchScreen), "dispatch at 80x24");
+                    DispatchScreen screen = (DispatchScreen)((Armada.Tui.Screens.HubScreen)host.Tui.Shell.Screen!).Content;
+                    screen.Target.SelectMode(CaptainTargetModeEnum.LowestUsage);
+                    screen.Form.Scope.Focus(screen.Target.Runtime);
+                    host.Pump();
+                    string frame = host.Screen();
+                    TuiCase.Contains(frame, "Lowest usage of runtime", "mode visible at 80x24");
+                    TuiCase.Contains(frame, "ClaudeCode", "runtime visible at 80x24");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "voyage_create_sends_target", "Create Voyage sends This captain as a non-strict captain target", () =>
+            {
+                StubHttpHandler stub = TuiOpsPlanningSuite.Stub();
+                stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_new\",\"Title\":\"Docs\"}");
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/voyages/create", stub))
+                {
+                    AssertTrue(host.WaitForText("Voyage Details"), "form\n" + host.Screen());
+                    VoyageCreateScreen screen = (VoyageCreateScreen)host.Tui.Shell.Screen!;
+                    AssertTrue(host.PumpUntil(() => screen.Vessel.Options.Count > 0 && screen.Target.Captains.Count == 2), "choices loaded");
+                    screen.VoyageTitle.Value = "Docs";
+                    screen.Vessel.Choose(screen.Vessel.Options[0]);
+                    screen.MissionTitles[0].Value = "Update README";
+                    screen.Target.SelectMode(CaptainTargetModeEnum.Captain);
+                    screen.Target.Captain.Choose(screen.Target.Captain.Options.First(o => o.Value == "cpt_1"));
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/voyages") == 1), "voyage created");
+                    Armada.Client.Models.VoyageCreateRequest voyage = stub.Last("POST", "/api/v1/voyages").BodyAs<Armada.Client.Models.VoyageCreateRequest>();
+                    AssertEqual(CaptainTargetKindEnum.Captain, voyage.CaptainTarget?.Kind, "captain target");
+                    AssertEqual("cpt_1", voyage.CaptainTarget?.CaptainId, "captain id");
+                    AssertFalse(voyage.CaptainTarget!.Strict, "This captain is not strict unless chosen");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "ask_dispatch_target_argument", "The Ask dispatch arguments carry captainTarget only when a target is chosen", () =>
+            {
+                AskDispatchDraft draft = new AskDispatchDraft();
+                draft.VesselId = "vsl_a";
+                draft.Missions = new List<AskDispatchMissionDraft> { new AskDispatchMissionDraft("One", "Do one") };
+                AssertFalse(AskQuickActions.BuildDispatchArguments(draft).ContainsKey("captainTarget"), "no target by default");
+                draft.CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, Strict = true };
+                string json = AskQuickActions.BuildDispatchArguments(draft).ToJsonString();
+                TuiCase.Contains(json, "\"captainTarget\":{\"kind\":\"Runtime\",\"runtime\":\"ClaudeCode\",\"strategy\":\"MostRemainingAllowance\",\"strict\":true}", "MCP captainTarget shape");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "tab_shows_target_login_and_strategy", "The selection tab shows the target and its source, the effective strategy and its source, and the chosen login with band and percent", () =>
+            {
+                StubHttpHandler stub = Stub(canManage: false);
+                CaptainSelectionDecisionView current = Decision("csd_current", "Alpha captain", CaptainSelectionOutcomes.Admitted);
+                current.Target = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, Strict = true };
+                current.TargetSource = CaptainTargetSourceEnum.Voyage;
+                current.EffectiveStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance;
+                current.StrategySource = CaptainTargetSourceEnum.Persona;
+                current.SelectedLoginId = "rlg_found";
+                current.SelectedBand = UsageSelectionBandEnum.Comfortable;
+                current.SelectedAvailablePercent = 62;
+                CaptainSelectionSummary summary = new CaptainSelectionSummary { MissionId = MissionId, CurrentMode = UsageSelectionModeEnum.Enforce,
+                    CurrentStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, HistoryAvailable = true, CurrentAttempt = current, LatestDecision = current };
+                stub.Json("GET", Base, ArmadaJson.Serialize(summary));
+                CaptainSelectionDecisionDetail detail = Detail(current);
+                detail.OmittedCandidates = new List<CaptainSelectionOmittedReason> { new CaptainSelectionOmittedReason { ReasonCode = UsageSelectionReasonCodes.LoginCooldown, Count = 2 } };
+                stub.Json("GET", "/api/v1/captain-selection-decisions/csd_current", ArmadaJson.Serialize(detail));
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_found", ArmadaJson.Serialize(Login()));
+                using (TuiTestHost host = TuiCase.SignedIn(180, 60, "/missions/" + MissionId, stub))
+                {
+                    MissionScreen screen = OpenSelection(host);
+                    AssertTrue(host.PumpUntil(() => screen.Selection.Login != null), "login loaded");
+                    AssertTrue(host.WaitForText("foundation@example.org"), "login account\n" + host.Screen());
+                    string frame = host.Screen();
+                    TuiCase.Contains(frame, "Lowest usage ClaudeCode, strict  (Voyage assignment)", "target and source");
+                    TuiCase.Contains(frame, "from Persona", "strategy source");
+                    TuiCase.Contains(frame, "foundation (foundation@example.org)", "login name and account");
+                    TuiCase.Contains(frame, "62% left", "remaining percent");
+                    TuiCase.Contains(frame, "Comfortable", "band");
+                    TuiCase.Contains(frame, "cooling down after a provider limit", "login reason text");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "login_reasons_are_readable", "The 1.6.0 login reasons read as actions instead of the generic routing text", () =>
+            {
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/missions", TuiFixtures.SignedInServer()))
+                {
+                    foreach (string code in new[] { UsageSelectionReasonCodes.LoginSignedOut, UsageSelectionReasonCodes.LoginConcurrencyLimit, UsageSelectionReasonCodes.LoginCooldown,
+                        UsageSelectionReasonCodes.LoginMismatch, CaptainTargetText.HarborLacksRuntimeLogins })
+                    {
+                        string text = CaptainTargetText.Reason(host.Tui.Context.Loc, code);
+                        AssertNotNull(CaptainTargetText.LoginReason(code), code + " has text");
+                        AssertEqual(CaptainTargetText.LoginReason(code), text, code);
+                    }
+
+                    AssertNull(CaptainTargetText.LoginReason(UsageSelectionReasonCodes.BelowReserve), "other codes use the shared catalog");
+                }
+            }));
+
             return new TestSuiteDescriptor(Suite, "TUI captain selection", cases);
         }
+
+        private static RuntimeLogin Login()
+            => new RuntimeLogin { Id = "rlg_found", Name = "foundation", Runtime = AgentRuntimeEnum.ClaudeCode, AccountEmail = "foundation@example.org", Status = RuntimeLoginStatusEnum.SignedIn };
 
         private static StubHttpHandler Stub(bool canManage)
         {

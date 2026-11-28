@@ -9,8 +9,8 @@ namespace Test.Shared.Suites.Tui
     using Touchstone.Core;
 
     /// <summary>
-    /// Renders the README's text screenshots at 120x40 (login, Ask Armada, Home, the Missions list, and the Approvals
-    /// center) from stub data and, when ARMADA_TUI_README_DIR is set, writes them there (<c>docs/tui-screens</c>) as
+    /// Renders the README's text screenshots at 120x40 (login, Ask Armada, Home, the Missions list, the Approvals
+    /// center, and the runtime Logins tab) from stub data and, when ARMADA_TUI_README_DIR is set, writes them there (<c>docs/tui-screens</c>) as
     /// ASCII (box-drawing borders transliterated to <c>+ - |</c>, as an ASCII terminal shows them), so the docs stay ASCII.
     /// Always asserts each frame shows its screen.
     /// </summary>
@@ -64,11 +64,18 @@ namespace Test.Shared.Suites.Tui
                     frames["approvals"] = host.Screen();
                 }
 
+                using (TuiTestHost host = TuiCase.SignedIn(Width, Height, "/captains?tab=logins", RuntimeLoginFixtures.Stub()))
+                {
+                    host.PumpUntil(() => host.Screen().Contains("####-", StringComparison.Ordinal), 5000);
+                    frames["logins"] = host.Screen();
+                }
+
                 TuiCase.Contains(frames["login"], "Continue", "login");
                 TuiCase.Contains(frames["ask"], "Release checklist", "ask");
                 TuiCase.Contains(frames["home"], "Mission History", "home");
                 TuiCase.Contains(frames["missions"], "Fix column widths", "missions");
                 TuiCase.Contains(frames["approvals"], "Staging", "approvals");
+                TuiCase.Contains(frames["logins"], "foundation@example.org", "logins");
 
                 string? dir = Environment.GetEnvironmentVariable("ARMADA_TUI_README_DIR");
                 if (!String.IsNullOrEmpty(dir))

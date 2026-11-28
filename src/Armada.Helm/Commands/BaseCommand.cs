@@ -12,6 +12,7 @@ namespace Armada.Helm.Commands
     using Armada.Client.Models;
     using Armada.Core;
     using Armada.Core.Client;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Settings;
@@ -657,6 +658,181 @@ namespace Armada.Helm.Commands
             HttpResponseMessage response = await GetHttpClient().DeleteAsync(GetBaseUrl() + path).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
                 throw await FailAsync(response, "DELETE " + path).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Send a DELETE request and deserialize the response body, for routes that report what they removed.
+        /// </summary>
+        /// <typeparam name="T">Response type.</typeparam>
+        /// <param name="path">Route path.</param>
+        /// <returns>The response, or null when the body was empty.</returns>
+        protected async Task<T?> DeleteWithResultAsync<T>(string path) where T : class
+        {
+            await EnsureServerAsync().ConfigureAwait(false);
+            HttpResponseMessage response = await GetHttpClient().DeleteAsync(GetBaseUrl() + path).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                throw await FailAsync(response, "DELETE " + path).ConfigureAwait(false);
+            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            return String.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<T>(json, _JsonOptions);
+        }
+
+        /// <summary>
+        /// Find a runtime login by ID (<c>rlg_</c>) or by name. A name must match exactly one login (without regard to
+        /// case), optionally of one runtime; otherwise the error says why and lists the candidates.
+        /// </summary>
+        /// <param name="idOrName">Login ID or name.</param>
+        /// <param name="runtime">Only logins of this runtime, when matching by name.</param>
+        /// <returns>The login, or the reason none was found.</returns>
+        protected async Task<RuntimeLoginLookup> FindRuntimeLoginAsync(string idOrName, AgentRuntimeEnum? runtime = null)
+        {
+            RuntimeLoginLookup lookup = new RuntimeLoginLookup();
+            string value = (idOrName ?? "").Trim();
+            if (value.Length == 0)
+            {
+                lookup.Error = "A login ID or name is required.";
+                return lookup;
+            }
+
+            if (value.StartsWith(Constants.RuntimeLoginIdPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                lookup.Login = await GetAsync<RuntimeLogin>("/api/v1/runtime-logins/" + Uri.EscapeDataString(value)).ConfigureAwait(false);
+                if (lookup.Login == null) lookup.Error = "Runtime login not found: " + value;
+                return lookup;
+            }
+
+            string path = "/api/v1/runtime-logins?pageSize=1000&name=" + Uri.EscapeDataString(value)
+                + (runtime.HasValue ? "&runtime=" + runtime.Value : "");
+            EnumerationResult<RuntimeLogin>? page = await GetAsync<EnumerationResult<RuntimeLogin>>(path).ConfigureAwait(false);
+            List<RuntimeLogin> rows = page?.Objects ?? new List<RuntimeLogin>();
+            List<RuntimeLogin> exact = rows.Where(l => String.Equals(l.Name, value, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (exact.Count == 1)
+            {
+                lookup.Login = exact[0];
+                return lookup;
+            }
+
+            if (exact.Count == 0)
+            {
+                lookup.Error = "No runtime login named '" + value + "'" + (runtime.HasValue ? " for " + runtime.Value : "") + ". List them with 'armada runtime-login list'.";
+                return lookup;
+            }
+
+            lookup.Error = "More than one runtime login is named '" + value + "' (" + String.Join(", ", exact.Select(l => l.Id + " " + l.Runtime + " on " + (l.HarborId ?? "Admiral")))
+                + "). Use the login ID.";
+            return lookup;
+        }
+
+        /// <summary>
+        /// Turn the captain target options into a <see cref="CaptainTarget"/>, resolving captain and login names. No
+        /// target option means default routing (a null target and no error). <c>--strict</c> defaults on for
+        /// <c>--login</c> and <c>--runtime</c> and off for <c>--captain</c>.
+        /// </summary>
+        /// <param name="settings">Target options.</param>
+        /// <returns>The target, or the reason the options were refused.</returns>
+        /// <exception cref="ArgumentNullException">When settings is null.</exception>
+        protected async Task<CaptainTargetBuildResult> BuildCaptainTargetAsync(CaptainTargetSettings settings)
+        {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            CaptainTargetBuildResult result = new CaptainTargetBuildResult();
+            bool hasCaptain = !String.IsNullOrWhiteSpace(settings.Captain);
+            bool hasLogin = !String.IsNullOrWhiteSpace(settings.Login);
+            bool hasRuntime = !String.IsNullOrWhiteSpace(settings.Runtime);
+            int kinds = (hasCaptain ? 1 : 0) + (hasLogin ? 1 : 0) + (hasRuntime ? 1 : 0);
+            if (settings.Strict && settings.NoStrict)
+            {
+                result.Error = "Use --strict or --no-strict, not both.";
+                return result;
+            }
+
+            if (kinds > 1)
+            {
+                result.Error = "Name one of --captain, --login or --runtime.";
+                return result;
+            }
+
+            if (!String.IsNullOrWhiteSpace(settings.Model) && !hasRuntime)
+            {
+                result.Error = "--model applies with --runtime (a captain or login already fixes its model).";
+                return result;
+            }
+
+            CaptainSelectionStrategyEnum? strategy = null;
+            if (!String.IsNullOrWhiteSpace(settings.Strategy))
+            {
+                if (!CaptainTargetText.TryParseStrategy(settings.Strategy, out CaptainSelectionStrategyEnum parsed))
+                {
+                    result.Error = "Unknown --strategy '" + settings.Strategy + "'. Use one of: " + CaptainTargetText.AcceptedStrategies + ".";
+                    return result;
+                }
+
+                strategy = parsed;
+            }
+
+            if (kinds == 0)
+            {
+                if (strategy.HasValue || settings.Strict || settings.NoStrict)
+                    result.Error = "--strategy, --strict and --no-strict need --captain, --login or --runtime.";
+                return result;
+            }
+
+            CaptainTarget target = new CaptainTarget { Strategy = strategy };
+            if (hasCaptain)
+            {
+                string value = settings.Captain!.Trim();
+                EnumerationResult<Captain>? page = await GetAsync<EnumerationResult<Captain>>("/api/v1/captains?pageSize=1000").ConfigureAwait(false);
+                List<Captain> captains = page?.Objects ?? new List<Captain>();
+                Captain? captain = value.StartsWith(Constants.CaptainIdPrefix, StringComparison.OrdinalIgnoreCase)
+                    ? captains.FirstOrDefault(c => c.Id.Equals(value, StringComparison.OrdinalIgnoreCase))
+                    : captains.FirstOrDefault(c => c.Name.Equals(value, StringComparison.OrdinalIgnoreCase));
+                if (captain == null && value.StartsWith(Constants.CaptainIdPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    // A captain beyond the first page, or one the server checks itself: send the ID as given.
+                    target.CaptainId = value;
+                }
+                else if (captain == null)
+                {
+                    result.Error = "Captain not found: " + value + ". List them with 'armada captain list'.";
+                    return result;
+                }
+                else
+                {
+                    target.CaptainId = captain.Id;
+                    result.DisplayName = captain.Name;
+                }
+
+                target.Kind = CaptainTargetKindEnum.Captain;
+                target.Strict = settings.Strict;
+            }
+            else if (hasLogin)
+            {
+                RuntimeLoginLookup lookup = await FindRuntimeLoginAsync(settings.Login!).ConfigureAwait(false);
+                if (lookup.Login == null)
+                {
+                    result.Error = lookup.Error;
+                    return result;
+                }
+
+                target.Kind = CaptainTargetKindEnum.Login;
+                target.LoginId = lookup.Login.Id;
+                target.Strict = !settings.NoStrict;
+                result.DisplayName = lookup.Login.Name + (String.IsNullOrEmpty(lookup.Login.AccountEmail) ? "" : " (" + lookup.Login.AccountEmail + ")");
+            }
+            else
+            {
+                if (!AgentRuntimeParser.TryParse(settings.Runtime, out AgentRuntimeEnum runtime))
+                {
+                    result.Error = AgentRuntimeParser.DescribeInvalid(settings.Runtime);
+                    return result;
+                }
+
+                target.Kind = CaptainTargetKindEnum.Runtime;
+                target.Runtime = runtime;
+                target.Model = String.IsNullOrWhiteSpace(settings.Model) ? null : settings.Model.Trim();
+                target.Strict = !settings.NoStrict;
+            }
+
+            result.Target = target;
+            return result;
         }
 
         #endregion

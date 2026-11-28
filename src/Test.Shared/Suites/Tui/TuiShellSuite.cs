@@ -152,6 +152,8 @@ namespace Test.Shared.Suites.Tui
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains"))
                 {
                     host.Press("]");
+                    AssertEqual("/captains?tab=logins", host.Tui.Context.Router.Current!.FullPath, "logins tab");
+                    host.Press("]");
                     AssertEqual("/captains?tab=profiles", host.Tui.Context.Router.Current!.FullPath, "model profiles tab");
                     host.Press("]").Press("]");
                     AssertEqual("/captains?tab=docks", host.Tui.Context.Router.Current!.FullPath, "docks tab");

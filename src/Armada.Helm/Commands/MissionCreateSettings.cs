@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for mission create command.
     /// </summary>
-    public class MissionCreateSettings : BaseSettings
+    public class MissionCreateSettings : CaptainTargetSettings
     {
         /// <summary>
         /// Mission title.

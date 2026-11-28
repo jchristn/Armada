@@ -26,5 +26,10 @@ namespace Armada.Tui.Screens.Operations
         /// Preview, or null.
         /// </summary>
         public CaptainSelectionPreview? Preview { get; set; } = null;
+
+        /// <summary>
+        /// The runtime login the shown decision or preview chose, or null (none chosen, not visible, or unreadable).
+        /// </summary>
+        public RuntimeLogin? Login { get; set; } = null;
     }
 }

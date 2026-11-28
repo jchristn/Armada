@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Escalation ladder rungs in order, each as comma-separated key=value pairs (runtime, model, endpoint, tier).
         /// </summary>
-        [Description("Ladder rung as key=value pairs: runtime=, model=, endpoint=, tier= (Economy, Standard, Premium); repeat in order")]
+        [Description("Ladder rung as key=value pairs: captain=, login= (ID or name), runtime=, model=, endpoint=, tier= (Economy, Standard, Premium); repeat in order")]
         [CommandOption("--rung <SPEC>")]
         public string[]? Rungs { get; set; }
 

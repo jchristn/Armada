@@ -149,6 +149,7 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("vsl_demo", voyage.VesselId, "vessel: " + create.Body);
                     AssertNull(voyage.LandingMode, "inherit sends no landing mode: " + create.Body);
                     AssertFalse(JsonShape.HasPropertyAnywhere(create.Body, "LandingMode"), "no LandingMode property on inherit: " + create.Body);
+                    AssertFalse(JsonShape.HasPropertyAnywhere(create.Body, "CaptainTarget"), "Default routing sends no captain target: " + create.Body);
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Path == "/voyages/vyg_new"), "opens the voyage");
                 }
             }));

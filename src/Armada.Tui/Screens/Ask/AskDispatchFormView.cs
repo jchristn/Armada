@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Ask
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Ask;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
     using TUIKit;
@@ -49,10 +50,15 @@ namespace Armada.Tui.Screens.Ask
         /// </summary>
         public List<InputField> MissionDescriptions { get; } = new List<InputField>();
 
+        /// <summary>
+        /// Captain target for every mission (Default routing sends no <c>captainTarget</c>).
+        /// </summary>
+        public CaptainTargetSelector Target { get; }
+
         /// <inheritdoc />
         public override int PreferredHeight
         {
-            get { return 8 + MissionTitles.Count * 2 + (Errors.Count > 0 ? 1 : 0) + (LoadError != null ? 1 : 0); }
+            get { return 9 + MissionTitles.Count * 2 + (Target.Mode.Value == CaptainTargetModeEnum.Default ? 0 : 2) + (Errors.Count > 0 ? 1 : 0) + (LoadError != null ? 1 : 0); }
         }
 
         #endregion
@@ -85,9 +91,17 @@ namespace Armada.Tui.Screens.Ask
             VoyageTitle.Placeholder = "Defaults to the first mission title";
             VoyageTitle.MaxLength = 200;
             _AddMission = new Button("+ Add mission", AddMission);
+            Target = new CaptainTargetSelector(context);
+            Target.VesselId = () => Vessel.Value;
+            Closed += (s, e) => Target.Dispose();
+            Vessel.ValueChanged += (s, e) => Target.SchedulePreview();
             AddMissionFields("", "");
             Rebuild();
-            if (load) LoadChoices();
+            if (load)
+            {
+                LoadChoices();
+                Target.LoadLogins();
+            }
             else Loading = false;
         }
 
@@ -100,8 +114,10 @@ namespace Armada.Tui.Screens.Ask
         /// </summary>
         /// <param name="vessels">Vessels.</param>
         /// <param name="pipelines">Pipelines.</param>
-        public void SetChoices(IEnumerable<Vessel> vessels, IEnumerable<Pipeline> pipelines)
+        /// <param name="captains">Captains offered by This captain, or null to keep the current list.</param>
+        public void SetChoices(IEnumerable<Vessel> vessels, IEnumerable<Pipeline> pipelines, IEnumerable<Captain>? captains = null)
         {
+            if (captains != null) Target.SetCaptains(captains);
             List<Vessel> list = vessels.OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
             Vessel.Options = list.Select(v => new SelectOption<string>(v.Id, v.Name, v.Id)).ToList();
             Vessel.Placeholder = "Choose a vessel";
@@ -121,6 +137,7 @@ namespace Armada.Tui.Screens.Ask
             draft.VesselId = Vessel.Value ?? "";
             draft.PipelineId = Pipeline.Value ?? "";
             draft.Title = VoyageTitle.Value;
+            draft.CaptainTarget = Target.Build();
             draft.Missions = MissionTitles.Select((t, i) => new AskDispatchMissionDraft(t.Value, MissionDescriptions[i].Value)).ToList();
             return draft;
         }
@@ -194,6 +211,8 @@ namespace Armada.Tui.Screens.Ask
             if (DrawError(surface, "vessel", 13, y, width)) y++;
             Label(surface, 1, y, "Voyage title (optional)", 24);
             Scope.RenderChild(surface, VoyageTitle, new Rect(26, y++, Math.Max(8, width - 27), 1));
+            y = RenderTarget(surface, y, width, half);
+            if (DrawError(surface, "target", 13, y, width)) y++;
             Label(surface, 1, y++, "Missions", width - 1);
             for (int i = 0; i < MissionTitles.Count && y < height - 2; i++)
             {
@@ -223,7 +242,10 @@ namespace Armada.Tui.Screens.Ask
         /// <inheritdoc />
         protected override Dictionary<string, string> Validate()
         {
-            return AskQuickActions.ValidateDispatch(Draft());
+            Dictionary<string, string> errors = AskQuickActions.ValidateDispatch(Draft());
+            string? target = Target.Validate();
+            if (target != null) errors["target"] = target;
+            return errors;
         }
 
         /// <inheritdoc />
@@ -235,6 +257,29 @@ namespace Armada.Tui.Screens.Ask
         #endregion
 
         #region Private-Methods
+
+        private int RenderTarget(ISurface surface, int y, int width, int half)
+        {
+            Label(surface, 1, y, "Target", 12);
+            Scope.RenderChild(surface, Target.Mode, new Rect(13, y, Math.Max(8, half - 14), 1));
+            CaptainTargetModeEnum mode = Target.Mode.Value;
+            TUIKit.Widgets.IWidget? kind = mode == CaptainTargetModeEnum.Captain ? Target.Captain
+                : mode == CaptainTargetModeEnum.Login ? Target.Login
+                : mode == CaptainTargetModeEnum.Default ? null : Target.Runtime;
+            if (kind != null) Scope.RenderChild(surface, kind, new Rect(half + 1, y, Math.Max(8, width - half - 2), 1));
+            y++;
+            if (mode == CaptainTargetModeEnum.Default) return y;
+            Scope.RenderChild(surface, Target.Strict, new Rect(13, y, Math.Max(8, half - 14), 1));
+            if (Target.Model.Visible)
+            {
+                Label(surface, half + 1, y, "Model", 8);
+                Scope.RenderChild(surface, Target.Model, new Rect(half + 9, y, Math.Max(8, width - half - 10), 1));
+            }
+
+            y++;
+            Scope.RenderChild(surface, Target.PreviewLine, new Rect(13, y++, Math.Max(8, width - 14), 1));
+            return y;
+        }
 
         private void AddMissionFields(string title, string description)
         {
@@ -271,6 +316,12 @@ namespace Armada.Tui.Screens.Ask
             AddChild(Vessel);
             AddChild(Pipeline);
             AddChild(VoyageTitle);
+            AddChild(Target.Mode);
+            AddChild(Target.Captain);
+            AddChild(Target.Login);
+            AddChild(Target.Runtime);
+            AddChild(Target.Strict);
+            AddChild(Target.Model);
             for (int i = 0; i < MissionTitles.Count; i++)
             {
                 AddChild(MissionTitles[i]);
@@ -310,7 +361,19 @@ namespace Armada.Tui.Screens.Ask
                         pipelines = new List<Pipeline>();
                     }
 
-                    Context.Dispatcher.Post(() => SetChoices(vessels?.Objects ?? new List<Vessel>(), pipelines));
+                    List<Captain> captains;
+                    try
+                    {
+                        ArmadaPageQuery cq = new ArmadaPageQuery();
+                        cq.PageSize = 1000;
+                        captains = (await client.Captains.ListAsync(cq).ConfigureAwait(false))?.Objects ?? new List<Captain>();
+                    }
+                    catch (Exception)
+                    {
+                        captains = new List<Captain>();
+                    }
+
+                    Context.Dispatcher.Post(() => SetChoices(vessels?.Objects ?? new List<Vessel>(), pipelines, captains));
                 }
                 catch (ArmadaApiException ex)
                 {

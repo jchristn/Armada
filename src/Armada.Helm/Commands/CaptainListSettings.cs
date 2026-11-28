@@ -15,5 +15,11 @@ namespace Armada.Helm.Commands
     /// </summary>
     public class CaptainListSettings : BaseSettings
     {
+        /// <summary>
+        /// Only captains bound to this runtime login (ID or name).
+        /// </summary>
+        [Description("Only captains bound to this runtime login (ID or name)")]
+        [CommandOption("--login <LOGIN>")]
+        public string? Login { get; set; }
     }
 }

@@ -7,6 +7,7 @@ namespace Armada.Helm.Commands
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Helm.Rendering;
@@ -36,7 +37,7 @@ namespace Armada.Helm.Commands
                 foreach (CaptainSelectionDecisionView row in history.Objects)
                     table.AddRow(Markup.Escape(row.Id), row.EvaluatedUtc.ToString("u", CultureInfo.InvariantCulture),
                         Markup.Escape(row.Outcome + (row.Trigger == CaptainSelectionTriggers.Redispatch ? " (" + UsageSelectionText.Get("usageSelection.redispatch") + ")" : "")),
-                        Markup.Escape(UsageSelectionText.ForStrategy(row.Strategy)), Markup.Escape(UsageSelectionText.ForReason(row.ReasonCode)));
+                        Markup.Escape(UsageSelectionText.ForStrategy(row.Strategy)), Markup.Escape(SelectionReasonText.For(row.ReasonCode)));
                 AnsiConsole.Write(table);
                 return 0;
             }
@@ -45,7 +46,12 @@ namespace Armada.Helm.Commands
                 CaptainSelectionPreview? preview = await GetApiClient().PreviewCaptainSelectionAsync(settings.MissionId, page, size, cancellationToken).ConfigureAwait(false);
                 if (IsJsonMode(settings)) { WriteJson(preview); return preview == null ? 1 : 0; }
                 if (preview == null) return 1;
-                AnsiConsole.MarkupLine(Markup.Escape(UsageSelectionText.ForReason(preview.ReasonCode)));
+                AnsiConsole.MarkupLine(Markup.Escape(SelectionReasonText.For(preview.ReasonCode)));
+                Table previewFacts = TableRenderer.CreateTable("Target");
+                previewFacts.AddColumn("Field"); previewFacts.AddColumn("Value");
+                await AddTargetRowsAsync(previewFacts, preview.Target, preview.TargetSource, preview.EffectiveStrategy ?? preview.Strategy, preview.StrategySource,
+                    preview.SelectedLoginId, preview.SelectedBand, preview.SelectedAvailablePercent).ConfigureAwait(false);
+                AnsiConsole.Write(previewFacts);
                 // A mission that cannot be previewed (for example not Pending) has no comparison; skip the empty table.
                 if (preview.Candidates.TotalRecords > 0) RenderCandidates(preview.Candidates);
                 return 0;
@@ -79,11 +85,52 @@ namespace Armada.Helm.Commands
             facts.AddRow("Runtime-reported model", Markup.Escape(decision.ReportedModel ?? "Unknown"));
             facts.AddRow("Mode / strategy", Markup.Escape(decision.Mode + " / " + UsageSelectionText.ForStrategy(decision.Strategy)));
             facts.AddRow("Selected at (UTC)", decision.EvaluatedUtc.ToString("u", CultureInfo.InvariantCulture));
-            facts.AddRow("Details", Markup.Escape(decision.Mode == Armada.Core.Enums.UsageSelectionModeEnum.Observe && decision.Outcome == CaptainSelectionOutcomes.Admitted ? UsageSelectionText.Get("usageSelection.observeChoice") : UsageSelectionText.ForReason(decision.ReasonCode)));
+            await AddTargetRowsAsync(facts, decision.Target, decision.TargetSource, decision.EffectiveStrategy ?? decision.Strategy, decision.StrategySource,
+                decision.SelectedLoginId, decision.SelectedBand, decision.SelectedAvailablePercent).ConfigureAwait(false);
+            facts.AddRow("Details", Markup.Escape(decision.Mode == Armada.Core.Enums.UsageSelectionModeEnum.Observe && decision.Outcome == CaptainSelectionOutcomes.Admitted ? UsageSelectionText.Get("usageSelection.observeChoice") : SelectionReasonText.For(decision.ReasonCode)));
             AnsiConsole.Write(facts);
             RenderCandidates(detail.Candidates);
             RenderOmitted(detail.OmittedCandidates);
             return 0;
+        }
+
+        private async Task AddTargetRowsAsync(Table table, CaptainTarget? target, CaptainTargetSourceEnum? targetSource, CaptainSelectionStrategyEnum strategy,
+            CaptainTargetSourceEnum? strategySource, string? loginId, UsageSelectionBandEnum? band, double? availablePercent)
+        {
+            string? targetName = null;
+            if (target?.LoginId != null) targetName = await LoginTextAsync(target.LoginId).ConfigureAwait(false);
+            table.AddRow("Target", Markup.Escape(CaptainTargetText.Describe(target, targetName) + (target != null && targetSource.HasValue ? " from the " + SourceText(targetSource.Value) : "")));
+            table.AddRow("Strategy", Markup.Escape(CaptainTargetText.StrategyName(strategy) + " (set by the " + SourceText(strategySource ?? CaptainTargetSourceEnum.Server) + ")"));
+            table.AddRow("Login", Markup.Escape(loginId == null ? "Host default login" : await LoginTextAsync(loginId).ConfigureAwait(false)));
+            string left = availablePercent.HasValue ? availablePercent.Value.ToString("0.#", CultureInfo.InvariantCulture) + "% left" : "remaining allowance unknown";
+            table.AddRow("Band", Markup.Escape((band.HasValue ? band.Value.ToString() : "Unknown") + ", " + left));
+        }
+
+        private async Task<string> LoginTextAsync(string loginId)
+        {
+            try
+            {
+                RuntimeLogin? login = await GetAsync<RuntimeLogin>("/api/v1/runtime-logins/" + Uri.EscapeDataString(loginId)).ConfigureAwait(false);
+                if (login != null) return login.Name + (String.IsNullOrEmpty(login.AccountEmail) ? "" : " (" + login.AccountEmail + ")") + " " + loginId;
+            }
+            catch (System.Net.Http.HttpRequestException)
+            {
+                // The decision names the login even when the caller cannot read it (or it was deleted).
+            }
+
+            return loginId;
+        }
+
+        private static string SourceText(CaptainTargetSourceEnum source)
+        {
+            switch (source)
+            {
+                case CaptainTargetSourceEnum.Mission: return "mission";
+                case CaptainTargetSourceEnum.Voyage: return "voyage assignment";
+                case CaptainTargetSourceEnum.Stage: return "pipeline stage";
+                case CaptainTargetSourceEnum.Persona: return "persona";
+                default: return "server setting";
+            }
         }
 
         private static void RenderOmitted(List<CaptainSelectionOmittedReason>? omitted)
@@ -92,7 +139,7 @@ namespace Armada.Helm.Commands
             int total = omitted.Sum(row => row.Count);
             AnsiConsole.MarkupLine(Markup.Escape(UsageSelectionText.Get("usageSelection.omitted").Replace("{{count}}", total.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)));
             foreach (CaptainSelectionOmittedReason row in omitted)
-                AnsiConsole.MarkupLine("  " + Markup.Escape(row.Count.ToString(CultureInfo.InvariantCulture).PadLeft(6) + "  " + UsageSelectionText.ForReason(row.ReasonCode)));
+                AnsiConsole.MarkupLine("  " + Markup.Escape(row.Count.ToString(CultureInfo.InvariantCulture).PadLeft(6) + "  " + SelectionReasonText.For(row.ReasonCode)));
             AnsiConsole.MarkupLine("[dim]" + Markup.Escape(UsageSelectionText.Get("usageSelection.omittedHint")) + "[/]");
         }
 
@@ -117,8 +164,9 @@ namespace Armada.Helm.Commands
             {
                 string state = row.ActualSelection ? "Selected" : row.HypotheticalSelection ? "Proposed" : row.Band.ToString();
                 string available = row.AvailablePercent.HasValue ? row.AvailablePercent.Value.ToString("0.#", CultureInfo.InvariantCulture) + "%" : "Unknown";
-                table.AddRow(Markup.Escape((row.CaptainName ?? row.CaptainId) + "\n" + (row.Model ?? "Unknown")), Markup.Escape(state),
-                    Markup.Escape(UsageSelectionText.ForReason(row.ReasonCode) + "\nEffective headroom: " + available));
+                string loss = String.IsNullOrEmpty(row.LossReasonCode) ? "" : "\nLost because: " + SelectionReasonText.For(row.LossReasonCode);
+                table.AddRow(Markup.Escape((row.CaptainName ?? row.CaptainId) + "\n" + (row.Model ?? "Unknown") + (String.IsNullOrEmpty(row.LoginId) ? "" : "\n" + row.LoginId)), Markup.Escape(state),
+                    Markup.Escape(SelectionReasonText.For(row.ReasonCode) + "\nEffective headroom: " + available + loss));
             }
             AnsiConsole.Write(table);
         }

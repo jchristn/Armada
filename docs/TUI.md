@@ -158,6 +158,35 @@ The Backlog tab of Dispatch (also at `/objectives`) shows four counts (backlog i
 
 A backlog item opens on its edit form with every field the dashboard edits; tags are one `key:value` per line, long fields open in `$EDITOR` with `Ctrl+E`, `Ctrl+S` saves, and Back (`b` or `Esc`) asks before throwing away changes. Overview shows the summary cards and the GitHub source, and Links lists every linked fleet, vessel, planning session, voyage, mission, check, release, deployment, and incident (`Enter` opens one). The actions are View JSON, History (`H`), Refresh GitHub (`F`), Start Planning (`P`), Open In Dispatch (`D`), Draft Release (`R`), Duplicate, and Delete; Start Planning and Open In Dispatch carry the dashboard's prompts. Refinement starts a captain-backed session (captain, vessel and fleet context, title, first prompt) and lists earlier sessions. Transcript follows the selected session live; `Up` and `Down` pick a message, `Ctrl+S` sends, `m` summarizes, `A` applies the summary to the item, `x` stops the session, and `X` deletes it. Summary Draft shows the latest summary and its method. A socket update refills the form only when it has no unsaved changes.
 
+### Target selector
+
+Dispatch, Create Voyage and the Ask `/dispatch` form have a Captain Target section that says who runs the work. Target
+offers five choices:
+
+| Target | Sends | Fields |
+|---|---|---|
+| Default routing | nothing (routing is exactly as before 1.6.0: persona priorities, then any idle captain) | none |
+| This captain | `Kind: Captain` | Captain |
+| Any on login | `Kind: Login` | Login, Strategy |
+| Any of runtime | `Kind: Runtime` | Runtime, Model (optional), Strategy |
+| Lowest usage of runtime | `Kind: Runtime`, `Strategy: MostRemainingAllowance` | Runtime, Model (optional) |
+
+Strategy overrides the persona or server setting for the login and runtime modes: First available, Lowest usage (the
+login with the most allowance left, measured per login) or Drain one login first. Strict turns on whenever the target
+becomes a login or runtime mode, so "any Claude Code" waits for a Claude Code captain instead of running elsewhere;
+turn it off to allow a fallback. It stays off for This captain unless you turn it on.
+
+Under the fields, the Preview line asks the Admiral who would run the work right now (`POST
+/api/v1/captain-selection/preview`, with the chosen vessel and the first step's persona) shortly after the last change,
+for example "Will run on: claude-2, foundation - foundation@example.org (62% left). Runner-up: claude-1", or "Would
+wait:" and the reason, such as a signed-out login. The line is always one row, so the form does not move as it
+updates. A preview is not a promise: admission checks again when the work is dispatched.
+
+On Dispatch the target applies to every mission of the voyage and wins over the per-step Captain Assignments below it;
+choose Default routing to use the assignments. On Create Voyage it applies to every mission. The Planning
+dispatch panel has no target selector, because the planning session dispatch request has no target field; use Open In
+Dispatch to pick a target.
+
 ### Fleet Actions
 
 The Actions tab lists saved actions with kind, source (built-in or custom), timeout, concurrency, and created and updated times. Tenant admins press `n` for a new action, `e` to edit, `u` to duplicate, `r` to run the selected action, `R` to run any action, and `Del` to delete; deleting a built-in hides it, and the confirmation says so. The form follows the dashboard: Command actions take command text, a timeout of 5 to 7200 seconds, and the clean-tree check; Mission actions take a prompt template, pipeline, and persona; concurrency is 1 to 32; unknown template variables are rejected; Template variables inserts one at the cursor; and `Ctrl+E` edits the body in `$EDITOR`.
@@ -178,13 +207,18 @@ The Merge Queue tab filters by branch, target, status, vessel, and user, and sor
 
 The Black Box tab (`/missions?tab=blackbox`, `g b`; the old `/blackbox` route redirects there) lists the failure entries the black box recorded, the dashboard's tab of the same name; see [BLACKBOX.md](BLACKBOX.md#tui) for its keys. The Failure tab of the mission and voyage screens, and an entry's Brief tab, show the entry's single FIX THIS brief, the same one `c` copies and `x` exports. Right after the entry's summary fields they show the **Armada resilience** section: for a failure in Armada's own handoff and landing, whether Armada could have healed it and how, the detection gap, the severity with its recurrence, the code pointers at the Armada build commit, the proposed Armada changes with their acceptance tests and the regression test (outside that scope, one line saying why no Armada change is suggested); a suspected Armada defect is marked on the triage. `A` (listed in the status bar while the tab has focus, and as **Draft Armada fix mission** in the `.` menu and the palette) opens Dispatch prefilled with the top proposed change's mission brief, on the Armada vessel when one is known. On the Black Box tab, `G` opens **Armada Resilience Gaps** (`/blackbox/gaps`): handoff and landing failure modes triaged ArmadaDefect, by fingerprint, server paged, filtered by vessel, resolution and phase; Enter opens the newest entry, `i` shows a gap's details, `y` copies its top proposed change and `f` lists its entries.
 
+The Captain Selection tab of a mission shows, with each decision and preview, the target and where it came from
+(mission, voyage assignment, pipeline stage or persona), the effective strategy and its source, and the chosen login
+with its band and remaining percent ("Host default login" when the captain has none). Login reasons read as actions:
+a signed-out, cooling down or busy login, a captain not bound to the target's login, and a Harbor too old for logins.
+
 ### Handoffs between screens
 
 The dashboard passes pre-fill data between pages in router state; the TUI carries the same fields in the route query, so Back and Forward behave the same way and the handoff can be typed as a deep link. Dispatch reads `/dispatch?from=planning|workspace|incident|objective` with `vesselId`, `pipelineName`, `prompt`, `voyageTitle`, `objectiveId`, and `playbooks` (JSON). Planning reads `/dispatch?tab=planning&from=workspace|incident|objective|setup` with `captainId`, `objectiveId`, `vesselId`, `fleetId`, `pipelineId`, `title`, and `initialPrompt` (a captain alone also pre-fills, as the Captains screen's Start Planning does). Run Check from a mission opens `/delivery?tab=checks&prefill=1` with `vesselId`, `missionId`, `voyageId`, `branchName`, `commitHash`, and `label`; Draft Release from a voyage opens `/releases/new?prefill=1` with `vesselId`, `voyageIds`, `missionIds`, and `title`, and from a backlog item with `objectiveIds`, `vesselId`, `title`, `summary`, `notes`, and `status`. History from a backlog item opens `/history?objectiveId=`.
 
 ## Build
 
-The BUILD screens are the dashboard's Vessels hub (Vessels, Health, Fleets, and Workspace tabs, `g v`), the import wizard, the vessel page, onboarding, and history, and the Captains hub (Captains and Docks tabs, `g c`). They use the same list and detail conventions as the Operations screens: `/` for the filters, `.` for the row menu, `Space` to mark rows, `j` for View JSON, `y` to copy the id, and `Del` to delete after the dashboard's confirmation.
+The BUILD screens are the dashboard's Vessels hub (Vessels, Health, Fleets, and Workspace tabs, `g v`), the import wizard, the vessel page, onboarding, and history, and the Captains hub (Captains, Logins, Model Profiles, Reliability, Docks, and Battery Runs tabs, `g c`). They use the same list and detail conventions as the Operations screens: `/` for the filters, `.` for the row menu, `Space` to mark rows, `j` for View JSON, `y` to copy the id, and `Del` to delete after the dashboard's confirmation.
 
 ### Vessels
 
@@ -226,7 +260,7 @@ The Workspace tab of the Vessels hub lists vessels, recent ones first, with thei
 
 ### Captains and Docks
 
-The Captains tab (`g c`) lists captains with their tier, runtime, state (quarantined captains say until when), current missions, heartbeat, and created time, filtered by name, runtime, and state (and by user for administrators). `n` opens the captain form: name, runtime, model, the inference endpoint for API Endpoint captains, reasoning effort, capability tier, Maximum Concurrent Missions (1 for CLI runtimes and 4 for ApiEndpoint and Mux by default; lowering it leaves running missions alone), the auto-approve switch for CLI runtimes, the CLI tool permissions policy (Inherit, Refuse, Approve in Armada, or Bypass; only admins and tenant admins can change it, Bypass first shows the strong warning, and on an existing captain it is saved through its own endpoint after the rest of the form), system instructions, and, for Mux captains, the config directory, the endpoint (discovered endpoints are listed and can be chosen, and Refresh Mux Endpoints reloads them), base URL, adapter type, temperature, maximum tokens, system prompt path, and approval policy. The row menu has View Detail, Start Planning (`P`, for idle captains that support planning), Edit, Duplicate, View Tools (`t`, the MCP servers, runtime sources, internal tools, and MCP tools with their reachability), View JSON, View Notifications, Stop (`x`), Recall (`R`), Restart (`r`), and Delete, each with the dashboard's confirmation; Stop All (`X`) stops every captain after asking. A captain's page shows every field (including its CLI tool permissions policy, or "Inherit (auto-approve option, then server default)"), the Mux endpoint settings, the quarantine with Lift Quarantine (`q`), and the current mission (Active Missions when it runs several), with Recent Missions on the second panel. View Log (`l`) opens the captain log at 500 lines with the server's readable formatting (tool calls named, secrets redacted, noise dropped); `r` switches between readable and raw, and the usual log keys apply. The page's Edit form adds the allowed personas (a JSON array) and the preferred persona.
+The Captains tab (`g c`) lists captains with their tier, runtime, state (quarantined captains say until when), current missions, the runtime login they run as (its account, or its name until it is verified, tagged when it is not signed in; "Host default login" for a captain without one), heartbeat, and created time, filtered by name, runtime, and state (and by user for administrators). `n` opens the captain form: name, runtime, the runtime login (see [Runtime logins](#runtime-logins)), model, the inference endpoint for API Endpoint captains, reasoning effort, capability tier, Maximum Concurrent Missions (1 for CLI runtimes and 4 for ApiEndpoint and Mux by default; lowering it leaves running missions alone), the auto-approve switch for CLI runtimes, the CLI tool permissions policy (Inherit, Refuse, Approve in Armada, or Bypass; only admins and tenant admins can change it, Bypass first shows the strong warning, and on an existing captain it is saved through its own endpoint after the rest of the form), system instructions, and, for Mux captains, the config directory, the endpoint (discovered endpoints are listed and can be chosen, and Refresh Mux Endpoints reloads them), base URL, adapter type, temperature, maximum tokens, system prompt path, and approval policy. The row menu has View Detail, Start Planning (`P`, for idle captains that support planning), Open Login (`L`, for a bound captain), Edit, Duplicate, View Tools (`t`, the MCP servers, runtime sources, internal tools, and MCP tools with their reachability), View JSON, View Notifications, Stop (`x`), Recall (`R`), Restart (`r`), and Delete, each with the dashboard's confirmation; Stop All (`X`) stops every captain after asking. A captain's page shows every field (including its CLI tool permissions policy, or "Inherit (auto-approve option, then server default)"), the Mux endpoint settings, the quarantine with Lift Quarantine (`q`), and the current mission (Active Missions when it runs several), with Recent Missions on the second panel. View Log (`l`) opens the captain log at 500 lines with the server's readable formatting (tool calls named, secrets redacted, noise dropped); `r` switches between readable and raw, and the usual log keys apply. The page's Edit form adds the allowed personas (a JSON array) and the preferred persona.
 
 The Model Profiles tab (`/captains?tab=profiles`; `/model-profiles` redirects there) lists the models as served with their runtime, provider, served context, tier and outcome-data tier suggestion, filtered by model on the server. A profile's page (`/model-profiles/ID`) shows the served context and its source, tools and MCP as set by an admin or as probed, the tier and suggestion with its reason and samples, and the recovery policy and timeouts as override / value in effect (timeouts also show their source and the speed scale). Admins edit the tier, recovery policy and timeouts with `e`; a blank number clears that override, and the limits match the server's.
 
@@ -235,6 +269,55 @@ The Reliability tab (`/captains?tab=reliability`) shows each model and persona o
 The Battery Runs tab (`/captains?tab=battery-runs`) lists Full captain evaluations and acceptance gate runs, newest first, filtered by status. Cancel Run (`x`, queued or running runs only) asks first, then cancels the run's open mission and releases its dock.
 
 The Docks tab lists the git worktrees provisioned for captains with their vessel, captain, branch, worktree path, active state, and created time, filtered by branch and worktree path. Deleting a dock also cleans up its worktree. A dock's page (`/docks/ID`) shows every field and, when the dock recorded them, its starting point: the start commit, target and working branches, recent commits on the relevant paths, and the subject terms already in the tree.
+
+### Runtime logins
+
+A runtime login is one vendor account for one harness (Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, Pi,
+or Mux) on one host, the Admiral or a Harbor. A captain bound to a login runs as that account; a captain without one
+uses whatever the host is signed into, as before 1.6.0. Several captains can share a login, and then share its quota.
+
+The Logins tab (`/captains?tab=logins`; `/captains/logins` redirects there) lists every login with its name, account,
+harness, status, five-hour and weekly usage, bound captain count, and host, filtered by name, account or ID, harness,
+and status. The account is shown exactly as the server returns it, so it is masked when the server's identity display
+setting says so. Status always carries a text marker (`+` signed in, `!` signed out, expired, or drained, `x`
+unreachable or error, `-` unverified) as well as its color. Usage bars use one `#` per 20 percent used and `-` for the
+rest, followed by the percent (`####-  81%`), so they read in a monochrome terminal; `-` alone means no usage has been
+observed yet. Name and account never drop off: at 120x40 with the sidebar shown the table keeps name, account,
+harness, status, and both bars, and drops the captain count and host first; at 80x24 it keeps name, account, harness,
+status, and the five-hour bar. Hidden columns come back with `c` (Columns) or a wider terminal.
+
+A text capture of the tab at 120x40 with example accounts is in [tui-screens/logins-120x40.txt](tui-screens/logins-120x40.txt).
+
+Keys on the list: `Enter` opens the login, `v` verifies the login under the cursor on its host, `i` shows its sign-in
+commands, `n` adds a login, `e` edits it, `.` opens the row menu (Verify, Sign-in commands, Edit, Set API key for
+API-key logins, Drain, View JSON, Copy ID, Copy account, Delete), and `Del` deletes it after asking; deleting a login
+returns its captains to the host default login and does not sign the account out. Adding, verifying, and changing
+logins needs a tenant administrator; everyone else sees the list read-only. The list refreshes on `login.changed`,
+`login.deleted`, and `usage.snapshot`.
+
+The Add Login form takes a name, the harness, the host (the Admiral host or a Harbor), the mode (sign in to an account
+in its own directory, use the host default login, or API key), the config directory (blank picks a managed directory
+under `~/.armada/logins/`), a concurrency cap, notes, and whether it accepts new missions. The API key field is masked,
+appears only for API-key logins, is sent once, and is never shown again; the login keeps only the last four characters.
+After you add a login that needs a sign-in, its sign-in commands open: run one on the login's host, sign in in the
+browser, then verify. Armada never runs the command for you.
+
+A login's page (`/captains/logins/ID`) has four panels. Overview shows the account, status and its detail, the next
+step when the login is signed out, expired, or unverified, the harness, host and platform, mode, directory, API key
+preview, organization, plan, expiry, last verification and renewal, cap, and notes. Usage repeats the two bars and
+lists every window of the newest snapshots with their reset times. Captains lists the bound captains; `Enter` opens
+one. Sign-in lists one command per shell the host supports, the host's preferred shell first; `y` copies the command
+under the cursor. Actions: Verify (`v`), Sign-in commands (`i`), Edit (`e`), Set API key (`k`), Drain (`D`), View JSON
+(`j`), and Delete.
+
+In the captain form, Runtime login offers "Host default login" first, then the logins of the chosen runtime on the
+captain's host: its Credential Harbor, or the Admiral when that is Automatic. Changing the runtime or the Credential
+Harbor refilters the list, and the hint under the field shows the chosen login's status and account. A login on
+another host or harness is shown as such and the server refuses it. Choosing Host default login on a bound captain
+unbinds it. The field is hidden for API Endpoint and Custom captains, which have no harness login.
+
+Activity > Account Limits groups the usage snapshots by login (`Login: name (account), host`), logins by name, with
+snapshots from captains on the host default login last.
 
 ## Delivery
 
@@ -266,7 +349,7 @@ Endpoints, Harbors, and Memory. Endpoints (`/configuration?tab=endpoints`) manag
 
 Personas. Configuration, Personas (`g o`, then `]` to the Personas tab, or `/personas`) lists every persona with its prompt template, visibility, built-in and active flags, sorted by name. Type `/` to filter by name, description, or template; `s`/`S` sorts the focused column. `n` creates a persona (name, description, prompt template, and, for administrators, tenant-wide or personal scope), and `.` opens the row menu: View Detail, Edit, Duplicate, Edit Backing Prompt, View JSON, Copy ID, and Delete. Built-in personas cannot be deleted, and you can edit only what your role and the item's scope allow. `Enter` opens `/personas/NAME`. Its Overview panel shows the default captain and links to the prompt template. Its Backing Prompt panel edits the template's description and content in place; press `Ctrl+E` to edit the content in `$EDITOR`. Save Prompt, Reset to Default (with confirmation), and Open Full Template are in the action bar and the Actions menu. Edit (`e`) changes the description, template, and default captain.
 
-Pipelines. Configuration, Pipelines (`/pipelines`) shows each pipeline's stage chain, for example `Worker -> Judge [review]`. The create and edit form keeps the stages in a list: `a` adds a stage, `Enter` edits one (persona, optional, review gate, and whether a denied review retries the stage or fails the pipeline), `Del` removes it, and `Alt+Up`/`Alt+Down` reorders. The form also sets the Judge strength rule: Off, Wait (the default for a new pipeline; review waits until a Judge stronger than the Worker is available), or Proceed and flag; a pipeline stored without a rule shows as Off. The detail screen, `/pipelines/NAME`, shows an Overview and a Flow panel with the chain and a stage table. `r` runs the pipeline: choose a vessel, a title, and an objective, and Launch Voyage opens the new voyage. Built-in pipelines cannot be deleted; deleting any other pipeline asks for confirmation.
+Pipelines. Configuration, Pipelines (`/pipelines`) shows each pipeline's stage chain, for example `Worker -> Judge [review]`. The create and edit form keeps the stages in a list: `a` adds a stage, `Enter` edits one (persona, optional, review gate, and whether a denied review retries the stage or fails the pipeline), `Del` removes it, and `Alt+Up`/`Alt+Down` reorders. The stage editor also has a Captain Target section (the target selector without the preview) that pins the stage to a captain, a login or a runtime, with a strategy and Strict; a mission target and a voyage assignment win over it, and Default routing leaves the stage to its persona. The stage table shows each stage's target. The form also sets the Judge strength rule: Off, Wait (the default for a new pipeline; review waits until a Judge stronger than the Worker is available), or Proceed and flag; a pipeline stored without a rule shows as Off. The detail screen, `/pipelines/NAME`, shows an Overview and a Flow panel with the chain and a stage table. `r` runs the pipeline: choose a vessel, a title, and an objective, and Launch Voyage opens the new voyage. Built-in pipelines cannot be deleted; deleting any other pipeline asks for confirmation.
 
 Prompts. Configuration, Prompts (`/prompt-templates`) filters by category (mission, persona, structure, commit, landing, agent, import), name, and description; a link such as `/configuration?tab=prompts&category=persona` opens with the category set. `.` offers Edit or Open, Duplicate, View JSON, and Reset to Default for built-in templates. `n` opens `/prompt-templates/create`, which requires a name, category, and content. On a template page, the Template panel edits the description and content with a character count and an unsaved marker; `Ctrl+E` opens `$EDITOR` and `Ctrl+S` saves. `Ctrl+P`, or the Parameters panel, inserts a placeholder such as `{MissionId}` at the cursor, grouped by Mission, Vessel, Captain, Pipeline Context, and System. Reset to Default restores a built-in template after confirmation.
 
@@ -501,7 +584,7 @@ Help, Save screen snapshot... writes what the screen shows, as plain text at the
 
 ## Persona routing configuration
 
-Persona detail exposes Captain priorities with ordered runtime, model, Mux endpoint, and minimum-tier matching fields. Add, remove, and reorder classes independently of the persona's role. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
+Persona detail exposes Captain priorities with ordered captain, login, runtime, model, Mux endpoint, and minimum-tier matching fields (every field set on a row must match). The persona form also sets the Selection strategy: Server setting (the default), First available, Lowest usage, or Drain one login first. The escalation ladder uses the same matcher, and the persona page lists both with captain and login names. Add, remove, and reorder classes independently of the persona's role. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
 Token Usage also includes a UTC daily token calendar. Press `u` to open the full inspector, arrows/Home/End to choose a day, `t` to cycle total/input/output/cached, and Escape to return. On smaller terminals, the inspector keeps the calendar accessible while existing charts remain available. Harbor filters apply to its independent yearly query.
 

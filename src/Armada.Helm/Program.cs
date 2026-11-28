@@ -75,7 +75,7 @@ namespace Armada.Helm
             _HelpGrid.AddColumn(new GridColumn().PadRight(0));
 
             HelpHeading("Common");
-            HelpRow("go \"<task>\"", "Dispatch a task in natural language");
+            HelpRow("go \"<task>\"", "Dispatch a task (--captain, --login, --runtime, --strategy)");
             HelpRow("status [--all]", "System status dashboard (--all for everything)");
             HelpRow("watch [--interval N]", "Live-updating status dashboard");
             HelpRow("inbox [--critical]", "Items awaiting your attention");
@@ -88,7 +88,7 @@ namespace Armada.Helm
             HelpHeading("Missions (armada mission ...)");
             HelpRow("mission list", "List missions");
             HelpRow("mission show <id|name>", "Show mission details");
-            HelpRow("mission create", "Create a standalone mission (--persona, --mode)");
+            HelpRow("mission create", "Create a standalone mission (--persona, --mode, --runtime, --login)");
             HelpRow("mission cancel <id>", "Cancel a mission");
             HelpRow("mission restart <id>", "Restart a failed mission (edit instructions)");
             HelpRow("mission retry <id>", "Retry a failed mission (new copy)");
@@ -101,7 +101,7 @@ namespace Armada.Helm
             HelpHeading("Voyages (armada voyage ...)");
             HelpRow("voyage list", "List all voyages");
             HelpRow("voyage show <id|name>", "Show voyage details");
-            HelpRow("voyage create", "Launch a new voyage with missions");
+            HelpRow("voyage create", "Launch a voyage with missions (--captain, --login, --runtime)");
             HelpRow("voyage cancel <id>", "Cancel a voyage and its pending missions");
             HelpRow("voyage retry <id>", "Retry failed missions in a voyage");
             HelpRow("voyage failure <id>", "Show the voyage's black box entry");
@@ -172,9 +172,24 @@ namespace Armada.Helm
             HelpRow("captain remove <id|name>", "Remove a captain");
             HelpRow("captain stop-all", "Emergency recall of all captains");
 
+            HelpHeading("Runtime logins (armada runtime-login ...)");
+            HelpRow("runtime-login list", "Vendor accounts captains run as (--runtime, --status)");
+            HelpRow("runtime-login show <id|name>", "Login, usage and bound captains");
+            HelpRow("runtime-login add <name>", "Add a login and print its sign-in commands");
+            HelpRow("runtime-login update <id|name>", "Rename, change directory, cap or reactivate");
+            HelpRow("runtime-login remove <id|name>", "Remove (--replacement <login> or --unbind)");
+            HelpRow("runtime-login verify <id|name>", "Probe the login on its host now");
+            HelpRow("runtime-login sign-in <id|name>", "Print the sign-in commands for its host");
+            HelpRow("runtime-login discover", "Untracked logins on a host (--harbor)");
+            HelpRow("runtime-login adopt <name>", "Track a discovered login and verify it");
+            HelpRow("runtime-login import <id|name>", "Copy the host's current login (or --file) into it");
+            HelpRow("runtime-login set-key <id|name>", "Set an API key from standard input");
+            HelpRow("runtime-login drain <id|name>", "Stop new missions on the login");
+
             HelpHeading("Personas and model profiles");
             HelpRow("persona list", "List personas");
             HelpRow("persona show <name>", "Captain priorities and escalation ladder");
+            HelpRow("persona priorities <name>", "Replace captain priorities (--priority, --clear) or --strategy");
             HelpRow("persona ladder <name>", "Show or replace the escalation ladder (--rung, --clear)");
             HelpRow("model-profile list", "List model profiles (tier, served context)");
             HelpRow("model-profile show <id>", "Context, tier, recovery policy and timeouts");
@@ -249,7 +264,8 @@ namespace Armada.Helm
             config.AddCommand<GoCommand>("go")
                 .WithDescription("Dispatch a task in natural language")
                 .WithExample("go", "\"Add input validation to signup\"")
-                .WithExample("go", "\"Fix login bug\"", "--repo", ".");
+                .WithExample("go", "\"Fix login bug\"", "--repo", ".")
+                .WithExample("go", "\"Update dependencies\"", "--runtime", "claude", "--strategy", "lowest-usage");
 
             config.AddCommand<StatusCommand>("status")
                 .WithDescription("Show status dashboard (contextual to current repo)")
@@ -455,6 +471,10 @@ namespace Armada.Helm
                     .WithDescription("List personas");
                 persona.AddCommand<PersonaShowCommand>("show")
                     .WithDescription("Show a persona's captain priorities and escalation ladder");
+                persona.AddCommand<PersonaPrioritiesCommand>("priorities")
+                    .WithDescription("Replace a persona's captain priorities, or set its selection strategy")
+                    .WithExample("persona", "priorities", "Worker", "--priority", "login=personal", "--priority", "runtime=ClaudeCode", "--strategy", "lowest-usage")
+                    .WithExample("persona", "priorities", "Judge", "--strategy", "server");
                 persona.AddCommand<PersonaLadderCommand>("ladder")
                     .WithDescription("Show or replace a persona's escalation ladder")
                     .WithExample("persona", "ladder", "Worker", "--rung", "model=qwen3.8,tier=Standard", "--rung", "runtime=ClaudeCode,tier=Premium")
@@ -571,6 +591,41 @@ namespace Armada.Helm
                     .WithDescription("Remove a captain (accepts name or ID)");
                 captain.AddCommand<CaptainStopAllCommand>("stop-all")
                     .WithDescription("Emergency recall of all captains");
+            });
+
+            config.AddBranch("runtime-login", login =>
+            {
+                login.SetDescription("Manage runtime logins (the vendor accounts captains run as)");
+                login.AddCommand<RuntimeLoginListCommand>("list")
+                    .WithDescription("List runtime logins")
+                    .WithExample("runtime-login", "list", "--runtime", "claude");
+                login.AddCommand<RuntimeLoginShowCommand>("show")
+                    .WithDescription("Show a runtime login, its usage and its captains (accepts name or ID)");
+                login.AddCommand<RuntimeLoginAddCommand>("add")
+                    .WithDescription("Add a runtime login, print its sign-in commands and offer to verify")
+                    .WithExample("runtime-login", "add", "personal", "--runtime", "claude")
+                    .WithExample("runtime-login", "add", "billing", "--runtime", "codex", "--api-key-stdin");
+                login.AddCommand<RuntimeLoginUpdateCommand>("update")
+                    .WithDescription("Update a runtime login (omitted options keep their values)");
+                login.AddCommand<RuntimeLoginRemoveCommand>("remove")
+                    .WithDescription("Remove a runtime login (--replacement <login> or --unbind for bound captains)")
+                    .WithExample("runtime-login", "remove", "work", "--unbind");
+                login.AddCommand<RuntimeLoginVerifyCommand>("verify")
+                    .WithDescription("Probe a runtime login on its host now");
+                login.AddCommand<RuntimeLoginSignInCommand>("sign-in")
+                    .WithDescription("Print the commands that sign a runtime login in on its host");
+                login.AddCommand<RuntimeLoginDiscoverCommand>("discover")
+                    .WithDescription("List untracked login locations on the Admiral host or a Harbor");
+                login.AddCommand<RuntimeLoginAdoptCommand>("adopt")
+                    .WithDescription("Track a discovered login and verify it")
+                    .WithExample("runtime-login", "adopt", "work", "--runtime", "codex", "--config-dir", "~/.armada/logins/work");
+                login.AddCommand<RuntimeLoginImportCommand>("import")
+                    .WithDescription("Copy the host's current login (or --file) into a runtime login, then verify");
+                login.AddCommand<RuntimeLoginSetKeyCommand>("set-key")
+                    .WithDescription("Set an API-key login's key from standard input (never an argument)")
+                    .WithExample("runtime-login", "set-key", "billing", "<", "key.txt");
+                login.AddCommand<RuntimeLoginDrainCommand>("drain")
+                    .WithDescription("Stop new missions on a runtime login and report what still runs");
             });
 
             config.AddBranch("fleet", fleet =>

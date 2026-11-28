@@ -14,7 +14,7 @@ namespace Armada.Helm.Commands
     /// Show or replace a persona's escalation ladder.
     /// </summary>
     [Description("Show or replace a persona's escalation ladder")]
-    public class PersonaLadderCommand : BaseCommand<PersonaLadderSettings>
+    public class PersonaLadderCommand : PersonaMatcherCommandBase<PersonaLadderSettings>
     {
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, PersonaLadderSettings settings, CancellationToken cancellationToken)
@@ -49,15 +49,9 @@ namespace Armada.Helm.Commands
             List<PersonaCaptainPriority> ladder = new List<PersonaCaptainPriority>();
             if (hasRungs)
             {
-                foreach (string spec in settings.Rungs!)
-                {
-                    if (!PersonaRungParser.TryParse(spec, out PersonaCaptainPriority rung, out string? error))
-                    {
-                        HelmConsole.Error.MarkupLine($"[red]--rung {Markup.Escape(spec)}: {Markup.Escape(error ?? "invalid")}[/]");
-                        return 1;
-                    }
-                    ladder.Add(rung);
-                }
+                List<PersonaCaptainPriority>? parsed = await ParseMatchersAsync("--rung", settings.Rungs!).ConfigureAwait(false);
+                if (parsed == null) return 1;
+                ladder = parsed;
             }
 
             // The update request carries only the ladder, so every other persona field keeps its value.

@@ -53,8 +53,22 @@ namespace Armada.Helm.Commands
                 })
                 : null;
 
+            string? loginId = null;
+            if (!String.IsNullOrWhiteSpace(settings.Login))
+            {
+                RuntimeLoginLookup lookup = await FindRuntimeLoginAsync(settings.Login, runtime).ConfigureAwait(false);
+                if (lookup.Login == null)
+                {
+                    HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(lookup.Error ?? "Runtime login not found.") + "[/]");
+                    return 1;
+                }
+
+                loginId = lookup.Login.Id;
+            }
+
             object body = new
             {
+                LoginId = loginId,
                 Name = settings.Name,
                 Runtime = runtime,
                 Active = settings.Active ?? true,
@@ -68,6 +82,8 @@ namespace Armada.Helm.Commands
             if (captain != null)
             {
                 AnsiConsole.MarkupLine($"[green]Captain recruited![/] [bold]{Markup.Escape(captain.Name)}[/] [dim]({Markup.Escape(captain.Id)})[/] using [dodgerblue1]{captain.Runtime}[/]");
+                if (captain.Login != null)
+                    AnsiConsole.MarkupLine($"  Runs as login [bold]{Markup.Escape(RuntimeLoginRendering.SummaryText(captain.Login))}[/].");
                 AnsiConsole.MarkupLine($"  Dispatch work with [green]armada go \"your task\"[/].");
             }
 

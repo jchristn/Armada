@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -19,7 +20,20 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, CaptainListSettings settings, CancellationToken cancellationToken)
         {
-            string path = AppendPagination("/api/v1/captains", settings);
+            string path = "/api/v1/captains";
+            if (!String.IsNullOrWhiteSpace(settings.Login))
+            {
+                RuntimeLoginLookup lookup = await FindRuntimeLoginAsync(settings.Login).ConfigureAwait(false);
+                if (lookup.Login == null)
+                {
+                    HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(lookup.Error ?? "Runtime login not found.") + "[/]");
+                    return 1;
+                }
+
+                path += "?loginId=" + Uri.EscapeDataString(lookup.Login.Id);
+            }
+
+            path = AppendPagination(path, settings);
             EnumerationResult<Captain>? result = await GetAsync<EnumerationResult<Captain>>(path).ConfigureAwait(false);
 
             if (result == null || result.Objects == null || result.Objects.Count == 0)
@@ -51,6 +65,7 @@ namespace Armada.Helm.Commands
             table.AddColumn("[bold]Id[/]");
             table.AddColumn("[bold]Name[/]");
             table.AddColumn("[bold]Runtime[/]");
+            table.AddColumn(new TableColumn("[bold]Login[/]").NoWrap());
             table.AddColumn("[bold]Active[/]");
             table.AddColumn("[bold]State[/]");
             table.AddColumn("[bold]Mission[/]");
@@ -72,6 +87,7 @@ namespace Armada.Helm.Commands
                     $"[dim]{Markup.Escape(captain.Id)}[/]",
                     $"[bold]{Markup.Escape(captain.Name)}[/]",
                     $"{captain.Runtime}",
+                    captain.Login != null ? Markup.Escape(captain.Login.Name) + (String.IsNullOrEmpty(captain.Login.AccountEmail) ? "" : "\n[dim]" + Markup.Escape(captain.Login.AccountEmail) + "[/]") : "[dim]host default[/]",
                     captain.Active ? "Yes" : "No",
                     $"[{stateColor}]{captain.State}[/]",
                     missionCell,

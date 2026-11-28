@@ -25,6 +25,11 @@ namespace Armada.Tui.Ask
         public string PipelineId { get; set; } = "";
 
         /// <summary>
+        /// Captain target for every mission (null keeps default routing and sends no <c>captainTarget</c>).
+        /// </summary>
+        public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
         /// Missions. Never null.
         /// </summary>
         public List<AskDispatchMissionDraft> Missions { get; set; } = new List<AskDispatchMissionDraft> { new AskDispatchMissionDraft() };

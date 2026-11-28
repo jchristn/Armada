@@ -12,7 +12,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for voyage create command.
     /// </summary>
-    public class VoyageCreateSettings : BaseSettings
+    public class VoyageCreateSettings : CaptainTargetSettings
     {
         /// <summary>
         /// Voyage title.

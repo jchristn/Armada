@@ -21,6 +21,7 @@ namespace Armada.Helm.Commands
             if (persona == null) throw new ArgumentNullException(nameof(persona));
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(persona.Name)}[/]" + (String.IsNullOrEmpty(persona.Description) ? "" : " " + Markup.Escape(persona.Description!)));
             AnsiConsole.MarkupLine($"Availability {persona.PriorityAvailability}, exhaustion {persona.PriorityExhaustion}");
+            AnsiConsole.MarkupLine("Selection strategy: " + Markup.Escape(persona.SelectionStrategy.HasValue ? CaptainTargetText.StrategyName(persona.SelectionStrategy.Value) : "server setting"));
             WriteList("Captain priorities", persona.CaptainPriorities, "none (default captain order)");
             WriteList("Escalation ladder", persona.EscalationLadder, "none (escalation uses the next tier up)");
         }
