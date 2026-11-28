@@ -9,10 +9,11 @@
 import * as vscode from 'vscode';
 import * as api from '@dashboard/api/client';
 import type { Credential, Harbor } from '@dashboard/types/models';
-import { ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
+import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
 import * as host from '../../transport/hostClient';
-import { HARNESS_RUNTIMES, runtimeLoginDescription, statusText } from '../ops/captainTargets';
+import { HARNESS_RUNTIMES, loginOptionLabel, runtimeLoginDescription, statusText } from '../ops/captainTargets';
+import { drainResultText, terminalResultText } from '../ops/loginCommands';
 
 /** Interactive helpers the catalog's actions need. */
 export interface CatalogDeps {
@@ -37,6 +38,17 @@ const join = (...parts: Array<string | false | null | undefined>): string => par
 
 async function comment(title: string): Promise<string | undefined> {
   return vscode.window.showInputBox({ title, prompt: 'Comment (optional)', ignoreFocusOut: true });
+}
+
+const CAPTAIN_LOGIN_HINT = 'Optional: the runtime login (Captains, Logins) the captain runs as. Its runtime must match the captain\'s. Empty uses the host default login.';
+
+/** The captain form's Login select: the host default login, then each login with its runtime and status. */
+export function captainLoginField(logins: Array<Pick<host.RuntimeLogin, 'id' | 'name' | 'accountEmail' | 'runtime' | 'status' | 'harborId'>>): CreateField {
+  return {
+    key: 'loginId', label: 'Login', type: 'select', value: '',
+    options: [{ value: '', label: 'Host default login' }, ...logins.map((l) => ({ value: l.id, label: loginOptionLabel(l) }))],
+    hint: CAPTAIN_LOGIN_HINT,
+  };
 }
 
 /** The catalog. */
@@ -87,12 +99,17 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       create: (d) => api.createCaptain(d as never),
       update: (i, d) => api.updateCaptain(i, d as never),
       remove: (i) => api.deleteCaptain(i),
-      readOnly: ['state', 'processId', 'recoveryAttempts', 'lastHeartbeatUtc', 'activeMissionIds', 'activeMissionCount', 'currentSessionId', 'usageCaptureActive', 'supportsPlanningSessions', 'planningSessionSupportReason', 'login'],
+      readOnly: ['state', 'processId', 'recoveryAttempts', 'lastHeartbeatUtc', 'activeMissionIds', 'activeMissionCount', 'currentSessionId', 'usageCaptureActive', 'supportsPlanningSessions', 'planningSessionSupportReason', 'login', 'launchHarborId', 'launchesOnAdmiral'],
+      // A new captain launches on the Admiral host, so its login picker offers the Admiral host's logins.
+      prepareCreateFields: async (fields) => {
+        const logins = await host.listAllRuntimeLogins({ admiralHostOnly: true });
+        return fields.map((f) => (f.key === 'loginId' ? captainLoginField(logins) : f));
+      },
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
-        { key: 'runtime', label: 'Runtime', type: 'select', value: 'ClaudeCode', options: ['ClaudeCode', 'Codex', 'Gemini', 'Cursor', 'Mux', 'OpenCode', 'Pi', 'ApiEndpoint'].map((v) => ({ value: v, label: v })) },
+        { key: 'runtime', label: 'Runtime', type: 'select', value: 'ClaudeCode', options: [...HARNESS_RUNTIMES, 'ApiEndpoint'].map((v) => ({ value: v, label: v })) },
         { key: 'model', label: 'Model', type: 'text', hint: 'Optional; the runtime default when empty.' },
-        { key: 'loginId', label: 'Login', type: 'text', placeholder: 'rlg_...', hint: 'Optional: the runtime login (Configuration, Logins) the captain runs as. Its runtime and host must match. Empty uses the host default login.' },
+        { key: 'loginId', label: 'Login', type: 'text', placeholder: 'rlg_...', hint: CAPTAIN_LOGIN_HINT },
         { key: 'systemInstructions', label: 'System instructions', type: 'textarea' },
       ],
       actions: [{
@@ -109,12 +126,14 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
     {
       // Runtime logins (1.6.0): the vendor accounts captains run as. Credentials stay on the login's host.
       key: 'runtimeLogin', label: 'Login', plural: 'Logins', icon: 'key', view: 'configuration',
-      list: async () => (await host.listAllRuntimeLogins()) as unknown as ResourceRecord[],
+      list: async () => (await host.listAllRuntimeLogins({ includeUsage: true })) as unknown as ResourceRecord[],
       get: async (i) => asRecord(await host.getRuntimeLogin(i)),
       create: (d) => host.createRuntimeLogin(d as host.RuntimeLoginRequest),
       update: (i, d) => host.updateRuntimeLogin(i, d as host.RuntimeLoginRequest),
       remove: (i) => host.deleteRuntimeLogin(i),
       editable: ['name', 'configDirectory', 'maxConcurrentMissions', 'notes', 'active'],
+      // Verify, sign-in, open-terminal, import, API key, drain and every write are TenantAdmin on the server.
+      writeAdminOnly: true,
       describe: (r) => runtimeLoginDescription(r),
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'Personal' },
@@ -128,15 +147,34 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       actions: [
         {
           label: 'Verify',
+          adminOnly: true,
           run: async (r) => {
             const login = await host.verifyRuntimeLogin(id(r));
             void vscode.window.showInformationMessage(`Armada: ${login.name} is ${statusText(login.status)}${login.accountEmail ? ` as ${login.accountEmail}` : ''}.`);
             return login;
           },
         },
-        { label: 'Show Sign-in Commands', when: (r) => str(r, 'mode') !== 'ApiKey', showResult: 'Sign-in commands', run: (r) => host.getRuntimeLoginSignIn(id(r)) },
+        {
+          label: 'Open Sign-in Terminal on Host',
+          adminOnly: true,
+          when: (r) => str(r, 'mode') !== 'ApiKey',
+          run: async (r) => {
+            const signIn = await host.getRuntimeLoginSignIn(id(r));
+            if (!signIn.canOpenTerminal) {
+              void vscode.window.showWarningMessage(`Armada: the login's host cannot open a terminal from here (${str(r, 'harborId') ? 'its Harbor is not connected or is older than 1.6.0' : 'the Admiral host opens sign-in terminals only when RuntimeLogins.AdmiralOpensSignInTerminal is on and it runs in a desktop session'}). Use Copy Sign-in Command and run it in a terminal on the host.`);
+              return undefined;
+            }
+            const result = await host.openRuntimeLoginTerminal(id(r));
+            const text = terminalResultText(str(r, 'name'), result);
+            if (result.opened) void vscode.window.showInformationMessage(`Armada: ${text}`);
+            else void vscode.window.showWarningMessage(`Armada: ${text}`);
+            return undefined;
+          },
+        },
+        { label: 'Show Sign-in Commands', adminOnly: true, when: (r) => str(r, 'mode') !== 'ApiKey', showResult: 'Sign-in commands', run: (r) => host.getRuntimeLoginSignIn(id(r)) },
         {
           label: 'Copy Sign-in Command',
+          adminOnly: true,
           when: (r) => str(r, 'mode') !== 'ApiKey',
           run: async (r) => {
             const signIn = await host.getRuntimeLoginSignIn(id(r));
@@ -152,12 +190,14 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
         },
         {
           label: 'Import Current Login',
+          adminOnly: true,
           when: (r) => str(r, 'mode') === 'ConfigDirectory',
           confirm: (r) => `Copy the host's current ${str(r, 'runtime')} login into "${str(r, 'name')}"? The original is never moved or changed.`,
           run: (r) => host.importRuntimeLogin(id(r), { source: 'CurrentLogin' }),
         },
         {
           label: 'Set API Key...',
+          adminOnly: true,
           when: (r) => str(r, 'mode') === 'ApiKey',
           run: async (r) => {
             const apiKey = await vscode.window.showInputBox({ title: `API key for ${str(r, 'name')}`, prompt: 'Written on the login\'s host with owner-only access; Armada keeps only the last four characters.', password: true, ignoreFocusOut: true });
@@ -171,13 +211,24 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
         { label: 'Show Captains', showResult: 'Captains on this login', run: (r) => host.listRuntimeLoginCaptains(id(r), 1, 100) },
         {
           label: 'Drain',
+          adminOnly: true,
           when: (r) => r.active !== false,
-          confirm: (r) => `Stop new missions on "${str(r, 'name')}"? Running missions finish. Reactivate it by editing Active.`,
-          showResult: 'Drain',
-          run: (r) => host.drainRuntimeLogin(id(r)),
+          confirm: (r) => `Stop new missions on "${str(r, 'name')}"? Running missions finish. Reactivate it to use it again.`,
+          run: async (r) => {
+            const result = await host.drainRuntimeLogin(id(r));
+            void vscode.window.showInformationMessage(`Armada: ${drainResultText(str(r, 'name'), result)}`);
+            return undefined;
+          },
+        },
+        {
+          label: 'Reactivate',
+          adminOnly: true,
+          when: (r) => r.active === false,
+          run: (r) => host.updateRuntimeLogin(id(r), { active: true }),
         },
         {
           label: 'Delete and Unbind Captains',
+          adminOnly: true,
           confirm: (r) => `Delete "${str(r, 'name')}" and return its captains to the host default login?`,
           run: (r) => host.deleteRuntimeLogin(id(r), { unbind: true }),
         },
