@@ -1,0 +1,124 @@
+# Runtime logins (1.6.0, ML-10.4): the Logins tab of the Captains hub lists a seeded Claude Code login (account,
+# harness, host, status badge with text, usage), its page shows Verify and the sign-in command per shell with Copy,
+# the captain form offers a Login field for a harness runtime, and Dispatch offers "who runs it" with a live preview.
+# Nothing is signed in or dispatched: the flow cancels the captain form and leaves Dispatch without sending.
+appId: ${APP_ID}
+name: 10-runtime-logins
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-ask"
+    timeout: 30000
+- runScript:
+    file: scripts/seed-runtime-login.js
+# The Logins tab: the account is the row's title and the status is a word, not a color.
+- runFlow:
+    file: common/open-link.yaml
+    env:
+      LINK: "armada://captains?tab=logins"
+- extendedWaitUntil:
+    visible:
+      id: "logins-list"
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: "login-row-${output.loginId}"
+    timeout: 15000
+- assertVisible: "personal@example.com"
+- assertVisible: "Not verified"
+- takeScreenshot: logins
+# The login page: Verify, the attention banner, and the sign-in command (open by default while it is not signed in).
+- tapOn:
+    id: "login-row-${output.loginId}"
+- extendedWaitUntil:
+    visible:
+      id: "login-detail-identity"
+    timeout: 15000
+- assertVisible:
+    id: "login-verify"
+- assertVisible:
+    id: "login-detail-attention"
+- takeScreenshot: login-detail
+- scrollUntilVisible:
+    element:
+      id: "login-signin-copy"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "login-signin-copy"
+- extendedWaitUntil:
+    visible: "Command copied."
+    timeout: 5000
+- takeScreenshot: login-signin
+# The captain form: a Claude Code captain can run as the seeded login or the host default login.
+- runFlow:
+    file: common/open-link.yaml
+    env:
+      LINK: "armada://captains"
+- extendedWaitUntil:
+    visible:
+      id: "captains-list"
+    timeout: 15000
+- tapOn:
+    id: "captains-list-new"
+- extendedWaitUntil:
+    visible:
+      id: "captain-form-runtime"
+    timeout: 10000
+- tapOn:
+    id: "captain-form-runtime"
+- tapOn:
+    id: "captain-form-runtime-option-ClaudeCode"
+- extendedWaitUntil:
+    visible:
+      id: "captain-form-login"
+    timeout: 10000
+- tapOn:
+    id: "captain-form-login"
+- extendedWaitUntil:
+    visible:
+      id: "captain-form-login-option-${output.loginId}"
+    timeout: 10000
+- assertVisible:
+    id: "captain-form-login-option-none"
+- takeScreenshot: captain-form-login
+- tapOn:
+    id: "captain-form-login-option-none"
+- tapOn:
+    id: "captain-form-cancel"
+# Dispatch: lowest usage of Claude Code, Strict on by default, with the "will run on" preview in place.
+- runFlow:
+    file: common/open-link.yaml
+    env:
+      LINK: "armada://dispatch"
+- extendedWaitUntil:
+    visible:
+      id: "dispatch-form"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "dispatch-target-mode"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "dispatch-target-mode"
+- tapOn:
+    id: "dispatch-target-mode-option-lowestUsage"
+- scrollUntilVisible:
+    element:
+      id: "dispatch-target-runtime"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "dispatch-target-runtime"
+- tapOn:
+    id: "dispatch-target-runtime-option-ClaudeCode"
+- scrollUntilVisible:
+    element:
+      id: "dispatch-target-preview"
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: "dispatch-target-strict"
+- takeScreenshot: dispatch-target

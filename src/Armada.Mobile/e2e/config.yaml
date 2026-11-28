@@ -2,9 +2,10 @@
 # SERVER_URL (as the device reaches it) and APP_ID, and seeds one deployment awaiting approval plus Operations data
 # (a fleet, a vessel, a voyage) and Build data (a fleet with two vessels). The flows run in order: sign in, navigate,
 # operations, Ask Armada, approvals, Build (vessels, captains, planning and backlog), the W4 screens (Delivery,
-# Configuration, Activity, Settings), sign out.
+# Configuration, Activity, Settings), runtime logins, sign out.
 flows:
   - "0*.yaml"
+  - "10-*.yaml"
 executionOrder:
   continueOnFailure: false
   flowsOrder:
@@ -18,4 +19,5 @@ executionOrder:
     - 08-build-planning
     - 09-w4
     - 09-reliability
+    - 10-runtime-logins
     - 03-sign-out
