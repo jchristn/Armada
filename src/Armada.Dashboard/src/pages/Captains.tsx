@@ -38,6 +38,7 @@ import LoadingIndicator from '../components/shared/LoadingIndicator';
 import CaptainLoginField from '../components/logins/CaptainLoginField';
 import LoginIdentity from '../components/logins/LoginIdentity';
 import LoginStatusBadge from '../components/logins/LoginStatusBadge';
+import { captainLoginHostFilter } from '../lib/loginsTab';
 import '../components/logins/CaptainLogins.css';
 import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
@@ -442,7 +443,7 @@ export default function Captains() {
       key: 'runtime', label: t('Runtime'), sortKey: 'runtime', headerTitle: t('Agent program the captain runs, such as ClaudeCode, Codex, Mux or ApiEndpoint. Click to sort.'), cellClassName: 'text-dim',
       clearFilter: () => setColFilter('runtime', ''),
       filter: <input type="text" className="col-filter" aria-label={t('Runtime')} title={t('Show only captains whose runtime contains this text, for example codex.')} value={colFilters.runtime} onChange={e => setColFilter('runtime', e.target.value)} placeholder={t('Filter...')} />,
-      render: (c) => c.runtime,
+      render: (c) => <span title={c.runtime}>{runtimeLabel(c.runtime)}</span>,
     },
     {
       key: 'login', label: t('Login'), headerTitle: t('The vendor account the captain runs as. Host default login is whatever the host user is signed into. Pick a login below to show only its captains.'), interactive: true,
@@ -578,6 +579,7 @@ export default function Captains() {
                 runtime={form.runtime}
                 value={form.loginId ?? ''}
                 onChange={(loginId) => { setLoginError(''); setForm(current => ({ ...current, loginId })); }}
+                harborId={editing && form.runtime === editing.runtime ? captainLoginHostFilter(editing) : undefined}
                 logins={loginOptions.logins}
                 harbors={loginOptions.harbors}
                 loading={loginOptions.loading}

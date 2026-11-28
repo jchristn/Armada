@@ -19,7 +19,7 @@
 
 /* Usage: both bars share one 0 to 100 scale and one column width so rows line up. */
 .login-usage { display: grid; gap: 0.25rem; min-width: 15rem; max-width: 24rem; }
-.login-usage-compact { min-width: 17.5rem; }
+.login-usage-compact { min-width: 15.5rem; }
 .login-usage-note { display: inline-block; min-height: 1.2rem; }
 .login-usage-row {
   display: grid; grid-template-columns: minmax(3.6rem, auto) minmax(5rem, 1fr) minmax(5.2rem, auto);
@@ -36,7 +36,7 @@
 .login-usage-track.usage-level-warning, .login-usage-track.usage-level-danger { font-weight: normal; }
 .login-usage-unknown { background: repeating-linear-gradient(90deg, var(--bg-hover) 0 6px, var(--border) 6px 8px); }
 .login-usage-value { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
-.login-usage-level { font-weight: 600; }
+.login-usage-level { display: block; font-weight: 600; font-size: 0.72rem; line-height: 1.1; }
 .login-usage-reset { grid-column: 2 / -1; font-size: 0.75rem; }
 .login-usage-fresh { font-size: 0.75rem; }
 

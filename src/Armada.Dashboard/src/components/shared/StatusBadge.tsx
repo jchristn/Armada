@@ -19,7 +19,7 @@ export default function StatusBadge({ status, className = '', title }: StatusBad
       className={`tag ${normalized} ${className}`.trim()}
       title={title || tooltip}
     >
-      {t(status)}
+      {status ? t(status) : null}
     </span>
   );
 }

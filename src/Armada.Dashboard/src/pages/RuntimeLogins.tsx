@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, getRuntimeLoginUsage, listHarbors, listRuntimeLoginCaptains, listRuntimeLogins } from '../api/client';
+import { apiErrorMessage, listCaptains, listHarbors, listRuntimeLogins } from '../api/client';
 import type { Harbor, RuntimeLogin } from '../types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import ActionMenu, { type ActionMenuItem } from '../components/shared/ActionMenu';
@@ -20,17 +20,18 @@ import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import {
   HARNESS_RUNTIMES, HOST_PLATFORM_LABELS, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, LOGIN_STATUSES, LOGIN_STATUS_TEXT, loginAttention, loginHostLabel,
-  loginUsageHeadline, runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText, type LoginUsageHeadline,
+  runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText, usageSummaryHeadline, type LoginUsageHeadline,
 } from '../lib/runtimeLogins';
-import { emptyLoginFilters, isServerSort, loginListQuery, mapWithConcurrency, sortPageRows, type LoginFilters, type LoginSortField } from '../lib/loginsTab';
+import {
+  ALL_LOGINS_MAX_PAGES, ALL_LOGINS_PAGE_SIZE, countCaptainsByLogin, emptyLoginFilters, isServerSort, loginListQuery, pageOfSorted, sortPageRows,
+  type LoginFilters, type LoginSortField,
+} from '../lib/loginsTab';
 import '../components/logins/LoginsPages.css';
 
-/** Requests for per-row usage and captain counts in flight at once. */
-const ROW_CONCURRENCY = 4;
+/** Captains read per page when counting each login's captains. */
+const CAPTAIN_COUNT_PAGE_SIZE = 1000;
 /** Text filters wait this long after the last keystroke before they query the server. */
 const FILTER_DEBOUNCE_MS = 350;
-
-type RowState = 'loading' | 'failed' | 'ok';
 
 /**
  * Logins: every vendor account Armada can run captains as, one row per harness and host, with its health and how much
@@ -56,9 +57,7 @@ export default function RuntimeLogins() {
   const [sortField, setSortField] = useState<LoginSortField>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [harbors, setHarbors] = useState<Harbor[]>([]);
-  const [usage, setUsage] = useState<Map<string, LoginUsageHeadline>>(new Map());
-  const [usageState, setUsageState] = useState<Map<string, RowState>>(new Map());
-  const [captainCounts, setCaptainCounts] = useState<Map<string, number | null>>(new Map());
+  const [captainCounts, setCaptainCounts] = useState<Map<string, number> | null | undefined>(undefined);
   const [wizard, setWizard] = useState<{ open: boolean; step: 'host' | 'harness' }>({ open: false, step: 'host' });
   const loadRun = useRef(0);
 
@@ -71,41 +70,57 @@ export default function RuntimeLogins() {
 
   useEffect(() => { listHarbors().then(setHarbors).catch(() => setHarbors([])); }, []);
 
-  const hydrate = useCallback(async (logins: RuntimeLogin[], run: number) => {
-    setUsageState(new Map(logins.map((l) => [l.id, 'loading' as RowState])));
-    await mapWithConcurrency(logins, ROW_CONCURRENCY, async (login) => {
-      try {
-        const result = await getRuntimeLoginUsage(login.id);
-        if (run !== loadRun.current) return;
-        setUsage((m) => new Map(m).set(login.id, loginUsageHeadline(result.snapshots, login.mode)));
-        setUsageState((m) => new Map(m).set(login.id, 'ok'));
-      } catch {
-        if (run !== loadRun.current) return;
-        setUsageState((m) => new Map(m).set(login.id, 'failed'));
+  // One captain list counts every login's captains (no request per row). undefined while loading, null when it failed.
+  const loadCaptainCounts = useCallback(async (run: number) => {
+    try {
+      const captains: { loginId?: string | null }[] = [];
+      for (let page = 1; page <= ALL_LOGINS_MAX_PAGES; page++) {
+        const result = await listCaptains({ pageNumber: page, pageSize: CAPTAIN_COUNT_PAGE_SIZE });
+        captains.push(...(result.objects ?? []));
+        if (page >= (result.totalPages || 1)) break;
       }
-      try {
-        const bound = await listRuntimeLoginCaptains(login.id, 1, 1);
-        if (run !== loadRun.current) return;
-        setCaptainCounts((m) => new Map(m).set(login.id, bound.totalRecords ?? 0));
-      } catch {
-        if (run !== loadRun.current) return;
-        setCaptainCounts((m) => new Map(m).set(login.id, null));
-      }
-    });
+      if (run === loadRun.current) setCaptainCounts(countCaptainsByLogin(captains));
+    } catch {
+      if (run === loadRun.current) setCaptainCounts(null);
+    }
   }, []);
+
+  // A client sort reads every matching login once; paging through it then needs no request.
+  const serverSort = isServerSort(sortField);
+  const fetchPage = serverSort ? pageNumber : 0;
+  const fetchSize = serverSort ? pageSize : 0;
+  const fetchDir = serverSort ? sortDir : 'asc';
 
   const load = useCallback(async () => {
     const run = ++loadRun.current;
     setLoading(true);
     try {
-      const result = await listRuntimeLogins(loginListQuery(applied, pageNumber, pageSize, sortField, sortDir));
+      let objects: RuntimeLogin[];
+      let pages: number;
+      let total: number;
+      if (fetchPage > 0) {
+        const result = await listRuntimeLogins(loginListQuery(applied, fetchPage, fetchSize, sortField, fetchDir));
+        objects = result.objects ?? [];
+        pages = result.totalPages || 1;
+        total = result.totalRecords || 0;
+      } else {
+        // Usage and expiry sort on the client, so read every matching login (with usage) and page here.
+        objects = [];
+        total = 0;
+        for (let page = 1; page <= ALL_LOGINS_MAX_PAGES; page++) {
+          const result = await listRuntimeLogins(loginListQuery(applied, page, ALL_LOGINS_PAGE_SIZE, sortField, fetchDir));
+          objects.push(...(result.objects ?? []));
+          total = result.totalRecords || objects.length;
+          if (page >= (result.totalPages || 1)) break;
+        }
+        pages = 1;
+      }
       if (run !== loadRun.current) return;
-      const objects = result.objects ?? [];
       setRows(objects);
-      setTotalPages(result.totalPages || 1);
-      setTotalRecords(result.totalRecords || 0);
+      setTotalPages(pages);
+      setTotalRecords(total);
       setLoadError('');
-      void hydrate(objects, run);
+      void loadCaptainCounts(run);
     } catch (err: unknown) {
       if (run !== loadRun.current) return;
       const detail = runtimeLoginErrorDetail(err);
@@ -114,7 +129,7 @@ export default function RuntimeLogins() {
     } finally {
       if (run === loadRun.current) { setLoading(false); setLoaded(true); }
     }
-  }, [applied, pageNumber, pageSize, sortField, sortDir, hydrate, t]);
+  }, [applied, fetchPage, fetchSize, sortField, fetchDir, loadCaptainCounts, t]);
 
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(['login.', 'captain.'], () => { void load(); });
@@ -131,10 +146,15 @@ export default function RuntimeLogins() {
     const f = field as LoginSortField;
     if (f === sortField) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     else { setSortField(f); setSortDir(f === 'usage' || f === 'expiry' ? 'asc' : f === 'name' ? 'asc' : 'desc'); }
-    if (isServerSort(f)) setPageNumber(1);
+    setPageNumber(1);
   }
 
-  const shown = useMemo(() => sortPageRows(rows, sortField, sortDir, usage), [rows, sortField, sortDir, usage]);
+  const usage = useMemo(() => new Map<string, LoginUsageHeadline>(rows.map((l) => [l.id, usageSummaryHeadline(l.usage, l.mode)])), [rows]);
+  const shown = useMemo(
+    () => (serverSort ? rows : pageOfSorted(sortPageRows(rows, sortField, sortDir, usage), pageNumber, pageSize)),
+    [rows, serverSort, sortField, sortDir, usage, pageNumber, pageSize],
+  );
+  const shownTotalPages = serverSort ? totalPages : Math.max(1, Math.ceil(rows.length / pageSize));
   const set = (patch: Partial<LoginFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
   function rowItems(login: RuntimeLogin): ActionMenuItem[] {
@@ -217,21 +237,21 @@ export default function RuntimeLogins() {
     },
     {
       key: 'usage', label: t('Usage left'), sortKey: 'usage', interactive: true,
-      headerTitle: t('Five-hour and weekly limits on one scale, as remaining percent. Sorting by usage orders this page only.'),
-      render: (l) => <LoginUsageBars compact headline={usage.get(l.id) ?? null} loading={usageState.get(l.id) === 'loading'} failed={usageState.get(l.id) === 'failed'} />,
+      headerTitle: t('Five-hour and weekly limits on one scale, as remaining percent. Click to sort every login by usage.'),
+      render: (l) => <LoginUsageBars compact headline={usage.get(l.id) ?? null} />,
     },
     {
       key: 'captains', label: t('Captains'), cellClassName: 'cell-nowrap', headerClassName: 'cell-nowrap',
       headerTitle: t('Captains that run as this login. They share its limits and cooldowns.'),
       render: (l) => {
-        const count = captainCounts.get(l.id);
-        if (count === undefined) return <span className="text-dim">...</span>;
-        if (count === null) return <span className="text-dim">-</span>;
+        if (captainCounts === undefined) return <span className="text-dim" aria-label={t('Loading...')}>...</span>;
+        if (captainCounts === null) return <span className="text-dim" title={t('Captain counts could not be loaded.')}>-</span>;
+        const count = captainCounts.get(l.id) ?? 0;
         return count === 0 ? <span className="text-dim">{t('None')}</span> : String(count);
       },
     },
     {
-      key: 'mode', label: t('Mode'), cellClassName: 'cell-nowrap',
+      key: 'mode', label: t('Mode'), defaultHidden: true, cellClassName: 'cell-nowrap',
       headerTitle: t('How the login authenticates: host default, a directory of its own, or an API key.'),
       cellTitle: (l) => t(LOGIN_MODE_HINT[l.mode] ?? ''),
       render: (l) => (
@@ -243,12 +263,12 @@ export default function RuntimeLogins() {
     },
     {
       key: 'expiry', label: t('Expires'), sortKey: 'expiry', cellClassName: 'text-dim cell-nowrap',
-      headerTitle: t('When the sign-in expires, if the harness reports it. Sorting by expiry orders this page only.'),
+      headerTitle: t('When the sign-in expires, if the harness reports it. Click to sort every login by expiry.'),
       cellTitle: (l) => (l.loginExpiresUtc ? formatDateTime(l.loginExpiresUtc) : undefined),
       render: (l) => (l.loginExpiresUtc ? formatRelativeTime(l.loginExpiresUtc) : '-'),
     },
     {
-      key: 'verified', label: t('Last verified'), sortKey: 'lastVerifiedUtc', cellClassName: 'text-dim cell-nowrap',
+      key: 'verified', label: t('Last verified'), sortKey: 'lastVerifiedUtc', defaultHidden: true, cellClassName: 'text-dim cell-nowrap',
       headerTitle: t('When Armada last confirmed the login was signed in. Click to sort.'),
       cellTitle: (l) => (l.lastVerifiedUtc ? formatDateTime(l.lastVerifiedUtc) : undefined),
       render: (l) => (l.lastVerifiedUtc ? formatRelativeTime(l.lastVerifiedUtc) : t('Never')),
@@ -312,7 +332,6 @@ export default function RuntimeLogins() {
       />
       <ErrorModal error={error} onClose={() => setError('')} />
       {loadError && rows.length > 0 && <ErrorState message={loadError} onRetry={() => void load()} />}
-      {!isServerSort(sortField) && rows.length > 0 && <p className="text-dim logins-sort-note">{t('Sorted by {{field}} on this page only. Change pages to see the others.', { field: sortField === 'usage' ? t('Usage left') : t('Expires') })}</p>}
       <DataTable
         tableKey="runtime-logins"
         ariaLabel={t('Logins')}
@@ -322,7 +341,7 @@ export default function RuntimeLogins() {
         onRowClick={(l) => (canWrite ? actions.edit(l) : navigate(`/captains/logins/${encodeURIComponent(l.id)}`))}
         sort={{ field: sortField === 'name' ? 'name' : sortField, dir: sortDir, onSort }}
         pagination={{
-          pageNumber, pageSize, totalPages, totalRecords,
+          pageNumber, pageSize, totalPages: shownTotalPages, totalRecords,
           onPageChange: setPageNumber,
           onPageSizeChange: (size) => { setPageSize(size); setPageNumber(1); },
         }}

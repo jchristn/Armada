@@ -36,4 +36,5 @@
 .target-picker-band-blocked { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
 .target-picker-preview-blocked strong { color: var(--yellow); }
 .target-picker-runner-up { display: block; font-size: 0.8rem; }
+.target-picker-matches { display: block; font-size: 0.8rem; }
 .voyage-mission-target { margin: 0.6rem 0; }

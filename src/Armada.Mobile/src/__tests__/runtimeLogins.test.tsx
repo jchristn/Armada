@@ -53,6 +53,11 @@ const PERSONAL = login();
 const WORK = login({ id: 'rlg_work', name: 'work', accountEmail: 'work@example.net', status: 'SignedOut', statusDetail: 'Not signed in.' });
 const CODEX = login({ id: 'rlg_codex', name: 'codex-a', runtime: 'Codex', accountEmail: 'codex-a@example.com', mode: 'ApiKey', hasApiKey: true, apiKeyPreview: 'abcd', configDirectory: null });
 
+const PERSONAL_USAGE = {
+  fiveHourUsedPercent: 38, fiveHourResetsUtc: '2026-11-28T15:00:00Z', weeklyUsedPercent: 60, weeklyResetsUtc: '2026-12-02T00:00:00Z',
+  remainingPercent: 40, band: 'Comfortable', observedUtc: NOW, stale: false, status: 'Ok', snapshotCount: 1,
+};
+
 function snapshot(fiveHourUsed: number | null, weeklyUsed: number | null): UsageSnapshotView {
   return {
     capturedUtc: NOW, status: 'Ok', stale: false,
@@ -85,6 +90,7 @@ beforeEach(() => {
   mockAuth.tenantAdmin = true;
   setMockParams({});
   api.listRuntimeLogins.mockResolvedValue(page([PERSONAL, WORK, CODEX]));
+  api.enumerateRuntimeLogins.mockResolvedValue(page([{ ...PERSONAL, usage: PERSONAL_USAGE }, WORK, CODEX] as RuntimeLogin[]));
   api.listHarbors.mockResolvedValue([]);
   api.getRuntimeLoginUsage.mockImplementation(async (id: string) => ({
     loginId: id, captainIds: [], evaluatedUtc: NOW, snapshots: id === 'rlg_personal' ? [snapshot(38, 60)] : [],
@@ -147,6 +153,12 @@ describe('Logins tab', () => {
     expect(within(work).getByText('Signed out')).toBeTruthy();
     expect(within(work).getByText('No usage yet')).toBeTruthy();
     expect(within(screen.getByTestId('login-row-rlg_codex')).getByText('API key: no plan limits')).toBeTruthy();
+    // Usage comes with the rows and captain counts from one captains read: no request per row.
+    expect(api.getRuntimeLoginUsage).not.toHaveBeenCalled();
+    expect(api.listRuntimeLoginCaptains).not.toHaveBeenCalled();
+    // The bar says what its number counts.
+    expect(within(screen.getByTestId('login-usage-rlg_personal-five-hour')).getByRole('progressbar').props.accessibilityValue)
+      .toMatchObject({ now: 38, text: '38% used, 62% left' });
   });
 
   it('filters on the server and opens a login', async () => {
@@ -155,23 +167,23 @@ describe('Logins tab', () => {
     await fireEvent.press(screen.getByTestId('logins-filters'));
     await fireEvent.press(screen.getByTestId('logins-filter-status'));
     await fireEvent.press(await screen.findByTestId('logins-filter-status-option-SignedOut'));
-    await waitFor(() => expect(api.listRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'SignedOut', sortBy: 'Name' })));
+    await waitFor(() => expect(api.enumerateRuntimeLogins).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'SignedOut', sortBy: 'Name', includeUsage: true })));
     await fireEvent.press(screen.getByTestId('login-row-rlg_personal'));
     expect(mockRouter.push).toHaveBeenCalledWith('/captains/logins/rlg_personal');
   });
 
   it('says what to do when there are no logins, and offers retry when loading fails', async () => {
-    api.listRuntimeLogins.mockResolvedValue(page([]));
+    api.enumerateRuntimeLogins.mockResolvedValue(page([]));
     await renderScreen(<LoginsTab />);
     expect(await screen.findByText('No logins yet: captains use the host default login. Add a login or discover existing ones.')).toBeTruthy();
     expect(screen.getByText(/armada runtime-login add/)).toBeTruthy();
   });
 
   it('shows the error with Retry', async () => {
-    api.listRuntimeLogins.mockRejectedValue(new Error('Admiral unreachable'));
+    api.enumerateRuntimeLogins.mockRejectedValue(new Error('Admiral unreachable'));
     await renderScreen(<LoginsTab />);
     expect(await screen.findByText('Admiral unreachable')).toBeTruthy();
-    api.listRuntimeLogins.mockResolvedValue(page([PERSONAL]));
+    api.enumerateRuntimeLogins.mockResolvedValue(page([PERSONAL]));
     await fireEvent.press(screen.getByText('Retry'));
     expect(await screen.findByTestId('login-row-rlg_personal')).toBeTruthy();
   });
@@ -297,7 +309,7 @@ describe('captain target picker', () => {
     api.previewCaptainTargetSelection.mockResolvedValue({ ...SELECTED_PREVIEW, actualCaptainId: null, reasonCode: 'LoginSignedOut' });
     await renderScreen(<Harness initial={{ ...emptyTargetDraft('login'), loginId: 'rlg_work' }} />);
     await waitFor(() => expect(screen.getByTestId('target-preview-text')).toHaveTextContent(
-      'Would wait: The matching captains run on a login that is signed out, expired or drained.'));
+      'Would wait: The captain\'s runtime login is signed out, expired, unreachable or missing. Sign in again on its host, then verify it.'));
     await fireEvent.press(screen.getByTestId('target-preview-fix'));
     expect(mockRouter.push).toHaveBeenCalledWith('/captains?tab=logins');
   });
@@ -412,7 +424,7 @@ describe('voyage assignments and mission explanations', () => {
       advice: [], blockingMissionIds: [], captains: [],
     } as never} />);
     expect(screen.getByTestId('mission-blocker-login-LoginSignedOut')).toBeTruthy();
-    expect(screen.getByText('This captain\'s login is signed out, expired, unreachable or drained.')).toBeTruthy();
+    expect(screen.getAllByText('The captain\'s runtime login is signed out, expired, unreachable or missing. Sign in again on its host, then verify it.').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByText('Open Logins'));
     expect(onOpen).toHaveBeenCalledWith('/captains?tab=logins');
   });

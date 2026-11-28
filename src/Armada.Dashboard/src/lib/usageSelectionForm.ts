@@ -18,6 +18,7 @@ export const USAGE_SELECTION_BOUNDS: Record<UsageSelectionNumericField, { min: n
   maximumUnsettledSeconds: { min: 60, max: 86400, step: 1 },
   decisionRetentionDays: { min: 7, max: 1825, step: 1 },
   maximumCandidates: { min: 1, max: 10000, step: 1 },
+  apiKeyWindowHours: { min: 1, max: 168, step: 1 },
 };
 
 /** Numeric fields in display order. */
@@ -36,9 +37,10 @@ export function usageSelectionFieldValid(field: UsageSelectionNumericField, valu
   return Number.isFinite(value) && value >= bound.min && value <= bound.max && (bound.step !== 1 || Number.isInteger(value));
 }
 
-/** True when the whole policy is valid, including comfortable headroom strictly above the reserve. */
+/** True when the whole policy is valid, including comfortable headroom strictly above the reserve. A field an older
+ * server does not send (apiKeyWindowHours before 1.6.0) is not validated. */
 export function usageSelectionValid(policy: UsageSelectionSettings): boolean {
-  return USAGE_SELECTION_NUMERIC_FIELDS.every(field => usageSelectionFieldValid(field, policy[field]))
+  return USAGE_SELECTION_NUMERIC_FIELDS.every(field => policy[field] === undefined || usageSelectionFieldValid(field, policy[field] as number))
     && policy.comfortableHeadroomPercent > policy.reservePercent;
 }
 

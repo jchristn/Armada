@@ -9,7 +9,7 @@ import { captainLoginSuffix } from '../components/shared/CaptainPicker';
 describe('priority summary names', () => {
   it('shows captain and login names instead of ids when known', () => {
     const names = { captainName: (id: string) => (id === 'cpt_1' ? 'claude-1' : null), loginName: (id: string) => (id === 'rlg_1' ? 'personal@example.com' : null) };
-    expect(prioritySummary({ runtime: 'ClaudeCode', captainId: 'cpt_1', loginId: 'rlg_1' }, names)).toBe('ClaudeCode / claude-1 / personal@example.com');
+    expect(prioritySummary({ runtime: 'ClaudeCode', captainId: 'cpt_1', loginId: 'rlg_1' }, names)).toBe('Claude Code / claude-1 / personal@example.com');
     expect(prioritySummary({ loginId: 'rlg_9' }, names)).toBe('rlg_9');
   });
 });
@@ -30,7 +30,7 @@ describe('persona captain and login matchers (1.6.0)', () => {
     expect(validatePersonaPriorities([{ captainId: 'cpt_a' }])).toBeNull();
     expect(validatePersonaPriorities([{ loginId: 'rlg_work' }])).toBeNull();
     expect(validatePersonaPriorities([{}])).not.toBeNull();
-    expect(prioritySummary({ runtime: 'ClaudeCode', loginId: 'rlg_work' })).toBe('ClaudeCode / rlg_work');
+    expect(prioritySummary({ runtime: 'ClaudeCode', loginId: 'rlg_work' })).toBe('Claude Code / rlg_work');
   });
 
   it('counts active captains that match every field', () => {

@@ -73,7 +73,8 @@ export default function CaptainTargetPicker({
   const logins = useMemo(() => givenLogins ?? loadedLogins ?? [], [givenLogins, loadedLogins]);
   const preview = useCaptainTargetPreview(value, { persona, vesselId, enabled: !disabled && value.mode !== 'auto' });
   const summary = preview.status === 'ready' && preview.preview ? summarizePreview(preview.preview, captains, logins) : null;
-  const matchesNothing = summary?.kind === 'blocked';
+  // The exact count when the server sends it (no captain matches at all); otherwise any blocked preview.
+  const matchesNothing = summary ? (summary.candidateCount !== null ? summary.candidateCount === 0 : summary.kind === 'blocked') : false;
 
   useEffect(() => { onMatchesNothing?.(matchesNothing); }, [matchesNothing, onMatchesNothing]);
 
@@ -187,6 +188,13 @@ export default function CaptainTargetPicker({
               {summary.availablePercent !== null && <span className="target-picker-preview-left"> {t('({{percent}} of the limit left)', { percent: pct(summary.availablePercent) })}</span>}
               {summary.band && <span className={`target-picker-band target-picker-band-${summary.band.toLowerCase()}`}>{t(BAND_TEXT[summary.band] ?? summary.band)}</span>}
               {summary.runnerUpName && <span className="text-dim target-picker-runner-up"> {t('Runner-up: {{name}}', { name: summary.runnerUpName })}</span>}
+            </span>
+          )}
+          {summary && summary.candidateCount !== null && (
+            <span className="text-dim target-picker-matches" data-testid={`${idPrefix}-matches`}>
+              {summary.candidateCount === 0
+                ? t('No captain matches this choice.')
+                : t('Matches now: {{eligible}} of {{count}} captains can take it', { eligible: summary.eligibleCount ?? 0, count: summary.candidateCount })}
             </span>
           )}
           {summary?.kind === 'blocked' && (() => {

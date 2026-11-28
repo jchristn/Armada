@@ -12,18 +12,26 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
 import { SettingsSection } from '../system/settingsParts';
 
-type Draft = Omit<Policy, UsageSelectionNumericField> & { values: Record<UsageSelectionNumericField, string> };
+/** Numeric fields as typed. A field the server did not send (an optional, newer field) has no entry and is hidden. */
+type Draft = Omit<Policy, UsageSelectionNumericField> & { values: Partial<Record<UsageSelectionNumericField, string>> };
 
-function draftFrom(policy: Policy): Draft {
-  const values = {} as Record<UsageSelectionNumericField, string>;
-  for (const key of USAGE_SELECTION_NUMERIC_FIELDS) values[key] = String(policy[key]);
+export function draftFrom(policy: Policy): Draft {
+  const values: Partial<Record<UsageSelectionNumericField, string>> = {};
+  for (const key of USAGE_SELECTION_NUMERIC_FIELDS) {
+    const value = (policy as unknown as Record<string, number | null | undefined>)[key];
+    if (value !== undefined && value !== null) values[key] = String(value);
+  }
   return { mode: policy.mode, strategy: policy.strategy, unknownUsageBehavior: policy.unknownUsageBehavior, values };
 }
 
-function policyFrom(draft: Draft): Policy {
-  const numbers = {} as Record<UsageSelectionNumericField, number>;
-  for (const key of USAGE_SELECTION_NUMERIC_FIELDS) numbers[key] = draft.values[key].trim() === '' ? NaN : Number(draft.values[key]);
-  return { mode: draft.mode, strategy: draft.strategy, unknownUsageBehavior: draft.unknownUsageBehavior, ...numbers };
+export function policyFrom(draft: Draft): Policy {
+  const numbers: Partial<Record<UsageSelectionNumericField, number>> = {};
+  for (const key of USAGE_SELECTION_NUMERIC_FIELDS) {
+    const text = draft.values[key];
+    if (text === undefined) continue;
+    numbers[key] = text.trim() === '' ? NaN : Number(text);
+  }
+  return { mode: draft.mode, strategy: draft.strategy, unknownUsageBehavior: draft.unknownUsageBehavior, ...numbers } as Policy;
 }
 
 /**
@@ -57,7 +65,8 @@ export function UsageSelectionSettings() {
     } finally { setBusy(false); }
   }
   const field = (key: UsageSelectionNumericField) => {
-    const text = draft?.values[key] ?? '';
+    if (draft?.values[key] === undefined) return null;
+    const text = draft.values[key] ?? '';
     const bad = text.trim() !== '' && !usageSelectionFieldValid(key, Number(text));
     return <TextField key={key} label={t(`usageSelection.${key}`)} value={text} keyboardType="decimal-pad" editable={!readOnly && !busy}
       error={bad ? t('usageSelection.invalid') : null} testID={`usage-selection-${key}`}

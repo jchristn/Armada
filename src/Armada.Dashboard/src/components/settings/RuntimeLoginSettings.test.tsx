@@ -87,17 +87,29 @@ describe('RuntimeLoginSettings', () => {
     expect(screen.getByRole('button', { name: 'Save Runtime Login Settings' })).toBeDisabled();
   });
 
-  it('saves the whole group and reports success', async () => {
+  it('saves only the changed members and reports success', async () => {
     vi.mocked(updateSettings).mockResolvedValue({ runtimeLogins: stored } as never);
     const { onSaved, notify } = mount();
     fireEvent.change(screen.getByLabelText('Account email display'), { target: { value: 'Masked' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Runtime Login Settings' }));
     await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
     const sent = vi.mocked(updateSettings).mock.calls[0][0] as { runtimeLogins: Data };
-    expect(sent.runtimeLogins.identityDisplay).toBe('Masked');
-    expect(sent.runtimeLogins.launch?.apiKeyVariables).toHaveProperty('ClaudeCode');
+    expect(sent.runtimeLogins).toEqual({ identityDisplay: 'Masked' });
     await waitFor(() => expect(notify).toHaveBeenCalledWith('success', 'Runtime login settings saved and applied.'));
     expect(onSaved).toHaveBeenCalled();
+  });
+
+  it('saves the 1.6.0 switches and only the launch members that changed', async () => {
+    vi.mocked(updateSettings).mockResolvedValue({ runtimeLogins: stored } as never);
+    mount();
+    fireEvent.click(screen.getByLabelText('Renew sign-ins automatically'));
+    fireEvent.click(screen.getByLabelText('Open sign-in terminals on the Admiral desktop'));
+    fireEvent.click(screen.getByLabelText('Keep Gemini sign-ins in the login directory'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Runtime Login Settings' }));
+    await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(updateSettings).mock.calls[0][0] as unknown as { runtimeLogins: Record<string, unknown> };
+    expect(Object.keys(sent.runtimeLogins).sort()).toEqual(['admiralOpensSignInTerminal', 'launch', 'renewalEnabled']);
+    expect(sent.runtimeLogins.launch).toEqual({ geminiForceFileStorage: expect.any(Boolean) });
   });
 
   it('is read-only when locked', () => {

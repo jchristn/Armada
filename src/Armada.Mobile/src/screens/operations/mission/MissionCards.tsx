@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { assignmentAdviceTarget, loginBlockerActions } from '@dashboard/lib/assignmentAdvice';
-import { selectionReasonKey } from '@dashboard/lib/usageSelection';
+import { assignmentAdviceTarget } from '@dashboard/lib/assignmentAdvice';
 import { assignmentBlockerTitle, type MissionLandingState } from '@dashboard/lib/missionActions';
 import type { LandingPreviewResult, MissionAssignmentBlocker } from '@dashboard/types/models';
 import { shownOfTotal, type PullRequestEvidence } from '@dashboard/lib/pullRequestEvidence';
@@ -8,6 +7,7 @@ import { AppText, Button, KeyValueRow, ListRow, Section, StatusBadge } from '../
 import { useLocale } from '../../../i18n/LocaleContext';
 import { spacing } from '../../../theme/typography';
 import { openExternalUrl } from '../../../lib/externalLinks';
+import { blockerLoginActions, reasonKey } from '../../captains/logins/loginsCompat';
 
 const pad = { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm };
 
@@ -18,7 +18,7 @@ const pad = { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm };
  */
 export function AssignmentBlockerCard({ blocker, onOpen }: { blocker: MissionAssignmentBlocker; onOpen: (path: string) => void }) {
   const { t, formatDateTime } = useLocale();
-  const loginActions = loginBlockerActions(blocker);
+  const loginActions = blockerLoginActions(blocker);
   return (
     <Section title={t('Why This Mission Is Waiting')}>
       <View style={[pad, styles.gap]} testID="mission-assignment-blocker">
@@ -26,7 +26,7 @@ export function AssignmentBlockerCard({ blocker, onOpen }: { blocker: MissionAss
           <AppText variant="label" style={styles.flex}>{t(assignmentBlockerTitle(blocker.reason))}</AppText>
           <StatusBadge label={t('Pending')} tone={blocker.reason === 'AwaitingDispatch' ? 'success' : 'warning'} />
         </View>
-        <AppText selectable>{blocker.selectionReasonCode ? t(selectionReasonKey(blocker.selectionReasonCode)) : blocker.summary}</AppText>
+        <AppText selectable>{blocker.selectionReasonCode ? t(reasonKey(blocker.selectionReasonCode)) : blocker.summary}</AppText>
         {blocker.untilUtc ? <AppText muted>{t('Expected to clear at {{time}}', { time: formatDateTime(blocker.untilUtc) })}</AppText> : null}
       </View>
       {loginActions.length > 0 ? (

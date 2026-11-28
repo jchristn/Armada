@@ -120,7 +120,7 @@ describe('CaptainTargetPicker', () => {
     render(<Harness initial={{ ...emptyTargetDraft('login'), loginId: 'rlg_f' }} />);
     await flushPreview();
     expect(screen.getByText('Would wait:')).toBeInTheDocument();
-    expect(screen.getByText(/signed out, expired or drained/)).toBeInTheDocument();
+    expect(screen.getByText(/signed out, expired, unreachable or missing/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Logins' })).toHaveAttribute('href', '/captains?tab=logins');
   });
 

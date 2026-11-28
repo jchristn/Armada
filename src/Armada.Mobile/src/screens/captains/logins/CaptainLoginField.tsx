@@ -12,11 +12,13 @@ import { loginRoute, loginStatusText } from './loginsModel';
 
 /**
  * The Login picker's options: "Host default login" first, then each login of the runtime, grouped by host (the host is
- * the option's description, so the grouping reads in the list), and the current value when it is a login of another
+ * the option's description, so the grouping reads in the list). With `hostId` (the captain's launch host: a Harbor id,
+ * or '' for the Admiral host) only that host's logins are offered, since a captain and its login must share a host.
+ * The current value when it is a login of another
  * runtime or host so an existing binding is never silently dropped.
  */
-export function captainLoginOptions(logins: RuntimeLogin[], runtime: string, harbors: Pick<Harbor, 'id' | 'name'>[], value: string, t: Translate): SelectOption[] {
-  const groups = captainLoginGroups(logins, runtime, harbors, t);
+export function captainLoginOptions(logins: RuntimeLogin[], runtime: string, harbors: Pick<Harbor, 'id' | 'name'>[], value: string, t: Translate, hostId?: string | null): SelectOption[] {
+  const groups = captainLoginGroups(logins, runtime, harbors, t, hostId);
   const options: SelectOption[] = [{ value: '', label: t('Host default login'), description: t('Whatever the host user is signed into, as before 1.6.0.') }];
   for (const group of groups) {
     for (const l of group.logins) {
@@ -41,8 +43,10 @@ export function captainLoginOptions(logins: RuntimeLogin[], runtime: string, har
  * field, with a warning and a way to the login when it keeps captains from running. Renders nothing for runtimes
  * that have no login (API Endpoint).
  */
-export function CaptainLoginField({ runtime, value, onChange, logins, harbors, loading, failed, disabled, testID = 'captain-form-login' }: {
+export function CaptainLoginField({ runtime, hostId, value, onChange, logins, harbors, loading, failed, disabled, testID = 'captain-form-login' }: {
   runtime: string;
+  /** The captain's launch host ('' for the Admiral host); undefined offers every host. */
+  hostId?: string | null;
   value: string;
   onChange: (loginId: string) => void;
   logins: RuntimeLogin[];
@@ -55,7 +59,7 @@ export function CaptainLoginField({ runtime, value, onChange, logins, harbors, l
   const { t } = useLocale();
   const router = useRouter();
   if (!isHarnessRuntime(runtime)) return null;
-  const options = captainLoginOptions(logins, runtime, harbors, value, t);
+  const options = captainLoginOptions(logins, runtime, harbors, value, t, hostId);
   const selected = value ? logins.find((l) => l.id === value) ?? null : null;
   const hint = loading
     ? t('Loading logins...')

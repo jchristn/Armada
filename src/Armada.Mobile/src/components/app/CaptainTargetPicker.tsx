@@ -7,11 +7,12 @@ import {
   CAPTAIN_TARGET_MODE_HINT, CAPTAIN_TARGET_MODE_TEXT, CAPTAIN_TARGET_MODES, STRICT_TOOLTIP, changeTargetMode, targetDraftError,
   type CaptainTargetDraft, type CaptainTargetMode,
 } from '@dashboard/lib/captainTarget';
-import { previewBlockAdvice, summarizePreview } from '@dashboard/lib/captainTargetPreview';
+import { summarizePreview } from '@dashboard/lib/captainTargetPreview';
 import { HARNESS_RUNTIMES, LOGIN_STATUS_TEXT, captainLoginText, loginHostLabel, loginIdentity, runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { useCaptainTargetPreview } from '@dashboard/lib/useCaptainTargetPreview';
 import type { Captain, Harbor, RuntimeLogin } from '@dashboard/types/models';
 import { useLocale } from '../../i18n/LocaleContext';
+import { targetBlockAdvice, type CaptainSelectionPreviewWithCounts } from '../../screens/captains/logins/loginsCompat';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';
@@ -30,6 +31,16 @@ export const BAND_TEXT: Record<string, string> = {
   Unknown: 'Usage unknown',
   Blocked: 'Blocked',
 };
+
+/**
+ * The exact "matches now" line of a target preview (servers since the 1.6.0 fix-up send CandidateCount and
+ * EligibleCount), or null when the server sent no counts.
+ */
+export function matchCountText(preview: CaptainSelectionPreviewWithCounts | null | undefined, t: (k: string, p?: Record<string, string | number>) => string): string | null {
+  if (!preview || typeof preview.candidateCount !== 'number') return null;
+  if (preview.candidateCount === 0) return t('No captain matches this choice. Add a captain or pick another target.');
+  return t('Matches now: {{eligible}} of {{count}} captains can take it', { eligible: preview.eligibleCount ?? 0, count: preview.candidateCount });
+}
 
 export interface CaptainTargetPickerProps {
   value: CaptainTargetDraft;
@@ -92,7 +103,7 @@ export function CaptainTargetPicker({
     ].filter(Boolean).join(' ');
     if (summary.runnerUpName) previewText += `. ${t('Runner-up: {{name}}', { name: summary.runnerUpName })}`;
   } else if (summary?.kind === 'blocked') {
-    const advice = previewBlockAdvice(summary.reasonCode);
+    const advice = targetBlockAdvice(summary.reasonCode);
     previewText = `${value.strict ? t('Would wait:') : t('No match now, would fall back:')} ${t(advice.text)}`;
     fix = advice.fixTo && advice.fixLabel ? { label: t(advice.fixLabel), path: advice.fixTo } : null;
   } else if (preview.status === 'idle') {
@@ -104,6 +115,7 @@ export function CaptainTargetPicker({
   } else {
     previewText = t('Checking who would run it...');
   }
+  const counts = matchCountText(preview.status === 'ready' ? preview.preview as CaptainSelectionPreviewWithCounts | null : null, t);
 
   return (
     <View testID={testID}>
@@ -189,6 +201,7 @@ export function CaptainTargetPicker({
             testID={`${testID}-preview`}
           >
             <AppText variant="caption" muted={!summary} color={summary?.kind === 'blocked' ? 'warning' : undefined} testID={`${testID}-preview-text`}>{previewText}</AppText>
+            {counts ? <AppText variant="caption" muted testID={`${testID}-preview-counts`}>{counts}</AppText> : null}
             {fix ? <Button label={fix.label} variant="ghost" icon="open-outline" onPress={() => router.push(fix!.path as Href)} testID={`${testID}-preview-fix`} style={styles.fix} /> : null}
           </View>
         </>

@@ -1,7 +1,8 @@
 /**
  * Pure helpers of the Logins tab and the login detail page: the list query from the filter bar, bounded-concurrency
- * per-row loading, the current-page sorts the backend cannot do (usage and expiry), the logins a deleted login's
- * captains can move to, the captains a login can bind, and the account-name mismatch warning after sign-in.
+ * loading, the sorts the backend cannot do (usage and expiry, applied to every matching login before paging), the
+ * logins a deleted login's captains can move to, the captains a login can bind, and the account-name mismatch
+ * warning after sign-in.
  */
 import type { Captain, RuntimeLogin, RuntimeLoginQuery, RuntimeLoginSort, RuntimeLoginStatus } from '../types/models';
 import { bindingUsedPercent, type LoginUsageHeadline } from './runtimeLogins';
@@ -19,7 +20,7 @@ export function emptyLoginFilters(): LoginFilters {
   return { runtime: '', host: '', status: '', name: '', accountEmail: '' };
 }
 
-/** Sort fields of the tab. The first three sort on the server; usage and expiry sort the current page only. */
+/** Sort fields of the tab. The first three sort on the server; usage and expiry sort every matching login here. */
 export type LoginSortField = 'name' | 'createdUtc' | 'lastVerifiedUtc' | 'usage' | 'expiry';
 
 export const SERVER_SORTS: Record<'name' | 'createdUtc' | 'lastVerifiedUtc', RuntimeLoginSort> = {
@@ -32,9 +33,16 @@ export function isServerSort(field: LoginSortField): field is 'name' | 'createdU
   return field === 'name' || field === 'createdUtc' || field === 'lastVerifiedUtc';
 }
 
-/** The GET /api/v1/runtime-logins query for a page, the filters and the sort (page-only sorts keep the server default). */
+/** Page size and page cap of the fetch-all pass that usage and expiry sorting needs (the route allows 1000 a page). */
+export const ALL_LOGINS_PAGE_SIZE = 1000;
+export const ALL_LOGINS_MAX_PAGES = 10;
+
+/**
+ * The GET /api/v1/runtime-logins query for a page, the filters and the sort (client sorts keep the server default).
+ * Rows always carry their compact usage summary (includeUsage), so the tab needs no per-row usage request.
+ */
 export function loginListQuery(filters: LoginFilters, pageNumber: number, pageSize: number, sortField: LoginSortField, sortDir: 'asc' | 'desc'): RuntimeLoginQuery {
-  const query: RuntimeLoginQuery = { pageNumber, pageSize };
+  const query: RuntimeLoginQuery = { pageNumber, pageSize, includeUsage: true };
   if (filters.runtime) query.runtime = filters.runtime;
   if (filters.host === 'admiral') query.admiralHostOnly = true;
   else if (filters.host) query.harborId = filters.host;
@@ -63,7 +71,20 @@ export async function mapWithConcurrency<T, R>(items: readonly T[], limit: numbe
   return results;
 }
 
-/** Sort the current page by binding usage or expiry; unknown values go last either way. */
+/** How many captains each login has, from one captain list (replaces a bound-captains request per row). */
+export function countCaptainsByLogin(captains: readonly Pick<Captain, 'loginId'>[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const c of captains) if (c.loginId) counts.set(c.loginId, (counts.get(c.loginId) ?? 0) + 1);
+  return counts;
+}
+
+/** One page of rows sorted here: sort them all, then take the page. */
+export function pageOfSorted<T>(rows: readonly T[], pageNumber: number, pageSize: number): T[] {
+  const start = Math.max(0, (pageNumber - 1) * pageSize);
+  return rows.slice(start, start + pageSize);
+}
+
+/** Sort rows by binding usage or expiry; unknown values go last either way. */
 export function sortPageRows(rows: RuntimeLogin[], field: LoginSortField, dir: 'asc' | 'desc', usage: Map<string, LoginUsageHeadline>): RuntimeLogin[] {
   if (isServerSort(field)) return rows;
   const value = (login: RuntimeLogin): number | null => {
@@ -89,13 +110,27 @@ export function replacementLogins(all: RuntimeLogin[], login: RuntimeLogin): Run
   return all.filter((l) => l.id !== login.id && l.runtime === login.runtime && (l.harborId ?? '') === (login.harborId ?? ''));
 }
 
-/** The host a captain launches on for login binding: its credential Harbor, else the Admiral host. */
-export function captainLaunchHost(captain: Pick<Captain, 'usageCaptureHarborId'>): string {
+/**
+ * The host a captain launches on for login binding ('' for the Admiral host): the server's LaunchHarborId and
+ * LaunchesOnAdmiral (1.6.0), else its credential Harbor.
+ */
+export function captainLaunchHost(captain: Pick<Captain, 'usageCaptureHarborId' | 'launchHarborId' | 'launchesOnAdmiral'>): string {
+  if (captain.launchesOnAdmiral === true) return '';
+  if (captain.launchHarborId) return captain.launchHarborId;
   return captain.usageCaptureHarborId ?? '';
 }
 
+/**
+ * The host filter of an existing captain's Login picker: '' (Admiral host) or a Harbor id when the server reports
+ * where the captain launches, else undefined (an older server: every host is listed and the server checks the host).
+ */
+export function captainLoginHostFilter(captain: Pick<Captain, 'launchHarborId' | 'launchesOnAdmiral'> | null | undefined): string | undefined {
+  if (!captain || captain.launchesOnAdmiral === undefined) return undefined;
+  return captain.launchesOnAdmiral ? '' : captain.launchHarborId ?? undefined;
+}
+
 /** Whether a captain can bind a login: same runtime, same launch host, and not already bound to it. */
-export function canBindCaptain(captain: Pick<Captain, 'runtime' | 'usageCaptureHarborId' | 'loginId'>, login: Pick<RuntimeLogin, 'id' | 'runtime' | 'harborId'>): boolean {
+export function canBindCaptain(captain: Pick<Captain, 'runtime' | 'usageCaptureHarborId' | 'loginId' | 'launchHarborId' | 'launchesOnAdmiral'>, login: Pick<RuntimeLogin, 'id' | 'runtime' | 'harborId'>): boolean {
   return captain.runtime === login.runtime && captainLaunchHost(captain) === (login.harborId ?? '') && captain.loginId !== login.id;
 }
 

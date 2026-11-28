@@ -3,7 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import AddLoginWizard from './AddLoginWizard';
 import VerifyPoller from './VerifyPoller';
 import {
-  adoptRuntimeLogin, createRuntimeLogin, discoverRuntimeLogins, getDoctor, getRuntimeLoginSignIn, importRuntimeLogin, listHarbors, verifyRuntimeLogin,
+  adoptRuntimeLogin, createRuntimeLogin, discoverRuntimeLogins, getDoctor, getInstalledRuntimes, getRuntimeLoginSignIn, importRuntimeLogin, listHarbors,
+  openRuntimeLoginTerminal, verifyRuntimeLogin,
 } from '../../api/client';
 import type { RuntimeLogin } from '../../types/models';
 
@@ -13,6 +14,8 @@ vi.mock('../../api/client', async (importOriginal) => ({
   createRuntimeLogin: vi.fn(),
   discoverRuntimeLogins: vi.fn(),
   getDoctor: vi.fn(),
+  getInstalledRuntimes: vi.fn(),
+  openRuntimeLoginTerminal: vi.fn(),
   getRuntimeLoginSignIn: vi.fn(),
   importRuntimeLogin: vi.fn(),
   listHarbors: vi.fn(),
@@ -43,6 +46,8 @@ beforeEach(() => {
   vi.mocked(listHarbors).mockResolvedValue([harbor as never, { id: 'hbr_off', name: 'offline-box', connectionStatus: 'Disconnected', capabilities: [] } as never]);
   vi.mocked(getDoctor).mockResolvedValue([{ name: 'Claude Code', status: 'Pass', message: 'found' }, { name: 'Codex', status: 'Warn', message: 'codex not found on PATH' }]);
   vi.mocked(discoverRuntimeLogins).mockResolvedValue({ discoveredUtc: '', candidates: [] });
+  // An older server without GET /api/v1/runtimes/installed: the wizard falls back to the doctor checks.
+  vi.mocked(getInstalledRuntimes).mockRejectedValue(new Error('404'));
 });
 
 function renderWizard(onCreated = vi.fn(), onClose = vi.fn()) {
@@ -63,6 +68,21 @@ describe('Add login wizard', () => {
     expect(screen.getByRole('radio', { name: /offline-box/ })).toBeDisabled();
     expect(screen.getByRole('radio', { name: /Admiral host/ })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+  });
+
+  it('reads the Admiral host harnesses from the installed runtimes route, so none is left unchecked', async () => {
+    vi.mocked(getInstalledRuntimes).mockResolvedValue({ checkedUtc: '', runtimes: [
+      { name: 'ClaudeCode', available: true, detail: '/usr/local/bin/claude' }, { name: 'Codex', available: false, detail: 'codex not found' },
+      { name: 'Gemini', available: true, detail: null }, { name: 'Cursor', available: true, detail: null }, { name: 'Mux', available: true, detail: null },
+      { name: 'OpenCode', available: true, detail: null }, { name: 'Pi', available: false, detail: 'pi not found' }, { name: 'Antigravity', available: true, detail: '/usr/local/bin/agy' },
+    ] });
+    renderWizard();
+    await toHarness();
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Antigravity/ })).toBeEnabled());
+    expect(screen.getByRole('radio', { name: /OpenCode/ })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: /^pi/i })).toBeDisabled();
+    expect(screen.queryByText('Not checked')).toBeNull();
+    expect(getDoctor).not.toHaveBeenCalled();
   });
 
   it('enables only harnesses installed on the Admiral host', async () => {
@@ -103,7 +123,10 @@ describe('Add login wizard', () => {
     expect(screen.getByRole('button', { name: 'Copy command' })).toBeInTheDocument();
     expect(screen.getByText('Sign in as personal@example.com.')).toBeInTheDocument();
     expect(screen.getByText(/--device-auth/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open terminal on this Harbor' })).toBeDisabled();
+    vi.mocked(openRuntimeLoginTerminal).mockResolvedValue({ loginId: 'rlg_new', hostPlatform: 'Windows', opened: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Open sign-in terminal' }));
+    expect(await screen.findByText('A terminal opened on the host. Finish the sign-in there, then verify.')).toBeInTheDocument();
+    expect(openRuntimeLoginTerminal).toHaveBeenCalledWith('rlg_new');
     fireEvent.click(screen.getByRole('button', { name: 'I have signed in: verify' }));
     expect(await screen.findByText('Signed in.')).toBeInTheDocument();
     expect(verifyRuntimeLogin).toHaveBeenCalledWith('rlg_new');

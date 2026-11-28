@@ -235,6 +235,26 @@ describe('Planning session', () => {
     await waitFor(() => expect(getPathname()).toBe('/voyages/vyg_1'));
   });
 
+  it('dispatches with the chosen captain target (1.6.0 planning CaptainTarget)', async () => {
+    api.getPlanningSession.mockResolvedValue(detail({ messages: [message({}), reply] }));
+    api.dispatchPlanningSession.mockResolvedValue({ id: 'vyg_2' } as never);
+    await renderAt('/planning/pls_1');
+    await waitFor(() => expect(screen.getByText('Step 1: fix the login form.')).toBeTruthy());
+    await fireEvent.changeText(screen.getByTestId('planning-dispatch-description'), 'Do the plan');
+    await fireEvent.press(screen.getByTestId('planning-dispatch-target-mode'));
+    await fireEvent.press(await screen.findByTestId('planning-dispatch-target-mode-option-runtime'));
+    // A runtime target with no runtime is refused before anything is sent.
+    await fireEvent.press(screen.getByTestId('planning-dispatch'));
+    expect(await screen.findByText('Choose a runtime.')).toBeTruthy();
+    expect(api.dispatchPlanningSession).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('planning-dispatch-target-runtime'));
+    await fireEvent.press(await screen.findByTestId('planning-dispatch-target-runtime-option-Codex'));
+    await fireEvent.press(screen.getByTestId('planning-dispatch'));
+    await waitFor(() => expect(api.dispatchPlanningSession).toHaveBeenCalledWith('pls_1', expect.objectContaining({
+      description: 'Do the plan', captainTarget: { kind: 'Runtime', runtime: 'Codex', strategy: 'FirstAvailable', strict: true },
+    })));
+  });
+
   it('a finished reply shows its turn statistics behind an (i), as the dashboard does', async () => {
     const withMetrics = message({
       id: 'pmg_2', role: 'Assistant', sequence: 2, content: 'Step 1: fix the login form.',

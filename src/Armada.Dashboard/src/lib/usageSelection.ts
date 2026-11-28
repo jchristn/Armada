@@ -19,20 +19,22 @@ export const selectionReasons: Record<string, string> = {
   ReviewAuthorExcluded: 'usageSelection.reason.review', CaptainScopeMismatch: 'usageSelection.reason.ownership', WorkerEnvelopeIncompatible: 'usageSelection.reason.envelope',
   PlacementWaiting: 'usageSelection.reason.placement', LaunchRetryPending: 'usageSelection.reason.retry', VoyageNotRunnable: 'usageSelection.reason.voyage',
   FallbackPermissionRequired: 'usageSelection.reason.fallbackPermission', RoutingPreferenceExcluded: 'usageSelection.reason.routing', AuthorizedReserveException: 'usageSelection.reason.exception',
-  // 1.6.0 runtime login and captain target codes (plain English catalog keys).
-  LoginMismatch: 'This captain is not bound to the login the target names.',
-  TargetMismatch: 'This captain is not the captain, runtime or model the target names.',
-  LoginSignedOut: 'This captain\'s login is signed out, expired, unreachable or drained.',
-  LoginConcurrencyLimit: 'This captain\'s login is already running its maximum number of missions.',
-  LoginCooldown: 'This captain\'s login is cooling down after a provider limit.',
-  ApiKeyLogin: 'This captain\'s login uses an API key, so it has no plan limits to compare.',
-  LessRemainingAllowance: 'Another login has more allowance left.',
-  MoreRemainingAllowance: 'This login has more allowance left than the others.',
-  UnknownUsageRankedLast: 'Ranked after logins with known usage because this login has not reported usage.',
-  ApiKeyRankedAfterSubscription: 'Ranked after subscription logins with known allowance because it uses an API key.',
-  MoreApiKeySpend: 'This API key login spent more tokens in the recent window.',
-  LowerRoutingPreference: 'A captain earlier in the routing order was preferred.',
-  TieBreak: 'Tied on allowance; chosen by fewer active missions, then outcome score.',
+  // 1.6.0 runtime login and captain target codes: the shared reason text keys every surface renders.
+  LoginMismatch: 'usageSelection.reason.loginMismatch',
+  TargetMismatch: 'usageSelection.reason.targetMismatch',
+  LoginSignedOut: 'usageSelection.reason.loginSignedOut',
+  LoginInactive: 'usageSelection.reason.loginInactive',
+  LoginConcurrencyLimit: 'usageSelection.reason.loginConcurrency',
+  LoginCooldown: 'usageSelection.reason.loginCooldown',
+  ApiKeyLogin: 'usageSelection.reason.apiKeyLogin',
+  HarborLacksRuntimeLogins: 'usageSelection.reason.harborLacksLogins',
+  LessRemainingAllowance: 'usageSelection.reason.lessRemaining',
+  MoreRemainingAllowance: 'usageSelection.reason.moreRemaining',
+  UnknownUsageRankedLast: 'usageSelection.reason.unknownRankedLast',
+  ApiKeyRankedAfterSubscription: 'usageSelection.reason.apiKeyAfterSubscription',
+  MoreApiKeySpend: 'usageSelection.reason.moreApiKeySpend',
+  LowerRoutingPreference: 'usageSelection.reason.lowerPreference',
+  TieBreak: 'usageSelection.reason.tieBreak',
 };
 
 /** Where a target or strategy came from, as English catalog keys. */
@@ -66,8 +68,8 @@ export function routingBucketLabel(code: string | null | undefined): string {
 }
 
 /** Codes added in 1.6.0 for runtime logins and captain targets. */
-export const LOGIN_SELECTION_CODES: readonly string[] = ['LoginMismatch', 'TargetMismatch', 'LoginSignedOut', 'LoginConcurrencyLimit', 'LoginCooldown', 'ApiKeyLogin',
-  'LessRemainingAllowance', 'MoreRemainingAllowance', 'UnknownUsageRankedLast', 'ApiKeyRankedAfterSubscription', 'MoreApiKeySpend', 'LowerRoutingPreference', 'TieBreak'];
+export const LOGIN_SELECTION_CODES: readonly string[] = ['LoginMismatch', 'TargetMismatch', 'LoginSignedOut', 'LoginInactive', 'LoginConcurrencyLimit', 'LoginCooldown', 'ApiKeyLogin',
+  'HarborLacksRuntimeLogins', 'LessRemainingAllowance', 'MoreRemainingAllowance', 'UnknownUsageRankedLast', 'ApiKeyRankedAfterSubscription', 'MoreApiKeySpend', 'LowerRoutingPreference', 'TieBreak'];
 
 /** Every English catalog key the 1.6.0 additions render (for the i18n catalog test). */
 export const LOGIN_SELECTION_KEYS: string[] = [

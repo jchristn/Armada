@@ -30,6 +30,10 @@ export interface RuntimeLoginSettingsDraft {
   inheritedCredentialVariables: string[];
   apiKeyFileName: string;
   geminiForceFileStorage: boolean;
+  /** Periodic verification, automatic renewal, and the Admiral desktop sign-in terminal (1.6.0 switches). */
+  verificationEnabled: boolean;
+  renewalEnabled: boolean;
+  admiralOpensSignInTerminal: boolean;
   /** Environment variable each harness reads its API key from, keyed by runtime (AgentRuntimeEnum names). */
   apiKeyVariables: Record<string, string>;
   numbers: Record<RuntimeLoginNumberField, string>;
@@ -54,6 +58,9 @@ export function runtimeLoginDraft(settings: Partial<RuntimeLoginSettings> | null
     inheritedCredentialVariables: [...(launch.inheritedCredentialVariables ?? [])],
     apiKeyFileName: launch.apiKeyFileName ?? 'armada-api-key',
     geminiForceFileStorage: launch.geminiForceFileStorage ?? true,
+    verificationEnabled: s.verificationEnabled ?? true,
+    renewalEnabled: s.renewalEnabled ?? true,
+    admiralOpensSignInTerminal: s.admiralOpensSignInTerminal ?? false,
     apiKeyVariables: variables,
     numbers: {
       verifyIntervalMinutes: num('verifyIntervalMinutes', s.verifyIntervalMinutes),
@@ -92,7 +99,7 @@ export function validateRuntimeLoginDraft(draft: RuntimeLoginSettingsDraft): Rec
   return errors;
 }
 
-/** The whole RuntimeLogins group the settings route replaces (it sets every field, so none is omitted). */
+/** The whole RuntimeLogins group, every field set. */
 export function buildRuntimeLoginSettings(draft: RuntimeLoginSettingsDraft): RuntimeLoginSettings {
   const n = (field: RuntimeLoginNumberField) => Number(draft.numbers[field]);
   const variables: Record<string, string> = {};
@@ -108,6 +115,9 @@ export function buildRuntimeLoginSettings(draft: RuntimeLoginSettingsDraft): Run
     antigravityMinimumVersion: draft.antigravityMinimumVersion.trim(),
     antigravityKnownGoodVersions: draft.antigravityKnownGoodVersions.map((v) => v.trim()),
     antigravityProbeTimeoutSeconds: n('antigravityProbeTimeoutSeconds'),
+    verificationEnabled: draft.verificationEnabled,
+    renewalEnabled: draft.renewalEnabled,
+    admiralOpensSignInTerminal: draft.admiralOpensSignInTerminal,
     launch: {
       inheritedCredentialVariables: draft.inheritedCredentialVariables.map((v) => v.trim()).filter(Boolean),
       apiKeyFileName: draft.apiKeyFileName.trim(),
@@ -116,4 +126,25 @@ export function buildRuntimeLoginSettings(draft: RuntimeLoginSettingsDraft): Run
       geminiForceFileStorage: draft.geminiForceFileStorage,
     },
   };
+}
+
+/**
+ * Only the RuntimeLogins members that differ from `saved` (the settings route changes only the members sent, so a
+ * save never overwrites a member someone else changed meanwhile). Launch is sent with only its changed members.
+ */
+export function buildRuntimeLoginSettingsPatch(draft: RuntimeLoginSettingsDraft, saved: RuntimeLoginSettingsDraft): Partial<RuntimeLoginSettings> {
+  const next = buildRuntimeLoginSettings(draft);
+  const before = buildRuntimeLoginSettings(saved);
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const patch: Record<string, unknown> = {};
+  for (const key of Object.keys(next) as (keyof RuntimeLoginSettings)[]) {
+    if (key === 'launch') continue;
+    if (!same(next[key], before[key])) patch[key] = next[key];
+  }
+  const launch: Record<string, unknown> = {};
+  const nextLaunch = (next.launch ?? {}) as Record<string, unknown>;
+  const beforeLaunch = (before.launch ?? {}) as Record<string, unknown>;
+  for (const key of Object.keys(nextLaunch)) if (!same(nextLaunch[key], beforeLaunch[key])) launch[key] = nextLaunch[key];
+  if (Object.keys(launch).length > 0) patch.launch = launch;
+  return patch as Partial<RuntimeLoginSettings>;
 }

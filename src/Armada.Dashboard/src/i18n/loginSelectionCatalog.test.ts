@@ -34,7 +34,7 @@ describe('login selection and attention i18n catalog', () => {
     const catalog = JSON.parse(catalogSource) as I18nCatalog;
     const all = keys();
     expect(all).toContain('Runtime logins signed out or expired: {{count}}.');
-    expect(all).toContain('Another login has more allowance left.');
+    expect(all).toContain('usageSelection.reason.lessRemaining');
     const problems: string[] = [];
     for (const meta of catalog.supportedLocales) {
       if (meta.code === catalog.defaultLocale) continue;

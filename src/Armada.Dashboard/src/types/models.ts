@@ -293,6 +293,10 @@ export interface Captain {
   loginId?: string | null;
   /** Read-only summary of the bound login on captain reads; null without a login. Ignored on input. */
   login?: RuntimeLoginSummary | null;
+  /** Read-only (1.6.0): the Harbor this captain launches on, or null when it launches on the Admiral host. */
+  launchHarborId?: string | null;
+  /** Read-only (1.6.0): true when the captain launches on the Admiral host. */
+  launchesOnAdmiral?: boolean;
   state: string;
   processId: number | null;
   recoveryAttempts: number;
@@ -2934,6 +2938,8 @@ export interface PlanningSessionDispatchRequest {
   messageId?: string;
   title?: string;
   description?: string;
+  /** Who runs the dispatched missions (1.6.0); null keeps normal routing. */
+  captainTarget?: CaptainTarget | null;
 }
 
 export interface VoyageCreateRequest {
@@ -2978,6 +2984,8 @@ export interface UsageSelectionSettings {
   maximumUnsettledSeconds: number;
   decisionRetentionDays: number;
   maximumCandidates: number;
+  /** Hours of API-key token spend used to rank API-key logins (1 to 168, default 5). */
+  apiKeyWindowHours?: number;
 }
 export interface UsageSelectionCapabilities {
   strategies: CaptainSelectionStrategy[];
@@ -5206,6 +5214,9 @@ export interface CaptainSelectionPreview {
   selectedBand?: CaptainSelectionCandidateView['band'] | null;
   selectedAvailablePercent?: number | null;
   selectedRoutingBucket?: string | null;
+  /** 1.6.0: captains the target matched, and how many of them could take work now. */
+  candidateCount?: number;
+  eligibleCount?: number;
   candidates: EnumerationResult<CaptainSelectionCandidateView>;
 }
 export interface CaptainSelectionHistoryQuery {
@@ -5509,6 +5520,40 @@ export interface RuntimeLogin {
   active: boolean;
   createdUtc: string;
   lastUpdateUtc: string;
+  /** Compact usage summary, present only when the list asked for includeUsage. */
+  usage?: RuntimeLoginUsageSummary | null;
+}
+
+/** Compact usage of a login's captains (includeUsage on list and enumerate). Percents are 0 to 100 or null. */
+export interface RuntimeLoginUsageSummary {
+  fiveHourUsedPercent?: number | null;
+  fiveHourResetsUtc?: string | null;
+  weeklyUsedPercent?: number | null;
+  weeklyResetsUtc?: string | null;
+  remainingPercent?: number | null;
+  band?: CaptainSelectionCandidateView['band'];
+  observedUtc?: string | null;
+  stale?: boolean;
+  status?: UsageSnapshotView['status'] | null;
+  snapshotCount?: number;
+}
+
+/** POST /api/v1/runtime-logins/{id}/open-terminal. */
+export interface RuntimeLoginTerminalResult {
+  loginId: string;
+  harborId?: string | null;
+  hostPlatform: HostPlatform;
+  /** False when the host tried and no terminal started; run `command` by hand. */
+  opened: boolean;
+  message?: string | null;
+  command?: string | null;
+  workingDirectory?: string | null;
+}
+
+/** GET /api/v1/runtimes/installed: the Admiral host's harnesses, in the shape a Harbor advertises them. */
+export interface AdmiralRuntimeInventory {
+  runtimes: HarborCapability[];
+  checkedUtc: string;
 }
 
 /** Read-only login summary carried on captain reads. */
@@ -5555,6 +5600,8 @@ export interface RuntimeLoginQuery {
   accountEmail?: string;
   active?: boolean;
   sortBy?: RuntimeLoginSort;
+  /** Adds each row's compact usage summary (Usage). */
+  includeUsage?: boolean;
 }
 
 /** An untracked login location on a host. */
@@ -5642,8 +5689,15 @@ export interface RuntimeLoginApiKeyResult {
 export interface RuntimeLoginDrainResult {
   loginId: string;
   active: boolean;
+  /** At most 1000 ids; runningMissionCount is the full count. */
   runningMissionIds: string[];
+  runningMissionCount?: number;
   idle: boolean;
+  /** False when the login was already inactive. */
+  changed?: boolean;
+  /** The blocker admission holds new missions with (LoginInactive). */
+  holdReasonCode?: string;
+  checkedUtc?: string;
 }
 
 /** RuntimeLogins block of GET /api/v1/status/health. */
@@ -5682,6 +5736,12 @@ export interface RuntimeLoginLaunchSettings {
 export interface RuntimeLoginSettings {
   managedRoot: string;
   verifyIntervalMinutes: number;
+  /** Periodic verification of every login (default true). */
+  verificationEnabled?: boolean;
+  /** Automatic renewal of expiring sign-ins (default true). */
+  renewalEnabled?: boolean;
+  /** Admiral-host logins can open a sign-in terminal on the Admiral desktop (default false). */
+  admiralOpensSignInTerminal?: boolean;
   probeTimeoutSeconds: number;
   expiryWarningDays: number;
   identityDisplay: RuntimeLoginIdentityDisplay;

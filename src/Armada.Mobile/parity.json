@@ -1465,6 +1465,14 @@
     },
     {
       "kind": "api",
+      "key": "clearCaptainLogin",
+      "status": "implemented",
+      "mobile": "CaptainFormSheet",
+      "workstream": "ML-10.4",
+      "notes": "Host default login in the Login field sends an explicit null LoginId through the shared captain payload builder"
+    },
+    {
+      "kind": "api",
       "key": "clearProxySessionInstance",
       "status": "implemented",
       "mobile": "proxyApi.logoutInstance (AuthContext.proxyChangeInstance)",
@@ -2546,10 +2554,10 @@
     {
       "kind": "api",
       "key": "enumerateRuntimeLogins",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "ML-10.4",
-      "notes": "The POST body form of listRuntimeLogins; the app reads the same pages with the GET form."
+      "status": "implemented",
+      "mobile": "LoginsTab",
+      "workstream": "ML-14",
+      "notes": "Logins tab pages with IncludeUsage, so each row carries its usage summary (no request per row; UX1-M1)"
     },
     {
       "kind": "api",
@@ -2985,6 +2993,14 @@
     },
     {
       "kind": "api",
+      "key": "getInstalledRuntimes",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "ML-10.4",
+      "notes": "Only the Add login wizard uses it; mobile does not create logins or login directories from the phone (ML-10.4)"
+    },
+    {
+      "kind": "api",
       "key": "getJob",
       "status": "implemented",
       "mobile": "src/screens/activity/JobsScreen.tsx",
@@ -3283,9 +3299,9 @@
       "kind": "api",
       "key": "getRuntimeLoginUsage",
       "status": "implemented",
-      "mobile": "LoginsTab, RuntimeLoginDetailScreen",
+      "mobile": "RuntimeLoginDetailScreen",
       "workstream": "ML-10.4",
-      "notes": "five-hour and weekly bars per row and on the detail"
+      "notes": "five-hour and weekly bars on the detail; Logins tab rows use the list's usage summary (UX1-M1)"
     },
     {
       "kind": "api",
@@ -4075,9 +4091,9 @@
       "kind": "api",
       "key": "listRuntimeLoginCaptains",
       "status": "implemented",
-      "mobile": "LoginsTab, RuntimeLoginDetailScreen",
+      "mobile": "RuntimeLoginDetailScreen",
       "workstream": "ML-10.4",
-      "notes": "captain count per row; Captains on this login"
+      "notes": "Captains on this login; Logins tab row counts come from one captains read (UX1-M1)"
     },
     {
       "kind": "api",
@@ -4286,6 +4302,14 @@
       "mobile": "src/push/pushApi.ts (PushContext, Preferences)",
       "workstream": "W5.3",
       "notes": "this device's push registration: POST/PUT/DELETE /api/v1/push/devices and POST .../test (the dashboard has no push UI)"
+    },
+    {
+      "kind": "api",
+      "key": "openRuntimeLoginTerminal",
+      "status": "implemented",
+      "mobile": "RuntimeLoginDetailScreen",
+      "workstream": "ML-10.4",
+      "notes": "Open sign-in terminal on login detail (src/screens/captains/logins/loginsCompat.ts calls the same route)"
     },
     {
       "kind": "api",

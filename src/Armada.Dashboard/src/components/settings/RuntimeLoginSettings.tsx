@@ -5,7 +5,7 @@ import { useLocale } from '../../context/LocaleContext';
 import ListEditor from './ListEditor';
 import { runtimeLabel } from '../../lib/runtimeLogins';
 import {
-  buildRuntimeLoginSettings, RUNTIME_LOGIN_RANGES, runtimeLoginDraft, validateRuntimeLoginDraft,
+  buildRuntimeLoginSettingsPatch, RUNTIME_LOGIN_RANGES, runtimeLoginDraft, validateRuntimeLoginDraft,
   type RuntimeLoginNumberField, type RuntimeLoginSettingsDraft,
 } from '../../lib/runtimeLoginSettings';
 
@@ -21,8 +21,8 @@ interface RuntimeLoginSettingsProps {
 /**
  * Settings page section for runtime logins (`RuntimeLogins`): where managed login directories live, how often logins
  * are verified and their usage refreshed, when to warn before a sign-in expires, how account emails are shown, idle
- * renewal, the Antigravity version gate, and how API keys reach a harness at launch. Saves the whole group, which
- * the Admiral applies live (no restart).
+ * renewal, the Antigravity version gate, and how API keys reach a harness at launch. Saves only the members that
+ * changed, which the Admiral applies live (no restart).
  */
 export default function RuntimeLoginSettings({ runtimeLogins, locked, onSaved, notify }: RuntimeLoginSettingsProps) {
   const { t } = useLocale();
@@ -44,7 +44,7 @@ export default function RuntimeLoginSettings({ runtimeLogins, locked, onSaved, n
     if (!valid) return;
     setSaving(true);
     try {
-      const updated = await updateSettings({ runtimeLogins: buildRuntimeLoginSettings(draft) });
+      const updated = await updateSettings({ runtimeLogins: buildRuntimeLoginSettingsPatch(draft, runtimeLoginDraft(runtimeLogins)) as RuntimeLoginSettingsData });
       setDirty(false);
       onSaved(updated as Record<string, unknown>);
       notify('success', t('Runtime login settings saved and applied.'));
@@ -85,6 +85,18 @@ export default function RuntimeLoginSettings({ runtimeLogins, locked, onSaved, n
     );
   }
 
+  function toggle(id: string, checked: boolean, onChange: (v: boolean) => void, label: string, text: string) {
+    return (
+      <div className="form-group">
+        <label className="checkbox-row" htmlFor={id} title={text} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-describedby={`${id}-help`} />
+          <span>{label}</span>
+        </label>
+        {help(id, text)}
+      </div>
+    );
+  }
+
   const variableRuntimes = Object.keys(draft.apiKeyVariables).sort();
 
   return (
@@ -96,6 +108,12 @@ export default function RuntimeLoginSettings({ runtimeLogins, locked, onSaved, n
       <fieldset disabled={locked} className="settings-fieldset">
         <h4>{t('Verification and usage')}</h4>
         <div className="settings-grid">
+          {toggle('rl-verify-on', draft.verificationEnabled, (v) => update({ verificationEnabled: v }), t('Verify logins on a schedule'),
+            t('Checks every login on its host at the verify interval. When off, a login is checked only when someone verifies it.'))}
+          {toggle('rl-renew-on', draft.renewalEnabled, (v) => update({ renewalEnabled: v }), t('Renew sign-ins automatically'),
+            t('Renews a sign-in before it expires when the harness supports it. When off, an expiring login needs a manual sign-in.'))}
+          {toggle('rl-admiral-terminal', draft.admiralOpensSignInTerminal, (v) => update({ admiralOpensSignInTerminal: v }), t('Open sign-in terminals on the Admiral desktop'),
+            t('Lets Open sign-in terminal start a terminal on the Admiral host for its own logins. Turn on only when the Admiral runs in a desktop session someone sits at.'))}
           {numberInput('rl-verify', 'verifyIntervalMinutes', t('Verify every (minutes)'), t('How often each active login is checked on its host. A login that is signed out or expired holds its captains until it verifies again.'))}
           {numberInput('rl-probe-timeout', 'probeTimeoutSeconds', t('Check timeout (seconds)'), t('How long one sign-in check may run on the host before it counts as failed.'))}
           {numberInput('rl-expiry', 'expiryWarningDays', t('Warn before expiry (days)'), t('Home and the Logins tab warn when a sign-in expires within this many days.'))}

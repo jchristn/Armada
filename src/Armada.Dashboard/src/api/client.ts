@@ -1,6 +1,6 @@
 import type { MissionAttemptHistory, StageSubmission } from '../types/models';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models';
-import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, CaptainTargetPreviewRequest } from '../types/models';
+import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability';
 import type {
   ScopeEnum,
@@ -2783,6 +2783,7 @@ function runtimeLoginQuery(query: RuntimeLoginQuery = {}): string {
     status: query.status, name: query.name, accountEmail: query.accountEmail,
     active: query.active === undefined ? undefined : String(query.active),
     sortBy: query.sortBy,
+    includeUsage: query.includeUsage ? 'true' : undefined,
   });
 }
 const loginPath = (id: string) => `/api/v1/runtime-logins/${encodeURIComponent(id)}`;
@@ -2820,6 +2821,13 @@ export const importRuntimeLogin = (id: string, body: RuntimeLoginImportRequest =
 /** Write-only: set the login's API key on its host; returns only the preview. */
 export const setRuntimeLoginApiKey = (id: string, apiKey: string) =>
   put<RuntimeLoginApiKeyResult>(`${loginPath(id)}/api-key`, { apiKey });
+/** Open a terminal on the login's host desktop that runs its sign-in command (only when the sign-in guidance says CanOpenTerminal). */
+export const openRuntimeLoginTerminal = (id: string) =>
+  post<RuntimeLoginTerminalResult>(`${loginPath(id)}/open-terminal`, {}, { timeout: 60000 });
+/** The runtimes installed on the Admiral host, in the shape a Harbor advertises them. */
+export const getInstalledRuntimes = () => get<AdmiralRuntimeInventory>('/api/v1/runtimes/installed', { timeout: 60000 });
+/** Unbind a captain from its login (back to the host default login): sends an explicit null LoginId. */
+export const clearCaptainLogin = (id: string) => put<Captain>(`/api/v1/captains/${encodeURIComponent(id)}`, { loginId: null });
 /** Stop new missions on the login and report what still runs. */
 export const drainRuntimeLogin = (id: string) => post<RuntimeLoginDrainResult>(`${loginPath(id)}/drain`, {});
 /** Who would run work for a captain target (and optional persona) right now, and the runner-up; never writes. */
