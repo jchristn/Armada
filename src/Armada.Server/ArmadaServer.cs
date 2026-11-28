@@ -421,7 +421,11 @@ namespace Armada.Server
                 // other login holds): wake the one dispatcher instead of waiting for its next interval.
                 admiralService.RequestDispatch();
             };
-            _RuntimeLogins.OnRenewalFailing = evt => _WebSocketHub?.BroadcastRuntimeLoginRenewalFailed(evt);
+            _RuntimeLogins.OnRenewalFailing = evt =>
+            {
+                _WebSocketHub?.BroadcastRuntimeLoginRenewalFailed(evt);
+                _PushNotifications?.OnRuntimeLoginRenewalFailed(evt);
+            };
             _FleetCategorizationService = new FleetCategorizationService(_Database, _Settings, _JobService, new CaptainPromptRunner(_RuntimeFactory, _Logging) { Settings = _Settings }, _PromptTemplateService, _Logging);
             _VesselImportService = new VesselImportService(_Database, _Settings, new VesselDiscoveryService(_Database, _Settings), _VesselService, _JobService, _Logging, _FleetCategorizationService);
             _Workspace = new WorkspaceService();
@@ -515,7 +519,13 @@ namespace Armada.Server
             _RuntimeLoginOperations = loginOperations;
             _RuntimeLoginVerification = new RuntimeLoginVerificationService(loginOperations, _Database, _Settings.RuntimeLogins, _Logging);
             _RuntimeLoginVerification.OnNotification = (notifiedLogin, eventType) =>
-                EmitEventAsync(eventType, "Runtime login " + notifiedLogin.Name + " (" + notifiedLogin.Runtime + "): " + (notifiedLogin.StatusDetail ?? notifiedLogin.Status.ToString()), "runtime_login", notifiedLogin.Id);
+            {
+                // Push RuntimeLogin: a sign-out reaches the owner's and the tenant admins' devices (expiry warnings stay
+                // in the event log and the notification center).
+                if (String.Equals(eventType, RuntimeLoginVerificationService.SignedOutEventType, StringComparison.Ordinal))
+                    _PushNotifications?.OnRuntimeLoginSignedOut(notifiedLogin);
+                return EmitEventAsync(eventType, "Runtime login " + notifiedLogin.Name + " (" + notifiedLogin.Runtime + "): " + (notifiedLogin.StatusDetail ?? notifiedLogin.Status.ToString()), "runtime_login", notifiedLogin.Id);
+            };
             _HarborMetricsRecorder = new HarborMetricsRecorder(_Database, _Logging, _Settings.Harbor);
             _HarborConnectionManager.RestoredJobReconnectGrace = TimeSpan.FromSeconds(_Settings.Harbor.HeartbeatTimeoutSeconds);
             _HarborConnectionManager.Metrics = _HarborMetricsRecorder;

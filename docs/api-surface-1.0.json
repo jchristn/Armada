@@ -32983,8 +32983,8 @@
     },
     {
       "key": "push.categories",
-      "type": "array<enum PushCategoryEnum (AskProposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionEscalated|RecoveryExhausted)>",
-      "default": "[\"AskProposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionEscalated\",\"RecoveryExhausted\"]",
+      "type": "array<enum PushCategoryEnum (AskProposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionEscalated|RecoveryExhausted|RuntimeLogin)>",
+      "default": "[\"AskProposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionEscalated\",\"RecoveryExhausted\",\"RuntimeLogin\"]",
       "experimental": false
     },
     {

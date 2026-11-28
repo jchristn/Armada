@@ -12688,7 +12688,10 @@ Ownership scope for Category B configuration entities (see [Data Scoping](#data-
 `AskProposal`, `CliPermission`, `MissionReview`, `DeploymentApproval`, `MissionFailed`, `LandingFailed`,
 `CaptainStalled`, `VoyageFinished`, `ModelAlert`, `MissionEscalated` (kind `escalated`, once per applied escalation),
 `RecoveryExhausted` (kind `recovery_exhausted`, once per recovery incident that used up its rescue budget; sent to the
-owner and the tenant's admins) (see [Push Notifications](#push-notifications)).
+owner and the tenant's admins), `RuntimeLogin` (1.6.0: kind `login_signed_out` when verification finds a login signed
+out or expired, once until it verifies again, and kind `login_renewal_failed` when its automatic renewal fails twice in
+a row; `entityId` is the login id and `url` is `/captains/logins/{id}`; sent to the login's owner and the tenant's
+admins; expiry warnings are not pushed) (see [Push Notifications](#push-notifications)).
 
 #### PushTestStatusEnum
 

@@ -329,6 +329,30 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// Hook for a runtime login that verification found signed out or expired: announced once per sign-out (until
+        /// the login verifies again) to the login's owner and the tenant's admins, on devices that enable RuntimeLogin.
+        /// </summary>
+        /// <param name="login">The login after verification.</param>
+        public void OnRuntimeLoginSignedOut(RuntimeLogin? login)
+        {
+            if (login == null || String.IsNullOrEmpty(login.Id)) return;
+            bool signedOut = login.Status == RuntimeLoginStatusEnum.SignedOut || login.Status == RuntimeLoginStatusEnum.Expired;
+            if (!IsNewState("runtime_login:" + login.Id, signedOut ? "signed_out" : "signed_in")) return;
+            if (signedOut) Enqueue(FromRuntimeLoginSignedOut(login));
+        }
+
+        /// <summary>
+        /// Hook for a runtime login whose automatic renewal failed twice in a row (the <c>login.renewal_failed</c>
+        /// event): announced to the login's owner and the tenant's admins, on devices that enable RuntimeLogin.
+        /// </summary>
+        /// <param name="evt">The renewal failure event (entity type runtime_login).</param>
+        public void OnRuntimeLoginRenewalFailed(ArmadaEvent? evt)
+        {
+            if (evt == null || String.IsNullOrEmpty(evt.EntityId)) return;
+            Enqueue(FromRuntimeLoginRenewalFailed(evt));
+        }
+
+        /// <summary>
         /// Hook for a new Ask proposal: a pending proposal is announced to the thread owner.
         /// </summary>
         /// <param name="proposal">Proposal.</param>
@@ -412,6 +436,7 @@ namespace Armada.Core.Services.Push
                 case PushCategoryEnum.MissionReview:
                 case PushCategoryEnum.DeploymentApproval:
                 case PushCategoryEnum.RecoveryExhausted:
+                case PushCategoryEnum.RuntimeLogin:
                     if (owner != null) chosen.Add(owner);
                     chosen.AddRange(admins);
                     break;
@@ -840,6 +865,49 @@ namespace Armada.Core.Services.Push
             occurrence.EntityId = alert.Id;
             occurrence.TenantId = alert.TenantId;
             occurrence.Url = "/inbox?modelAlert=" + alert.Id;
+            return occurrence;
+        }
+
+        /// <summary>
+        /// Occurrence for a runtime login that signed out or expired. Carries no account email.
+        /// </summary>
+        /// <param name="login">The login.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when login is null.</exception>
+        public static PushOccurrence FromRuntimeLoginSignedOut(RuntimeLogin login)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            PushOccurrence occurrence = new PushOccurrence();
+            occurrence.Category = PushCategoryEnum.RuntimeLogin;
+            occurrence.Kind = PushNotificationKinds.LoginSignedOut;
+            occurrence.Title = login.Status == RuntimeLoginStatusEnum.Expired ? "Runtime login expired" : "Runtime login signed out";
+            occurrence.Body = "Login " + Quote(login.Name) + " (" + login.Runtime + ") needs a new sign-in; its idle captains are held until it verifies.";
+            occurrence.EntityId = login.Id;
+            occurrence.TenantId = login.TenantId;
+            occurrence.OwnerUserId = login.UserId;
+            occurrence.Url = "/captains/logins/" + login.Id;
+            return occurrence;
+        }
+
+        /// <summary>
+        /// Occurrence for a runtime login whose automatic renewal failed twice in a row, built from its
+        /// <c>login.renewal_failed</c> event (entity id is the login id).
+        /// </summary>
+        /// <param name="evt">The renewal failure event.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when evt is null.</exception>
+        public static PushOccurrence FromRuntimeLoginRenewalFailed(ArmadaEvent evt)
+        {
+            if (evt == null) throw new ArgumentNullException(nameof(evt));
+            PushOccurrence occurrence = new PushOccurrence();
+            occurrence.Category = PushCategoryEnum.RuntimeLogin;
+            occurrence.Kind = PushNotificationKinds.LoginRenewalFailed;
+            occurrence.Title = "Runtime login renewal failing";
+            occurrence.Body = PushContentFormatter.Clean(evt.Message, 200);
+            occurrence.EntityId = evt.EntityId ?? String.Empty;
+            occurrence.TenantId = evt.TenantId;
+            occurrence.OwnerUserId = evt.UserId;
+            occurrence.Url = "/captains/logins/" + evt.EntityId;
             return occurrence;
         }
 

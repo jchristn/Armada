@@ -1413,7 +1413,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `promptVariantCompactMaxContextTokens` | int | `32768` |  |
 | `promptVariantLeanMaxContextTokens` | int | `65536` |  |
 | `push` | object |  |  |
-| `push.categories` | array<enum PushCategoryEnum (AskProposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionEscalated\|RecoveryExhausted)> | `["AskProposal","CliPermission","MissionReview","DeploymentApproval","MissionF...` |  |
+| `push.categories` | array<enum PushCategoryEnum (AskProposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionEscalated\|RecoveryExhausted\|RuntimeLogin)> | `["AskProposal","CliPermission","MissionReview","DeploymentApproval","MissionF...` |  |
 | `push.dedupeWindowSeconds` | int | `300` |  |
 | `push.enabled` | bool | `true` |  |
 | `push.expoAccessToken` | string | `null` |  |

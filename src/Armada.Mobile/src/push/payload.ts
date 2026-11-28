@@ -31,9 +31,8 @@ export const PUSH_KINDS = [
   // values (registering an unknown category would be refused).
   'escalated',
   'recovery_exhausted',
-  // A runtime login signed out or expired, or its automatic renewal failed twice (1.6.0). Both open the login; never
-  // Approve / Deny. Accepted ahead of the server: the Admiral has no push category for runtime logins yet, so the app
-  // shows them in the notification center from the live events (login.changed, login.renewal_failed) meanwhile.
+  // A runtime login signed out or expired, or its automatic renewal failed twice (1.6.0, push category RuntimeLogin).
+  // Both open the login; never Approve / Deny.
   'login_signed_out',
   'login_renewal_failed',
   'test',

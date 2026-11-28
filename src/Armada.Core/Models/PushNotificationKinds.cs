@@ -41,6 +41,12 @@ namespace Armada.Core.Models
         /// <summary>A failed mission used up its autonomous rescue budget.</summary>
         public const string RecoveryExhausted = "recovery_exhausted";
 
+        /// <summary>A runtime login signed out or expired (category RuntimeLogin); opens the login.</summary>
+        public const string LoginSignedOut = "login_signed_out";
+
+        /// <summary>A runtime login's automatic renewal failed twice in a row (category RuntimeLogin); opens the login.</summary>
+        public const string LoginRenewalFailed = "login_renewal_failed";
+
         /// <summary>A test push sent from POST /api/v1/push/devices/{id}/test.</summary>
         public const string Test = "test";
 

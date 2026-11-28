@@ -16,6 +16,7 @@ export const PUSH_CATEGORIES = [
   'ModelAlert',
   'MissionEscalated',
   'RecoveryExhausted',
+  'RuntimeLogin',
 ] as const;
 
 export type PushCategory = (typeof PUSH_CATEGORIES)[number];
