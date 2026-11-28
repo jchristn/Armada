@@ -1,0 +1,301 @@
+namespace Armada.Harbor
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Client;
+    using Armada.Client.Models;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Runtimes.Logins;
+    using Avalonia.Threading;
+
+    /// <summary>
+    /// This computer's harness logins for the Logins tab and the tray warning (ML-10.2): discovery and probing here (the
+    /// default location of each installed harness and the directories under the managed root), joined with the Admiral's
+    /// records of the logins it tracks on this Harbor when the Admiral can be asked. Rescans on the RuntimeLogins verify
+    /// interval and on request; carries out Verify, Sign in (a terminal on this desktop) and Adopt. Raises
+    /// <see cref="Changed"/> on the UI thread. Never reads or shows a credential.
+    /// </summary>
+    public class HarborLoginMonitor
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Raised on the UI thread when the entries, the scan state or the warning change.
+        /// </summary>
+        public event EventHandler? Changed;
+
+        /// <summary>
+        /// The logins found at the last scan, ordered by harness. Replace-only: read it, do not edit it.
+        /// </summary>
+        public List<RuntimeLoginLocalEntry> Entries { get; private set; } = new List<RuntimeLoginLocalEntry>();
+
+        /// <summary>
+        /// When the last scan finished, or null before the first.
+        /// </summary>
+        public DateTime? LastScanUtc { get; private set; } = null;
+
+        /// <summary>
+        /// True while a scan runs.
+        /// </summary>
+        public bool Scanning { get; private set; } = false;
+
+        /// <summary>
+        /// Why the Admiral's view of this Harbor's logins is missing from the last scan, or null when it is included.
+        /// </summary>
+        public string? AdmiralNote { get; private set; } = null;
+
+        /// <summary>
+        /// Why the last scan failed, or null.
+        /// </summary>
+        public string? ScanError { get; private set; } = null;
+
+        /// <summary>
+        /// The tray warning (see <see cref="RuntimeLoginLocalInventory.SignedOutWarning"/>), or null.
+        /// </summary>
+        public string? Warning { get; private set; } = null;
+
+        /// <summary>
+        /// Whether the Admiral's view was part of the last scan, so Adopt and Admiral-side Verify can be offered.
+        /// </summary>
+        public bool AdmiralAvailable => LastScanUtc.HasValue && AdmiralNote == null;
+
+        #endregion
+
+        #region Private-Members
+
+        private const int _FirstScanDelayMs = 15000;
+        private const int _AdmiralPageSize = 500;
+        private const int _AdmiralMaxPages = 10;
+
+        private readonly HarborSession _Session;
+        private readonly RuntimeLoginHostOperations _Operations;
+        private readonly RuntimeLoginLocalInventory _Inventory;
+        private readonly RuntimeLoginTerminalLauncher _Terminal;
+        private readonly SemaphoreSlim _ScanLock = new SemaphoreSlim(1, 1);
+        private DispatcherTimer? _Timer = null;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate. Applies the Harbor's RuntimeLogins settings to this process's login planner.
+        /// </summary>
+        /// <param name="session">Harbor session.</param>
+        /// <exception cref="ArgumentNullException">session is null.</exception>
+        public HarborLoginMonitor(HarborSession session)
+        {
+            _Session = session ?? throw new ArgumentNullException(nameof(session));
+            RuntimeLoginHost.Configure(_Session.Settings.RuntimeLogins);
+            _Operations = new RuntimeLoginHostOperations();
+            _Inventory = new RuntimeLoginLocalInventory(_Operations);
+            _Terminal = new RuntimeLoginTerminalLauncher(_Operations, Path.Combine(HarborAppSettings.SettingsDirectory(), "launchers"));
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Start the periodic scan: once shortly after startup, then every RuntimeLogins.VerifyIntervalMinutes.
+        /// </summary>
+        public void Start()
+        {
+            if (_Timer != null) return;
+            _Timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(_Session.Settings.RuntimeLogins.VerifyIntervalMinutes) };
+            _Timer.Tick += (sender, args) => _ = RefreshAsync();
+            _Timer.Start();
+            DispatcherTimer.RunOnce(() => _ = RefreshAsync(), TimeSpan.FromMilliseconds(_FirstScanDelayMs));
+        }
+
+        /// <summary>
+        /// Scan now: discover and probe on this computer, and read the Admiral's records when it can be asked. A scan
+        /// already running is not repeated.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        public async Task RefreshAsync(CancellationToken token = default)
+        {
+            if (!await _ScanLock.WaitAsync(0, token).ConfigureAwait(true)) return;
+            try
+            {
+                Scanning = true;
+                RaiseChanged();
+                HarborAdmiralLogins admiral = await ReadAdmiralAsync(token).ConfigureAwait(true);
+                string? managedRoot = _Session.Settings.RuntimeLogins.ManagedRoot;
+                int timeout = _Session.Settings.RuntimeLogins.ProbeTimeoutSeconds;
+                try
+                {
+                    List<RuntimeLoginLocalEntry> entries = await Task.Run(() => _Inventory.ScanAsync(managedRoot, admiral.Logins, timeout, token), token).ConfigureAwait(true);
+                    Entries = entries;
+                    ScanError = null;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
+                {
+                    ScanError = "Could not scan this computer's logins: " + ex.Message;
+                }
+
+                AdmiralNote = admiral.Note;
+                LastScanUtc = DateTime.UtcNow;
+                Warning = RuntimeLoginLocalInventory.SignedOutWarning(Entries);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                Scanning = false;
+                _ScanLock.Release();
+                RaiseChanged();
+            }
+        }
+
+        /// <summary>
+        /// Verify one login: probe it on this computer, and ask the Admiral to record a fresh verification when it tracks
+        /// the login.
+        /// </summary>
+        /// <param name="entry">The login.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A sentence for the operator.</returns>
+        /// <exception cref="ArgumentNullException">entry is null.</exception>
+        public async Task<string> VerifyAsync(RuntimeLoginLocalEntry entry, CancellationToken token = default)
+        {
+            if (entry == null) throw new ArgumentNullException(nameof(entry));
+            int timeout = _Session.Settings.RuntimeLogins.ProbeTimeoutSeconds;
+            await Task.Run(() => _Inventory.ProbeAsync(entry, timeout, token), token).ConfigureAwait(true);
+            string result = RuntimeLoginLocalInventory.RuntimeName(entry.Runtime) + " " + entry.Label + ": " + HarborLoginText.Status(entry.Status) + ".";
+
+            if (entry.IsTracked)
+            {
+                using (ArmadaClient? client = _Session.CreateClient(Math.Max(30000, (timeout + 10) * 1000)))
+                {
+                    if (client != null)
+                    {
+                        try
+                        {
+                            RuntimeLogin? verified = await client.RuntimeLogins.VerifyAsync(entry.LoginId!, token).ConfigureAwait(true);
+                            if (verified != null)
+                            {
+                                entry.AdmiralStatus = verified.Status;
+                                entry.AdmiralStatusDetail = verified.StatusDetail;
+                                result += " The Admiral recorded it.";
+                            }
+                        }
+                        catch (ArmadaApiException ex)
+                        {
+                            result += " The Admiral did not record it: " + HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal);
+                        }
+                    }
+                }
+            }
+
+            Warning = RuntimeLoginLocalInventory.SignedOutWarning(Entries);
+            RaiseChanged();
+            return result;
+        }
+
+        /// <summary>
+        /// Open a terminal on this desktop that runs the login's sign-in command in its directory.
+        /// </summary>
+        /// <param name="entry">The login.</param>
+        /// <returns>What happened.</returns>
+        /// <exception cref="ArgumentNullException">entry is null.</exception>
+        public RuntimeLoginTerminalOutcome OpenSignIn(RuntimeLoginLocalEntry entry)
+        {
+            if (entry == null) throw new ArgumentNullException(nameof(entry));
+            return _Terminal.OpenSignIn(entry.Runtime, entry.Name, entry.Mode, entry.ConfigDirectory);
+        }
+
+        /// <summary>
+        /// Ask the Admiral to track an untracked login on this Harbor (in place, never moved) and verify it, then rescan.
+        /// </summary>
+        /// <param name="entry">The login.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A sentence for the operator.</returns>
+        /// <exception cref="ArgumentNullException">entry is null.</exception>
+        public async Task<string> AdoptAsync(RuntimeLoginLocalEntry entry, CancellationToken token = default)
+        {
+            if (entry == null) throw new ArgumentNullException(nameof(entry));
+            if (entry.IsTracked) return "The Admiral already tracks this login.";
+
+            RuntimeLoginAdoptRequest request = new RuntimeLoginAdoptRequest
+            {
+                Name = HarborLoginText.AdoptName(entry),
+                Runtime = entry.Runtime,
+                HarborId = _Session.Settings.HarborId,
+                Mode = entry.Mode,
+                ConfigDirectory = entry.Mode == RuntimeLoginModeEnum.HostDefault ? null : entry.ConfigDirectory
+            };
+
+            string result;
+            using (ArmadaClient? client = _Session.CreateClient(60000))
+            {
+                if (client == null) return "The Admiral address is not a ws:// or wss:// address, so the Admiral cannot be asked.";
+                try
+                {
+                    RuntimeLogin? adopted = await client.RuntimeLogins.AdoptAsync(request, token).ConfigureAwait(true);
+                    result = adopted == null
+                        ? "The Admiral did not answer the adopt request."
+                        : "The Admiral now tracks " + RuntimeLoginLocalInventory.RuntimeName(adopted.Runtime) + " login " + adopted.Name + " (" + adopted.Id + ").";
+                }
+                catch (ArmadaApiException ex)
+                {
+                    return "Could not adopt the login: " + HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal);
+                }
+            }
+
+            await RefreshAsync(token).ConfigureAwait(true);
+            return result;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task<HarborAdmiralLogins> ReadAdmiralAsync(CancellationToken token)
+        {
+            HarborAdmiralLogins result = new HarborAdmiralLogins();
+            using (ArmadaClient? client = _Session.CreateClient(10000))
+            {
+                if (client == null)
+                {
+                    result.Note = "The Admiral address is not a ws:// or wss:// address, so only this computer's view is shown.";
+                    return result;
+                }
+
+                List<RuntimeLogin> logins = new List<RuntimeLogin>();
+                try
+                {
+                    for (int page = 1; page <= _AdmiralMaxPages; page++)
+                    {
+                        RuntimeLoginQuery query = new RuntimeLoginQuery { HarborId = _Session.Settings.HarborId, PageNumber = page, PageSize = _AdmiralPageSize };
+                        EnumerationResult<RuntimeLogin>? found = await client.RuntimeLogins.EnumerateAsync(query, token).ConfigureAwait(true);
+                        if (found == null) break;
+                        logins.AddRange(found.Objects);
+                        if (page >= found.TotalPages) break;
+                    }
+                }
+                catch (ArmadaApiException ex)
+                {
+                    result.Note = "The Admiral's records are not shown: " + HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal);
+                    return result;
+                }
+
+                result.Logins = logins;
+                return result;
+            }
+        }
+
+        private void RaiseChanged()
+        {
+            if (Dispatcher.UIThread.CheckAccess()) Changed?.Invoke(this, EventArgs.Empty);
+            else Dispatcher.UIThread.Post(() => Changed?.Invoke(this, EventArgs.Empty));
+        }
+
+        #endregion
+    }
+}

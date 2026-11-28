@@ -13,6 +13,11 @@ namespace Armada.Harbor
         string StatusLine { get; }
 
         /// <summary>
+        /// The tray's login warning, for example "Claude Code login Personal is signed out", or null to hide it.
+        /// </summary>
+        string? WarningLine { get; }
+
+        /// <summary>
         /// True when the command can run now.
         /// </summary>
         /// <param name="command">Command.</param>

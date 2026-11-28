@@ -41,6 +41,11 @@ namespace Armada.Core.Hosting
         Logs,
 
         /// <summary>
+        /// Open the Status window on its Logins tab (this computer's harness logins).
+        /// </summary>
+        Logins,
+
+        /// <summary>
         /// Start the link loop.
         /// </summary>
         Connect,

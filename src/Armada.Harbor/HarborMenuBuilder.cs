@@ -21,6 +21,7 @@ namespace Armada.Harbor
         private readonly List<NativeMenuItem> _CommandItems = new List<NativeMenuItem>();
         private readonly Dictionary<NativeMenuItem, HarborMenuCommandEnum> _Commands = new Dictionary<NativeMenuItem, HarborMenuCommandEnum>();
         private readonly List<NativeMenuItem> _StatusItems = new List<NativeMenuItem>();
+        private readonly List<NativeMenuItem> _WarningItems = new List<NativeMenuItem>();
 
         #endregion
 
@@ -81,6 +82,7 @@ namespace Armada.Harbor
                 _Commands.Remove(item);
                 _CommandItems.Remove(item);
                 _StatusItems.Remove(item);
+                _WarningItems.Remove(item);
                 Release(item.Menu);
             }
         }
@@ -109,6 +111,12 @@ namespace Armada.Harbor
             {
                 if (!String.Equals(item.Header, status, StringComparison.Ordinal)) item.Header = status;
             }
+
+            string? warning = _Host.WarningLine;
+            foreach (NativeMenuItem item in _WarningItems)
+            {
+                ApplyWarning(item, warning);
+            }
         }
 
         #endregion
@@ -130,6 +138,18 @@ namespace Armada.Harbor
                     _StatusItems.Add(status);
                     menu.Items.Add(status);
                 }
+                else if (entry.IsWarningLine && entry.Command.HasValue)
+                {
+                    HarborMenuCommandEnum command = entry.Command.Value;
+                    NativeMenuItem warning = new NativeMenuItem();
+                    warning.Click += (sender, args) =>
+                    {
+                        if (_Host.CanExecute(command)) _Host.Execute(command);
+                    };
+                    ApplyWarning(warning, _Host.WarningLine);
+                    _WarningItems.Add(warning);
+                    menu.Items.Add(warning);
+                }
                 else if (entry.Children != null)
                 {
                     menu.Items.Add(new NativeMenuItem { Header = entry.Header, Menu = Build(entry.Children, tray) });
@@ -149,6 +169,14 @@ namespace Armada.Harbor
             }
 
             return menu;
+        }
+
+        private static void ApplyWarning(NativeMenuItem item, string? warning)
+        {
+            bool visible = !String.IsNullOrEmpty(warning);
+            string header = visible ? "Warning: " + warning : String.Empty;
+            if (item.IsVisible != visible) item.IsVisible = visible;
+            if (!String.Equals(item.Header, header, StringComparison.Ordinal)) item.Header = header;
         }
 
         private static Key? ToKey(HarborMenuKeyEnum key)

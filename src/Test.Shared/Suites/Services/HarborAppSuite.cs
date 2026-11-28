@@ -123,6 +123,16 @@ namespace Test.Shared.Suites.Services
 
                 List<HarborMenuEntry> tray = HarborMenuLayout.TrayMenu();
                 AssertTrue(tray[0].IsStatusLine, "the tray starts with the link status");
+                AssertTrue(tray[1].IsWarningLine, "the login warning follows the link status");
+                AssertEqual(HarborMenuCommandEnum.Logins, tray[1].Command, "the login warning opens the Logins tab");
+                AssertEqual(1, tray.Count(e => e.IsWarningLine), "one login warning in the tray");
+                foreach (bool isMacOS in new bool[] { true, false })
+                {
+                    List<HarborMenuEntry> viewMenu = HarborMenuLayout.WindowMenu(isMacOS).First(e => e.Header == "View").Children!;
+                    HarborMenuEntry logins = viewMenu.First(e => e.Command == HarborMenuCommandEnum.Logins);
+                    AssertEqual("Logins", logins.Header, "View > Logins (macOS " + isMacOS + ")");
+                    AssertFalse(logins.IsWarningLine, "the View menu item is a plain item");
+                }
                 AssertTrue(Flatten(tray).All(e => e.Key == HarborMenuKeyEnum.None), "tray items carry no shortcuts");
                 AssertEqual(HarborMenuCommandEnum.Quit, tray[tray.Count - 1].Command, "Quit is last in the tray");
             }));

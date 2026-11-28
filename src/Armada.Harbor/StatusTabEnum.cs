@@ -20,6 +20,11 @@ namespace Armada.Harbor
         Activity,
 
         /// <summary>
+        /// This computer's harness logins: status and account per harness, with Sign in, Verify and Adopt.
+        /// </summary>
+        Logins,
+
+        /// <summary>
         /// Harbor's log, the logs of jobs run on this computer, and the Admiral's logs when it is on this computer.
         /// </summary>
         Logs

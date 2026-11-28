@@ -40,6 +40,11 @@ namespace Armada.Harbor
         public LocalAdmiralInfo? Admiral { get; private set; } = null;
 
         /// <summary>
+        /// This computer's harness logins (the Logins tab and the tray warning).
+        /// </summary>
+        public HarborLoginMonitor Logins { get; }
+
+        /// <summary>
         /// The Admiral's REST base URL derived from the link URL, or null when the link URL is invalid.
         /// </summary>
         public string? RestBaseUrl
@@ -75,6 +80,7 @@ namespace Armada.Harbor
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Window = window ?? throw new ArgumentNullException(nameof(window));
             Window.StateChanged += (sender, args) => RaiseChanged();
+            Logins = new HarborLoginMonitor(this);
         }
 
         #endregion

@@ -124,7 +124,7 @@ The app has three windows, and every entry point opens the same ones:
   use; see **Running now** below), and **Activity** (the link's recent work, with
   Show details, Copy, Clear, and All Logs; see **The Activity log** below). **Dashboard**, **Status**, and
   **Settings** are in the header. Closing the window keeps Harbor running in the tray.
-- **Armada Harbor - Status**, with an **Overview** tab and a **Logs** tab.
+- **Armada Harbor - Status**, with **Overview**, **Activity**, **Logins**, and **Logs** tabs.
 - **Armada Harbor - Settings**, with **General**, **Repositories**, and **Admiral** tabs.
 
 **Running now.** Each job running on this machine is one row, shown in the main window and on the Status window's
@@ -167,10 +167,10 @@ connection too, with the link status at the top, so nothing needs a window open.
 | **Armada Harbor** (macOS) | About Armada Harbor, Settings... (Cmd+,), and the standard Services, Hide, and Quit |
 | **Harbor** | Connect, Disconnect, Reconnect (Cmd/Ctrl+R), Copy Harbor ID, Copy MCP URL, Open Harbor Folder, Open Dashboard (Cmd/Ctrl+D; opens `DashboardUrl` in the default browser), and on macOS Close Window (Cmd+W) (on Windows and Linux Settings... (Ctrl+,) and Quit (Ctrl+Q) instead) |
 | **Edit** (macOS) | Undo (Cmd+Z), Redo (Shift+Cmd+Z), Cut, Copy, Paste, Select All, acting on the focused text field, plus the items macOS adds (Writing Tools, AutoFill, Dictation, Emoji & Symbols) |
-| **View** | Status (Cmd/Ctrl+I), Activity, Logs (Cmd/Ctrl+L), Appearance (System, Light, or Dark; saved like the Settings color scheme), and on macOS Enter Full Screen |
+| **View** | Status (Cmd/Ctrl+I), Activity, Logs (Cmd/Ctrl+L), Logins, Appearance (System, Light, or Dark; saved like the Settings color scheme), and on macOS Enter Full Screen |
 | **Window** (macOS) | Minimize (Cmd+M), Zoom, Armada Harbor, Bring All to Front |
 | **Help** | Armada Documentation, Report an Issue..., Copy Diagnostics (versions, paths, link state, recent activity; credentials are reported only as configured or not), and About on Windows and Linux |
-| Tray | Link status, Open Armada Harbor, Status, Logs, Settings..., Connect, Disconnect, Open Dashboard, Quit Armada Harbor |
+| Tray | Link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab), Open Armada Harbor, Status, Logs, Settings..., Connect, Disconnect, Open Dashboard, Quit Armada Harbor |
 
 The Status window:
 
@@ -178,6 +178,7 @@ The Status window:
 |---|---|
 | **Overview** | This computer (Harbor name and id, connection, MCP URL, Harbor's log file, and the jobs running now), **Last 24 hours** (three small charts of this Harbor from the Admiral: jobs, slot usage against the capacity, and link health, each with a one-line caption; **Open Activity** opens the full charts; refreshed every 60 seconds while shown), the Admiral server's health, version, uptime, and ports (refreshed every 5 seconds while shown), captains, missions, and voyages, and, when the Admiral is on this machine, the disk used by each item in the Armada data directory. |
 | **Activity** | This Harbor's charts from the Admiral (see [Harbor metrics](#harbor-metrics)) over the last hour, 24 hours, or 7 days: totals (finished, failed, running, peak slots, share of time connected, median round trip), **Jobs over time** (stacked bars: missions finished and failed, interactive finished and failed), **Slot usage** (peak and average concurrent jobs against a dashed line at the capacity; the value axis tops out at the capacity, `MaxConcurrentJobs`, with whole-number ticks), **Link health** (a strip of connected, reconnecting, and down stretches, disconnects, the reconnects Harbor reported, and the heartbeat round trip), **Token usage** (totals, stacked bars of tokens by type, and a table of totals per runtime and model; see below), and **Launch speed** (per runtime: jobs, median and p95 time to first output and total runtime, and a trend sparkline). Token bars stack uncached input, cached input, and output, and hovering a bar shows each part and the total. Recorded input already includes cache reads (Claude Code's input is input plus cache read plus cache creation; Codex's cached input is part of its input), so uncached input is input minus cached and each bar adds up to input plus output, the recorded total, without counting cached tokens twice. Refreshes every 30 seconds while the tab is shown and stops when it is hidden. |
+| **Logins** | This computer's harness logins, grouped by harness, with status and account. See [The Logins tab](#the-logins-tab). |
 | **Logs** | Always: **Harbor** (Harbor's own log) and **Jobs on this machine** (the output of every job this Harbor ran, see below). When the Admiral runs on this machine, also its groups: **Admiral: Server log**, Missions, Captains, Diffs, Instructions, Final messages, and Docks. **Open a mission's log** takes a mission (`msn_`) id, or a captain (`cpt_`) id for a local Admiral: the Admiral's log when it is local (it holds the whole transcript), else this machine's job log. The viewer shows the last 256 KB of a file, follows it as it grows, filters by level (continuation lines such as stack traces stay with their line), and finds text. |
 
 The Settings window:
@@ -187,6 +188,45 @@ The Settings window:
 | **General** | This machine's Harbor settings in `~/.armada-harbor/settings.json`: name and id, the connection to the Admiral (address, dashboard address, access key, secret, tenant and user ids), work (jobs at once, tools offered, heartbeat), and the color scheme (follow the system, light, or dark; applied at once and kept on Save). Save validates the values, writes the file atomically keeping the previous version as `settings.json.bak-<timestamp>`, and reconnects the link when a connection setting changed. |
 | **Repositories** | Where this machine keeps vessel checkouts and mission docks (see [Where docks live](#dock-affinity-and-routing)): **Vessel checkouts** (a vessel name or ID and its checkout folder, which must contain `.git`), **Root folders** searched for checkouts by remote URL, the **Docks folder** (default `~/.armada-harbor/docks`, not inside a checkout), and the **Clones folder** (default `~/.armada-harbor/repos`). Saved in `settings.json` as `Repositories`, `RepositoryRoots`, `DocksDirectory`, and `ReposDirectory`; validated on save and applied to new missions without reconnecting. |
 | **Admiral** | The Admiral's own settings, not this machine's. **Change live**: the common Admiral settings (captain limits, heartbeat and stall timing, planning-session timeouts, landing mode, ports), read from and applied to the running Admiral through `GET`/`PUT /api/v1/settings`, so they take effect at once (ports after a restart). **Edit file (settings.json)**, when the Admiral is on this machine: its whole `settings.json` as JSON. Save refuses text the Admiral would not load (with the line and column of a syntax error, or the setting that is out of range), asks before overwriting a file that changed on disk, and keeps the previous version as a backup. The Admiral reads this file only at startup, so the tab offers **Restart Admiral** after a save. Until it restarts, a settings change made from the dashboard or Change live rewrites the file from the running settings and discards edits made here. **Restart Admiral** requires administrator privileges (see below). |
+
+#### The Logins tab
+
+The Logins tab (Status window, View > Logins, or the tray warning) lists the runtime logins on this computer (see
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) and the Runtime Logins section of [REST_API.md](REST_API.md#runtime-logins)).
+Rows are grouped by harness. In each row the account email is the most prominent text, followed by the status
+(**Signed in**, **Signed out**, **Expired**, **Unreachable**, **Error**, or **Not verified**). The row also shows the
+Admiral's name for the login (or "Not tracked by the Admiral"), the mode (host default, own directory, or API key), the
+plan, when it was last checked, the directory, and the last detail.
+
+Where the rows come from:
+
+- **This computer.** Harbor runs the same discovery the Admiral asks a Harbor for (`runtimeLoginDiscover`): the default
+  location of each harness CLI installed here, and each directory under the managed root
+  (`RuntimeLogins.ManagedRoot` in `~/.armada-harbor/settings.json`, default `~/.armada/logins`) whose contents identify
+  a harness. It probes each one with the harness's own status command, as Verify does.
+- **The Admiral.** When the Admiral can be asked (the link address maps to its REST address and the access key may
+  read captains), Harbor also lists the logins the Admiral tracks on this Harbor (`GET /api/v1/runtime-logins?harborId=`).
+  Each record is joined to the local row with the same harness and directory, compared under this computer's case
+  rules. A tracked login that discovery did not find, such as a directory outside the managed root, is probed here on
+  its own. The tab says when the Admiral's records are missing and why.
+
+The tab scans when it is first shown, when you click the refresh button, and every
+`RuntimeLogins.VerifyIntervalMinutes` (default 60) in the background, starting 15 seconds after Harbor starts. The
+tray warning comes from the background scan.
+
+Actions on a row:
+
+| Action | What it does |
+|---|---|
+| **Sign in** | Opens a terminal on this desktop in the login's directory with the harness's sign-in command running, built by the same code as the dashboard's sign-in instructions (for example `CLAUDE_CONFIG_DIR=<dir> claude auth login`). A missing directory is created owner-only first. macOS: Terminal, through a launcher script in `~/.armada-harbor/launchers/` (owner-only; it holds the directory variables and the command, never a token or key). Windows: Windows Terminal (`wt.exe`), else a PowerShell window; the command is passed as `-EncodedCommand`, so nothing is written. Linux: the first of `x-terminal-emulator`, `gnome-terminal`, `konsole`, and `xterm` that starts, running `sh -c`. Every value is quoted for its shell and every program gets its arguments one at a time. Signing in to a host default login asks first, because it changes the account that every captain without its own login uses. API-key and Mux logins have no Sign in. When no terminal can be opened (no desktop session, or no terminal installed), the tab says why and copies the command to the clipboard. |
+| **Verify** | Probes the login here. When the Admiral tracks it, Harbor also asks the Admiral to verify it (`POST /api/v1/runtime-logins/{id}/verify`), so the Admiral records the result. That needs a tenant admin credential. |
+| **Adopt default** / **Adopt** | For an untracked login, while the Admiral's records are shown: asks the Admiral to track it on this Harbor in place (`POST /api/v1/runtime-logins/adopt`, tenant admin). A host default login is named "Host default"; a directory is named after its account or folder. |
+
+Harbor never reads what you type in the terminal or the browser sign-in. Credentials stay where the harness CLI keeps
+them. The link does not push login candidates or status to the Admiral. The Admiral discovers and verifies a Harbor's
+logins when asked and on its own schedule, through the `runtimeLogin*` messages in
+[HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md#runtime-logins). The dashboard cannot yet ask a Harbor to open the sign-in
+terminal; it shows the command to copy.
 
 **IDs and URLs.** Every ID Harbor shows (the Harbor ID, mission, captain, and job IDs in Running now and Logs, tenant
 and user IDs in General, and the Harbor ID in Status and About) is in a fixed-width font with a copy button beside it;
