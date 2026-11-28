@@ -99,7 +99,8 @@ namespace Armada.Runtimes.Logins
         /// <summary>
         /// Synchronize a login directory: save the Keychain login to the file when the Keychain copy is at least as fresh,
         /// and, when <paramref name="restore"/> is set, write the file back to the Keychain when the Keychain copy is
-        /// missing, blanked or older. Callers hold <see cref="LockAsync"/> or use <see cref="BeginLaunchAsync"/>.
+        /// missing, blanked or older. Callers hold <see cref="LockAsync"/> or use <see cref="BeginLaunchAsync"/>. A directory
+        /// that does not exist is left alone: it is never created from the Keychain copy.
         /// </summary>
         /// <param name="directory">Login directory exactly as given to <c>CLAUDE_CONFIG_DIR</c>.</param>
         /// <param name="restore">Whether the file may replace the Keychain item (launch time only).</param>
@@ -111,6 +112,8 @@ namespace Armada.Runtimes.Logins
         {
             if (String.IsNullOrWhiteSpace(directory)) throw new ArgumentNullException(nameof(directory));
             if (_Keychain == null) return;
+            // A missing directory is reported by the caller (signed out), never recreated from a Keychain item.
+            if (!Directory.Exists(directory)) return;
             string service = ClaudeCredentialStore.ServiceName(directory);
             string? file = await ClaudeCredentialStore.ReadFileAsync(directory, token).ConfigureAwait(false);
             string? live;

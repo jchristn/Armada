@@ -34,6 +34,9 @@ namespace Armada.Runtimes.Usage
                 return UsageProbeResult.Unsupported("ApiKeyMode", "an API-key login has no subscription quota; its usage is reported as token and cost totals");
             // A runtime login is read from its own directory (its GEMINI_CLI_HOME), never from this process's environment.
             string? cliHome = bound ? Armada.Runtimes.Logins.RuntimeLoginDirectory.Resolve(host.ConfigDirectory) : null;
+            // A usage refresh never creates a login directory; a missing one is reported, not recreated.
+            if (bound && host.LoginMode != RuntimeLoginModeEnum.HostDefault && (cliHome == null || !Directory.Exists(cliHome)))
+                return UsageProbeResult.AuthMissing("CredentialUnavailable", "the login directory was not found on its host (directory not found); sign in again or restore it");
             bool allowPty = host.AllowPty && !bound;
             if (!bound && _Credential == null && (!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("GEMINI_API_KEY")) || !String.IsNullOrEmpty(Environment.GetEnvironmentVariable("GOOGLE_API_KEY")) || Environment.GetEnvironmentVariable("GOOGLE_GENAI_USE_VERTEXAI") == "true"))
                 return UsageProbeResult.Unsupported("ApiKeyMode", "account quota capture requires the existing Google-login profile; no configured estimate budget is available for API-key mode");

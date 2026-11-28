@@ -130,19 +130,18 @@ namespace Armada.Runtimes.Logins
         /// <summary>
         /// Write the saved login file of a directory atomically (sibling temporary file, flush, replace), owner-only on Unix.
         /// </summary>
-        /// <param name="directory">Config directory; created when missing.</param>
+        /// <param name="directory">Config directory. It must already exist: only sign-in, API key writes and imports create a
+        /// login directory, so a renewal or Keychain synchronization never recreates a deleted one.</param>
         /// <param name="text">Saved login text.</param>
         /// <exception cref="ArgumentNullException">directory is null or empty, or text is null.</exception>
+        /// <exception cref="DirectoryNotFoundException">The directory does not exist.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         public static void WriteFile(string directory, string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             string path = CredentialPath(directory);
             if (!Directory.Exists(directory))
-            {
-                if (OperatingSystem.IsWindows()) Directory.CreateDirectory(directory);
-                else Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            }
+                throw new DirectoryNotFoundException("The login directory '" + directory + "' does not exist on this host. Sign in again or restore it.");
 
             string temporary = Path.Combine(directory, "." + CredentialFileName + "." + Guid.NewGuid().ToString("N") + ".tmp");
             try

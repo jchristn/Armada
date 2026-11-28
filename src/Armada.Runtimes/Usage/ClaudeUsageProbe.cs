@@ -107,6 +107,9 @@ namespace Armada.Runtimes.Usage
             string? directory = RuntimeLoginDirectory.Resolve(host.ConfigDirectory);
             if (host.LoginMode != RuntimeLoginModeEnum.HostDefault && directory == null)
                 return UsageProbeResult.AuthMissing("CredentialUnavailable", "the login has no config directory on its host yet; sign in first");
+            // A usage refresh or renewal never creates a login directory; a missing one is reported, not recreated.
+            if (host.LoginMode != RuntimeLoginModeEnum.HostDefault && !Directory.Exists(directory))
+                return UsageProbeResult.AuthMissing("CredentialUnavailable", "the login directory was not found on its host (directory not found); sign in again or restore it");
             UsageCliSettings? selection = await UsageCredentialReader.ReadFileAsync<UsageCliSettings>(Path.Combine(UsageCredentialReader.ClaudeDirectoryFor(directory), "settings.json"), token).ConfigureAwait(false);
             if (!String.IsNullOrWhiteSpace(selection?.ApiKeyHelper))
                 return UsageProbeResult.Unsupported("ApiKeyMode", "the login's CLI authentication selection does not use the subscription account; no OAuth quota read is made");
