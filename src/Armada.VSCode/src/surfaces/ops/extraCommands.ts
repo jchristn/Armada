@@ -13,11 +13,12 @@ import { describeError } from '../../transport/errors';
 import { openAsPage } from '../dashboard/pageRouting';
 import { credentialHeaders } from '../../transport/hostClient';
 import { formatAge } from '../../util/format';
-import { DetailListItem, DetailPage, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
+import { DetailField, DetailListItem, DetailPage, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { statusTone } from './detailPages';
 import { showForm } from './formPanel';
 import { ACTIVE_MISSION_STATUSES, OpsStore, REVIEW_MISSION_STATUSES } from './opsStore';
 import { elapsed, humanize } from './presentation';
+import { costTotalField, usageCostSections } from './usageCost';
 
 /** Host dependencies. */
 export interface ExtraCommandDeps {
@@ -144,10 +145,12 @@ export function registerExtraCommands(deps: ExtraCommandDeps): vscode.Disposable
           { label: 'Missions (14 days)', value: history ? `${history.totalCount} total, ${history.completeCount} complete, ${history.failedCount} failed` : 'unavailable' },
           { label: 'Tokens (14 days)', value: tokens ? `${tokens.totalTokens.toLocaleString()} (${tokens.inputTokens.toLocaleString()} in, ${tokens.outputTokens.toLocaleString()} out, ${tokens.cachedTokens.toLocaleString()} cached)` : 'unavailable' },
           { label: 'API requests (24 hours)', value: requests ? `${requests.totalCount.toLocaleString()} total, ${Math.round(requests.successRate * 1000) / 10}% success, ${Math.round(requests.averageDurationMs)} ms average` : 'unavailable' },
+          ...(costTotalField(tokens) ? [costTotalField(tokens) as DetailField] : []),
         ] },
         { kind: 'bars', title: 'Missions per day', note: 'last 14 days', bars: (history?.buckets ?? []).map((b) => ({ label: dayLabel(b.startUtc), parts: [{ value: b.completeCount, tone: 'ok', name: 'Complete' }, { value: b.failedCount, tone: 'error', name: 'Failed' }, { value: b.otherCount, tone: 'muted', name: 'Other' }] })) },
         { kind: 'bars', title: 'Tokens per day', note: 'last 14 days', bars: (tokens?.buckets ?? []).map((b) => ({ label: dayLabel(b.bucketStartUtc), parts: [{ value: b.inputTokens, tone: 'info', name: 'Input' }, { value: b.outputTokens, tone: 'warn', name: 'Output' }, { value: b.cachedTokens, tone: 'muted', name: 'Cached' }] })) },
         { kind: 'bars', title: 'API requests per hour', note: 'last 24 hours', bars: (requests?.buckets ?? []).map((b) => ({ label: hourLabel(b.bucketStartUtc), parts: [{ value: b.successCount, tone: 'ok', name: 'Succeeded' }, { value: b.failureCount, tone: 'error', name: 'Failed' }] })) },
+        ...usageCostSections(tokens),
       ],
     };
     const existing = charts;

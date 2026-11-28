@@ -3321,6 +3321,14 @@
     },
     {
       "kind": "api",
+      "key": "getUsagePricingStatus",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Usage; Server Settings and Captain Usage \"Weathertop status\", and the embedded Server page Usage Cost (Weathertop) section"
+    },
+    {
+      "kind": "api",
       "key": "getUsageSeries",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4398,6 +4406,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Fleet Actions"
+    },
+    {
+      "kind": "api",
+      "key": "refreshUsagePricing",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Usage; Server Settings \"Test connection\" (admin) and the embedded Server page Test connection"
     },
     {
       "kind": "api",
@@ -5990,6 +6006,14 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.weathertop",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "Server Settings \"Usage Cost (Weathertop)\" form (enable, URL, refresh interval, timeout) and the embedded Server page section"
     },
     {
       "kind": "tui",

@@ -8,7 +8,7 @@
 
 import * as vscode from 'vscode';
 import * as api from '@dashboard/api/client';
-import type { Credential, Harbor } from '@dashboard/types/models';
+import type { Credential, Harbor, UsageCost } from '@dashboard/types/models';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
 import * as host from '../../transport/hostClient';
@@ -16,6 +16,7 @@ import { HOST_PLATFORM_LABELS, LOGIN_MODE_TEXT, runtimeLabel } from '@dashboard/
 import { t, tf } from '../../i18n';
 import { HARNESS_RUNTIMES, loginKey, loginOptionLabel, runtimeLoginDescription, statusText, usageText } from '../ops/captainTargets';
 import { drainResultText, terminalResultText } from '../ops/loginCommands';
+import { costText } from '../ops/usageCost';
 
 /** Interactive helpers the catalog's actions need. */
 export interface CatalogDeps {
@@ -762,7 +763,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
         const usage = await api.getTokenUsage({ fromUtc: new Date(Date.now() - 7 * 86400000).toISOString(), modelLimit: 50 });
         return (usage.byModel ?? []).map((m) => ({ ...m, name: m.model }));
       },
-      describe: (r) => `${Number(r.totalTokens ?? 0).toLocaleString()} tokens`,
+      describe: (r) => join(`${Number(r.totalTokens ?? 0).toLocaleString()} tokens`, r.cost ? costText(r.cost as UsageCost) : ''),
       route: () => '/activity?source=tokens',
     },
     {

@@ -9,7 +9,10 @@
 import * as vscode from 'vscode';
 import * as api from '@dashboard/api/client';
 import { describeError } from '../../transport/errors';
+import type { WeathertopSettingsData } from '@dashboard/types/models';
+import { t } from '../../i18n';
 import { showForm } from '../ops/formPanel';
+import { pricingStatusRecord, testConnectionMessage, weathertopFormFields, weathertopFromForm } from '../ops/usageCost';
 import { ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 
 const str = (r: ResourceRecord, k: string): string => (typeof r[k] === 'string' ? (r[k] as string) : '');
@@ -554,6 +557,47 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
       { label: 'Show Snapshot History', showResult: 'Usage snapshots', run: () => api.getUsageSnapshots({}) },
       { label: 'Show Usage by Mission', showResult: 'Usage by mission', run: () => api.getUsageMissions({} as never) },
       { label: 'Show Usage Series', showResult: 'Usage series', run: () => api.getUsageSeries({} as never) },
+      { label: 'Weathertop status', showResult: 'Weathertop status', run: async () => pricingStatusRecord(await api.getUsagePricingStatus()) },
+    ],
+  });
+  add('settings', {
+    actions: [
+      {
+        label: 'Usage Cost (Weathertop)',
+        adminOnly: true,
+        run: async (r) => {
+          const saved = await showForm<boolean>({
+            title: t('Usage Cost (Weathertop)'),
+            intro: t('Weathertop publishes AI provider rate cards. When this is on, the Usage tab shows what token usage would cost at the provider\'s published API rates. Captains on a subscription login do not pay per token, so the figure is a comparison, not a bill.'),
+            submitLabel: 'Save Weathertop Settings',
+            fields: weathertopFormFields(r.weathertop as WeathertopSettingsData | undefined),
+          }, async (values) => {
+            const parsed = weathertopFromForm(values);
+            if (!parsed.settings) return { error: parsed.error ?? '' };
+            try {
+              await api.updateSettings({ weathertop: parsed.settings } as never);
+              return { result: true };
+            } catch (err) {
+              return { error: describeError(err) };
+            }
+          });
+          if (saved) void vscode.window.showInformationMessage(`Armada: ${t('Weathertop settings saved and applied.')}`);
+          return undefined;
+        },
+      },
+      { label: 'Weathertop status', showResult: 'Weathertop status', run: async () => pricingStatusRecord(await api.getUsagePricingStatus()) },
+      {
+        label: 'Test connection',
+        adminOnly: true,
+        showResult: 'Weathertop status',
+        run: async () => {
+          const status = await api.refreshUsagePricing();
+          const outcome = testConnectionMessage(status);
+          if (outcome.ok) void vscode.window.showInformationMessage(`Armada: ${outcome.message}`);
+          else void vscode.window.showWarningMessage(`Armada: ${outcome.message}`);
+          return pricingStatusRecord(status);
+        },
+      },
     ],
   });
   const requestHistory = by('requestHistory');
