@@ -1,5 +1,6 @@
 import type { Captain } from '../../types/models';
 import { useLocale } from '../../context/LocaleContext';
+import { loginBlocksCaptains, loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
 
 interface CaptainPickerProps {
   captains: Captain[];
@@ -23,8 +24,19 @@ interface CaptainPickerProps {
 }
 
 /**
+ * The login part of a captain option (1.6.0): " \u00b7 personal@example.com", with the status in brackets when the
+ * login keeps the captain from running. Host default captains add nothing, as before 1.6.0.
+ */
+export function captainLoginSuffix(captain: Pick<Captain, 'login' | 'loginId'>, t: (text: string) => string): string {
+  if (!captain.login) return '';
+  const blocked = loginBlocksCaptains(captain.login);
+  const status = captain.login.active === false ? t('Inactive') : t(LOGIN_STATUS_TEXT[captain.login.status] ?? captain.login.status);
+  return ` \u00b7 ${loginIdentity(captain.login)}${blocked ? ` [${status}]` : ''}`;
+}
+
+/**
  * Dropdown for choosing a preferred captain. Shows each captain's name, tier, and runtime so the operator can
- * pick by capability, and offers an explicit "auto" option that leaves the step on normal persona/tier
+ * pick by capability (and, with 1.6.0 logins, the account each runs as), and offers an explicit "auto" option that leaves the step on normal persona/tier
  * routing. All labels are localized; the picker is a plain select so it stays keyboard-accessible.
  */
 export default function CaptainPicker({ captains, value, onChange, autoLabel, disabled, id, ariaLabel, className, showState, isOptionDisabled, invalid, describedBy, title }: CaptainPickerProps) {
@@ -49,6 +61,7 @@ export default function CaptainPicker({ captains, value, onChange, autoLabel, di
           {captain.tier ? ` - ${t(captain.tier)}` : ''}
           {captain.runtime ? ` (${captain.runtime})` : ''}
           {showState && captain.state ? ` - ${t(captain.state)}` : ''}
+          {captainLoginSuffix(captain, t)}
         </option>
       ))}
     </select>

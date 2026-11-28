@@ -15,6 +15,8 @@ import {
 } from '../api/client';
 import { listAll } from '../api/paging';
 import MuxRuntimeFields from './captains/MuxRuntimeFields';
+import CaptainLoginField from './logins/CaptainLoginField';
+import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
 import { captainModelPlaceholder, captainModelTooltip } from '../lib/captainForm';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, type MuxCaptainFormFields } from '../lib/mux';
 import { SETUP_LANDING_MODES, setupLandingModeHint, setupLandingWorkingDirectoryError } from '../lib/setupLanding';
@@ -96,6 +98,8 @@ interface CaptainForm extends MuxCaptainFormFields {
   model: string;
   tier: string;
   systemInstructions: string;
+  /** Runtime login every created captain runs as (1.6.0); empty is the host default login. */
+  loginId: string;
 }
 
 interface DispatchForm {
@@ -170,12 +174,15 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
     maxParallelVoyages: 1,
     maxParallelMissionsPerVoyage: 4,
   }));
+  // Logins are optional in setup: the field appears only when the operator already has some (Host default otherwise).
+  const loginOptions = useRuntimeLoginOptions();
   const [captainForm, setCaptainForm] = useState<CaptainForm>(() => ({
     name: t('Setup Captain'),
     runtime: 'ClaudeCode',
     parallelism: 1,
     model: '',
     tier: 'Standard',
+    loginId: '',
     systemInstructions: t('For setup missions, prefer read-only repository inspection unless the mission explicitly asks for code changes.'),
     ...EMPTY_MUX_CAPTAIN_FORM,
   }));
@@ -521,6 +528,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
           systemInstructions: captainForm.systemInstructions.trim() || null,
           runtimeOptionsJson: buildMuxRuntimeOptionsJson(captainForm.runtime, captainForm),
           maxConcurrency: plan.maxConcurrency,
+          ...(captainForm.loginId ? { loginId: captainForm.loginId } : {}),
         });
         created.push(captain);
         setCaptains((items) => upsertById(items, captain));
@@ -900,7 +908,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
               <select aria-label={t(tooltips.runtime)}
                 title={t(tooltips.runtime)}
                 value={captainForm.runtime}
-                onChange={(event) => setCaptainForm({ ...captainForm, runtime: event.target.value })}
+                onChange={(event) => setCaptainForm({ ...captainForm, runtime: event.target.value, loginId: event.target.value === captainForm.runtime ? captainForm.loginId : '' })}
                 required
               >
                 <option value="">{t('Select runtime...')}</option>
@@ -912,6 +920,19 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
               </select>
             </div>
           </div>
+          {loginOptions.logins.length > 0 && (
+            <div className="form-group">
+              <CaptainLoginField
+                id="wizard-captain-login"
+                runtime={captainForm.runtime}
+                value={captainForm.loginId}
+                onChange={(loginId) => setCaptainForm({ ...captainForm, loginId })}
+                logins={loginOptions.logins}
+                harbors={loginOptions.harbors}
+                loading={loginOptions.loading}
+              />
+            </div>
+          )}
           <div className="form-group">
             <label title={t(captainModelTooltip(captainForm.runtime))}>{t('Model')}</label>
             <input aria-label={t('Model')}

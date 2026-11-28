@@ -40,6 +40,10 @@ import { CAPTAIN_AUTO_APPROVE_TOOLTIP, CAPTAIN_CLI_POLICY_TOOLTIP, CAPTAIN_INFER
 import { buildCaptainDuplicatePayload } from '../lib/duplicates';
 import ModelProbeEvaluate from '../components/ModelProbeEvaluate';
 import CaptainUsageCard from '../components/usage/CaptainUsageCard';
+import CaptainLoginSection from '../components/logins/CaptainLoginSection';
+import CaptainLoginField from '../components/logins/CaptainLoginField';
+import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
+import { isHarnessRuntime, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../lib/runtimeLogins';
 import { evaluationsListPath } from '../lib/evaluationLinks';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
@@ -62,6 +66,8 @@ type CaptainDetailFormState = {
   autoApprove: boolean;
   /** CLI tool permission policy; null inherits. Saved through its own endpoint. */
   cliPermissionPolicy: CliPermissionPolicy | null;
+  /** Runtime login (1.6.0); empty is the host default login. */
+  loginId?: string;
 } & MuxCaptainFormFields;
 
 export default function CaptainDetail() {
@@ -84,6 +90,8 @@ export default function CaptainDetail() {
   // Edit
   const [showForm, setShowForm] = useState(false);
   const [inferenceEndpoints, setInferenceEndpoints] = useState<ModelEndpoint[]>([]);
+  const loginOptions = useRuntimeLoginOptions(showForm);
+  const [loginError, setLoginError] = useState('');
   const [form, setForm] = useState<CaptainDetailFormState>({ name: '', runtime: 'ClaudeCode', systemInstructions: '', model: '', modelEndpointId: '', reasoningEffort: '', tier: '', allowedPersonas: '', preferredPersona: '', autoApprove: true, cliPermissionPolicy: null, ...EMPTY_MUX_CAPTAIN_FORM });
 
   // Log viewer
@@ -171,7 +179,8 @@ export default function CaptainDetail() {
   function openEdit() {
     if (!captain) return;
     // withEndpoint keeps an API-endpoint captain's inference endpoint (the form edits it below).
-    setForm(captainFormFromCaptain(captain, { withEndpoint: true, withPersonas: true, defaultRuntime: 'ClaudeCode' }) as CaptainDetailFormState);
+    setLoginError('');
+    setForm(captainFormFromCaptain(captain, { withEndpoint: true, withPersonas: true, withLogin: true, defaultRuntime: 'ClaudeCode' }) as CaptainDetailFormState);
     setShowForm(true);
     // A picker needs every endpoint: read the pages explicitly (bounded by listAll's safety stop).
     listAll(enumerateModelEndpoints)
@@ -203,7 +212,12 @@ export default function CaptainDetail() {
       pushToast('success', t('Captain "{{name}}" saved.', { name: form.name }));
       load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : t('Save failed.'));
+      const detail = runtimeLoginErrorDetail(e);
+      if (detail && (detail.code === 'RuntimeLoginMismatch' || detail.code === 'RuntimeLoginConflict')) {
+        setLoginError(detail.reason || t(runtimeLoginErrorText(detail.code) ?? 'Save failed.'));
+      } else {
+        setError(e instanceof Error ? e.message : t('Save failed.'));
+      }
     }
   }
 
@@ -369,10 +383,23 @@ export default function CaptainDetail() {
             <h3>{t('Edit Captain')}</h3>
             <label title={t(CAPTAIN_NAME_TOOLTIP)}>{t('Name')}<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} title={t(CAPTAIN_NAME_TOOLTIP)} required /></label>
             <label title={t(CAPTAIN_RUNTIME_TOOLTIP)}>{t('Runtime')}
-              <select value={form.runtime} onChange={e => setForm({ ...form, runtime: e.target.value })} title={t(CAPTAIN_RUNTIME_TOOLTIP)} required>
+              <select value={form.runtime} onChange={e => { setLoginError(''); setForm({ ...form, runtime: e.target.value, ...(e.target.value !== form.runtime ? { loginId: '' } : {}) }); }} title={t(CAPTAIN_RUNTIME_TOOLTIP)} required>
                 {RUNTIMES.map(r => <option key={r} value={r}>{r}</option>)}
               </select>
             </label>
+            {isHarnessRuntime(form.runtime) && (
+              <CaptainLoginField
+                id="captain-edit-login"
+                runtime={form.runtime}
+                value={form.loginId ?? ''}
+                onChange={(loginId) => { setLoginError(''); setForm(current => ({ ...current, loginId })); }}
+                logins={loginOptions.logins}
+                harbors={loginOptions.harbors}
+                loading={loginOptions.loading}
+                failed={loginOptions.failed}
+                error={loginError}
+              />
+            )}
             <label title={t(CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP)}>
               {t('System Instructions')}
               <textarea value={form.systemInstructions} onChange={e => setForm({ ...form, systemInstructions: e.target.value })} title={t(CAPTAIN_SYSTEM_INSTRUCTIONS_TOOLTIP)} rows={4} placeholder={t('e.g., You are a testing specialist. Always run tests before committing...')} />
@@ -615,6 +642,9 @@ export default function CaptainDetail() {
           </span>
         </div>
       </div>
+
+      {/* Runtime login (1.6.0): who the captain runs as, its status and usage */}
+      <CaptainLoginSection captain={captain} canManage={canManageCliPolicy} onCaptainSaved={setCaptain} />
 
       {/* Account usage (limits, capture now, capture settings) */}
       <div style={{ marginTop: '1rem' }}>

@@ -1,0 +1,23 @@
+/* Captain Login picker, the captain login cell and the captain detail Login section (1.6.0). */
+
+.captain-login-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
+.captain-login-field select { width: 100%; min-width: 0; }
+.captain-login-selected { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
+.captain-login-warning { color: var(--tag-review-fg); background: var(--tag-review-bg); border-radius: 6px; padding: 0.15rem 0.45rem; }
+.captain-login-error { color: var(--tag-failed-fg); background: var(--tag-failed-bg); border-radius: 6px; padding: 0.3rem 0.5rem; font-size: 0.85rem; }
+
+.captain-login-cell { display: flex; flex-direction: column; gap: 0.2rem; min-width: 10rem; }
+.captain-login-cell .login-identity-account { font-size: 0.88rem; }
+.captain-login-fix { font-size: 0.8rem; }
+
+.captain-login-section { display: grid; gap: 0.6rem; }
+.captain-login-section-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.captain-login-section dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0; font-size: 0.88rem; }
+.captain-login-section dt { color: var(--text-dim); }
+.captain-login-section dd { margin: 0; overflow-wrap: anywhere; }
+
+.captain-picker-login { display: block; font-size: 0.78rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.captain-picker-login-blocked { color: var(--tag-failed-fg); font-weight: 600; }
+
+.priority-matches { font-size: 0.78rem; white-space: nowrap; }
+.priority-matches-none { color: var(--tag-review-fg); background: var(--tag-review-bg); border-radius: 6px; padding: 0.05rem 0.4rem; }

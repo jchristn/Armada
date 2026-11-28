@@ -30,6 +30,8 @@ const localeValue = {
   formatDateTime: (v: string | null | undefined) => v ?? '',
   formatRelativeTime: (v: string | null | undefined) => v ?? '',
 };
+// Live updates need the WebSocket provider, which these page tests do not mount.
+vi.mock('../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({
   useNotifications: () => ({ pushToast: vi.fn() }),

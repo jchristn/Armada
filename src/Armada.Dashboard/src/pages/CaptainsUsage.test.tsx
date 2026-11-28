@@ -20,6 +20,8 @@ const localeValue = {
   formatRelativeTime: (v: string | null | undefined) => (v ? `ago(${v})` : ''),
 };
 const auth = { isAdmin: false, isTenantAdmin: false, user: { id: 'usr_1' } };
+// Live updates need the WebSocket provider, which these page tests do not mount.
+vi.mock('../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
