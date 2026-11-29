@@ -143,10 +143,17 @@ namespace Armada.Core.Database
 
         // Lock the captain's runtime login row when the login caps its concurrent missions. A login without a cap is not
         // locked, so its claims do not serialize.
+        // The login id is read with a plain SELECT, not as a subquery of the UPDATE: MySQL runs a subquery inside an
+        // UPDATE as a locking read, so it would take a shared lock on the captain row that the claim then upgrades to an
+        // exclusive lock, and two concurrent claims on one captain deadlock on that upgrade.
         private async Task LockCappedLoginAsync(DbTransaction transaction, string captainId, CancellationToken token)
         {
+            using DbCommand read = Command(transaction, "SELECT login_id FROM captains WHERE id=@id;", captainId);
+            object? result = await read.ExecuteScalarAsync(token).ConfigureAwait(false);
+            string? loginId = result == null || result is DBNull ? null : Convert.ToString(result, CultureInfo.InvariantCulture);
+            if (String.IsNullOrEmpty(loginId)) return;
             using DbCommand locked = Command(transaction, "UPDATE runtime_logins SET max_concurrent_missions=max_concurrent_missions "
-                + "WHERE id=(SELECT login_id FROM captains WHERE id=@id) AND max_concurrent_missions IS NOT NULL;", captainId);
+                + "WHERE id=@value AND max_concurrent_missions IS NOT NULL;", value: loginId);
             await locked.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }
 
