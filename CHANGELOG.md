@@ -275,7 +275,7 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   logins (145), store mission targets and explained decisions as typed columns (146), add persona login matchers and
   strategy (147) and pipeline stage targets (148), and move voyage assignments into `voyage_captain_assignments` with a
   backfill from `CaptainOverridesJson` (149), and record the login each usage snapshot was captured under (150). Routing reads the new rows first and new voyages write only the rows. The
-  JSON column will be deprecated once the dashboard and mobile voyage pages read `captainAssignments`. See
+  JSON column is deprecated (D-029, below). See
   [UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-160).
 - **Usage quota holds are applied.** `ApplyUsageQuotaAsync` had no live caller in 1.5.0. An account observed at 100%
   of a window now holds its idle captains until the window resets; working captains are not interrupted (ML-4.4).
@@ -303,6 +303,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   runtime login per distinct captain config directory (per tenant and launch host) and binds those captains. The
   option is still read for one release when it names the bound login's own directory; a different directory on a
   bound captain is refused. Removed in 2.0.
+- **`Voyage.CaptainOverridesJson` (`captain_overrides_json`) (D-029).** Use `captainAssignments` on the voyage, stored
+  as rows in `voyage_captain_assignments` since migration 149, which backfills them from the JSON. The dashboard, mobile
+  app and TUI read `captainAssignments` first, and routing reads the JSON only for a voyage with no rows. Scripts that
+  read `captain_overrides_json` or the `captainOverridesJson` field should move to `captainAssignments`. Removed in 2.0.
 
 ### Removed
 

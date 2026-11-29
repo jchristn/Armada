@@ -11851,7 +11851,7 @@ A batch of related missions tracked together.
 | `SelectedPlaybooks` | array\<[SelectedPlaybook](#selectedplaybook)\> | `[]` | Ordered playbook selections recorded on the voyage |
 | `SourcePlanningSessionId` | string? | null | Planning session this voyage was dispatched from |
 | `SourcePlanningMessageId` | string? | null | Planning transcript message the dispatch was created from |
-| `CaptainOverridesJson` | string? | null | Per-persona captain overrides chosen at dispatch, as a JSON array of `CaptainAssignmentOverride` (see `CaptainAssignments` on [VoyageRequest](#voyagerequest)) |
+| `CaptainOverridesJson` | string? | null | Per-persona captain overrides chosen at dispatch, as a JSON array of `CaptainAssignmentOverride` (see `CaptainAssignments` on [VoyageRequest](#voyagerequest)). Deprecated (D-029, removed in 2.0): read `CaptainAssignments` instead |
 | `CreatedUtc` | datetime | now | Creation timestamp (UTC) |
 | `CompletedUtc` | datetime? | null | Completion timestamp (UTC) |
 | `LastUpdateUtc` | datetime | now | Last update timestamp (UTC) |

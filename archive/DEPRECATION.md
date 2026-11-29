@@ -33,12 +33,12 @@ markers were deprecated in 1.5.0 as D-027 and are now removed (see [Removed](#re
 | ID | Surface | Item | Replacement | Deprecated in | Removed in | First-party clients |
 |---|---|---|---|---|---|---|
 | D-028 | Model | `configDirectory` in Mux captain runtime options | A Mux runtime login (`Captain.LoginId`, mode `ConfigDirectory`); migration 145 creates one login per distinct directory and binds those captains, and the option is still read for one release when it names the bound login's directory | Unreleased | 2.0 | Migrated: existing captains are bound by migration 145; new Mux captains bind a runtime login |
+| D-029 | Model | `Voyage.CaptainOverridesJson` (`captain_overrides_json`) | `Voyage.CaptainAssignments` (`captainAssignments`, rows in `voyage_captain_assignments`); migration 149 backfills the rows from the JSON, and routing falls back to the JSON only for a voyage with no rows | Unreleased | 2.0 | Migrated: the dashboard, mobile app and TUI read `captainAssignments` first, and every client writes only `captainAssignments` |
 
-`Voyage.CaptainOverridesJson` (`captain_overrides_json`) is next in line but is not listed above yet. Migration 149
-moved voyage assignments into the `voyage_captain_assignments` table, routing reads the rows first, and new voyages
-write only the rows. The dashboard and mobile voyage detail pages still read the JSON field, though, so step 1 of
-[Adding a deprecation](#adding-a-deprecation) is not done: once they read `captainAssignments`, the field gets the next
-ID here with removal in 2.0.
+D-029 (`Voyage.CaptainOverridesJson`) is a model field, not a route, tool or WebSocket command, so like D-028 it has no
+entry in `DeprecatedSurface.cs`. The dashboard and mobile voyage detail pages and the TUI voyage screen still parse the
+JSON for a voyage that has no assignment rows, which only a voyage written before migration 149 and missed by its
+backfill can be; that fallback goes with the field in 2.0.
 
 ## Bounded, not retired
 

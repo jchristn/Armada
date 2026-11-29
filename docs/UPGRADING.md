@@ -59,7 +59,7 @@ start `Unverified` and are checked by the first verification pass. The `configDi
 runtime options and is still read for one release when it names the bound login's directory; it is deprecated as
 D-028 in [DEPRECATION.md](../archive/DEPRECATION.md#active-deprecations). Migration 149 copies each voyage's JSON
 assignments into rows. Routing reads the rows and falls back to the JSON for a voyage that has none, and new voyages
-write only the rows. The JSON column will be dropped in a later release, so scripts that read
+write only the rows. The JSON column is deprecated as D-029 and is removed in 2.0, so scripts that read
 `captain_overrides_json` directly should move to `captainAssignments` on the voyage.
 
 Some behavior changes without a setting to flip:

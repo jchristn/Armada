@@ -7621,7 +7621,7 @@ Paginated result wrapper returned by `enumerate`.
 | `UserId` | string \| null | Owning user identifier. |
 | `SourcePlanningSessionId` | string \| null | Source planning session identifier, if this voyage originated from planning. |
 | `SourcePlanningMessageId` | string \| null | Source planning message identifier, if dispatch was created from a specific transcript entry. |
-| `CaptainOverridesJson` | string \| null | Serialized per-persona captain overrides selected at dispatch, as a JSON array of `CaptainAssignmentOverride`. Resolves the preferred captain and fallback tier for every mission of a given persona in this voyage, including fan-out missions created later. Null or empty means no per-voyage overrides (fall back to persona defaults / normal routing). |
+| `CaptainOverridesJson` | string \| null | Serialized per-persona captain overrides selected at dispatch, as a JSON array of `CaptainAssignmentOverride`. Resolves the preferred captain and fallback tier for every mission of a given persona in this voyage, including fan-out missions created later. Null or empty means no per-voyage overrides (fall back to persona defaults / normal routing). Deprecated (D-029, removed in 2.0): read `CaptainAssignments` instead. |
 
 #### Mission
 

@@ -249,19 +249,19 @@ installed when the work starts, because both CLIs change often.
   `package.json` (and lock files), `src/Armada.Mobile/app.config.ts:44`, Docker compose tags
   (`docker/armada/compose.yaml`, `compose.split.yaml`, `docker/demo/compose.yaml`, `docker/proxy/compose.yaml`),
   Postman description and examples, and the expectations in `Services.ReleaseVersion`.
-- [-] **ML-0.3** [DECISION] (Provisional 2026-11-27: work proceeds on the recommendation until Joel answers.) Name of the concept in code and UI. "Login" collides with signing into Armada itself, and
+- [x] **ML-0.3** [DECISION] Name of the concept in code and UI. "Login" collides with signing into Armada itself, and
   "account" collides with usage account groups. Recommendation: `RuntimeLogin` in code (prefix `rlg_`), "Logins" as
-  the Captains hub tab, "Runtime login" in forms and docs, `armada runtime-login` in Helm. Answer:
+  the Captains hub tab, "Runtime login" in forms and docs, `armada runtime-login` in Helm. Answer: keep as built (Joel, 2026-11-28).
 - [x] **ML-0.4** [DECISION] Showing account identity. Answer (2026-11-27): agreed. Store the email, organization and
   plan the CLI reports (`claude auth status` prints `email`, `orgName` and `subscriptionType`) on the login row,
   tenant-scoped and visible to users who can read captains; server setting `RuntimeLogins.IdentityDisplay` (`Full`
   default, `Masked` shows `j***@example.com`); never sent to telemetry or the black box; the HMAC account key stays the
   join key for usage.
-- [-] **ML-0.5** [DECISION] (Provisional 2026-11-27: work proceeds on the recommendation until Joel answers.) Which runtimes get logins in 1.6.0. Recommendation, updated for ML-0.6 and ML-0.7:
+- [x] **ML-0.5** [DECISION] Which runtimes get logins in 1.6.0. Recommendation, updated for ML-0.6 and ML-0.7:
   subscription and API-key logins for Claude Code, Codex, Gemini and Antigravity (gates A1 to A6, A12, A13); Cursor
   with subscription logins once ML-0.13 shows how to isolate it, else API key only; OpenCode and Pi with config
   directory and API key, no identity probe; Mux by migrating its existing `ConfigDirectory`. `ApiEndpoint` stays on
-  model endpoints. Answer:
+  model endpoints. Answer: approved as built; Cursor subscription logins follow ML-0.13 (Joel, 2026-11-28).
 - [x] **ML-0.6** [DECISION] API-key logins. Answer (2026-11-27): Armada needs both subscription logins and API-key
   logins in 1.6.0. Design (ground rule 7): `RuntimeLoginModeEnum.ApiKey`; the key is write-only on every surface,
   stored on the login's host inside the login directory in the CLI's own form where one exists (Codex `auth.json`) or
@@ -284,10 +284,10 @@ installed when the work starts, because both CLIs change often.
   dispatch, voyage, persona or stage ranks by the freshest usage observation in any mode except `Disabled`; hard gates
   (reserve, cooldown) apply only in `Enforce`, as today; logins with unknown usage rank after logins with known
   headroom and the decision says so.
-- [-] **ML-0.10** [DECISION] (Provisional 2026-11-27: work proceeds on the recommendation until Joel answers.) Voyage captain assignments are stored as JSON (`Voyage.CaptainOverridesJson`), which
+- [x] **ML-0.10** [DECISION] Voyage captain assignments are stored as JSON (`Voyage.CaptainOverridesJson`), which
   predates the relational rule. Recommendation: add a `voyage_captain_assignments` child table in migration 14x with a
   backfill from the JSON, read both during 1.6.0, write only the table, and drop the column in a later release
-  (record the deprecation in `docs/UPGRADING.md` and the deprecation doc, wherever it lives at the time). Answer:
+  (record the deprecation in `docs/UPGRADING.md` and the deprecation doc, wherever it lives at the time). Answer: confirmed, removal in 2.0 (Joel, 2026-11-28). Evidence: migration 149; deprecated as D-029 in `archive/DEPRECATION.md`, CHANGELOG Deprecated, `docs/UPGRADING.md`, REST_API.md and MCP_API.md.
 - [ ] **ML-0.11** Baseline: warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
   adapters; dashboard `npm ci && npm run build && npm run test:run`; mobile `npm run test:ci`; VS Code unit tests;
   TUI parity check. Record counts so later regressions are attributable. Evidence:
@@ -910,14 +910,14 @@ humanizer pass and a manual check against the Signs of AI writing page before an
 - [x] **ML-12.13** `postman/README.md`: the login examples and how to point them at a test Admiral. Evidence: Docs merge.
 - [x] **ML-12.14** `CLAUDE.md` and `AGENTS.md`: add `RuntimeLogin` and captain targets to Key Concepts and the routing
   note, and `rlg_` to the prefix list. [DECISION] permission to edit `AGENTS.md`, kept in sync in the same commit.
-  Answer: Evidence: Docs merge; CLAUDE.md and AGENTS.md in sync.
+  Answer: yes, keep in sync (Joel, 2026-11-28). Evidence: Docs merge; CLAUDE.md and AGENTS.md in sync.
 
 ## Phase 13: Verification
 
 - [ ] **ML-13.1** Full local run: warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
   adapters; `Test.Smoke` (add `Database.RuntimeLogin` and `E2E.RuntimeLogin` to `SmokeSuites.cs`); dashboard; mobile;
   TUI parity; VS Code. Record counts against the ML-0.11 baseline. Evidence:
-- [ ] **ML-13.2** CI: `ci.yml`, `full.yml`, `security.yml`, `db-parity.yml` (`RESULT: PARITY OK`), `install-verify.yml`
+- [~] **ML-13.2** CI (dropped 2026-11-28 by owner decision: GitHub CI is not usable for this release; the local ML-13.1 run is the release evidence): `ci.yml`, `full.yml`, `security.yml`, `db-parity.yml` (`RESULT: PARITY OK`), `install-verify.yml`
   and `vscode-extension.yml` green on the release candidate commit. Evidence:
 - [x] **ML-13.3** Upgrade test from the v1.5.0 commit on all four providers
   (`scripts/common/run-upgrade-test.sh --from-ref <v1.5.0 commit> --providers all`), with seeded Mux captains (ML-2.6
@@ -1105,8 +1105,8 @@ real jobs, times them, and looks for friction rather than defects.
 
 Follow `docs/RELEASING.md`. Stop at each approval point. Nothing here starts without a new instruction from Joel.
 
-- [ ] **ML-16.1** [DECISION] Release shape (tag, GitHub Release with installers, Docker Hub, VS Code, mobile store
-  builds). Answer:
+- [x] **ML-16.1** [DECISION] Release shape (tag, GitHub Release with installers, Docker Hub, VS Code, mobile store
+  builds). Answer: all four: tag and GitHub Release with installers, Docker Hub images, VS Code extension, mobile store builds (Joel, 2026-11-28).
 - [ ] **ML-16.2** Apply the ML-0.2 version change across every location, `Services.ReleaseVersion` green; move
   `## Unreleased` under `## v1.6.0 (<date>)`. Evidence:
 - [ ] **ML-16.3** Merge `feature/v1.6.0` to `main` when Joel asks (pull request, CI green). Evidence:
@@ -1121,19 +1121,21 @@ Record each [DECISION] answer here as well as inline, with the date.
 | Item | Question | Recommendation | Answer | Date |
 |---|---|---|---|---|
 | ML-0.2 | Release version | 1.6.0 | 1.6.0, applied in ML-16.2 | 2026-11-27 |
-| ML-0.3 | Name in code and UI | `RuntimeLogin`, "Logins" tab, `armada runtime-login` | | |
+| ML-0.3 | Name in code and UI | `RuntimeLogin`, "Logins" tab, `armada runtime-login` | Keep as built | 2026-11-28 |
 | ML-0.4 | Show account email | Store and show, setting to mask, never in telemetry | Agreed | 2026-11-27 |
-| ML-0.5 | Runtimes with logins | Claude, Codex, Gemini, Antigravity (subscription and API key); Cursor per ML-0.13; OpenCode and Pi directory and key; Mux migrated | | |
+| ML-0.5 | Runtimes with logins | Claude, Codex, Gemini, Antigravity (subscription and API key); Cursor per ML-0.13; OpenCode and Pi directory and key; Mux migrated | Approved as built | 2026-11-28 |
 | ML-0.6 | API-key logins | Not in 1.6.0 | Both subscription and API-key logins are required | 2026-11-27 |
 | ML-0.7 | Antigravity | Gemini CLI logins now, runtime in backlog | Both Gemini and Antigravity are required; Antigravity is a new runtime | 2026-11-27 |
 | ML-0.8 | Sign-in flow | Show command, Harbor opens terminal, Verify; no OAuth driving | Agreed | 2026-11-27 |
 | ML-0.9 | Lowest usage under Observe mode | Explicit strategy ranks in any mode except Disabled; gates only in Enforce | Agreed | 2026-11-27 |
-| ML-0.10 | Voyage assignment storage | New child table with backfill; JSON column deprecated | | |
+| ML-0.10 | Voyage assignment storage | New child table with backfill; JSON column deprecated | Confirmed; D-029, removed in 2.0 | 2026-11-28 |
 | ML-0.14 | Where API keys live | On the login's host in the login directory; database keeps the preview only | On the Harbor (the login's host) | 2026-11-27 |
 | ML-0.15 | Idle token renewal | Do not renew in 1.6.0 | Renew periodically so usage measurement is uninterrupted | 2026-11-27 |
 | ML-0.17 | Interop with Kameo | Import a copy from Kameo profiles | No Kameo import at all; reference code only | 2026-11-27 |
-| ML-12.14 | Edit `AGENTS.md` | Yes, in sync with `CLAUDE.md` | | |
-| ML-16.1 | Release shape | Decide at release time | | |
+| ML-12.14 | Edit `AGENTS.md` | Yes, in sync with `CLAUDE.md` | Yes | 2026-11-28 |
+| ML-16.1 | Release shape | Decide at release time | Tag and GitHub Release, Docker Hub, VS Code, mobile stores | 2026-11-28 |
+| ML-13.2 | GitHub CI on the candidate | Required | Dropped: rely on local testing (ML-13.1) | 2026-11-28 |
+| (none) | .NET 8 | Not asked | Dropped: net10.0 only in 1.6.0 | 2026-11-28 |
 
 ## Validation log
 
