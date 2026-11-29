@@ -1,0 +1,26 @@
+--- leftover after failed create?
+[]
+--- CLI documented example: add billing --runtime codex --api-key-stdin
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Error: Runtime login 'billing' has no config directory on its host, so its API 
+key has nowhere to be stored. (Parameter 'login') (HTTP 400 on POST 
+/api/v1/runtime-logins)
+[exit 255]
+[]
+--- REST workaround: create ApiKey login without key, then PUT api-key
+{"Id":"rlg_mx14cq72_nCF9ra4mksI","Status":"Unverified","HasApiKey":false,"ConfigDirectory":null}
+{"Error":"BadRequest","StatusCode":400,"Description":"The request was invalid or malformed.","Message":"Runtime login \u0027codex-billing\u0027 has no config directory on its host, so its API key has nowhere to be stored. (Parameter \u0027login\u0027)"}
+
+{"Status":"Unverified","HasApiKey":false,"ApiKeyPreview":null,"ConfigDirectory":null}
+--- sign-in first (assigns directory), then PUT api-key
+{"LoginId":"rlg_mx14cq72_nCF9ra4mksI","HostPlatform":"MacOs","ConfigDirectory":"$W/data/logins/rlg_mx14cq72_nCF9ra4mksI","Commands":[],"Notes":["API-key logins need no sign-in. Set or rotate the key on the login, then choose Verify."],"NoteDetails":[{"Key":"runtimeLogins.signIn.apiKeyNoSignIn","Template":"API-key logins need no sign-in. Set or rotate the key on the login, then choose Verify.","Parameters":{},"Text":"API-key logins need no sign-in. Set or rotate the key on the login, then ch
+{"LoginId":"rlg_mx14cq72_nCF9ra4mksI","HasApiKey":true,"ApiKeyPreview":"tion","ApiKeyUpdatedUtc":"2026-11-29T00:46:45.836760Z"}
+
+{"Status":"SignedIn","StatusDetail":"API key stored on this host.","HasApiKey":true,"ApiKeyPreview":"tion"}
+total 16
+drwx------  4 user  wheel  128 Nov 28 16:46 .
+drwx------  8 user  wheel  256 Nov 28 16:46 ..
+-rw-------  1 user  wheel   38 Nov 28 16:46 armada-api-key
+-rw-------  1 user  wheel   59 Nov 28 16:46 auth.json
+--- does the key appear in request history, logs or db?
+0

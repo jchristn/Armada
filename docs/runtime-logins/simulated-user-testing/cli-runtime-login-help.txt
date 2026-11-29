@@ -1,0 +1,41 @@
+DESCRIPTION:
+Manage runtime logins (the vendor accounts captains run as); every <login> is a 
+name or an ID
+
+USAGE:
+    armada runtime-login [OPTIONS] <COMMAND>
+
+EXAMPLES:
+    armada runtime-login list --runtime claude
+    armada runtime-login list --sort weekly
+    armada runtime-login add personal --runtime claude
+    armada runtime-login add billing --runtime codex --api-key-stdin
+    armada runtime-login remove work --unbind
+
+OPTIONS:
+    -h, --help    Prints help information
+
+COMMANDS:
+    list                     List runtime logins with status and the 5-hour and 
+                             weekly limits left                                 
+    show <login>             Show a runtime login, its usage and its captains   
+    add <name>               Add a runtime login, print its sign-in commands and
+                             offer to verify                                    
+    update <login>           Update a runtime login (omitted options keep their 
+                             values)                                            
+    remove <login>           Remove a runtime login (--replacement <login> or   
+                             --unbind for bound captains)                       
+    verify <login>           Check a runtime login on its host now              
+    sign-in <login>          Print the commands that sign a runtime login in on 
+                             its host                                           
+    discover                 List untracked login locations on the Admiral host 
+                             or a Harbor                                        
+    adopt <name>             Track a discovered login and verify it             
+    import <login>           Copy the host's current login (or --file) into a   
+                             runtime login, then verify                         
+    set-key <login>          Set an API-key login's key from standard input     
+                             (never an argument)                                
+    drain <login>            Stop new missions on a runtime login and report    
+                             what still runs                                    
+    open-terminal <login>    Open a sign-in terminal on the login's host with   
+                             the command ready (when the host allows it)        

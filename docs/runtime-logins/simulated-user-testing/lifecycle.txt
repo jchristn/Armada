@@ -1,0 +1,33 @@
+{"Active":true}
+--- CLI remove -y of an unbound login, twice
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Runtime login removed: x1
+[exit 0]
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+No runtime login named 'x1'. List them with 'armada runtime-login list'.
+[exit 1]
+--- REST delete with replacement of another runtime (spare is Claude, codex-sub captain is Codex)
+{"Id":"cpt_mx15301z_wMoVdmqgerp"}
+HTTP 400
+{"Error":"BadRequest","StatusCode":400,"Description":"The request was invalid or malformed.","Message":"Runtime login \u0027cli-codex@example.org\u0027 (rlg_mx14b5bs_aJV1akInF3b) is for Codex, but captain \u0027claude-spare\u0027 runs ClaudeCode. (Parameter \u0027LoginId\u0027)","Data":{"Code":"RuntimeLoginMismatch","LoginId":"rlg_mx14b5bs_aJV1akInF3b","Reason":"Runtime","CaptainIds":[],"
+--- delete with replacement on same runtime
+HTTP 200
+{"LoginId":"rlg_mx144qfk_PuoRS0Onqeg","ReplacementLoginId":"rlg_mx14vz3m_CzfxOvMdXY3","CaptainIds":["cpt_mx15301z_wMoVdmqgerp"]}
+
+{"Name":"claude-spare","LoginId":"rlg_mx14vz3m_CzfxOvMdXY3"}
+--- GET deleted login, delete again
+HTTP 404
+{"Error":"NotFound","StatusCode":404,"Description":"The requested resource was not found.","Message":"Runtime login rlg_mx144qfk_PuoRS0Onqeg was not found."}
+
+HTTP 404
+{"Error":"NotFound","StatusCode":404,"Description":"The requested resource was not found.","Message":"Runtime login rlg_mx144qfk_PuoRS0Onqeg was not found."}
+
+1
+--- delete with unbind=true
+HTTP 200
+{"LoginId":"rlg_mx14vz3m_CzfxOvMdXY3","CaptainIds":["cpt_mx15301z_wMoVdmqgerp"]}
+
+{"Name":"claude-spare","LoginId":null,"State":"Idle"}
+--- API-key login delete removes its key file
+armada-api-key
+auth.json

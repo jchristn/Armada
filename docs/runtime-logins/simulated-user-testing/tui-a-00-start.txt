@@ -1,0 +1,45 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                         * Healthy  * Live  [!2 approvals]  [bell 0]
+ ! Default credentials are in use. An admin@armada account still has the default password, or the default bearer token is active. Change ...
+ File  Go  View  Actions  Ask  Help                                                                                                F10 Menu
+┌──────────────────────┐┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  Dashboard           ││ Captains  [Logins]  Model Profiles   Reliability   Docks   Battery Runs                                          │
+│  Ask Armada          │├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│- OPERATIONS          ││Search name, account, or ID...  All harnesses  v  All statuses   v                                                │
+│   Needs You       !6 │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Dispatch           │┃Account                      Harness     Status                5h left  Week left Captains Host     Name          ┃
+│   Fleet Actions      │┃<img src=x onerror=alert(1)> Codex       - Not verified              -          -        0 Admiral                ┃
+│   Missions           │┃cli-codex@example.org        Codex       + Signed in        ##---  70% #----  76%        1 Admiral                ┃
+│   Activity           │┃codex-billing                Codex       + Signed in                 -          -        1 Admiral                ┃
+│- BUILD               │┃foundation@example.org       Claude Code + Signed in        ##---  62% #----  80%        1 Admiral                ┃
+│   Vessels            │┃foundation@example.org       Claude Code + Signed in                 -          -        0 Admiral  spare@examp...┃
+│>  Captains           │┃mcp-extra                    Codex       ! Signed out                -          -        0 Admiral                ┃
+│   Delivery           │┃mcp-sub                      Claude Code ! Signed out                -          -        0 Admiral                ┃
+│- CONFIGURATION       │┃padded@example.org           Codex       ! Signed out                -          -        0 Admiral                ┃
+│   Configuration      │┃personal@example.com         Claude Code + Signed in        ####-  20% ##---  60%        1 Admiral                ┃
+│- SYSTEM              │┃wizard@example.org           Claude Code + Signed in                 -          -        0 Admiral                ┃
+│   API Explorer       │┃work@example.net             Claude Code + Signed in        #----  88% #####   9%        1 Admiral                ┃
+│   Settings           │┃x1                           Claude Code ! Signed out                -          -        0 Admiral                ┃
+│                      │┃x5                           Claude Code x Check failed              -          -        0 Admiral                ┃
+│                      │┃x6                           Claude Code ! Signed out                -          -        0 Admiral                ┃
+│                      │┃équipe-日本-🚀               Codex       ! Signed out                -          -        0 Admiral                ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃Showing 1-15 of 15. Page 1 of 1.                         z/Z Page size: 25 (10/25/50/100/250)  < > Page  c Columns┃
+└──────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Enter Open  . Actions  / Filter  n New  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh       auto 15s  [approvals: 2]

@@ -1,0 +1,79 @@
+--- doctor before verify
+WARN  3 failed mission(s)
+        - J3 task 4 (msn_mx14jgaw_2jzr56JiZlh)
+        - [Judge] Fix flaky test (msn_mx14i6vo_YRgRtcDqqca)
+--
+PASS    foundation@example.org (rlg_mx143o2w_H1NAkWUeOwd, ConfigDirectory): 
+SignedIn as foundation@example.org, expires 2026-12-29
+          Captains: claude-foundation (Idle)
+          Signed in (claude.ai). Same account as spare@example.com on this host:
+quotas are shared.
+--
+as foundation@example.org, expires 2026-12-29
+          Captains: none
+          Signed in (claude.ai). Signed in as foundation@example.org, but this 
+login is named spare@example.com. Sign in again with the intended account, or 
+rename the login. Same account as foundation@example.org on this host: quotas 
+are shared.
+PASS    work@example.net (rlg_mx143o35_IKpctIwergE, ConfigDirectory): SignedIn 
+--
+All checks passed.
+
+--- verify
+{"Status":"SignedOut","StatusDetail":"Claude Code is not signed in for this login. Sign in again.","LastVerifiedUtc":"2026-11-29T00:44:13.025716Z"}
+--- captain after verify
+{"State":"Quarantined","QuarantineReason":"runtime login signed out","QuarantineUntilUtc":null}
+--- health
+{"Status":"Warning","Total":12,"SignedOut":6,"Expired":0,"Expiring":0,"Unreachable":0,"Message":"Runtime logins need attention: 6 signed out. Captains on other logins keep running."}
+--- doctor after verify
+PASS  No stalled captains
+WARN  3 failed mission(s)
+        - J3 task 4 (msn_mx14jgaw_2jzr56JiZlh)
+        - [Judge] Fix flaky test (msn_mx14i6vo_YRgRtcDqqca)
+        - [Judge] Add CONTRIBUTING notes (msn_mx14dk6b_ApK85oAlviU)
+--
+INFO  Admiral host, ClaudeCode: 7 login(s)
+FAIL    foundation@example.org (rlg_mx143o2w_H1NAkWUeOwd, ConfigDirectory): 
+SignedOut as foundation@example.org, expires 2026-12-29
+          Captains: claude-foundation (Quarantined)
+FAIL      1 captain(s) are on a SignedOut login and cannot run. Fix: open the 
+login's sign-in instructions, sign in on its host, then verify it.
+          Claude Code is not signed in for this login. Sign in again.
+PASS    personal@example.com (rlg_mx143o24_u7qh8RXe50L, ConfigDirectory): 
+--
+PASS    spare@example.com (rlg_mx144qfk_PuoRS0Onqeg, ConfigDirectory): SignedIn 
+as foundation@example.org, expires 2026-12-29
+          Captains: none
+          Signed in (claude.ai). Signed in as foundation@example.org, but this 
+login is named spare@example.com. Sign in again with the intended account, or 
+rename the login. Same account as foundation@example.org on this host: quotas 
+are shared.
+PASS    work@example.net (rlg_mx143o35_IKpctIwergE, ConfigDirectory): SignedIn 
+as work@example.net, expires 2026-12-29
+[doctor exit 0]
+--- preview while signed out
+{"ActualCaptainId":"cpt_mx144aus_Rj53Qvql3Mk","C":[{"CaptainName":"claude-personal","ReasonCode":"SufficientHeadroom","LossReasonCode":null},{"CaptainName":"claude-work","ReasonCode":"SufficientHeadroom","LossReasonCode":"LessRemainingAllowance"},{"CaptainName":"codex-sub","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch"},{"CaptainName":"codex-key","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch"},{"CaptainName":"claude-foundation","ReasonCode":"LoginSignedOut","LossReasonCode":"LoginSignedOut"},{"CaptainName":"qwen-research","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch"}]}
+--- login-strict dispatch to the signed-out login
+{"Id":"msn_mx14lf75_FpJhSAXqyMQ","Status":"Pending","CaptainId":null,"AssignmentBlocker":null}
+--- inbox / notifications
+--- sign in again and verify
+fake claude: signed in as foundation@example.org in $W/data/logins/rlg_mx143o2w_H1NAkWUeOwd
+{"Status":"SignedIn","StatusDetail":"Signed in (claude.ai). Same account as spare@example.com on this host: quotas are shared."}
+{"State":"Idle","QuarantineReason":null,"QuarantineUntilUtc":null}
+--- strict login mission after re-sign-in
+{"Status":"Pending","CaptainId":null,"AssignmentBlocker":{"Reason":"VesselVoyageLimit","Summary":"Vessel usertest-app has 1 of 1 voyage slots occupied. Existing voyages retain their slot through review and landing.","Advice":[{"Text":"To admit one more mission now, raise maximum parallel voyages from 1 to 2.","Action":"EditVessel","TargetType":"vessel","TargetId":"vsl_mx145ti3_rSrgVsWcyHJ","Setting":"MaxParallelVoyages","CurrentValue":1,"SuggestedValue":2}],"BlockingMissionIds":["msn_mx14kff9_XRbnhftoFR0"],"BlockingMissionCount":1,"Captains":[],"CaptainCount":0,"ComputedUtc":"2026-11-29T00:53:48.918811Z"}}
+--- sign out again, verify, run doctor for its exit code
+fake claude: signed out
+{"Status":"SignedOut"}
+doctor exit=1
+instructions to create one.
+
+1 issue(s) found. See suggestions above.
+--- strict login mission while signed out: blocker
+{"Status":"Pending","CaptainId":null,"AssignmentBlocker":{"Reason":"VesselVoyageLimit","Summary":"Vessel usertest-app has 1 of 1 voyage slots occupied. Existing voyages retain their slot through review and landing.","Advice":[{"Text":"To admit one more mission now, raise maximum parallel voyages from 1 to 2.","Action":"EditVessel","TargetType":"vessel","TargetId":"vsl_mx145ti3_rSrgVsWcyHJ","Setting":"MaxParallelVoyages","CurrentValue":1,"SuggestedValue":2}],"BlockingMissionIds":["msn_mx14kff9_XRbnhftoFR0"],"BlockingMissionCount":1,"Captains":[],"CaptainCount":0,"ComputedUtc":"2026-11-29T00:53:57.447649Z"}}
+--- MCP: list tools mentioning runtime login
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    names=[x['name'] for x in d['result']['tools']]
+                              ~^^^^^^^^^^
+KeyError: 'result'

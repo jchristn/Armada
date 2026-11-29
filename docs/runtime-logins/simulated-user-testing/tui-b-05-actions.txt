@@ -1,0 +1,45 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                         * Healthy  * Live  [!2 approvals]  [bell 0]
+ ! Default credentials are in use. An admin@armada account still has the default password, or the default bearer token is active. Change ...
+ File  Go  View  Actions  Ask  Help                                                                                                F10 Menu
+┌──────────────────────┐┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  Dashboard           ││foundation@example.org  + Signed in                                                                               │
+│  Ask Armada          │├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│- OPERATIONS          ││[ Verify v ] [ Sign-in commands i ] [ Edit e ] [ Drain D ] [ View JSON j ] [ Delete Del ]                         │
+│   Needs You       !6 │├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│   Dispatch           ││[Overview]  Usage   Captains   Sign-in                                                                            │
+│   Fleet Actions      │├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│   Missions           ││Login                                                                                                             │
+│   Activity           ││                                                                                                                  │
+│- BUILD               ││Account         foundation@example.org                                                                            │
+│   Vessels            ││Status          + Signed in                                                                                       │
+│>  Captains           ││Detail          Signed in (claude.ai). Same account as spare@example.com on this host: quotas are shared.         │
+│   Delivery           ││Harness         Claude Code                                                                                       │
+│- CONFIGURATION       ││Host            Admir┏━━━━━━━━━━  foundation@example.org  ━━━━━━━━━━┓                                             │
+│   Configuration      ││Mode            Own d┃                                              ┃                                             │
+│- SYSTEM              ││Directory       /priv┃ Filter:                                      ┃ada/640b363a-ecba-475b-8330-8089ad524bf0/scra│
+│   API Explorer       ││                tchpa┃                                              ┃                                             │
+│   Settings           ││Organization    Examp┃ > Verify                                   v ┃                                             │
+│                      ││Plan            max  ┃   Sign-in commands                         i ┃                                             │
+│                      ││Expires         12/28┃   Edit                                     e ┃                                             │
+│                      ││Last verified   10m a┃   Drain                                    D ┃                                             │
+│                      ││Max concurrent  Unlim┃   View JSON                                j ┃                                             │
+│                      ││Notes           -    ┃   Delete                                 Del ┃                                             │
+│                      ││ID              rlg_m┃                                              ┃                                             │
+│                      ││Created         11/28┗━━ Type to filter  Enter Select  Esc Cancel ━━┛                                             │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+└──────────────────────┘└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ [ ] Panels  . Actions  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh                          paused  [approvals: 2]

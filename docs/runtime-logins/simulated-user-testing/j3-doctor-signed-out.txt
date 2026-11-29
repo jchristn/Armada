@@ -1,0 +1,75 @@
+Armada Doctor
+Checking system health...
+
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+INFO  Target: http://127.0.0.1:17890 (from ARMADA_SERVER_URL); credential: token
+from ARMADA_TOKEN
+SKIP  Local settings, database, and agent runtimes (they belong to the remote 
+Admiral's host or its Harbors)
+PASS  git is available
+PASS  Admiral at http://127.0.0.1:17890 is reachable
+PASS  Credential accepted (token from ARMADA_TOKEN)
+PASS  No stalled captains
+WARN  3 failed mission(s)
+        - J3 task 4 (msn_mx14jgaw_2jzr56JiZlh)
+        - [Judge] Fix flaky test (msn_mx14i6vo_YRgRtcDqqca)
+        - [Judge] Add CONTRIBUTING notes (msn_mx14dk6b_ApK85oAlviU)
+        Fix: armada mission retry <id> to retry.
+INFO  Admiral host, ClaudeCode: 7 login(s)
+FAIL    foundation@example.org (rlg_mx143o2w_H1NAkWUeOwd, ConfigDirectory): 
+SignedOut as foundation@example.org, expires 2026-12-29
+          Captains: claude-foundation (Quarantined)
+FAIL      1 captain(s) are on a SignedOut login and cannot run. Fix: open the 
+login's sign-in instructions, sign in on its host, then verify it.
+          Claude Code is not signed in for this login. Sign in again.
+PASS    personal@example.com (rlg_mx143o24_u7qh8RXe50L, ConfigDirectory): 
+SignedIn as personal@example.com, expires 2026-12-29
+          Captains: claude-personal (Idle)
+          Signed in (claude.ai).
+PASS    spare@example.com (rlg_mx144qfk_PuoRS0Onqeg, ConfigDirectory): SignedIn 
+as foundation@example.org, expires 2026-12-29
+          Captains: none
+          Signed in (claude.ai). Signed in as foundation@example.org, but this 
+login is named spare@example.com. Sign in again with the intended account, or 
+rename the login. Same account as foundation@example.org on this host: quotas 
+are shared.
+PASS    work@example.net (rlg_mx143o35_IKpctIwergE, ConfigDirectory): SignedIn 
+as work@example.net, expires 2026-12-29
+          Captains: claude-work (Idle)
+          Signed in (claude.ai).
+WARN    x1 (rlg_mx14576v_7iRtc5seYzA, ConfigDirectory): SignedOut
+          Captains: none
+          This login has no directory on its host yet. Open its sign-in 
+instructions to create one.
+WARN    x5 (rlg_mx14579i_hphMFcPofCb, ConfigDirectory): Error
+          Captains: none
+          The login directory '../../../etc' is not an absolute path on this 
+host. (Parameter 'path')
+WARN    x6 (rlg_mx1457a5_fj7JWXGoiZS, ConfigDirectory): SignedOut
+          Captains: none
+          The login directory '/opt/armada-usertest-nonexistent' does not exist 
+on this host. Sign in again or restore it.
+INFO  Admiral host, Codex: 5 login(s)
+WARN    <img src=x onerror=alert(1)> (rlg_mx1457at_R0eVhU7muqa, 
+ConfigDirectory): SignedOut
+          Captains: none
+          This login has no directory on its host yet. Open its sign-in 
+instructions to create one.
+PASS    cli-codex@example.org (rlg_mx14b5bs_aJV1akInF3b, ConfigDirectory): 
+SignedIn
+          Captains: codex-sub (Idle)
+          Signed in with ChatGPT.
+PASS    codex-billing (rlg_mx14cq72_nCF9ra4mksI, ApiKey): SignedIn
+          Captains: codex-key (Idle)
+          API key stored on this host.
+WARN    padded@example.org (rlg_mx1457c3_jQHuYjEoYag, ConfigDirectory): 
+SignedOut
+          Captains: none
+          This login has no directory on its host yet. Open its sign-in 
+instructions to create one.
+WARN    équipe-日本-🚀 (rlg_mx1457bg_bhKChKFrC4e, ConfigDirectory): SignedOut
+          Captains: none
+          This login has no directory on its host yet. Open its sign-in 
+instructions to create one.
+
+1 issue(s) found. See suggestions above.

@@ -1,0 +1,8 @@
+# J2 MixedLogins voyage (mission, persona, status, captain, target, blocker, failure)
+msn_mx14dk4f_ORXM6R1rvid	Researcher	WorkProduced	cpt_mx14cbnp_VoUXP82oKd0	{}	 	
+msn_mx14dk6b_YHMLfbflJQy	Worker	WorkProduced	cpt_mx144avp_5RsgMVGqlhA	{"Kind":"Runtime","Runtime":"ClaudeCode","Strategy":"MostRemainingAllowance","Strict":true}	 	
+msn_mx14dk6b_ApK85oAlviU	Judge	Failed	cpt_mx14cwts_LBJgctsonMT	{"Kind":"Runtime","Runtime":"Codex","Strict":true}	 	Judge PASS rejected (Judge PASS verdict missing required lens sections: Correctness, Blast Radius, Source Fidelity) (after 1 output-contract repair attempt(s); the stage kept breaking its output format, so check the captain's model and persona template)
+
+# REST_API.md voyage example run literally
+msn_mx14i6s1_BnJn5vnqTtk	Worker	WorkProduced	cpt_mx144avp_5RsgMVGqlhA	{"Kind":"Runtime","Runtime":"ClaudeCode","Strategy":"MostRemainingAllowance","Strict":false}	 	
+msn_mx14i6vo_YRgRtcDqqca	Judge	Failed	cpt_mx14cwts_LBJgctsonMT	{}	 	Judge PASS rejected (Judge PASS verdict cites no evidence: name the checks you ran or at least one file you inspected) (after 1 output-contract repair attempt(s); the stage kept breaking its output format, so check the captain's model and persona template)

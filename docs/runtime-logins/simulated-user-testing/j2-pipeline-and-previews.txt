@@ -1,0 +1,22 @@
+seeded rlg_mx14b5bs_aJV1akInF3b primary=30 secondary=24 captains=cpt_mx14cbju_C8w5dZCllN5
+--- Researcher persona preferring the Qwen endpoint
+{"Id":"prs_mx14d9jl_BLwaMKUj37q","TenantId":"default","UserId":"default","Scope":"TenantWide","Name":"Researcher","Description":"Read-only research on an open model","PromptTemplateName":"persona.product_manager","IsBuiltIn":false,"Active":true,"CaptainPriorities":[{"Runtime":"ApiEndpoint","Endpoint":"mep_mx14cblb_8XTxky3it79"}],"EscalationLadder":[],"PriorityAvailability":"FallThrough","PriorityExhaustion":"Wait","CreatedUtc":"2026-11-29T00:47:10.737522Z","LastUpdateUtc":"2026-11-29T00:47:10.741165Z"}
+
+--- Mixed pipeline: Researcher (Qwen), Worker (lowest usage Claude, strict), Judge (any Codex, strict)
+{"Id":"ppl_mx14d9kg_XhlAueXq21V","Name":"MixedLogins","Stages":[{"Order":1,"PersonaName":"Researcher","CaptainTarget":null},{"Order":2,"PersonaName":"Worker","CaptainTarget":{"Kind":"Runtime","Runtime":"ClaudeCode","Strategy":"MostRemainingAllowance","Strict":true}},{"Order":3,"PersonaName":"Judge","CaptainTarget":{"Kind":"Runtime","Runtime":"Codex","Strict":true}}]}
+--- bad stage targets
+HTTP 400
+{"Error":"BadRequest","StatusCode":400,"Description":"The request was invalid or malformed.","Message":"CaptainTarget for stage 1 is invalid: A Login target needs LoginId. (Parameter \u0027LoginId\u0027)"}
+
+HTTP 400
+{"Error":"BadRequest","StatusCode":400,"Description":"The request was invalid or malformed.","Message":"CaptainTarget for stage 1 is invalid: A Runtime target takes only Runtime, Model, Strategy and Strict. (Parameter \u0027Kind\u0027)"}
+
+HTTP 400
+{"Error":"BadRequest","StatusCode":400,"Description":"The request was invalid or malformed.","Message":"CaptainTarget for stage 1.LoginId: runtime login \u0027rlg_doesnotexist\u0027 was not found in this tenant."}
+
+HTTP 201
+{"Id":"ppl_mx14d9n1_UweFWhCrxbu","TenantId":"default","UserId":"default","Scope":"TenantWide","Name":"BadTarget4","Stages":[{"Id":"pps_mx14d9n1_8Av9tNvo8XH","PipelineId":"ppl_mx14d9n1_UweFWhCrxbu","Order":1,"PersonaName":"Worker","IsOptional":false,"RequiresReview":false,"ReviewDenyAction":"RetryStage","CaptainTarget":{"Kind":"Runtime","Runtime":"ApiEndpoint","Strategy":"MostRemainingAllowance","Strict":false}}],"IsBuiltIn":false,"Active":true,"JudgeStrength":"Wait","CreatedUtc":"2026-1
+--- previews for each stage
+{"ActualCaptainId":"cpt_mx14cbnp_VoUXP82oKd0","ReasonCode":"SelectedForHeadroom","SelectedRoutingBucket":"PersonaPriority1","TargetSource":"Persona"}
+{"ActualCaptainId":"cpt_mx14cbju_C8w5dZCllN5","ReasonCode":"SelectedForHeadroom","EffectiveStrategy":"FirstAvailable","StrategySource":"Server","SelectedLoginId":"rlg_mx14b5bs_aJV1akInF3b","SelectedBand":"Comfortable","C":[{"CaptainName":"codex-sub","LoginId":"rlg_mx14b5bs_aJV1akInF3b","ReasonCode":"SufficientHeadroom","LossReasonCode":null,"Band":"Comfortable"},{"CaptainName":"codex-key","LoginId":"rlg_mx14cq72_nCF9ra4mksI","ReasonCode":"UsageIdentityUnknown","LossReasonCode":"TieBreak","Band":"Unknown"},{"CaptainName":"claude-foundation","LoginId":"rlg_mx143o2w_H1NAkWUeOwd","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch","Band":"Blocked"},{"CaptainName":"claude-personal","LoginId":"rlg_mx143o24_u7qh8RXe50L","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch","Band":"Blocked"},{"CaptainName":"claude-work","LoginId":"rlg_mx143o35_IKpctIwergE","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch","Band":"Blocked"},{"CaptainName":"qwen-research","LoginId":null,"ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch","Band":"Blocked"}]}
+{"ActualCaptainId":"cpt_mx14cbju_C8w5dZCllN5","ReasonCode":"SelectedForHeadroom","SelectedLoginId":"rlg_mx14b5bs_aJV1akInF3b","SelectedBand":"Comfortable","C":[{"CaptainName":"codex-sub","ReasonCode":"SufficientHeadroom","LossReasonCode":null,"Band":"Comfortable"},{"CaptainName":"codex-key","ReasonCode":"ApiKeyLogin","LossReasonCode":"ApiKeyRankedAfterSubscription","Band":"Unknown"},{"CaptainName":"claude-foundation","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch","Band":"Blocked"},{"CaptainName":"claude-personal","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch","Band":"Blocked"},{"CaptainName":"claude-work","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch","Band":"Blocked"},{"CaptainName":"qwen-research","ReasonCode":"TargetMismatch","LossReasonCode":"TargetMismatch","Band":"Blocked"}]}

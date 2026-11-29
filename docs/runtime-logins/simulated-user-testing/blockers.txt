@@ -1,0 +1,15 @@
+HTTP 500
+--- earlier strict-login missions
+{"Title":"J3 strict login while signed out","Status":"Complete","CaptainId":"cpt_mx144avp_5RsgMVGqlhA","B":null}
+{"Title":"J3 strict login 2","Status":"Complete","CaptainId":"cpt_mx144avp_5RsgMVGqlhA","B":null}
+--- drain personal, then strict Login target at it
+{"LoginId":"rlg_mx143o24_u7qh8RXe50L","Active":false,"RunningMissionIds":[],"RunningMissionCount":0,"Idle":true,"Changed":true,"HoldReasonCode":"LoginInactive","CheckedUtc":"2026-11-29T01:06:17.307439Z"}
+--- cap codex-sub login at 1 and send two strict missions at it
+{"MaxConcurrentMissions":1}
+{"Id":"cpt_mx151uh6_Cb1XsHef6b5","Name":"codex-sub-2"}
+{"Title":"Blocker: drained login","Status":"Pending","CaptainId":null,"B":"VesselVoyageLimit","S":"Vessel usertest-app has 1 of 1 voyage slots occupied. Existing voyages retain their slot through review and landing."}
+{"Title":"Blocker: cap 1 of 2","Status":"InProgress","CaptainId":"cpt_mx14cbju_C8w5dZCllN5","B":null,"S":null}
+{"Title":"Blocker: cap 2 of 2","Status":"Pending","CaptainId":null,"B":"VesselVoyageLimit","S":"Vessel usertest-app has 1 of 1 voyage slots occupied. Existing voyages retain their slot through review and landing."}
+--- reactivate personal
+{"Active":true}
+{"Title":"Blocker: drained login","Status":"Pending","CaptainId":null}

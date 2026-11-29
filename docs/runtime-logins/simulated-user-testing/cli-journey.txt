@@ -1,0 +1,646 @@
+
+$ armada runtime-login list
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Page 1 of 1 · 10 total records · 8.9ms
+Runtime logins
+╭──────────────────────────────┬────────────────┬────────────────┬───────────╮
+│ Name                         │ Harness / host │ Status         │ Left      │
+│                              │                │                │ 5h / wk   │
+├──────────────────────────────┼────────────────┼────────────────┼───────────┤
+│ <img src=x onerror=alert(1)> │ Codex          │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ foundation@example.org       │ Claude Code    │ Signed in      │ 62% / 80% │
+│                              │ on Admiral     │ checked 1m ago │           │
+│ padded@example.org           │ Codex          │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ personal@example.com         │ Claude Code    │ Signed in      │ 20% / 60% │
+│                              │ on Admiral     │ checked 1m ago │           │
+│ spare@example.com            │ Claude Code    │ Signed in      │ - / -     │
+│ foundation@example.org       │ on Admiral     │ checked 1m ago │           │
+│ work@example.net             │ Claude Code    │ Signed in      │ 88% / 9%  │
+│                              │ on Admiral     │ checked 1m ago │           │
+│ x1                           │ Claude Code    │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ x5                           │ Claude Code    │ Check failed   │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ x6                           │ Claude Code    │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ équipe-日本-🚀               │ Codex          │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+╰──────────────────────────────┴────────────────┴────────────────┴───────────╯
+Commands take a name or an ID; --json shows the IDs. Sort with --sort weekly 
+(least left first).
+[exit 0]
+
+$ armada runtime-login list --runtime claude
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Page 1 of 1 · 7 total records · 0.8ms
+Runtime logins
+╭────────────────────────┬────────────────┬────────────────┬───────────╮
+│ Name                   │ Harness / host │ Status         │ Left      │
+│                        │                │                │ 5h / wk   │
+├────────────────────────┼────────────────┼────────────────┼───────────┤
+│ foundation@example.org │ Claude Code    │ Signed in      │ 62% / 80% │
+│                        │ on Admiral     │ checked 1m ago │           │
+│ personal@example.com   │ Claude Code    │ Signed in      │ 20% / 60% │
+│                        │ on Admiral     │ checked 1m ago │           │
+│ spare@example.com      │ Claude Code    │ Signed in      │ - / -     │
+│ foundation@example.org │ on Admiral     │ checked 1m ago │           │
+│ work@example.net       │ Claude Code    │ Signed in      │ 88% / 9%  │
+│                        │ on Admiral     │ checked 1m ago │           │
+│ x1                     │ Claude Code    │ Signed out     │ - / -     │
+│                        │ on Admiral     │ never checked  │           │
+│ x5                     │ Claude Code    │ Check failed   │ - / -     │
+│                        │ on Admiral     │ never checked  │           │
+│ x6                     │ Claude Code    │ Signed out     │ - / -     │
+│                        │ on Admiral     │ never checked  │           │
+╰────────────────────────┴────────────────┴────────────────┴───────────╯
+Commands take a name or an ID; --json shows the IDs. Sort with --sort weekly 
+(least left first).
+[exit 0]
+
+$ armada runtime-login list --sort weekly
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Page 1 of 1 · 10 total records · 0.7ms
+Runtime logins
+╭──────────────────────────────┬────────────────┬────────────────┬───────────╮
+│ Name                         │ Harness / host │ Status         │ Left      │
+│                              │                │                │ 5h / wk   │
+├──────────────────────────────┼────────────────┼────────────────┼───────────┤
+│ work@example.net             │ Claude Code    │ Signed in      │ 88% / 9%  │
+│                              │ on Admiral     │ checked 1m ago │           │
+│ personal@example.com         │ Claude Code    │ Signed in      │ 20% / 60% │
+│                              │ on Admiral     │ checked 1m ago │           │
+│ foundation@example.org       │ Claude Code    │ Signed in      │ 62% / 80% │
+│                              │ on Admiral     │ checked 1m ago │           │
+│ <img src=x onerror=alert(1)> │ Codex          │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ padded@example.org           │ Codex          │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ spare@example.com            │ Claude Code    │ Signed in      │ - / -     │
+│ foundation@example.org       │ on Admiral     │ checked 1m ago │           │
+│ x1                           │ Claude Code    │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ x5                           │ Claude Code    │ Check failed   │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ x6                           │ Claude Code    │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+│ équipe-日本-🚀               │ Codex          │ Signed out     │ - / -     │
+│                              │ on Admiral     │ never checked  │           │
+╰──────────────────────────────┴────────────────┴────────────────┴───────────╯
+Commands take a name or an ID; --json shows the IDs. Sort with --sort weekly 
+(least left first).
+[exit 0]
+
+$ armada runtime-login show foundation@example.org
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Runtime login foundation@example.org
+╭───────────────────────┬──────────────────────────────────────────────────────╮
+│ Field                 │ Value                                                │
+├───────────────────────┼──────────────────────────────────────────────────────┤
+│ Id                    │ rlg_mx143o2w_H1NAkWUeOwd                             │
+│ Runtime               │ Claude Code                                          │
+│ Account               │ foundation@example.org                               │
+│ Organization          │ Example Org                                          │
+│ Plan                  │ max                                                  │
+│ Host                  │ Admiral (macOS)                                      │
+│ Mode                  │ Own directory                                        │
+│ Directory             │ $W (temp data directory, wrapped)     │
+│                       │ mada/640b363a-ecba-475b-8330-8089ad524bf0/scratchpad │
+│                       │ /ut/data/logins/rlg_mx143o2w_H1NAkWUeOwd             │
+│ Status                │ Signed in Signed in (claude.ai). Same account as     │
+│                       │ spare@example.com on this host: quotas are shared.   │
+│ Accepts new missions  │ Yes                                                  │
+│ Concurrency cap       │ Unlimited                                            │
+│ Last verified (UTC)   │ 2026-11-29 00:44:13Z                                 │
+│ Sign-in expires (UTC) │ 2026-12-29 00:44:12Z                                 │
+╰───────────────────────┴──────────────────────────────────────────────────────╯
+Usage
+╭────────┬──────┬──────┬──────────────────╮
+│ Window │ Used │ Left │ Resets (UTC)     │
+├────────┼──────┼──────┼──────────────────┤
+│ 5-hour │ 38%  │ 62%  │ 2026-11-29 03:43 │
+│ Weekly │ 20%  │ 80%  │ 2026-12-03 00:43 │
+╰────────┴──────┴──────┴──────────────────╯
+Bound captains (1)
+╭───────────────────┬───────┬──────────────────────────╮
+│ Name              │ State │ Id                       │
+├───────────────────┼───────┼──────────────────────────┤
+│ claude-foundation │ Idle  │ cpt_mx144avp_5RsgMVGqlhA │
+╰───────────────────┴───────┴──────────────────────────╯
+[exit 0]
+
+$ armada runtime-login show nosuchlogin
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+No runtime login named 'nosuchlogin'. List them with 'armada runtime-login 
+list'.
+[exit 1]
+
+$ armada runtime-login add cli-codex@example.org --runtime codex
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Runtime login added: cli-codex@example.org (rlg_mx14b5bs_aJV1akInF3b) for Codex 
+on Admiral
+Run this on the login's host (macOS) and finish the sign-in in the browser:
+  Terminal (bash, zsh):
+    (umask 077 && mkdir -p $W/data/logins/rlg_mx14b5bs_aJV1akInF3b) && CODEX_HOME=$W/data/logins/rlg_mx14b5bs_aJV1akInF3b codex -c 'cli_auth_credentials_store="file"' login
+Other shells:
+  PowerShell:
+    New-Item -ItemType Directory -Force -Path '$W/data/logins/rlg_mx14b5bs_aJV1akInF3b' -ErrorAction Stop | Out-Null; $env:CODEX_HOME = '$W/data/logins/rlg_mx14b5bs_aJV1akInF3b'; codex -c 'cli_auth_credentials_store="file"' login
+Armada does not run this command. Run it in a terminal on the login's MacOs 
+host, finish the sign-in, then choose Verify.
+Over SSH or on a host without a browser, add --device-auth after login to sign 
+in with a code on another device.
+Confirm the account in the browser before you approve: the browser may already 
+be signed in to another account, and Armada cannot keep browser sign-ins apart.
+Verify it after signing in:
+    armada runtime-login verify cli-codex@example.org
+Bind an existing captain, or add one:
+    armada captain update <captain> --login cli-codex@example.org
+    armada captain add <name> --runtime codex --login cli-codex@example.org
+[exit 0]
+
+$ armada runtime-login sign-in cli-codex@example.org
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Run this on the login's host (macOS) and finish the sign-in in the browser:
+  Terminal (bash, zsh):
+    (umask 077 && mkdir -p $W/data/logins/rlg_mx14b5bs_aJV1akInF3b) && CODEX_HOME=$W/data/logins/rlg_mx14b5bs_aJV1akInF3b codex -c 'cli_auth_credentials_store="file"' login
+Other shells:
+  PowerShell:
+    New-Item -ItemType Directory -Force -Path '$W/data/logins/rlg_mx14b5bs_aJV1akInF3b' -ErrorAction Stop | Out-Null; $env:CODEX_HOME = '$W/data/logins/rlg_mx14b5bs_aJV1akInF3b'; codex -c 'cli_auth_credentials_store="file"' login
+Armada does not run this command. Run it in a terminal on the login's MacOs 
+host, finish the sign-in, then choose Verify.
+Over SSH or on a host without a browser, add --device-auth after login to sign 
+in with a code on another device.
+Confirm the account in the browser before you approve: the browser may already 
+be signed in to another account, and Armada cannot keep browser sign-ins apart.
+Then check it:
+    armada runtime-login verify cli-codex@example.org
+[exit 0]
+
+$ armada runtime-login verify cli-codex@example.org
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+cli-codex@example.org: Signed out (The login directory 
+'$W (temp data directory, wrapped)    mada/640b363a-ecba-475b-833
+0-8089ad524bf0/scratchpad/ut/data/logins/rlg_mx14b5bs_aJV1akInF3b' does not 
+exist on this host. Sign in again or restore it.)
+  Sign in with the commands from armada runtime-login sign-in 
+rlg_mx14b5bs_aJV1akInF3b, then verify again.
+[exit 2]
+
+$ armada runtime-login update cli-codex@example.org --max-concurrent 2
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Runtime login updated: cli-codex@example.org (rlg_mx14b5bs_aJV1akInF3b) Signed 
+out
+[exit 0]
+
+$ armada runtime-login add cli-bad --runtime claud
+Unknown runtime 'claud'. Use one of: claude, codex, gemini, cursor, mux, 
+opencode, pi, api (ApiEndpoint), custom.
+[exit 1]
+
+$ armada runtime-login add personal@example.com --runtime claude
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Error: A ClaudeCode login named 'personal@example.com' already exists on the 
+Admiral host. (HTTP 409 on POST /api/v1/runtime-logins, DuplicateEntity)
+[exit 255]
+
+$ armada runtime-login drain foundation@example.org
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Draining foundation@example.org: no new missions start on it.
+  Nothing runs on it now; sign-in, import, key rotation and removal can proceed.
+  Reactivate with armada runtime-login update rlg_mx143o2w_H1NAkWUeOwd --active 
+true.
+[exit 0]
+
+$ armada runtime-login show foundation@example.org
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Runtime login foundation@example.org
+╭───────────────────────┬──────────────────────────────────────────────────────╮
+│ Field                 │ Value                                                │
+├───────────────────────┼──────────────────────────────────────────────────────┤
+│ Id                    │ rlg_mx143o2w_H1NAkWUeOwd                             │
+│ Runtime               │ Claude Code                                          │
+│ Account               │ foundation@example.org                               │
+│ Organization          │ Example Org                                          │
+│ Plan                  │ max                                                  │
+│ Host                  │ Admiral (macOS)                                      │
+│ Mode                  │ Own directory                                        │
+│ Directory             │ $W (temp data directory, wrapped)     │
+│                       │ mada/640b363a-ecba-475b-8330-8089ad524bf0/scratchpad │
+│                       │ /ut/data/logins/rlg_mx143o2w_H1NAkWUeOwd             │
+│ Status                │ Signed in Signed in (claude.ai). Same account as     │
+│                       │ spare@example.com on this host: quotas are shared.   │
+│ Accepts new missions  │ No (drained)                                         │
+│ Concurrency cap       │ Unlimited                                            │
+│ Last verified (UTC)   │ 2026-11-29 00:44:13Z                                 │
+│ Sign-in expires (UTC) │ 2026-12-29 00:44:12Z                                 │
+╰───────────────────────┴──────────────────────────────────────────────────────╯
+Usage
+╭────────┬──────┬──────┬──────────────────╮
+│ Window │ Used │ Left │ Resets (UTC)     │
+├────────┼──────┼──────┼──────────────────┤
+│ 5-hour │ 38%  │ 62%  │ 2026-11-29 03:43 │
+│ Weekly │ 20%  │ 80%  │ 2026-12-03 00:43 │
+╰────────┴──────┴──────┴──────────────────╯
+Bound captains (1)
+╭───────────────────┬───────┬──────────────────────────╮
+│ Name              │ State │ Id                       │
+├───────────────────┼───────┼──────────────────────────┤
+│ claude-foundation │ Idle  │ cpt_mx144avp_5RsgMVGqlhA │
+╰───────────────────┴───────┴──────────────────────────╯
+[exit 0]
+
+$ armada runtime-login update foundation@example.org --active true
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Runtime login updated: foundation@example.org (rlg_mx143o2w_H1NAkWUeOwd) Signed 
+in
+[exit 0]
+
+$ armada runtime-login remove x1
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Remove runtime login x1? Captains bound to it, if any, block the removal. [y/n] 
+(y): Error: Failed to read input in non-interactive mode.
+[exit 255]
+
+$ armada runtime-login remove x1
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+Remove runtime login x1? Captains bound to it, if any, block the removal. [y/n] 
+(y): Error: Failed to read input in non-interactive mode.
+[exit 255]
+
+$ armada runtime-login list --json
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+{
+  "Success": true,
+  "PageNumber": 1,
+  "PageSize": 100,
+  "TotalPages": 1,
+  "TotalRecords": 11,
+  "Objects": [
+    {
+      "Id": "rlg_mx1457at_R0eVhU7muqa",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "\u003Cimg src=x onerror=alert(1)\u003E",
+      "Runtime": "Codex",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "HasApiKey": false,
+      "Status": "SignedOut",
+      "StatusDetail": "This login has no directory on its host yet. Open its sign-in instructions to create one.",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:40:54.581316Z",
+      "LastUpdateUtc": "2026-11-29T00:44:13.21319Z",
+      "Usage": {
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 0
+      }
+    },
+    {
+      "Id": "rlg_mx14b5bs_aJV1akInF3b",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "cli-codex@example.org",
+      "Runtime": "Codex",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "ConfigDirectory": "$W/data/logins/rlg_mx14b5bs_aJV1akInF3b",
+      "HasApiKey": false,
+      "Status": "SignedOut",
+      "StatusDetail": "The login directory \u0027$W/data/logins/rlg_mx14b5bs_aJV1akInF3b\u0027 does not exist on this host. Sign in again or restore it.",
+      "RenewalFailureStreak": 0,
+      "MaxConcurrentMissions": 2,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:45:31.961916Z",
+      "LastUpdateUtc": "2026-11-29T00:45:32.408129Z",
+      "Usage": {
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 0
+      }
+    },
+    {
+      "Id": "rlg_mx143o2w_H1NAkWUeOwd",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "foundation@example.org",
+      "Runtime": "ClaudeCode",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "ConfigDirectory": "$W/data/logins/rlg_mx143o2w_H1NAkWUeOwd",
+      "HasApiKey": false,
+      "AccountEmail": "foundation@example.org",
+      "AccountOrganization": "Example Org",
+      "AccountPlan": "max",
+      "Status": "SignedIn",
+      "StatusDetail": "Signed in (claude.ai). Same account as spare@example.com on this host: quotas are shared.",
+      "LoginExpiresUtc": "2026-12-29T00:44:12Z",
+      "LastVerifiedUtc": "2026-11-29T00:44:13.025716Z",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:39:43.0168Z",
+      "LastUpdateUtc": "2026-11-29T00:45:33.059809Z",
+      "Usage": {
+        "FiveHourUsedPercent": 38,
+        "FiveHourResetsUtc": "2026-11-29T03:43:50.1719Z",
+        "WeeklyUsedPercent": 20,
+        "WeeklyResetsUtc": "2026-12-03T00:43:50.1719Z",
+        "RemainingPercent": 62,
+        "Band": "Comfortable",
+        "ObservedUtc": "2026-11-29T00:43:50.1719Z",
+        "Stale": false,
+        "Status": "Ok",
+        "SnapshotCount": 1
+      }
+    },
+    {
+      "Id": "rlg_mx1457c3_jQHuYjEoYag",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "padded@example.org",
+      "Runtime": "Codex",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "HasApiKey": false,
+      "Status": "SignedOut",
+      "StatusDetail": "This login has no directory on its host yet. Open its sign-in instructions to create one.",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:40:54.627668Z",
+      "LastUpdateUtc": "2026-11-29T00:44:13.214038Z",
+      "Usage": {
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 0
+      }
+    },
+    {
+      "Id": "rlg_mx143o24_u7qh8RXe50L",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "personal@example.com",
+      "Runtime": "ClaudeCode",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "ConfigDirectory": "$W/data/logins/rlg_mx143o24_u7qh8RXe50L",
+      "HasApiKey": false,
+      "AccountEmail": "personal@example.com",
+      "AccountOrganization": "Example Org",
+      "AccountPlan": "max",
+      "Status": "SignedIn",
+      "StatusDetail": "Signed in (claude.ai).",
+      "LoginExpiresUtc": "2026-12-29T00:44:12Z",
+      "LastVerifiedUtc": "2026-11-29T00:44:12.923357Z",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:39:42.990474Z",
+      "LastUpdateUtc": "2026-11-29T00:44:12.925881Z",
+      "Usage": {
+        "FiveHourUsedPercent": 80,
+        "FiveHourResetsUtc": "2026-11-29T03:43:50.1719Z",
+        "WeeklyUsedPercent": 40,
+        "WeeklyResetsUtc": "2026-12-03T00:43:50.1719Z",
+        "RemainingPercent": 20,
+        "Band": "Constrained",
+        "ObservedUtc": "2026-11-29T00:43:50.1719Z",
+        "Stale": false,
+        "Status": "Ok",
+        "SnapshotCount": 1
+      }
+    },
+    {
+      "Id": "rlg_mx144qfk_PuoRS0Onqeg",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "spare@example.com",
+      "Runtime": "ClaudeCode",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "ConfigDirectory": "$W/data/logins/rlg_mx144qfk_PuoRS0Onqeg",
+      "HasApiKey": false,
+      "AccountEmail": "foundation@example.org",
+      "AccountOrganization": "Example Org",
+      "AccountPlan": "max",
+      "Status": "SignedIn",
+      "StatusDetail": "Signed in (claude.ai). Signed in as foundation@example.org, but this login is named spare@example.com. Sign in again with the intended account, or rename the login. Same account as foundation@example.org on this host: quotas are shared.",
+      "LoginExpiresUtc": "2026-12-29T00:44:13Z",
+      "LastVerifiedUtc": "2026-11-29T00:44:13.209968Z",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:40:32.720202Z",
+      "LastUpdateUtc": "2026-11-29T00:44:13.210633Z",
+      "Usage": {
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 0
+      }
+    },
+    {
+      "Id": "rlg_mx143o35_IKpctIwergE",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "work@example.net",
+      "Runtime": "ClaudeCode",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "ConfigDirectory": "$W/data/logins/rlg_mx143o35_IKpctIwergE",
+      "HasApiKey": false,
+      "AccountEmail": "work@example.net",
+      "AccountOrganization": "Example Org",
+      "AccountPlan": "max",
+      "Status": "SignedIn",
+      "StatusDetail": "Signed in (claude.ai).",
+      "LoginExpiresUtc": "2026-12-29T00:44:13Z",
+      "LastVerifiedUtc": "2026-11-29T00:44:13.119741Z",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:39:43.02591Z",
+      "LastUpdateUtc": "2026-11-29T00:44:13.120131Z",
+      "Usage": {
+        "FiveHourUsedPercent": 12,
+        "FiveHourResetsUtc": "2026-11-29T03:43:50.1719Z",
+        "WeeklyUsedPercent": 91,
+        "WeeklyResetsUtc": "2026-12-03T00:43:50.1719Z",
+        "RemainingPercent": 9,
+        "Band": "Constrained",
+        "ObservedUtc": "2026-11-29T00:43:50.1719Z",
+        "Stale": false,
+        "Status": "Ok",
+        "SnapshotCount": 1
+      }
+    },
+    {
+      "Id": "rlg_mx14576v_7iRtc5seYzA",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "x1",
+      "Runtime": "ClaudeCode",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "HasApiKey": false,
+      "Status": "SignedOut",
+      "StatusDetail": "This login has no directory on its host yet. Open its sign-in instructions to create one.",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:40:54.439089Z",
+      "LastUpdateUtc": "2026-11-29T00:44:13.211251Z",
+      "Usage": {
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 0
+      }
+    },
+    {
+      "Id": "rlg_mx14579i_hphMFcPofCb",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "x5",
+      "Runtime": "ClaudeCode",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "ConfigDirectory": "../../../etc",
+      "HasApiKey": false,
+      "Status": "Error",
+      "StatusDetail": "The login directory \u0027../../../etc\u0027 is not an absolute path on this host. (Parameter \u0027path\u0027)",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:40:54.534172Z",
+      "LastUpdateUtc": "2026-11-29T00:44:13.212363Z",
+      "Usage": {
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 0
+      }
+    },
+    {
+      "Id": "rlg_mx1457a5_fj7JWXGoiZS",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "x6",
+      "Runtime": "ClaudeCode",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "ConfigDirectory": "/opt/armada-usertest-nonexistent",
+      "HasApiKey": false,
+      "Status": "SignedOut",
+      "StatusDetail": "The login directory \u0027/opt/armada-usertest-nonexistent\u0027 does not exist on this host. Sign in again or restore it.",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:40:54.557697Z",
+      "LastUpdateUtc": "2026-11-29T00:44:13.21275Z",
+      "Usage": {
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 0
+      }
+    },
+    {
+      "Id": "rlg_mx1457bg_bhKChKFrC4e",
+      "TenantId": "default",
+      "UserId": "default",
+      "Name": "\u00E9quipe-\u65E5\u672C-\uD83D\uDE80",
+      "Runtime": "Codex",
+      "HostName": "Admiral",
+      "HostPlatform": "MacOs",
+      "Mode": "ConfigDirectory",
+      "HasApiKey": false,
+      "Status": "SignedOut",
+      "StatusDetail": "This login has no directory on its host yet. Open its sign-in instructions to create one.",
+      "RenewalFailureStreak": 0,
+      "Active": true,
+      "CreatedUtc": "2026-11-29T00:40:54.604662Z",
+      "LastUpdateUtc": "2026-11-29T00:44:13.213601Z",
+      "Usage": {
+        "Band": "Unknown",
+        "Stale": true,
+        "SnapshotCount": 0
+      }
+    }
+  ],
+  "TotalMs": 0.73
+}
+[exit 0]
+
+$ armada doctor
+Armada Doctor
+Checking system health...
+
+armada: target is http://127.0.0.1:17890 (from ARMADA_SERVER_URL)
+INFO  Target: http://127.0.0.1:17890 (from ARMADA_SERVER_URL); credential: token
+from ARMADA_TOKEN
+SKIP  Local settings, database, and agent runtimes (they belong to the remote 
+Admiral's host or its Harbors)
+PASS  git is available
+PASS  Admiral at http://127.0.0.1:17890 is reachable
+PASS  Credential accepted (token from ARMADA_TOKEN)
+PASS  No stalled captains
+INFO  Admiral host, ClaudeCode: 7 login(s)
+PASS    foundation@example.org (rlg_mx143o2w_H1NAkWUeOwd, ConfigDirectory): 
+SignedIn as foundation@example.org, expires 2026-12-29
+          Captains: claude-foundation (Idle)
+          Signed in (claude.ai). Same account as spare@example.com on this host:
+quotas are shared.
+PASS    personal@example.com (rlg_mx143o24_u7qh8RXe50L, ConfigDirectory): 
+SignedIn as personal@example.com, expires 2026-12-29
+          Captains: claude-personal (Idle)
+          Signed in (claude.ai).
+PASS    spare@example.com (rlg_mx144qfk_PuoRS0Onqeg, ConfigDirectory): SignedIn 
+as foundation@example.org, expires 2026-12-29
+          Captains: none
+          Signed in (claude.ai). Signed in as foundation@example.org, but this 
+login is named spare@example.com. Sign in again with the intended account, or 
+rename the login. Same account as foundation@example.org on this host: quotas 
+are shared.
+PASS    work@example.net (rlg_mx143o35_IKpctIwergE, ConfigDirectory): SignedIn 
+as work@example.net, expires 2026-12-29
+          Captains: claude-work (Idle)
+          Signed in (claude.ai).
+WARN    x1 (rlg_mx14576v_7iRtc5seYzA, ConfigDirectory): SignedOut
+          Captains: none
+          This login has no directory on its host yet. Open its sign-in 
+instructions to create one.
+WARN    x5 (rlg_mx14579i_hphMFcPofCb, ConfigDirectory): Error
+          Captains: none
+          The login directory '../../../etc' is not an absolute path on this 
+host. (Parameter 'path')
+WARN    x6 (rlg_mx1457a5_fj7JWXGoiZS, ConfigDirectory): SignedOut
+          Captains: none
+          The login directory '/opt/armada-usertest-nonexistent' does not exist 
+on this host. Sign in again or restore it.
+INFO  Admiral host, Codex: 4 login(s)
+WARN    <img src=x onerror=alert(1)> (rlg_mx1457at_R0eVhU7muqa, 
+ConfigDirectory): SignedOut
+          Captains: none
+          This login has no directory on its host yet. Open its sign-in 
+instructions to create one.
+WARN    cli-codex@example.org (rlg_mx14b5bs_aJV1akInF3b, ConfigDirectory): 
+SignedOut
+          Captains: none
+          The login directory 
+'$W (temp data directory, wrapped)    mada/640b363a-ecba-475b-833
+0-8089ad524bf0/scratchpad/ut/data/logins/rlg_mx14b5bs_aJV1akInF3b' does not 
+exist on this host. Sign in again or restore it.
+WARN    padded@example.org (rlg_mx1457c3_jQHuYjEoYag, ConfigDirectory): 
+SignedOut
+          Captains: none
+          This login has no directory on its host yet. Open its sign-in 
+instructions to create one.
+WARN    équipe-日本-🚀 (rlg_mx1457bg_bhKChKFrC4e, ConfigDirectory): SignedOut
+          Captains: none
+          This login has no directory on its host yet. Open its sign-in 
+instructions to create one.
+
+All checks passed.
+[exit 0]

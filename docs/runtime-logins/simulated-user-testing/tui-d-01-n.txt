@@ -1,0 +1,45 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                         * Healthy  * Live  [!2 approvals]  [bell 0]
+ ! Default credentials are in use. An admin@armada account still has the default password, or the default bearer token is active. Change ...
+ File  Go  View  Actions  Ask  Help                                                                                                F10 Menu
+┌──────────────────────┐┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  Dashboard           ││ Captains  [Logins]  Model Profiles   Reliability   Docks   Battery Runs                                          │
+│  Ask Armada          │├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│- OPERATIONS          ││Search name, account, or ID...  All harnesses  v  All statuses   v                                                │
+│   Needs You       !6 │├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│   Dispatch           ││Account                      Harness     Status                5h left  Week left Captains Host     Name          │
+│   Fleet Actions      ││<img src=x onerror=alert(1)> Codex       - Not verified              -          -        0 Admiral                │
+│   Missions           ││cli-codex@example.org        Codex       + Signed in        ##---  70% #----  76%        1 Admiral                │
+│   Activity           ││codex-billing                Codex       + Signed in                 -          -        1 Admiral                │
+│- BUILD     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  Add Login  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓            │
+│   Vessels  ┃                                                                                                                ┃are@examp...│
+│>  Captains ┃ Name                     e.g., personal                                                                        ┃            │
+│   Delivery ┃                          A short name you recognize, unique per host and harness.                              ┃            │
+│- CONFIGURAT┃ Harness                  Claude Code                                                                        v  ┃            │
+│   Configura┃ Host                     Admiral host                                                                       v  ┃            │
+│- SYSTEM    ┃                          The machine where the harness runs and the account is signed in.                      ┃            │
+│   API Explo┃ Mode                     Sign in to an account in its own directory                                         v  ┃            │
+│   Settings ┃ Config Directory         Blank: a managed directory under ~/.armada/logins/                                    ┃            │
+│            ┃                          The CLI config directory on the host, in the host's form.                             ┃            │
+│            ┃ Max Concurrent Missions                                                                                        ┃            │
+│            ┃                          Across every captain on this login. Blank or 0 is unlimited.                          ┃            │
+│            ┃ Notes                    Optional                                                                              ┃            │
+│            ┃                          [x] Active (accepts new missions)                                                     ┃            │
+│            ┃                                                                                                                ┃            │
+│            ┃                          [ Add Login Ctrl+S ]  [ Cancel ]                                                      ┃            │
+│            ┃                                                                                                                ┃            │
+│            ┃                                                                                                                ┃            │
+│            ┃                                                                                                                ┃            │
+│            ┃                                                                                                                ┃            │
+│            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Ctrl+S Save  Tab Next field  Esc Cancel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││Showing 1-15 of 15. Page 1 of 1.                         z/Z Page size: 25 (10/25/50/100/250)  < > Page  c Columns│
+└──────────────────────┘└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Enter Open  . Actions  / Filter  n New  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh         paused  [approvals: 2]
