@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Fast smoke subset of Test.Shared. Constrained to net10.0; builds in Debug and Release; see SmokeSuites.cs for the suite list. -->
+  <!-- Fast smoke subset of Test.Shared. Targets net10.0 (src/Directory.Build.props); builds in Debug and Release; see SmokeSuites.cs for the suite list. -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0</TargetFrameworks>
     <Configurations>Debug;Release</Configurations>
     <IsPackable>false</IsPackable>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

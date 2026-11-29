@@ -8,7 +8,7 @@ goto :armada_main
 echo(Uninstall the armada CLI when it is installed, then build, redeploy the dashboard and install it again.
 echo(Fails while an Armada server is running.
 echo(Usage: scripts\windows\reinstall.bat [^<framework^> ^| -f ^<framework^> ^| --framework ^<framework^>] [-k^|--insecure]
-echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0
+echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 echo(  --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only
 exit /b 0
 :armada_main

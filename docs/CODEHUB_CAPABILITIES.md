@@ -848,7 +848,7 @@ These items apply to every phase. Tick them off per phase in the progress log.
   new route. `docs/MCP_API.md` documents every new tool and enumerate type. Both are
   updated in the same change as the code.
 - [x] **BACKEND_TEST_ARCHITECTURE.** New suites live in `Test.Shared/Suites/**` and
-  run under `Test.Automated`, `Test.Xunit` and `Test.Nunit` on net8.0 and net10.0.
+  run under `Test.Automated`, `Test.Xunit` and `Test.Nunit` on net10.0.
   Tests bind to `127.0.0.1`, write nothing to the console, and set up and clean up
   their own data.
 - [x] **DASHBOARD_STYLE_AND_USABILITY.** The route inventory is in this doc.

@@ -17,7 +17,7 @@ REM launches the server in its own window, waits for it to become healthy, then 
 REM
 REM Usage:
 REM   run-local.bat [-f <framework>|--framework <framework>|<framework>]
-REM The framework (e.g. net8.0 or net10.0) is used to BOTH build and run; default net10.0.
+REM The framework (net10.0, the only supported one) is used to BOTH build and run; default net10.0.
 REM Set ARMADA_SKIP_DASHBOARD=1 to skip the dashboard build and keep the currently deployed dashboard.
 
 set "SCRIPT_DIR=%~dp0"

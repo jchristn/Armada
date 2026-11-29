@@ -288,7 +288,7 @@ installed when the work starts, because both CLIs change often.
   predates the relational rule. Recommendation: add a `voyage_captain_assignments` child table in migration 14x with a
   backfill from the JSON, read both during 1.6.0, write only the table, and drop the column in a later release
   (record the deprecation in `docs/UPGRADING.md` and the deprecation doc, wherever it lives at the time). Answer:
-- [ ] **ML-0.11** Baseline: warning-free Release build; `Test.Automated` on net8.0 and net10.0; xUnit and NUnit
+- [ ] **ML-0.11** Baseline: warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
   adapters; dashboard `npm ci && npm run build && npm run test:run`; mobile `npm run test:ci`; VS Code unit tests;
   TUI parity check. Record counts so later regressions are attributable. Evidence:
 - [-] **ML-0.12** [VERIFY] For each harness in ML-0.5, on the installed CLI version, record in the Validation log:
@@ -914,7 +914,7 @@ humanizer pass and a manual check against the Signs of AI writing page before an
 
 ## Phase 13: Verification
 
-- [ ] **ML-13.1** Full local run: warning-free Release build; `Test.Automated` on net8.0 and net10.0; xUnit and NUnit
+- [ ] **ML-13.1** Full local run: warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
   adapters; `Test.Smoke` (add `Database.RuntimeLogin` and `E2E.RuntimeLogin` to `SmokeSuites.cs`); dashboard; mobile;
   TUI parity; VS Code. Record counts against the ML-0.11 baseline. Evidence:
 - [ ] **ML-13.2** CI: `ci.yml`, `full.yml`, `security.yml`, `db-parity.yml` (`RESULT: PARITY OK`), `install-verify.yml`
@@ -996,7 +996,7 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   environment they received, so the login environment, path handling, quoting and shim resolution are asserted on
   each OS without a real vendor account. `install-verify.yml` checks that a fresh install on each OS creates no
   login directories until asked. Evidence: `full.yml` runs Test.Automated with no suite filter on windows-latest,
-  macos-latest and ubuntu-latest for net8.0 and net10.0, and suites are found by reflection, so every
+  macos-latest and ubuntu-latest for net10.0 (net8.0 dropped 2026-11-28), and suites are found by reflection, so every
   `Services.RuntimeLogin*` suite (ApiKey, DirectoryGuard, Discovery, Environment, Import, Overview, Platform, Probe,
   Service, SignIn, Telemetry, Terminal, Verification, Wiring), Services.UsagePerLogin, Services.UsageLoginAttribution,
   Services.HarborRuntimeLogins and E2E.RuntimeLogin (plus Events and SettingsApi) run on each OS. The plan's

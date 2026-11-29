@@ -52,6 +52,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Armada targets net10.0 only (.NET 8 support was dropped in 1.6.0).
+# shellcheck source=scripts/common/resolve-framework.sh
+. "${REPO_ROOT}/scripts/common/resolve-framework.sh"
+armada_require_supported_framework "$FRAMEWORK"
+
 if [ "$PROVIDERS" = "all" ]; then PROVIDERS="sqlite,postgresql,mysql,sqlserver"; fi
 
 wsl_require_cmd git "Install git inside WSL (for example: sudo apt install git)."

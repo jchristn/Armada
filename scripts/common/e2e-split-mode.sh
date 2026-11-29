@@ -56,6 +56,11 @@ while [ "$#" -gt 0 ]; do
         *) echo "ERROR: Unexpected argument: $1 (run with -h for usage)" >&2; exit 2 ;;
     esac
 done
+
+# Armada targets net10.0 only (.NET 8 support was dropped in 1.6.0).
+# shellcheck source=scripts/common/resolve-framework.sh
+. "${REPO_ROOT}/scripts/common/resolve-framework.sh"
+armada_require_supported_framework "$FRAMEWORK"
 if [ "$LOGINS" -eq 0 ] && { [ "$FROM_REF" != "v1.5.0" ] || [ "$FRAMEWORK" != "net10.0" ] || [ "$KEEP" -ne 0 ]; }; then
     echo "ERROR: --from-ref, --framework and --keep apply only with --logins (run with -h for usage)" >&2
     exit 2

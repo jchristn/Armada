@@ -14,7 +14,7 @@ on:
         default: "sqlite,postgresql,mysql,sqlserver"
         type: string
       framework:
-        description: "Target framework (net8.0 or net10.0)"
+        description: "Target framework (net10.0; .NET 8 is no longer supported)"
         required: false
         default: "net10.0"
         type: string
@@ -39,9 +39,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       - name: Pre-pull database images
         shell: bash

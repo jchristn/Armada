@@ -30,7 +30,7 @@ Nothing in the repository runs on a schedule. The full verification is manual: r
 
 - `dotnet build src/Armada.sln -c Release -warnaserror` on Windows, macOS, and Linux (NuGet vulnerability-audit
   warnings `NU1900`-`NU1904` are left as warnings). A new compiler warning fails the build.
-- `Test.Automated` for both `net8.0` and `net10.0` on all three operating systems, with results uploaded as
+- `Test.Automated` on `net10.0` on all three operating systems, with results uploaded as
   artifacts.
 - The dashboard: `npm ci`, `npm run build`, and `npm run test:run` in `src/Armada.Dashboard`.
   The dashboard's `dist/` is build output and is not committed (it is in `.gitignore`); the Docker images, the

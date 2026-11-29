@@ -128,6 +128,8 @@ namespace Test.Shared.Suites.Services
                 AssertContains("ARMADA_TARGET_FRAMEWORK=\"${ARMADA_TARGET_FRAMEWORK:-net10.0}\"", resolveFrameworkShContents, "Shell framework resolver should default to net10.0");
                 AssertContains("export ARMADA_DOTNET_MSBUILD_FRAMEWORK_ARGS=", resolveFrameworkShContents, "Shell framework resolver should expose reusable msbuild framework arguments");
                 AssertContains("source \"${SCRIPT_DIR}/resolve-framework.sh\"", installMcpShContents, "install-mcp.sh should resolve the framework override");
+                AssertContains(".NET 8 (net8.0) is no longer supported", resolveFrameworkShContents, "Shell framework resolver should reject net8.0 with a clear error");
+                AssertContains(".NET 8 (net8.0) is no longer supported", resolveFrameworkBatContents, "Windows framework resolver should reject net8.0 with a clear error");
                 AssertContains("$ARMADA_DOTNET_FRAMEWORK_ARGS -- mcp install --yes", installMcpShContents, "install-mcp.sh should honor the resolved framework override");
                 AssertContains("source \"${SCRIPT_DIR}/resolve-framework.sh\"", removeMcpShContents, "remove-mcp.sh should resolve the framework override");
                 AssertContains("$ARMADA_DOTNET_FRAMEWORK_ARGS -- mcp remove --yes", removeMcpShContents, "remove-mcp.sh should honor the resolved framework override");
@@ -201,15 +203,28 @@ namespace Test.Shared.Suites.Services
 
                 string positionalResult = RunCommandAndCaptureOutput(
                     "cmd.exe",
-                    "/v:on /c call \"" + resolveFrameworkPath + "\" net8.0 >nul && echo !ARMADA_TARGET_FRAMEWORK!",
+                    "/v:on /c call \"" + resolveFrameworkPath + "\" net10.0 >nul && echo !ARMADA_TARGET_FRAMEWORK!",
                     repoRoot);
-                AssertEqual("net8.0", positionalResult.Trim(), "resolve-framework.bat should accept positional framework values");
+                AssertEqual("net10.0", positionalResult.Trim(), "resolve-framework.bat should accept positional framework values");
 
                 string namedResult = RunCommandAndCaptureOutput(
                     "cmd.exe",
-                    "/v:on /c call \"" + resolveFrameworkPath + "\" --framework net8.0 >nul && echo !ARMADA_TARGET_FRAMEWORK!",
+                    "/v:on /c call \"" + resolveFrameworkPath + "\" --framework net10.0 >nul && echo !ARMADA_TARGET_FRAMEWORK!",
                     repoRoot);
-                AssertEqual("net8.0", namedResult.Trim(), "resolve-framework.bat should accept named framework values");
+                AssertEqual("net10.0", namedResult.Trim(), "resolve-framework.bat should accept named framework values");
+
+                // .NET 8 support was dropped in 1.6.0: net8.0 is rejected, positional or named.
+                string positionalNet8Result = RunCommandAndCaptureOutput(
+                    "cmd.exe",
+                    "/v:on /c call \"" + resolveFrameworkPath + "\" net8.0 >nul 2>nul && echo accepted || echo rejected",
+                    repoRoot);
+                AssertEqual("rejected", positionalNet8Result.Trim(), "resolve-framework.bat should reject a positional net8.0");
+
+                string namedNet8Result = RunCommandAndCaptureOutput(
+                    "cmd.exe",
+                    "/v:on /c call \"" + resolveFrameworkPath + "\" --framework net8.0 >nul 2>nul && echo accepted || echo rejected",
+                    repoRoot);
+                AssertEqual("rejected", namedNet8Result.Trim(), "resolve-framework.bat should reject a named net8.0");
             }));
 
             cases.Add(Case("windows_install_task_script_preserves_explicit_framework_end_to_end", "Windows Install Task Script Preserves Explicit Framework End To End", TestTags.Positive, () =>
@@ -295,7 +310,7 @@ namespace Test.Shared.Suites.Services
                     string installTaskPath = Path.Combine(tempRepo, "scripts", "windows", "install-startup.bat");
                     RunCommandAndCaptureOutput(
                         "cmd.exe",
-                        "/c call \"" + installTaskPath + "\" net8.0",
+                        "/c call \"" + installTaskPath + "\" net10.0",
                         tempRepo,
                         new Dictionary<string, string>
                         {
@@ -306,8 +321,8 @@ namespace Test.Shared.Suites.Services
                         });
 
                     string dotnetLogContents = File.ReadAllText(logPath);
-                    AssertContains("publish \"" + Path.Combine(tempRepo, "src", "Armada.Server") + "\" -c Release --framework net8.0 -p:TargetFramework=net8.0 -p:TargetFrameworks=net8.0 -o \"" + Path.Combine(tempUserProfile, ".armada", "bin") + "\"", dotnetLogContents, "install-startup.bat should preserve the explicit framework into publish-server.bat");
-                    AssertFalse(dotnetLogContents.Contains("net10.0", StringComparison.Ordinal), "install-startup.bat should not fall back to net10.0 when net8.0 is requested");
+                    AssertContains("publish \"" + Path.Combine(tempRepo, "src", "Armada.Server") + "\" -c Release --framework net10.0 -p:TargetFramework=net10.0 -p:TargetFrameworks=net10.0 -o \"" + Path.Combine(tempUserProfile, ".armada", "bin") + "\"", dotnetLogContents, "install-startup.bat should preserve the explicit framework into publish-server.bat");
+                    AssertFalse(dotnetLogContents.Contains("net8.0", StringComparison.Ordinal), "install-startup.bat should not pass any framework other than the requested net10.0");
                 }
                 finally
                 {
@@ -382,7 +397,7 @@ namespace Test.Shared.Suites.Services
                     {
                         RunCommandAndCaptureOutput(
                             "cmd.exe",
-                            "/c call \"" + publishServerPath + "\" net8.0",
+                            "/c call \"" + publishServerPath + "\" net10.0",
                             tempRepo,
                             new Dictionary<string, string>
                             {

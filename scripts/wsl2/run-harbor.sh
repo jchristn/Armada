@@ -7,7 +7,7 @@
 # Harbor's own --install-startup writes a Linux login item, which does not run at Windows login.
 #
 # Usage: scripts/wsl2/run-harbor.sh [<framework> | -f <framework> | --framework <framework>] [harbor arguments...]
-#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0, used to both build and run
+#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework), used to both build and run
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

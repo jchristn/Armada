@@ -41,6 +41,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# shellcheck source=scripts/common/resolve-framework.sh
+. "${SCRIPT_DIR}/resolve-framework.sh"
+armada_require_supported_framework "$FRAMEWORK"
+
 command -v dotnet >/dev/null 2>&1 || { echo "dotnet was not found on PATH. Install the .NET SDK: https://dotnet.microsoft.com/download" >&2; exit 1; }
 # Native-library checks (ICU, Avalonia, clipboard); they do nothing where there is no ldconfig (macOS).
 # shellcheck source=scripts/common/native-libs.sh

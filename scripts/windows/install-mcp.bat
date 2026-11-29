@@ -7,7 +7,7 @@ goto :armada_main
 :armada_usage
 echo(Register the Armada MCP server with Claude Code, Codex, Gemini, Cursor and (when present) Mux, OpenCode and pi.
 echo(Usage: scripts\windows\install-mcp.bat [^<framework^> ^| -f ^<framework^> ^| --framework ^<framework^>] [-k^|--insecure]
-echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0
+echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 echo(  --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only
 exit /b 0
 :armada_main

@@ -8,7 +8,7 @@ goto :armada_main
 echo(Update a global-tool install: stop MCP hosts and the server, reinstall the armada CLI, then start the server.
 echo(For the start-at-login deployment use update-startup.bat.
 echo(Usage: scripts\windows\update.bat [^<framework^> ^| -f ^<framework^> ^| --framework ^<framework^>] [-k^|--insecure]
-echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0
+echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 echo(  --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only
 exit /b 0
 :armada_main

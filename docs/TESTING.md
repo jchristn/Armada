@@ -3,8 +3,8 @@
 ## Run All Tests
 
 All commands run from the repository root. Every test case is a runner-agnostic descriptor in
-`src/Test.Shared`, executed either by the console runner or the xUnit/NUnit adapters. Both `net8.0`
-and `net10.0` are supported; pass `--framework net8.0` or `--framework net10.0`.
+`src/Test.Shared`, executed either by the console runner or the xUnit/NUnit adapters. Armada targets `net10.0` only (.NET 8
+support was dropped in 1.6.0); pass `--framework net10.0`.
 
 ```bash
 # Console runner -- all suites
@@ -33,7 +33,7 @@ drivers are exercised by the same descriptors through `--db-*` (see [Multi-Datab
 
 ## Persona priorities (1.1.0)
 
-The complete console suites pass on net8.0 and net10.0: 4,494 passed, zero failures, and nine provider/baseline-dependent skips out of 4,503 descriptors. Dashboard Vitest passes 751 tests; mobile Jest passes 1,201. The priority/routing/persistence subset also runs unchanged against SQLite, PostgreSQL, MySQL, and SQL Server, with 52 passing descriptors per provider, including the tenant-fence regression. The xUnit/NUnit adapters execute the same routing descriptors.
+At the 1.1.0 release (when Armada still targeted net8.0 as well), the complete console suites passed on net8.0 and net10.0: 4,494 passed, zero failures, and nine provider/baseline-dependent skips out of 4,503 descriptors. Dashboard Vitest passes 751 tests; mobile Jest passes 1,201. The priority/routing/persistence subset also runs unchanged against SQLite, PostgreSQL, MySQL, and SQL Server, with 52 passing descriptors per provider, including the tenant-fence regression. The xUnit/NUnit adapters execute the same routing descriptors.
 
 `Services.PersonaCaptainPriority` covers ordered matching, model/endpoint/tier constraints, validation, availability/exhaustion policies, and relational round-trips. `Services.CaptainRouting` covers assignment, legacy and explicit override precedence, persona/tier fences, quarantine, ownership, and tenant isolation. `Services.PipelineDispatch` covers Architect-generated Workers; `E2E.PersonaPriorityApi` and `E2E.McpTool` cover configuration round-trips, rejected updates, and clearing. Client tests cover structured editing, ordering, duplication, localization, and default-picker behavior.
 
@@ -179,7 +179,7 @@ each server provider in a throwaway Docker container on a random host port that 
 ```bash
 scripts/common/run-db-parity-tests.sh                       # all four providers
 scripts/common/run-db-parity-tests.sh --providers sqlite,postgresql
-scripts/common/run-db-parity-tests.sh --framework net8.0 --no-build
+scripts/common/run-db-parity-tests.sh --framework net10.0 --no-build
 ```
 
 `--providers` takes any comma-separated subset of `sqlite`, `postgresql` (or `postgres`, `pg`), `mysql` (or

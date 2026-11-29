@@ -29,10 +29,7 @@
     <ProjectReference Include="..\Armada.Helm\Armada.Helm.csproj" />
     <!-- The acceptance gate runner's scoring (Models.GateScoring). -->
     <ProjectReference Include="..\Armada.Gate\Armada.Gate.csproj" />
-  </ItemGroup>
-
-  <!-- The Publisher is a net10.0-only build tool; its suite (Services.Publisher) compiles for net10.0 only. -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <!-- The installer packaging orchestrator (Services.Publisher). -->
     <ProjectReference Include="..\Armada.Publisher\Armada.Publisher.csproj" />
   </ItemGroup>
 

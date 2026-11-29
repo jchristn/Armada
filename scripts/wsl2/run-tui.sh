@@ -6,7 +6,7 @@
 # Windows host address (ARMADA_SERVER_URL or a profile), or turn on mirrored networking.
 #
 # Usage: scripts/wsl2/run-tui.sh [<framework> | -f <framework> | --framework <framework>] [tui arguments...]
-#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0, used to both build and run
+#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework), used to both build and run
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

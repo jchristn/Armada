@@ -10,7 +10,7 @@ links: ["term-admiral", "arch-helm-cli-client", "arch-armada-client-sdk"]
 version: "1"
 salience: "0.5"
 ---
-All C# projects target net8.0;net10.0 (src/Directory.Build.props). ProjectReference graph (from the .csproj files):
+All C# projects target net10.0 only (src/Directory.Build.props; net8.0 was dropped in 1.6.0). ProjectReference graph (from the .csproj files):
 - Armada.Core: domain models, enums, Protocol (typed runtime streams), Harbor wire messages, database drivers (Sqlite/Postgresql/Mysql/SqlServer) and I*Methods interfaces, services (AdmiralService, MissionService, DockService, MergeQueueService, health, Ask, fleet actions...), settings, authorization registries, ApiSurface, hosting/service registration, ArmadaApiClient. No project deps.
 - Armada.Runtimes -> Core: IAgentRuntime implementations, AgentRuntimeFactory, ApiAgentRuntime tools, MCP client, Harbor job runner.
 - Armada.Server -> Core, Runtimes: the Admiral (ArmadaServer, Program), REST routes, MCP tools, WebSocket hub, Ask coordinators, landing/lifecycle handlers, planning/refinement coordinators, rebuild, remote tunnel.

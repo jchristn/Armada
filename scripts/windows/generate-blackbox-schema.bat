@@ -52,6 +52,11 @@ exit /b 0
 echo Usage: scripts\windows\generate-blackbox-schema.bat [net10.0 ^| -f net10.0 ^| --framework net10.0] [--out ^<dir^>] 1>&2
 exit /b 2
 :run
+REM Armada targets net10.0 only (.NET 8 support was dropped in 1.6.0).
+if /I not "%FRAMEWORK%"=="net10.0" (
+    echo ERROR: Unsupported framework %FRAMEWORK%. .NET 8 is no longer supported; Armada targets net10.0 only. 1>&2
+    exit /b 1
+)
 where dotnet >nul 2>nul
 if errorlevel 1 (
     echo ERROR: dotnet was not found on PATH. Install the .NET SDK: https://dotnet.microsoft.com/download 1>&2

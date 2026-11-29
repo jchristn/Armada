@@ -196,7 +196,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "reload_keeps_live_reply", "A captain reply that arrives live while the transcript reloads stays in the transcript", () =>
             {
-                // Regression (CI Windows net8.0): Apply reloads the sessions and then the selected transcript. A live
+                // Regression (CI on Windows): Apply reloads the sessions and then the selected transcript. A live
                 // reply that arrived while that GET was in flight was replaced by the older response, so the reply
                 // vanished from the transcript.
                 StubHttpHandler stub = Stub();

@@ -1,7 +1,7 @@
 ---
 type: "Reference"
 title: "Run all tests with the Test.Automated console runner (Touchstone)"
-description: "dotnet run --project src/Test.Automated --framework net10.0 (or net8.0) runs every Touchstone suite; exit code non-zero on failure; --results writes JSON."
+description: "dotnet run --project src/Test.Automated --framework net10.0 runs every Touchstone suite; exit code non-zero on failure; --results writes JSON."
 timestamp: "2026-10-05T05:26:06.4941640Z"
 created: "2026-10-05T05:26:06.0922400Z"
 slug: "test-console-runner-touchstone"
@@ -13,7 +13,8 @@ salience: "0.5"
 All test cases are runner-agnostic Touchstone descriptors in src/Test.Shared (Touchstone.Core 0.2.0; about 3,400 cases in 334 suites as of 2026-10). Run them all:
 
   dotnet run --project src/Test.Automated --framework net10.0
-  dotnet run --project src/Test.Automated --framework net8.0
+
+net10.0 is the only target framework (net8.0 was dropped in 1.6.0).
 
 src/Test.Automated/Program.cs (Touchstone.Cli ConsoleRunner) accepts: `--results <path>` (JSON results; CI uses test-results/test-automated-<os>-<fw>.json), `--suites <prefixes>` (sets ARMADA_TEST_SUITES), `--db-type/--db-host/--db-port/--db-user/--db-pass/--db-name` (set ARMADA_TEST_DB_*), and `--generate-api-surface <dir>` (runs no tests; regenerates the API surface baseline). Returns 0 only when every test passes.
 

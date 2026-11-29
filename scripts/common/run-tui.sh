@@ -3,7 +3,7 @@
 #
 # Usage:
 #   scripts/macos/run-tui.sh or scripts/linux/run-tui.sh [-f <framework>|--framework <framework>|<framework>] [tui arguments...]
-# The framework (e.g. net8.0 or net10.0) is used to both build and run; default net10.0 (or ARMADA_TARGET_FRAMEWORK).
+# The framework (net10.0, the only supported one) is used to both build and run; default net10.0 (or ARMADA_TARGET_FRAMEWORK).
 # Any remaining arguments are passed to "armada tui", for example: scripts/macos/run-tui.sh net10.0 --profile work
 # The TUI talks to the Admiral in ~/.armada/tui.json (profiles; see docs/TUI.md).
 set -euo pipefail

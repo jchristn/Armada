@@ -10,7 +10,7 @@ links: ["tui-shell-layout", "tui-routing-and-hubs", "tui-screen-base-classes", "
 version: "1"
 salience: "0.5"
 ---
-src/Armada.Tui/Armada.Tui.csproj: PackageReference TUIKit 1.2.1 (owner's library; source at ~/Code/Tuikit), ProjectReference Armada.Client (typed REST + ArmadaSocket client, one method per dashboard api/client.ts function), ImplicitUsings disabled, InternalsVisibleTo Test.Shared, parity.json embedded as Armada.Tui.parity.json. Targets net8.0 and net10.0.
+src/Armada.Tui/Armada.Tui.csproj: PackageReference TUIKit 1.2.1 (owner's library; source at ~/Code/Tuikit), ProjectReference Armada.Client (typed REST + ArmadaSocket client, one method per dashboard api/client.ts function), ImplicitUsings disabled, InternalsVisibleTo Test.Shared, parity.json embedded as Armada.Tui.parity.json. Targets net10.0.
 - Root: ArmadaTuiApp.cs (composition root; takes TuiApplication, TerminalBackendAdapter, TuiStartOptions, client factory, ICredentialStore), TuiContext.cs (services bag, Quit, KeepHubTabFocus), TuiStartOptions.cs (ServerUrl, PreferencesPath, Live, Utf8Probe, AdaptiveFrames, TelemetryHostFactory), GlobalCommands.cs, TuiSnapshot.cs.
 - Shell/: ShellView, ShellLayout, HeaderBar, MenuBarView, SidebarView, StatusBarView, ToastLayer, AskDockView, FrameGovernor, TuiRunLoop.
 - Routing/: Router, RouteTable, NavCatalog, HubDefinition/HubTab, RouteMatch.

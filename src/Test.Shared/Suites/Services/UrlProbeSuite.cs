@@ -362,11 +362,7 @@ namespace Test.Shared.Suites.Services
                     // Round-trip through PFX so the private key is usable by SslStream on every platform (macOS refuses
                     // an ephemeral key).
                     byte[] pfx = created.Export(X509ContentType.Pfx, "probe");
-#if NET9_0_OR_GREATER
                     return X509CertificateLoader.LoadPkcs12(pfx, "probe");
-#else
-                    return new X509Certificate2(pfx, "probe");
-#endif
                 }
             }
         }

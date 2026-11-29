@@ -26,6 +26,10 @@ if /I "%~1"=="-f" (
 )
 set "ARMADA_FW_ARG1="
 
+REM Armada targets net10.0 only (.NET 8 support was dropped in 1.6.0); reject any other framework before anything builds.
+if /I "%FRAMEWORK%"=="net8.0" goto :armada_fw_net8
+if /I not "%FRAMEWORK%"=="net10.0" goto :armada_fw_unsupported
+
 set "FORWARD_ARGS=--framework %FRAMEWORK%"
 set "DOTNET_FRAMEWORK_ARGS=--framework %FRAMEWORK% -p:TargetFramework=%FRAMEWORK% -p:TargetFrameworks=%FRAMEWORK%"
 set "DOTNET_MSBUILD_FRAMEWORK_ARGS=-p:TargetFramework=%FRAMEWORK% -p:TargetFrameworks=%FRAMEWORK%"
@@ -72,3 +76,13 @@ goto :armada_scan_args
 :armada_scan_done
 set "ARMADA_FW_SKIP="
 exit /b 0
+
+:armada_fw_net8
+echo ERROR: .NET 8 (net8.0) is no longer supported; Armada 1.6.0 and later target net10.0 only. Install the .NET 10 SDK and use net10.0 (the default). 1>&2
+set "FRAMEWORK="
+exit /b 1
+
+:armada_fw_unsupported
+echo ERROR: Unsupported framework '%FRAMEWORK%'. Armada targets net10.0 only; use net10.0 (the default). 1>&2
+set "FRAMEWORK="
+exit /b 1

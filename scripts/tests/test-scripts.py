@@ -225,16 +225,28 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
         p, calls = run(platform, 'install', '--framework')
         assert p.returncode != 0 and not dn(calls), p.stderr
 
+    # ---- Only net10.0 is supported: net8.0 and any other framework are rejected before anything runs ----
+    for platform in UNIX:
+        for s, args, env in [('install', ['net8.0'], {}), ('publish-server', ['--framework', 'net8.0'], {}),
+                             ('run-tui', ['-f', 'net8.0'], {}), ('install', [], {'ARMADA_TARGET_FRAMEWORK': 'net8.0'}),
+                             ('run-db-parity-tests', ['--providers', 'sqlite', '--framework', 'net8.0'], {})]:
+            p, calls = run(platform, s, *args, **env)
+            assert p.returncode == 1 and '.NET 8 (net8.0) is no longer supported' in p.stderr and 'net10.0' in p.stderr and not dn(calls), (platform, s, p.returncode, p.stderr)
+            count += 1
+        p, calls = run(platform, 'install', 'net9.0')
+        assert p.returncode == 1 and "Unsupported framework 'net9.0'" in p.stderr and not dn(calls), (platform, p.stderr)
+        count += 1
+
     # ---- install / reinstall / remove ----
     for platform in UNIX:
         fresh_home()
-        p, calls = run(platform, 'install', 'net8.0', '--insecure')
+        p, calls = run(platform, 'install', 'net10.0', '--insecure')
         assert p.returncode == 0, (platform, p.stderr)
         d = dn(calls)
         build = next(c for c in d if c[0] == 'build')
         pack = next(c for c in d if c[0] == 'pack')
-        assert build[1].endswith('src/Armada.sln') and '-p:TargetFrameworks=net8.0' in build, build
-        assert '-p:TargetFrameworks=net8.0' in pack and pack[pack.index('-o') + 1].endswith('src/nupkg'), pack
+        assert build[1].endswith('src/Armada.sln') and '-p:TargetFrameworks=net10.0' in build, build
+        assert '-p:TargetFrameworks=net10.0' in pack and pack[pack.index('-o') + 1].endswith('src/nupkg'), pack
         assert ['tool', 'install', '--global', '--add-source', str(repo / 'src/nupkg'), 'Armada.Helm'] in d, d
         assert (home / '.armada/dashboard/index.html').exists()
         assert 'TLS certificate validation disabled' in p.stderr
@@ -264,7 +276,7 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
     # ---- update: stop, reinstall, start, in that order ----
     for platform in UNIX:
         fresh_home()
-        p, calls = run(platform, 'update', 'net8.0', MOCK_INSTALLED='1')
+        p, calls = run(platform, 'update', 'net10.0', MOCK_INSTALLED='1')
         assert p.returncode == 0, (platform, p.stderr)
         seq = [('stop' if c[-2:] == ['server', 'stop'] else 'start' if c[-2:] == ['server', 'start'] else c[0] + ' ' + c[1])
                for c in dn(calls) if c[-2:] in (['server', 'stop'], ['server', 'start']) or c[:2] in (['tool', 'uninstall'], ['tool', 'install']) or c[0] == 'pack']
@@ -274,9 +286,9 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
     # ---- publish-server ----
     for platform in UNIX:
         fresh_home()
-        p, calls = run(platform, 'publish-server', '-f', 'net8.0')
+        p, calls = run(platform, 'publish-server', '-f', 'net10.0')
         pub = next(c for c in dn(calls) if c[0] == 'publish')
-        assert p.returncode == 0 and pub[pub.index('-o') + 1] == str(home / '.armada/bin') and '--framework' in pub and 'net8.0' in pub, p.stderr
+        assert p.returncode == 0 and pub[pub.index('-o') + 1] == str(home / '.armada/bin') and '--framework' in pub and 'net10.0' in pub, p.stderr
         (home / '.armada/bin/current').write_text('2026-01-01_000000_abc')
         p, calls = run(platform, 'publish-server')
         assert p.returncode == 0 and not (home / '.armada/bin/current').exists() and 'Cleared' in p.stdout, (platform, p.stdout)
@@ -330,7 +342,7 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
     # ---- start at login ----
     def startup_cycle(platform, artifact, check, **env):
         fresh_home()
-        p, calls = run(platform, 'install-startup', 'net8.0', **env)
+        p, calls = run(platform, 'install-startup', 'net10.0', **env)
         assert p.returncode == 0, (platform, p.stderr)
         assert any(c[0] == 'publish' for c in dn(calls)), calls
         assert any(c[0] == 'curl' and c[-2].endswith('/api/v1/status/health') for c in calls), calls
@@ -532,8 +544,8 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
     p, calls = run('wsl', 'run-db-parity-tests', '--providers', 'postgresql', MOCK_DOCKER_DOWN='1')
     assert p.returncode != 0 and 'WSL 1 cannot run a Docker engine' in p.stderr and not dn(calls)
     for platform in UNIX:
-        p, calls = run(platform, 'run-db-parity-tests', '--providers', 'sqlite', '--framework', 'net8.0')
-        assert any(c[0] == 'build' and 'net8.0' in c for c in dn(calls)) and any(c[0] == 'run' and 'Database' in c for c in dn(calls)), (platform, p.stdout, p.stderr)
+        p, calls = run(platform, 'run-db-parity-tests', '--providers', 'sqlite', '--framework', 'net10.0')
+        assert any(c[0] == 'build' and 'net10.0' in c for c in dn(calls)) and any(c[0] == 'run' and 'Database' in c for c in dn(calls)), (platform, p.stdout, p.stderr)
         assert not [c for c in calls if c[0] == 'docker'], calls
         p, calls = run(platform, 'run-db-parity-tests', '--providers')
         assert p.returncode == 2 and not dn(calls)
@@ -552,19 +564,19 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
     for platform in UNIX:
         for s, tail in [('run-harbor', ['--', '--minimized']), ('run-tui', ['--', 'tui', '--profile', 'work'])]:
             extra = tail[1:] if s == 'run-harbor' else tail[2:]
-            p, calls = run(platform, s, 'net8.0', *extra)
+            p, calls = run(platform, s, 'net10.0', *extra)
             d = dn(calls)
-            assert p.returncode == 0 and d[0][0] == 'build' and '-p:TargetFrameworks=net8.0' in d[0], (platform, s, d)
-            assert d[1][0] == 'run' and d[1][-len(tail):] == tail and 'net8.0' in d[1], (platform, s, d)
+            assert p.returncode == 0 and d[0][0] == 'build' and '-p:TargetFrameworks=net10.0' in d[0], (platform, s, d)
+            assert d[1][0] == 'run' and d[1][-len(tail):] == tail and 'net10.0' in d[1], (platform, s, d)
             count += 1
 
     # ---- generate-* ----
     for platform in UNIX:
         for s, flag in [('generate-api-surface', '--generate-api-surface'), ('generate-blackbox-schema', '--generate-blackbox-schema')]:
             out = temp / 'gen-out'
-            p, calls = run(platform, s, 'net8.0', '--out', str(out))
+            p, calls = run(platform, s, 'net10.0', '--out', str(out))
             run_call = next(c for c in dn(calls) if c[0] == 'run')
-            assert p.returncode == 0 and run_call[-2:] == [flag, str(out)] and '-p:TargetFrameworks=net8.0' in run_call, (platform, s, run_call)
+            assert p.returncode == 0 and run_call[-2:] == [flag, str(out)] and '-p:TargetFrameworks=net10.0' in run_call, (platform, s, run_call)
             p, calls = run(platform, s, '--out')
             assert p.returncode == 2 and not dn(calls)
             count += 2

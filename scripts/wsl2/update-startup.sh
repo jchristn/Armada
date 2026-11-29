@@ -5,7 +5,7 @@
 # WSL 2 version: the registration is the hidden launcher in the Windows Startup folder (see install-startup.sh).
 #
 # Usage: scripts/wsl2/update-startup.sh [<framework> | -f <framework> | --framework <framework>] [-k|--insecure]
-#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0
+#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 #   --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only
 set -euo pipefail
 

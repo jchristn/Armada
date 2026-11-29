@@ -48,6 +48,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Armada targets net10.0 only (.NET 8 support was dropped in 1.6.0).
+# shellcheck source=scripts/common/resolve-framework.sh
+. "${REPO_ROOT}/scripts/common/resolve-framework.sh"
+armada_require_supported_framework "$FRAMEWORK"
+
 wsl_require_cmd dotnet "Install the .NET SDK inside WSL: https://learn.microsoft.com/dotnet/core/install/linux"
 if [ "$(echo "$PROVIDERS" | tr '[:upper:]' '[:lower:]' | tr -d ' ')" != "sqlite" ]; then
 

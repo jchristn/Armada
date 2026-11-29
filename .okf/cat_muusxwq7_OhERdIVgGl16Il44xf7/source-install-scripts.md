@@ -15,6 +15,6 @@ Entry points: scripts/linux/*.sh, scripts/macos/*.sh, scripts/windows/*.bat; sha
 - update: rebuild and update the tool from the checkout; reinstall: uninstall the global tool then install; remove: uninstall the tool and delete ~/.armada/dashboard (does not delete the data dir).
 - install-mcp / remove-mcp: `armada mcp install --yes` / remove, configuring Armada MCP for Claude Code, Codex, Gemini, and Cursor.
 - publish-server: dotnet publish Release into ~/.armada/bin and deploy the dashboard.
-- Framework: default net10.0; pass net8.0 or --framework net8.0 (resolve-framework.sh). On Windows put the framework first, then flags.
+- Framework: net10.0 (default and the only accepted value; net8.0 or any other framework exits 1 with an error, resolve-framework.sh). On Windows put the framework first, then flags.
 - --insecure (-k, --no-strict-ssl, --ignore-cert-errors) anywhere sets NODE_TLS_REJECT_UNAUTHORIZED=0 and npm_config_strict_ssl=false for npm only (fixes SELF_SIGNED_CERT_IN_CHAIN behind TLS inspection); dotnet/NuGet use the OS trust store.
 - Without Node the dashboard step deploys the committed dist/.

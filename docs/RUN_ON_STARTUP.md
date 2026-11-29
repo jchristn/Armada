@@ -6,7 +6,7 @@ The server can also register itself: `armada-server --install-service` (or `Arma
 
 ## Prerequisites
 
-- .NET SDK installed for the framework you plan to publish, such as `net8.0` or `net10.0`
+- The .NET 10 SDK (Armada targets `net10.0` only; .NET 8 is no longer supported as of 1.6.0)
 - Settings configured in `~/.armada/settings.json` if you are not using the default ports and paths
 - Platform service manager available:
   - Windows: PowerShell and the current-user `Run` registry key
@@ -26,11 +26,11 @@ Canonical helpers:
 - macOS wrappers: `scripts/macos/publish-server.sh`, `scripts/macos/healthcheck-server.sh`
 - WSL: `scripts/wsl2/` and `scripts/wsl/` carry their own WSL implementations of the same scripts
 
-`publish-server` publishes `src/Armada.Server` in `Release` mode for `net10.0` by default to `~/.armada/bin` and then attempts to deploy the React dashboard. Override the framework with a leading argument (`net8.0`, `-f net8.0`, or `--framework net8.0`), for example `scripts\windows\publish-server.bat net8.0` or `./scripts/linux/publish-server.sh --framework net8.0`, or with the `ARMADA_TARGET_FRAMEWORK` environment variable. The start-at-login install and update scripts on every platform (`install-startup` and `update-startup`, below) publish the same way and take the same arguments, so a framework argument or `--insecure` works with them too. `publish-server` refuses to run while an Armada server is running, so it never overwrites a running binary; the startup scripts stop the server first.
+`publish-server` publishes `src/Armada.Server` in `Release` mode for `net10.0` by default to `~/.armada/bin` and then attempts to deploy the React dashboard. A leading framework argument (`net10.0`, `-f net10.0`, or `--framework net10.0`) or the `ARMADA_TARGET_FRAMEWORK` environment variable is still accepted, but `net10.0` is the only supported value: any other framework, including `net8.0`, stops the script with an error. The start-at-login install and update scripts on every platform (`install-startup` and `update-startup`, below) publish the same way and take the same arguments, so a framework argument or `--insecure` works with them too. `publish-server` refuses to run while an Armada server is running, so it never overwrites a running binary; the startup scripts stop the server first.
 
 If the dashboard deploy fails, `publish-server` (shell and `.bat` alike) keeps going with a warning only when a previously deployed dashboard exists in `~/.armada/dashboard`, and otherwise stops with an error and a non-zero exit, so the install or update script that called it stops too.
 
-Behind an enterprise proxy that performs TLS inspection, the dashboard deploy step can fail with `npm error code SELF_SIGNED_CERT_IN_CHAIN`. Append `--insecure` (or `-k`) to disable strict TLS validation for npm/Node for that run, for example `scripts\windows\publish-server.bat net8.0 --insecure` (framework first, then the flag). If Node.js is not installed at all, `publish-server` deploys the pre-built dashboard bundle that ships in the repository instead of building it. See the README's "Behind an enterprise proxy or firewall" section for details.
+Behind an enterprise proxy that performs TLS inspection, the dashboard deploy step can fail with `npm error code SELF_SIGNED_CERT_IN_CHAIN`. Append `--insecure` (or `-k`) to disable strict TLS validation for npm/Node for that run, for example `scripts\windows\publish-server.bat net10.0 --insecure` (framework first, then the flag). If Node.js is not installed at all, `publish-server` deploys the pre-built dashboard bundle that ships in the repository instead of building it. See the README's "Behind an enterprise proxy or firewall" section for details.
 
 `healthcheck-server` probes `http://localhost:7890/api/v1/status/health` once a second for up to 30 attempts. It also accepts the base URL as its first argument. If your Admiral port is not `7890`, pass the URL or set `ARMADA_BASE_URL` before invoking the platform wrapper:
 
@@ -57,7 +57,7 @@ Every OS has the same three start-at-login scripts:
 
 The rules are the same everywhere. `install-startup` fails when Armada is already registered and points at `update-startup`; it stops any running Armada server before publishing. `update-startup` fails when Armada is not registered and points at `install-startup`; it rewrites the registration (unit, plist, autostart entry, Run value or launcher), so it also picks up a changed `PATH`. `remove-startup` unregisters first and then stops the server, and succeeds with "nothing to remove" when nothing is registered. `publish-server` (which all of them use) clears the self-rebuild slot pointer `~/.armada/bin/current`, so the freshly published server is the one that starts.
 
-All three refuse to work next to the server's own registration from `Armada.Server --install-service` (also used by the installers): the launchd label `com.joelchristner.armada.server` on macOS, a `~/.config/systemd/user/armada.service` that runs `--run-service` or `/etc/systemd/system/armada.service` on Linux and WSL, and the Windows service `armada`. Two registrations would start two Admirals on the same ports, so the scripts name the conflicting registration and tell you to remove it with `Armada.Server --uninstall-service` first. Each takes an optional framework (`net8.0`, `-f net8.0`, `--framework net8.0`) and `--insecure`, rejects other arguments, and prints its usage with `-h`.
+All three refuse to work next to the server's own registration from `Armada.Server --install-service` (also used by the installers): the launchd label `com.joelchristner.armada.server` on macOS, a `~/.config/systemd/user/armada.service` that runs `--run-service` or `/etc/systemd/system/armada.service` on Linux and WSL, and the Windows service `armada`. Two registrations would start two Admirals on the same ports, so the scripts name the conflicting registration and tell you to remove it with `Armada.Server --uninstall-service` first. Each takes an optional framework (`net10.0`, `-f net10.0`, `--framework net10.0`; `net10.0` is the only accepted value and the default) and `--insecure`, rejects other arguments, and prints its usage with `-h`.
 
 The earlier per-OS names still work and forward to the new scripts (the old install names, like before, update an existing registration instead of failing): `install-windows-task.bat`, `update-windows-task.bat`, `remove-windows-task.bat` (Windows), `install-systemd-user.sh`, `update-systemd-user.sh`, `remove-systemd-user.sh` (Linux) and `install-launchd-agent.sh`, `update-launchd-agent.sh`, `remove-launchd-agent.sh` (macOS).
 
@@ -71,16 +71,10 @@ Install and start:
 scripts\windows\install-startup.bat
 ```
 
-Or publish and install against a specific SDK target:
-
-```powershell
-scripts\windows\install-startup.bat net8.0
-```
-
 Update from source and restart:
 
 ```powershell
-scripts\windows\update-startup.bat --framework net8.0
+scripts\windows\update-startup.bat
 ```
 
 Remove the startup entry:

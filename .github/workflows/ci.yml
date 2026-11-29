@@ -2,7 +2,7 @@ name: ci
 
 # Every push/PR runs a warning-free Linux build, fast unit suites, targeted pipeline contract/routing regressions,
 # and a dashboard build. Other Services, E2E and TUI suites, other operating
-# systems/net8.0, dashboard/mobile tests, parity, install and security checks run on demand through full.yml,
+# systems, dashboard/mobile tests, parity, install and security checks run on demand through full.yml,
 # install-verify.yml, db-parity.yml and security.yml. Nothing runs on a schedule.
 on:
   push:
@@ -30,9 +30,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       - name: Configure git for test repositories
         run: |

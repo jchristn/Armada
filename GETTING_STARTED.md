@@ -7,7 +7,7 @@ Go from zero to three AI agents working in parallel in under five minutes.
 ## Install
 
 ```bash
-# Requires: .NET 8.0 or 10.0 SDK (https://dot.net/download)
+# Requires: .NET 10 SDK (https://dot.net/download)
 # Requires: Claude Code on your PATH (https://docs.anthropic.com/en/docs/claude-code)
 
 dotnet tool install -g Armada.Helm
@@ -58,7 +58,7 @@ If you want Armada managed as a local deployment on your machine instead of a fo
 | Verify the running deployment | `./scripts/linux/healthcheck-server.sh` | `./scripts/macos/healthcheck-server.sh` | `scripts\windows\healthcheck-server.bat` |
 | Remove the startup-managed deployment | `./scripts/linux/remove-startup.sh` | `./scripts/macos/remove-startup.sh` | `scripts\windows\remove-startup.bat` |
 
-On Windows, the install and update wrappers also accept a framework override when the machine only has one SDK, for example `scripts\windows\install-startup.bat net8.0` or `scripts\windows\update-startup.bat --framework net8.0`.
+The scripts build for `net10.0`, the only framework Armada targets; .NET 8 is no longer supported as of 1.6.0, so install the .NET 10 SDK.
 
 These scripts publish `Armada.Server` into `~/.armada/bin` on Linux and macOS, or `%USERPROFILE%\.armada\bin` on Windows, and deploy dashboard assets into `~/.armada/dashboard` or `%USERPROFILE%\.armada\dashboard`.
 

@@ -15,6 +15,18 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 [RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md); targets and precedence are in
 [CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md).
 
+### Breaking changes
+
+- **.NET 8 is no longer supported.** .NET 8 support ended on 2026-11-10, so Armada 1.6.0 drops the `net8.0` target
+  everywhere: the Admiral (`Armada.Server`), the Helm CLI tool (`Armada.Helm`), Harbor, the TUI and the SDK package
+  (`Armada.Client`) target `net10.0` only. Install the .NET 10 SDK to build from source and the .NET 10 runtime to run
+  the tools; applications that consume `Armada.Client` on `net8.0` must move to `net10.0`. The install, update,
+  publish and run scripts on every OS still accept a framework argument (`net10.0`, `-f`, `--framework` or
+  `ARMADA_TARGET_FRAMEWORK`), but `net10.0` is the only accepted value: `net8.0` stops the script with an error that
+  says .NET 8 is no longer supported. CI (`ci.yml`, `full.yml`, `db-parity.yml`, `install-verify.yml`,
+  `security.yml`) installs and tests .NET 10 only. Armada still analyzes and works on user repositories that target
+  `net8.0`.
+
 ### Runtime logins
 
 - **`RuntimeLogin` (`rlg_` ids) is one vendor account on one host.** A login has a name (unique per tenant, host and

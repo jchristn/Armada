@@ -2,7 +2,7 @@ name: full
 
 # The full verification, manual only (Actions > full > Run workflow); pushes and pull requests run the quick smoke
 # test in ci.yml instead, and nothing runs on a schedule. Run this before a release. Five jobs:
-#   build-and-test  Windows, macOS, and Linux x net8.0 and net10.0: warning-free build plus every Test.Automated suite.
+#   build-and-test  Windows, macOS, and Linux on net10.0: warning-free build plus every Test.Automated suite.
 #   dashboard       npm ci, build, and Vitest.
 #   tui-parity      The TUI parity manifest is current and has no planned entries.
 #   mobile          The Expo app: typecheck, lint (app and shared dashboard modules), Jest, route screens,
@@ -36,15 +36,13 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
-        framework: [net8.0, net10.0]
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       # The git-backed suites (docks, landing, merge queue) commit into scratch repositories.
       - name: Configure git for test repositories

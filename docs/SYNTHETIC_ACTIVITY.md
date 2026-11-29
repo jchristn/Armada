@@ -1,6 +1,6 @@
 # Synthetic Activity for Screenshots
 
-`src/Armada.LoadGenerator` is a .NET 8/10 CLI that writes randomized historical activity through Armada's database drivers or a global-admin REST endpoint. Preview is the default. No captain processes, git operations, inference calls, or unread signals are launched.
+`src/Armada.LoadGenerator` is a .NET 10 CLI that writes randomized historical activity through Armada's database drivers or a global-admin REST endpoint. Preview is the default. No captain processes, git operations, inference calls, or unread signals are launched.
 
 ## Covered charts
 

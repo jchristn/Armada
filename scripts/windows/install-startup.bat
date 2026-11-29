@@ -10,7 +10,7 @@ echo(Run registry value "ArmadaAdmiral" (HKCU, no elevation), start it now and w
 echo(Stops any running Armada server first. Fails when Armada is already registered (use update-startup.bat)
 echo(or registered as the Windows service "armada" by Armada.Server.exe --install-service.
 echo(Usage: scripts\windows\install-startup.bat [^<framework^> ^| -f ^<framework^> ^| --framework ^<framework^>] [-k^|--insecure]
-echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0
+echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 echo(  --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only
 exit /b 0
 :armada_main

@@ -11,8 +11,8 @@ namespace Armada.Core.Services
     {
         private static readonly Regex Name = new(@"^[A-Za-z_][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
         // Package identifiers are substituted into shell commands, so the allowed characters exclude every shell metacharacter.
-        // The 200-character bound is checked separately: a counted repetition makes the NonBacktracking automaton exceed .NET 8's
-        // 1,000-node limit, which threw from this type's initializer on net8.0.
+        // The 200-character bound is checked separately: a counted repetition multiplies the NonBacktracking automaton's
+        // states, and an automaton over the runtime's node limit throws from this type's initializer.
         private static readonly Regex Package = new(@"^[A-Za-z0-9@][A-Za-z0-9@/._+:-]*\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
         private const int PackageMaxLength = 200;
         private static readonly Regex Semver = new(@"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);

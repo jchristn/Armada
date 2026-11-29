@@ -13,11 +13,11 @@ salience: "0.5"
 Since 2026-10-15 the owner wants pushes to run only a quick smoke test and nothing on a schedule.
 
 .github/workflows/ci.yml (push, pull_request, workflow_dispatch) has two jobs:
-- smoke (ubuntu): .NET 8 and 10, git config, restore, a Release build with -warnaserror (NU1900-NU1904 excepted), then `dotnet run --project src/Test.Automated -c Release --no-build --framework net10.0 -- --suites Models,Client,Metrics,Database,Runtimes`. That is about 935 tests, roughly a minute.
+- smoke (ubuntu): .NET 10, git config, restore, a Release build with -warnaserror (NU1900-NU1904 excepted), then `dotnet run --project src/Test.Automated -c Release --no-build --framework net10.0 -- --suites Models,Client,Metrics,Database,Runtimes`. That is about 935 tests, roughly a minute.
 - dashboard-dist (ubuntu, Node 24): npm ci and npm run build, then it fails if src/Armada.Dashboard/dist differs.
 
 .github/workflows/full.yml (workflow_dispatch only) is the old full CI:
-- the build-and-test matrix: 3 OSes x net8.0/net10.0, every suite;
+- the build-and-test matrix: 3 OSes on net10.0 (net8.0 dropped in 1.6.0), every suite;
 - dashboard build, Vitest and the dist check;
 - tui-parity;
 - mobile: typecheck, lint, Jest, routes, parity;

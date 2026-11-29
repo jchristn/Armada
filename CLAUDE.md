@@ -13,7 +13,7 @@ dotnet build src/Armada.sln
 
 ## Test
 ```bash
-# Console runner (all suites; net8.0 or net10.0)
+# Console runner (all suites; net10.0, the only target framework)
 dotnet run --project src/Test.Automated --framework net10.0
 
 # Selected suites only: --suites takes comma-separated suite ids (prefix match)

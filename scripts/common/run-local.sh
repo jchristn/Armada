@@ -6,7 +6,7 @@
 #
 # Usage:
 #   run-local.sh [-f <framework>|--framework <framework>|<framework>] [-k|--insecure]
-# The framework (e.g. net8.0 or net10.0) is used to BOTH build and run; default net10.0.
+# The framework (net10.0, the only supported one) is used to BOTH build and run; default net10.0.
 # Set ARMADA_SKIP_DASHBOARD=1 to skip the dashboard build and keep the currently deployed dashboard.
 set -euo pipefail
 

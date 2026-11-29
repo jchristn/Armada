@@ -232,7 +232,7 @@ breaking change for SDK users; see [UPGRADING.md](docs/UPGRADING.md#changes-to-a
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dot.net/download) for the default source install; .NET 8 is also supported with `--framework net8.0`.
+- [.NET 10 SDK](https://dot.net/download). Armada targets `net10.0` only; .NET 8 is no longer supported as of 1.6.0.
 - At least one agent runtime on your PATH, signed in:
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (`claude`)
   - [Codex](https://github.com/openai/codex) (`codex`)
@@ -259,11 +259,11 @@ On WSL, use `scripts/wsl2/` (WSL 2) or `scripts/wsl/` (WSL 1). They have the sam
 - Harbor (an Avalonia desktop app) needs the X11 client libraries. WSLg supplies only the display, and the stock WSL images lack them, so Harbor fails with "Unable to load shared library 'libICE.so.6'" (or another of these): `sudo apt install libx11-6 libice6 libsm6 libxext6 libxrandr2 libxi6 libxcursor1 libxfixes3 libfontconfig1` (Fedora: `sudo dnf install libX11 libICE libSM libXext libXrandr libXi libXcursor libXfixes fontconfig`). `run-harbor` and `run-local` stop before building when they are missing; Harbor itself prints the same command and keeps running headless.
 - The terminal UI (`armada tui`) copies with `wl-copy`, `xclip` or `xsel` (`sudo apt install xclip`) and opens links with `xdg-open`; under WSL install `sudo apt install wslu xdg-utils` so links reach the Windows browser through `wslview`.
 
-The install script builds the solution, deploys the dashboard, and installs the `armada` CLI as a global .NET tool. The default target is `net10.0`. With only .NET 8 installed, use `./scripts/macos/install.sh --framework net8.0` (Linux uses the same flag) or `scripts\windows\install.bat net8.0`. Prebuilt installers and Docker images are listed under [Deployment](#deployment).
+The install script builds the solution, deploys the dashboard, and installs the `armada` CLI as a global .NET tool. The target is `net10.0`, the only framework Armada builds for. Prebuilt installers and Docker images are listed under [Deployment](#deployment).
 
 #### Behind an enterprise proxy or firewall
 
-TLS-inspecting proxies make the dashboard's npm build fail with `SELF_SIGNED_CERT_IN_CHAIN`. Add `--insecure` (alias `-k` or `--no-strict-ssl`) to any install, update, reinstall, publish, mcp, or task script, for example `./scripts/linux/install.sh --insecure` or `scripts\windows\install.bat net8.0 --insecure` (framework first). The flag sets `NODE_TLS_REJECT_UNAUTHORIZED=0` and `npm_config_strict_ssl=false` for that run and propagates to every sub-script. It affects only npm and Node: `dotnet` and NuGet use the OS certificate store, so if `dotnet restore` also fails on certificates, an administrator must install the proxy's root CA. To avoid passing the flag each time, set `NODE_TLS_REJECT_UNAUTHORIZED=0` in your shell or run `npm config set strict-ssl false` once.
+TLS-inspecting proxies make the dashboard's npm build fail with `SELF_SIGNED_CERT_IN_CHAIN`. Add `--insecure` (alias `-k` or `--no-strict-ssl`) to any install, update, reinstall, publish, mcp, or task script, for example `./scripts/linux/install.sh --insecure` or `scripts\windows\install.bat net10.0 --insecure` (framework first). The flag sets `NODE_TLS_REJECT_UNAUTHORIZED=0` and `npm_config_strict_ssl=false` for that run and propagates to every sub-script. It affects only npm and Node: `dotnet` and NuGet use the OS certificate store, so if `dotnet restore` also fails on certificates, an administrator must install the proxy's root CA. To avoid passing the flag each time, set `NODE_TLS_REJECT_UNAUTHORIZED=0` in your shell or run `npm config set strict-ssl false` once.
 
 ### Your First Dispatch
 
@@ -1296,7 +1296,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 
 | Component | Technology | Notes |
 |-----------|-----------|-------|
-| Language | C# / .NET 8+ | Cross-platform |
+| Language | C# / .NET 10 | Cross-platform |
 | Database | SQLite, PostgreSQL, SQL Server, MySQL | SQLite default; zero-install, embedded |
 | REST API + WebSocket | [Watson](https://github.com/jchristn/watson) | OpenAPI built-in |
 | MCP/JSON-RPC | [Voltaic](https://github.com/jchristn/voltaic) | Standards-compliant MCP server |

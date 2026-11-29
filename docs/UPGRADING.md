@@ -35,6 +35,11 @@ be set up to keep working. A captain with no login runs as the host user's defau
 dispatch with no target routes as before, and the server-wide usage strategy still applies when nothing overrides it.
 [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md) covers the new setup when you want it.
 
+.NET 8 is no longer supported. The Admiral, Helm CLI tool, Harbor, TUI and the `Armada.Client` SDK target `net10.0`
+only, so install the .NET 10 SDK (or runtime) before upgrading, and move any application that consumes
+`Armada.Client` on `net8.0` to `net10.0`. The source scripts reject `net8.0` with an error; drop any `net8.0` or
+`--framework net8.0` argument from your own install or update commands.
+
 Seven schema migrations run on the first start, on all four providers:
 
 | Migration | Adds |

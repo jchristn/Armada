@@ -10,7 +10,7 @@
 # (that Admiral needs a bearer token in ARMADA_TOKEN).
 #
 # Usage: scripts/wsl2/install-mcp.sh [<framework> | -f <framework> | --framework <framework>] [-k|--insecure]
-#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0
+#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 #   --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only
 #   Set ARMADA_SERVER_URL (and ARMADA_TOKEN) to point the clients at a remote Admiral.
 set -euo pipefail

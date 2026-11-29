@@ -14,7 +14,7 @@ REM Build and run the Armada terminal UI (armada tui, hosted by the CLI in src\A
 REM
 REM Usage:
 REM   scripts\windows\run-tui.bat [-f <framework>|--framework <framework>|<framework>] [tui arguments...]
-REM The framework (e.g. net8.0 or net10.0) is used to both build and run; default net10.0 (or ARMADA_TARGET_FRAMEWORK).
+REM The framework (net10.0, the only supported one) is used to both build and run; default net10.0 (or ARMADA_TARGET_FRAMEWORK).
 REM Any remaining arguments are passed to "armada tui", for example: scripts\windows\run-tui.bat net10.0 --profile work
 REM The TUI talks to the Admiral in %USERPROFILE%\.armada\tui.json (profiles; see docs\TUI.md).
 

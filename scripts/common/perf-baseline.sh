@@ -46,6 +46,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Armada targets net10.0 only (.NET 8 support was dropped in 1.6.0).
+# shellcheck source=scripts/common/resolve-framework.sh
+. "${REPO_ROOT}/scripts/common/resolve-framework.sh"
+armada_require_supported_framework "$FRAMEWORK"
+
 for tool in dotnet python3 curl; do
   command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool is required." >&2; exit 1; }
 done

@@ -1,4 +1,3 @@
-#if NET10_0_OR_GREATER
 namespace Test.Shared.Suites.Services
 {
     using System;
@@ -19,7 +18,6 @@ namespace Test.Shared.Suites.Services
     /// Covers the installer Publisher (src/Armada.Publisher): publisher.json gives every shipped component a native
     /// installer on Windows, macOS and Linux, the Windows signing tool is required only when signing is configured, the
     /// CLI .msi installs the command name on PATH, and Linux tray packages declare the desktop libraries they load.
-    /// Compiled for net10.0 only because the Publisher targets net10.0.
     /// </summary>
     public sealed class PublisherSuite : IArmadaTestSuite
     {
@@ -187,4 +185,3 @@ namespace Test.Shared.Suites.Services
         #endregion
     }
 }
-#endif

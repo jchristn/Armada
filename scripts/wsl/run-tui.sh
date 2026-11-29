@@ -5,7 +5,7 @@
 # WSL 1 version: WSL 1 shares the Windows network, so localhost also reaches an Admiral running on Windows.
 #
 # Usage: scripts/wsl/run-tui.sh [<framework> | -f <framework> | --framework <framework>] [tui arguments...]
-#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0, used to both build and run
+#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework), used to both build and run
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

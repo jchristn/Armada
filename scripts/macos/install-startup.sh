@@ -6,7 +6,7 @@
 # registered by "armada-server --install-service" or the .pkg installer.
 #
 # Usage: scripts/macos/install-startup.sh [<framework> | -f <framework> | --framework <framework>] [-k|--insecure]
-#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0
+#   <framework>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 #   --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only
 set -euo pipefail
 

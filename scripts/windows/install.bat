@@ -8,7 +8,7 @@ goto :armada_main
 echo(Build Armada, deploy the dashboard and install the armada CLI (Armada.Helm) as a global .NET tool.
 echo(Fails when Armada.Helm is already installed (use reinstall.bat) and while an Armada server is running.
 echo(Usage: scripts\windows\install.bat [^<framework^> ^| -f ^<framework^> ^| --framework ^<framework^>] [-k^|--insecure]
-echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK) or net8.0
+echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
 echo(  --insecure   also -k, --no-strict-ssl, --ignore-cert-errors: skip TLS certificate checks for npm/Node only
 exit /b 0
 :armada_main
