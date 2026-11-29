@@ -22,7 +22,7 @@ namespace Armada.Core.Settings
         /// <summary>Whether capture is enabled after resolving the inherited default.</summary>
         public bool EffectiveEnabled => Enabled ?? true;
 
-        /// <summary>One-time default reset revision; revision 2 preserves subsequent explicit opt-outs.</summary>
+        /// <summary>Defaults revision stamped on load; explicit Enabled and AllowPtyFallback values in the file are always kept.</summary>
         public int DefaultsRevision { get; set; } = 2;
 
         /// <summary>

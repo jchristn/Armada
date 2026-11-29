@@ -118,10 +118,39 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(UsageSelectionEvidenceBuilder.SameLogin(null, fresh.Id), "a host default snapshot never ranks a bound captain");
             });
 
+            Add(cases, "capture_off_ranks_bound_logins_by_login_refresh", "With usage capture off, lowest usage still ranks bound captains by their login refresh readings and says why an unbound captain cannot be ranked (UT-04)", async token =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedTenantAsync(db).ConfigureAwait(false);
+                FakeRuntimeLoginReader reader = new FakeRuntimeLoginReader();
+                RuntimeLogin personal = await CreateLoginAsync(db, reader, "personal@example.com").ConfigureAwait(false);
+                RuntimeLogin foundation = await CreateLoginAsync(db, reader, "foundation@example.org").ConfigureAwait(false);
+                Captain busy = await db.Driver.Captains.CreateAsync(new Captain("claude-personal") { TenantId = TenantId, Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus", MaxConcurrency = 1, LoginId = personal.Id }, token).ConfigureAwait(false);
+                Captain roomy = await db.Driver.Captains.CreateAsync(new Captain("claude-foundation") { TenantId = TenantId, Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus", MaxConcurrency = 1, LoginId = foundation.Id }, token).ConfigureAwait(false);
+                Captain hostDefault = await db.Driver.Captains.CreateAsync(new Captain("claude-host") { TenantId = TenantId, Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus", MaxConcurrency = 1 }, token).ConfigureAwait(false);
+                await CaptureAsync(db, reader, personal.Id, new List<string> { busy.Id }, 80, 50, token).ConfigureAwait(false);
+                await CaptureAsync(db, reader, foundation.Id, new List<string> { roomy.Id }, 38, 20, token).ConfigureAwait(false);
+
+                UsageSelectionEvaluation off = await EvaluateAsync(db, new[] { busy, roomy, hostDefault }, token, false).ConfigureAwait(false);
+                AssertEqual(roomy.Id, off.SelectedCaptainId, "the login with the most headroom wins although capture is off; login refresh readings count");
+                UsageSelectionCandidateResult roomyResult = off.Candidates.Single(c => c.Candidate.CaptainId == roomy.Id);
+                AssertTrue(roomyResult.Band != UsageSelectionBandEnum.Unknown, "a bound captain's band is known with capture off");
+                AssertEqual(UsageSelectionReasonCodes.LessRemainingAllowance, off.Candidates.Single(c => c.Candidate.CaptainId == busy.Id).LossReasonCode, "the busier login loses on allowance, not a tie break");
+                UsageSelectionCandidateResult hostResult = off.Candidates.Single(c => c.Candidate.CaptainId == hostDefault.Id);
+                AssertEqual(UsageSelectionBandEnum.Unknown, hostResult.Band, "an unbound captain's usage is not read with capture off");
+                AssertEqual(UsageSelectionReasonCodes.UsageCaptureDisabled, hostResult.ReasonCode, "the decision says capture is off instead of a generic unknown identity");
+                AssertTrue(UsageSelectionReasonCodes.OperatorActionable.Contains(UsageSelectionReasonCodes.UsageCaptureDisabled), "turning capture on is an operator action");
+                AssertFalse(UsageSelectionText.Get(UsageSelectionText.ReasonKey(UsageSelectionReasonCodes.UsageCaptureDisabled)).StartsWith("usageSelection.", StringComparison.Ordinal), "the reason has English text");
+
+                UsageSelectionEvaluation on = await EvaluateAsync(db, new[] { busy, roomy, hostDefault }, token, true).ConfigureAwait(false);
+                AssertEqual(roomy.Id, on.SelectedCaptainId, "capture on picks the same login");
+                AssertEqual(UsageSelectionReasonCodes.UsageIdentityUnknown, on.Candidates.Single(c => c.Candidate.CaptainId == hostDefault.Id).ReasonCode, "with capture on an uncaptured host default captain keeps the generic reason");
+            });
+
             return new TestSuiteDescriptor(SuiteId, "Usage snapshots are attributed to the login they were captured under", cases);
         }
 
-        private static async Task<UsageSelectionEvaluation> EvaluateAsync(TestDatabase db, Captain[] captains, CancellationToken token)
+        private static async Task<UsageSelectionEvaluation> EvaluateAsync(TestDatabase db, Captain[] captains, CancellationToken token, bool captureEnabled = true)
         {
             List<UsageSelectionCandidate> inputs = new List<UsageSelectionCandidate>();
             List<string> ids = captains.Select(c => c.Id).ToList();
@@ -132,7 +161,8 @@ namespace Test.Shared.Suites.Services
                 Captain captain = (await db.Driver.Captains.ReadAsync(captains[index].Id, token).ConfigureAwait(false))!;
                 UsageSelectionCandidate candidate = new UsageSelectionCandidate { CaptainId = captain.Id, Model = captain.Model, Capacity = 1, OccupiedSlots = 0, RoutingBucket = 0, FirstAvailableRank = index, LoginId = captain.LoginId, LoginKey = captain.LoginId };
                 UsageSelectionAccountEvidence? account = evidence.SingleOrDefault(e => e.CaptainId == captain.Id);
-                if (account != null) UsageSelectionEvidenceBuilder.Apply(candidate, captain, account, totals, TenantId, true);
+                UsageSelectionEvidenceBuilder.MarkCaptureOff(candidate, captain, captureEnabled);
+                if (account != null) UsageSelectionEvidenceBuilder.Apply(candidate, captain, account, totals, TenantId, captureEnabled);
                 inputs.Add(candidate);
             }
 

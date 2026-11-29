@@ -166,7 +166,8 @@ namespace Armada.Core.Models
         public DateTime? LoginExpiresUtc { get; set; } = null;
 
         /// <summary>
-        /// When the login was last verified, or null.
+        /// When a check of the login last completed (it found the login signed in, signed out or expired), or null. A
+        /// probe that could not reach the host or failed does not change it.
         /// </summary>
         public DateTime? LastVerifiedUtc { get; set; } = null;
 

@@ -152,6 +152,14 @@ namespace Armada.Core.Services
         /// </summary>
         public Func<int, bool>? OnIsProcessTracked { get; set; }
 
+        /// <summary>
+        /// Optional hook that verifies a captain's runtime login now and returns the login after the probe, or null when
+        /// it cannot be checked (UT-01). Called when a bound captain's launch ends in an auth failure or an unexplained
+        /// exit; a login found signed out sends the mission back to routing instead of resuming or failing it. Concrete
+        /// hook, like <see cref="OnGetRemoteTunnelStatus"/>, so the orchestration interface does not change.
+        /// </summary>
+        public Func<Captain, CancellationToken, Task<RuntimeLogin?>>? OnVerifyCaptainLogin { get; set; }
+
         /// <summary>Oldest outstanding runtime tool call for a process, or null. Does not refresh output heartbeats.</summary>
         public Func<int, DateTime?>? OnGetToolWaitStartedUtc { get; set; }
 
@@ -1066,6 +1074,15 @@ namespace Armada.Core.Services
                 // captured runtime error, halt the voyage, and only stall the captain
                 // when the failure indicates the runtime itself is unavailable.
                 _Logging.Warn(_Header + "agent process " + processId + " exited with code " + (exitCode?.ToString() ?? "unknown") + " for mission " + missionId);
+
+                // UT-01: a bound captain's auth failure or unexplained exit may mean its login signed out since the last
+                // scheduled check. When a probe now finds it signed out, the mission goes back to routing (another login
+                // within its target, or a wait for a strict login target) and the voyage keeps running.
+                if (mission != null && await TryRerouteAfterLoginSignOutAsync(captain, mission, missionId, exitInfo, token).ConfigureAwait(false))
+                {
+                    RequestDispatch();
+                    return;
+                }
 
                 // RS-5.10: RecoveryPolicyEngine decides; this path gathers the facts and carries out the first step it can.
                 string failureReason = exitInfo.Describe();
@@ -2777,6 +2794,59 @@ namespace Armada.Core.Services
                 _Logging.Debug(_Header + "could not read the head of dock " + dock.Id + ": " + ex.Message);
                 return null;
             }
+        }
+
+        private async Task<bool> TryRerouteAfterLoginSignOutAsync(Captain captain, Mission mission, string missionId, RuntimeExitInfo exitInfo, CancellationToken token)
+        {
+            if (!RuntimeLoginLaunchFailure.ShouldVerify(captain, exitInfo.FailureKind)) return false;
+            Func<Captain, CancellationToken, Task<RuntimeLogin?>>? verify = OnVerifyCaptainLogin;
+            if (verify == null) return false;
+            if (mission.RedispatchAttempts >= InterruptedRedispatchLimit) return false;
+
+            RuntimeLogin? login;
+            try
+            {
+                login = await verify(captain, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not verify runtime login " + captain.LoginId + " after mission " + missionId + " failed: " + ex.GetType().Name);
+                return false;
+            }
+
+            if (login == null || !RuntimeLoginLaunchFailure.IsSignedOut(login.Status)) return false;
+
+            MissionStatusEnum observedStatus = mission.Status;
+            await ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
+            await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
+
+            mission.RedispatchAttempts++;
+            mission.CaptainId = null;
+            mission.DockId = null;
+            mission.ProcessId = null;
+            mission.FailureReason = null;
+            mission.FailureKind = null;
+            mission.StartedUtc = null;
+            mission.CompletedUtc = null;
+            mission.TotalRuntimeMs = null;
+            if (!await Transitions.TryTransitionAsync(mission, new[] { observedStatus }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false))
+            {
+                _Logging.Warn(_Header + "mission " + missionId + " left " + observedStatus + " while its signed-out login was handled -- not re-dispatching");
+                return true;
+            }
+
+            // The probe's gate skipped this captain while it held the mission; now that it is idle, hold it with the
+            // login's other captains until the login verifies again.
+            await RuntimeLoginCaptainGate.ApplyAsync(_Database, login, token).ConfigureAwait(false);
+
+            _Logging.Warn(_Header + "mission " + missionId + " failed on captain " + captain.Id + " because runtime login " + login.Id + " is " + login.Status
+                + "; returned it to routing (attempt " + mission.RedispatchAttempts + "/" + InterruptedRedispatchLimit + ") and left the voyage running");
+            await EmitEventAsync("mission.redispatched",
+                "Mission re-dispatched because runtime login " + login.Name + " is " + login.Status + ": " + mission.Title,
+                entityType: "mission", entityId: mission.Id,
+                captainId: captain.Id, missionId: mission.Id,
+                vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+            return true;
         }
 
         private async Task HandleInterruptedProcessExitAsync(

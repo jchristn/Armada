@@ -85,6 +85,9 @@ Some behavior changes without a setting to flip:
   variables (`ANTHROPIC_API_KEY`, `CODEX_HOME`, `GEMINI_API_KEY` and the rest of
   `RuntimeLogins.Launch.InheritedCredentialVariables`) removed before its login's are set. Host default captains keep
   the inherited environment.
+- **Explicit usage capture choices survive a settings file without a revision.** A `settings.json` with no
+  `UsageCapture.DefaultsRevision` used to have `Enabled` and `AllowPtyFallback` reset to inherit (on) at load. 1.6.0
+  only stamps `defaultsRevision: 2` and keeps any value the file states, so a hand-written `"enabled": false` stays off.
 
 Update every Harbor along with the Admiral. A 1.5.0 Harbor still connects and runs its captains on its default
 sign-in, but it does not advertise the `runtime-logins` capability, so it cannot host logins: the Admiral refuses to

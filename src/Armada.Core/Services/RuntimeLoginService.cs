@@ -272,8 +272,10 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Record what a probe on the login's host observed: status, detail, account email, organization, plan, expiry
-        /// and host platform. Null account fields keep the stored values. A status of
-        /// <see cref="RuntimeLoginStatusEnum.SignedIn"/> also sets <see cref="RuntimeLogin.LastVerifiedUtc"/>.
+        /// and host platform. Null account fields keep the stored values. A completed check
+        /// (<see cref="RuntimeLoginStatusEnum.SignedIn"/>, <see cref="RuntimeLoginStatusEnum.SignedOut"/> or
+        /// <see cref="RuntimeLoginStatusEnum.Expired"/>) sets <see cref="RuntimeLogin.LastVerifiedUtc"/> to the
+        /// observation time; Unreachable and Error leave it. SignedOut also clears the stale sign-in expiry.
         /// </summary>
         /// <param name="tenantId">Caller's tenant, or null for every tenant.</param>
         /// <param name="id">Login id.</param>
@@ -295,7 +297,8 @@ namespace Armada.Core.Services
             if (observation.AccountPlan != null) existing.AccountPlan = observation.AccountPlan;
             if (observation.LoginExpiresUtc.HasValue) existing.LoginExpiresUtc = observation.LoginExpiresUtc;
             if (observation.HostPlatform != HostPlatformEnum.Unknown) existing.HostPlatform = observation.HostPlatform;
-            if (observation.Status == RuntimeLoginStatusEnum.SignedIn) existing.LastVerifiedUtc = observation.ObservedUtc;
+            if (IsCompletedCheck(observation.Status)) existing.LastVerifiedUtc = observation.ObservedUtc;
+            if (observation.Status == RuntimeLoginStatusEnum.SignedOut) existing.LoginExpiresUtc = null;
             existing.LastUpdateUtc = DateTime.UtcNow;
 
             RuntimeLogin updated = await _Database.RuntimeLogins.UpdateAsync(existing, token).ConfigureAwait(false);
@@ -582,6 +585,13 @@ namespace Armada.Core.Services
             login.ConfigDirectory = assigned;
             if (login.HarborId == null) await EnsureDirectoryNotOtherTenantsAsync(login, token).ConfigureAwait(false);
             _Logging.Info(_Header + "assigned the managed directory of runtime login " + login.Id + " on " + HostLabel(login.HarborId));
+        }
+
+        private static bool IsCompletedCheck(RuntimeLoginStatusEnum status)
+        {
+            return status == RuntimeLoginStatusEnum.SignedIn
+                || status == RuntimeLoginStatusEnum.SignedOut
+                || status == RuntimeLoginStatusEnum.Expired;
         }
 
         private static bool SameKeyLocation(RuntimeLogin before, RuntimeLogin after)

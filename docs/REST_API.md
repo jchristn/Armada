@@ -4687,7 +4687,7 @@ One page of logins in the caller's scope.
 |---|---|---|---|
 | `CreatedUtc` | Creation time | | Default |
 | `Name` | Display name | | |
-| `LastVerifiedUtc` | Last successful verification | First ascending, last descending | |
+| `LastVerifiedUtc` | Last completed check (signed in, signed out or expired) | First ascending, last descending | |
 | `LoginExpiresUtc` | Sign-in expiry | Last in both directions | Soonest first with `order=CreatedAscending` (1.6.0) |
 | `Usage` | Percent used of the binding plan window: the higher of `Usage.FiveHourUsedPercent` and `Usage.WeeklyUsedPercent` | Last in both directions (nothing captured, or an API-key login without plan windows) | Most used first by default, least used first with `order=CreatedAscending`. The Admiral ranks every login that matches the filters before paging, so pages are stable; rows carry `Usage` only with `includeUsage=true`. More than 10,000 matching logins is `400` (narrow the filters) (1.6.0) |
 
@@ -5052,7 +5052,7 @@ key or delete. Reactivate with `PUT` and `"Active": true`, which wakes dispatch 
 | `AccountEmail`, `AccountOrganization`, `AccountPlan` | string? | What the harness reported; the email follows `RuntimeLogins.IdentityDisplay` |
 | `Status` | string | `Unverified`, `SignedIn`, `SignedOut`, `Expired`, `Unreachable` or `Error` |
 | `StatusDetail` | string? | Detail of the last observation |
-| `LoginExpiresUtc`, `LastVerifiedUtc` | datetime? | Sign-in expiry and last successful verification |
+| `LoginExpiresUtc`, `LastVerifiedUtc` | datetime? | Sign-in expiry (cleared when a check finds the login signed out) and the last completed check: one that found the login signed in, signed out or expired. Unreachable and Error leave it |
 | `LastRenewedUtc`, `LastRenewalAttemptUtc`, `LastRenewalOutcome`, `RenewalFailureStreak` | | Idle renewal state |
 | `MaxConcurrentMissions` | int? | Cap across every captain on the login; null is unlimited |
 | `Notes` | string? | Operator notes |
@@ -11346,8 +11346,9 @@ GlobalAdmin-only: inherited Enabled and AllowPtyFallback default on,
 MinimumIntervalSeconds=60, ProbeTimeoutSeconds=20, MaximumConcurrentProbes=4,
 MaximumConcurrentProbesPerHost=1, MaximumBackoffSeconds=3600,
 MaximumExcerptBytes=2048, RawSnapshotRetentionDays=7 and RollupRetentionDays=90.
-The v1.2.0 defaults upgrade resets old false values once (DefaultsRevision=2);
-explicit opt-outs saved after that upgrade remain off.
+A settings file without DefaultsRevision is stamped with revision 2 on load;
+an Enabled or AllowPtyFallback value it states is kept (since 1.6.0; earlier
+builds reset them to inherit once).
 
 At most 576 points per series and 20 series are returned. More accounts set
 `Coverage.SeriesTruncated`; narrow filters rather than treating the visible subset

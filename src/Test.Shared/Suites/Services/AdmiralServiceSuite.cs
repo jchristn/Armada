@@ -674,6 +674,116 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("signed_out_login_launch_failure_reroutes_mission", "UT-01: a bound captain's failed launch re-checks its login; a signed-out login quarantines its captains and returns the mission to routing without halting the voyage", TestTags.Reliability, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    DatabaseDriver db = testDb.Driver;
+                    StubGitService git = new StubGitService();
+                    ArmadaSettings settings = CreateSettings();
+                    settings.MaxRecoveryAttempts = 3;
+                    settings.LogDirectory = Path.Combine(Path.GetTempPath(), "armada_test_logs_" + Guid.NewGuid().ToString("N"));
+                    LoggingModule logging = CreateLogging();
+                    IDockService dockService = new DockService(logging, db, settings, git);
+                    CaptainService captainService = new CaptainService(logging, db, settings, git, dockService);
+                    int relaunches = 0;
+                    captainService.OnLaunchAgent = (_, _, _) => { relaunches++; return Task.FromResult(7200 + relaunches); };
+                    IMissionService missionService = new MissionService(logging, db, settings, dockService, captainService);
+                    AdmiralService service = new AdmiralService(logging, db, settings, captainService, missionService, new VoyageService(logging, db), dockService);
+
+                    RuntimeLoginService logins = new RuntimeLoginService(db, logging);
+                    RuntimeLogin foundation = await db.RuntimeLogins.CreateAsync(new RuntimeLogin
+                    {
+                        Name = "foundation@example.org", Runtime = AgentRuntimeEnum.ClaudeCode, Mode = RuntimeLoginModeEnum.ConfigDirectory,
+                        ConfigDirectory = Path.Combine(Path.GetTempPath(), "armada_ut01_login_" + Guid.NewGuid().ToString("N")), Status = RuntimeLoginStatusEnum.SignedIn
+                    }).ConfigureAwait(false);
+                    int verifies = 0;
+                    service.OnVerifyCaptainLogin = async (failed, token) =>
+                    {
+                        verifies++;
+                        AssertEqual(foundation.Id, failed.LoginId, "the failed captain's own login is checked");
+                        RuntimeLogin after = await logins.RecordObservationAsync(null, failed.LoginId!, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.SignedOut, StatusDetail = "Claude Code is not signed in for this login." }, token).ConfigureAwait(false);
+                        await RuntimeLoginCaptainGate.ApplyAsync(db, after, token).ConfigureAwait(false);
+                        return after;
+                    };
+
+                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("signed-out-vessel", "https://github.com/test/repo.git")).ConfigureAwait(false);
+                    Voyage voyage = new Voyage("Signed-out voyage");
+                    voyage.Status = VoyageStatusEnum.InProgress;
+                    await db.Voyages.CreateAsync(voyage);
+
+                    Mission mission = new Mission("J3 task 4", "Do the work.");
+                    mission.VoyageId = voyage.Id;
+                    mission.VesselId = vessel.Id;
+                    mission.Status = MissionStatusEnum.InProgress;
+                    mission.ProcessId = 4545;
+                    mission.CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, Strict = true };
+                    mission.CaptainTargetSource = CaptainTargetSourceEnum.Mission;
+                    await db.Missions.CreateAsync(mission);
+                    Mission queued = new Mission("J3 task 5", "Do the next thing.");
+                    queued.VoyageId = voyage.Id;
+                    queued.VesselId = vessel.Id;
+                    await db.Missions.CreateAsync(queued);
+
+                    Captain captain = new Captain("claude-foundation", AgentRuntimeEnum.ClaudeCode);
+                    captain.LoginId = foundation.Id;
+                    captain.State = CaptainStateEnum.Working;
+                    captain.Assignment = mission;
+                    captain.ProcessId = 4545;
+                    await CaptainAssignmentFixture.CreateAsync(db, captain);
+
+                    // The CLI's "Please run /login" result carries no status or error type, so it is Unclassified.
+                    RuntimeProviderError signInError = new RuntimeProviderError { Message = "Invalid API key - Please run /login" };
+                    RuntimeExitInfo exit = RuntimeFailureClassifier.Decide(1, signInError);
+                    AssertEqual(RuntimeFailureKindEnum.Unclassified, exit.FailureKind);
+                    await service.HandleProcessExitAsync(4545, exit, captain.Id, mission.Id).ConfigureAwait(false);
+
+                    AssertEqual(1, verifies, "the failure re-checks the login at once");
+                    Mission? rerouted = await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, rerouted!.Status, "the mission goes back to routing instead of failing");
+                    AssertNull(rerouted.CaptainId, "no captain holds it");
+                    AssertEqual(0, relaunches, "it is not resumed on the signed-out login");
+                    AssertNotNull(rerouted.CaptainTarget, "its target still routes it");
+                    AssertTrue(rerouted.CaptainTarget!.Strict, "including the strict rule");
+                    Captain? held = await db.Captains.ReadAsync(captain.Id).ConfigureAwait(false);
+                    AssertTrue(RuntimeLoginCaptainGate.IsHeld(held), "the captain is held with its signed-out login, not left Idle");
+                    AssertEqual(RuntimeLoginStatusEnum.SignedOut, (await db.RuntimeLogins.ReadAsync(foundation.Id).ConfigureAwait(false))!.Status);
+                    AssertEqual(MissionStatusEnum.Pending, (await db.Missions.ReadAsync(queued.Id).ConfigureAwait(false))!.Status, "the queued mission is not cancelled");
+                    AssertEqual(VoyageStatusEnum.InProgress, (await db.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!.Status, "the voyage is not halted");
+
+                    // A login that still verifies as signed in leaves the ordinary recovery alone (one resume in place).
+                    Mission other = new Mission("Unrelated failure", "Do the work.");
+                    other.VesselId = vessel.Id;
+                    other.Status = MissionStatusEnum.InProgress;
+                    other.ProcessId = 4646;
+                    await db.Missions.CreateAsync(other);
+                    Dock dock = new Dock(vessel.Id);
+                    dock.WorktreePath = Path.Combine(Path.GetTempPath(), "armada_ut01_dock_" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(dock.WorktreePath);
+                    dock.Active = true;
+                    dock = await db.Docks.CreateAsync(dock).ConfigureAwait(false);
+                    other.DockId = dock.Id;
+                    await db.Missions.UpdateAsync(other).ConfigureAwait(false);
+                    RuntimeLogin work = await db.RuntimeLogins.CreateAsync(new RuntimeLogin
+                    {
+                        Name = "work@example.net", Runtime = AgentRuntimeEnum.ClaudeCode, Mode = RuntimeLoginModeEnum.ConfigDirectory,
+                        ConfigDirectory = Path.Combine(Path.GetTempPath(), "armada_ut01_login_" + Guid.NewGuid().ToString("N")), Status = RuntimeLoginStatusEnum.SignedIn
+                    }).ConfigureAwait(false);
+                    service.OnVerifyCaptainLogin = (failed, token) => db.RuntimeLogins.ReadAsync(failed.LoginId!, token);
+                    Captain healthy = new Captain("claude-work", AgentRuntimeEnum.ClaudeCode);
+                    healthy.LoginId = work.Id;
+                    healthy.State = CaptainStateEnum.Working;
+                    healthy.Assignment = other;
+                    healthy.ProcessId = 4646;
+                    await CaptainAssignmentFixture.CreateAsync(db, healthy);
+                    await service.HandleProcessExitAsync(4646, RuntimeFailureClassifier.Decide(1, null), healthy.Id, other.Id).ConfigureAwait(false);
+                    Mission? resumed = await db.Missions.ReadAsync(other.Id).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.InProgress, resumed!.Status, "a signed-in login keeps the normal resume");
+                    AssertEqual(1, relaunches);
+                    try { Directory.Delete(dock.WorktreePath, true); } catch { }
+                }
+            }));
+
             cases.Add(CaseAsync("model_profile_recovery_policy_overrides_unclassified_resumes", "RS-5.5: a captain's model profile recovery policy replaces the global Unclassified resume limit for its missions", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

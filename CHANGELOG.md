@@ -138,6 +138,17 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   outside the host user's home and `ManagedRoot`, is `400` naming the problem (field `ConfigDirectory`) instead of
   failing later at sign-in and verify. Nothing is created by the check. A Harbor login's directory is still checked on
   the Harbor when it is used.
+- **A failed launch on a signed-out login re-routes the mission instead of halting the voyage.** A login that signed
+  out between scheduled checks (60 minutes by default) kept receiving missions: each failed with "Please run /login",
+  was resumed on the same captain, failed again, and halted the voyage, which cancelled its queued missions. Now an
+  authentication failure or unclassified exit of a captain bound to a login verifies that login at once; when it is
+  `SignedOut` or `Expired` its captains are quarantined, the signed-out event and notification go out, and the mission
+  returns to `Pending` to be routed under its target (another login for a runtime target, a `LoginSignedOut` wait for
+  a strict login target). The voyage keeps running. Re-routes count against `MaxNoOpRedispatchAttempts` (UT-01).
+- **A check that finds a login signed out records when it ran.** `LastVerifiedUtc` is now the time of the last check
+  that answered (`SignedIn`, `SignedOut` or `Expired`), so surfaces no longer show "never checked" or an older
+  sign-in's time after a verify finds the login signed out; `Unreachable` and `Error` leave it. A `SignedOut` result
+  also clears the stale sign-in expiry (UT-10).
 
 ### Antigravity runtime
 
@@ -204,6 +215,11 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   each rejected login lost. New eligibility reasons: `LoginMismatch`, `LoginSignedOut`, `LoginConcurrencyLimit` and
   `LoginCooldown`. Escalation and Judge rules still apply on top of a target, and escalations record the login they
   came from (ML-5.8, ML-5.10).
+- **Lowest usage works with usage capture off.** With `UsageCapture.Enabled` false every candidate used to be
+  `UsageIdentityUnknown`, so lowest usage silently picked by tie break (an 80%-used login over a 38%-used one). Bound
+  captains now rank by their login refresh readings, which keep running with the switch off; a captain with no login
+  is `Unknown` with the new operator-actionable reason `UsageCaptureDisabled` ("Usage capture is off ..."), shown in
+  decisions, previews, the dashboard and the TUI (UT-04).
 
 ### API, SDK and telemetry
 
@@ -358,6 +374,9 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   directory hint no longer claims `~/.armada/logins` (the managed root follows `ARMADA_DATA_DIR`).
 - **`armada doctor` summary reflects warnings (UT-19).** A run with WARN rows and no failures ends with "No failures,
   N warning(s)" instead of "All checks passed."; failures still set exit code 1 and warnings still exit 0.
+- **A settings file without `UsageCapture.DefaultsRevision` keeps its explicit capture choices.** Loading such a file
+  used to reset `Enabled` and `AllowPtyFallback` to inherit (on), so a hand-written `"usageCapture": { "enabled":
+  false }` turned capture back on. The loader now only stamps revision 2; an explicit `false` stays off (UT-05).
 
 ### Deprecated
 

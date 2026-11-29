@@ -215,6 +215,44 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, fixture.Host.Probes);
             }));
 
+            cases.Add(Case("verify_now_after_failed_launch", "UT-01: VerifyNowAsync probes one login at once, even with the schedule off, quarantines its idle captains, records the sign-out event and notifies once; inactive and missing logins return null", TestTags.Database, async ct =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                RuntimeLoginOperationsFixture fixture = new RuntimeLoginOperationsFixture(db);
+                string tenant = await fixture.NewTenantAsync("verify-now").ConfigureAwait(false);
+                RuntimeLogin login = await fixture.Logins.CreateAsync(new RuntimeLogin { TenantId = tenant, Name = "foundation@example.org", Runtime = AgentRuntimeEnum.ClaudeCode }, ct).ConfigureAwait(false);
+                RuntimeLogin inactive = await fixture.Logins.CreateAsync(new RuntimeLogin { TenantId = tenant, Name = "Drained", Runtime = AgentRuntimeEnum.ClaudeCode, Active = false }, ct).ConfigureAwait(false);
+                Captain sibling = await fixture.NewCaptainAsync(tenant, "now-sibling", login.Id, ct).ConfigureAwait(false);
+                fixture.Host.Set(login.Id, RuntimeLoginStatusEnum.SignedIn, "foundation@example.org");
+                await fixture.Operations.VerifyAsync(tenant, login.Id, ct).ConfigureAwait(false);
+                int probesBefore = fixture.Host.Probes;
+
+                RuntimeLoginSettings settings = new RuntimeLoginSettings { VerificationEnabled = false };
+                using RuntimeLoginVerificationService service = new RuntimeLoginVerificationService(fixture.Operations, db, settings, RuntimeLoginTestKit.QuietLogging());
+                List<string> notifications = new List<string>();
+                service.OnNotification = (notified, message) => { lock (notifications) notifications.Add(notified.Id); return Task.CompletedTask; };
+
+                fixture.Host.Set(login.Id, RuntimeLoginStatusEnum.SignedOut);
+                RuntimeLogin? after = await service.VerifyNowAsync(login.Id, ct).ConfigureAwait(false);
+                AssertNotNull(after, "an active login is probed");
+                AssertEqual(RuntimeLoginStatusEnum.SignedOut, after!.Status);
+                AssertEqual(probesBefore + 1, fixture.Host.Probes, "one probe, although the schedule is off");
+                await AssertCaptainAsync(db, sibling.Id, CaptainStateEnum.Quarantined, RuntimeLoginCaptainGate.Reason).ConfigureAwait(false);
+                AssertEqual(1, notifications.Count(n => n == login.Id), "the sign-out is notified");
+                EnumerationResult<ArmadaEvent> signedOut = await db.Events.EnumerateAsync(new EnumerationQuery { EventType = RuntimeLoginVerificationService.SignedOutEventType, PageSize = 100 }, ct).ConfigureAwait(false);
+                AssertTrue(signedOut.Objects.Any(e => e.EntityId == login.Id), "sign-out event recorded");
+
+                await service.VerifyNowAsync(login.Id, ct).ConfigureAwait(false);
+                AssertEqual(1, notifications.Count(n => n == login.Id), "still signed out: no repeat notification");
+                AssertNull(await service.VerifyNowAsync(inactive.Id, ct).ConfigureAwait(false), "an inactive login is not probed");
+                AssertNull(await service.VerifyNowAsync("rlg_missing", ct).ConfigureAwait(false), "a missing login is not probed");
+                AssertTrue(RuntimeLoginLaunchFailure.ShouldVerify(new Captain("bound") { LoginId = login.Id }, RuntimeFailureKindEnum.Unclassified));
+                AssertTrue(RuntimeLoginLaunchFailure.ShouldVerify(new Captain("bound") { LoginId = login.Id }, RuntimeFailureKindEnum.AuthFailure));
+                AssertFalse(RuntimeLoginLaunchFailure.ShouldVerify(new Captain("bound") { LoginId = login.Id }, RuntimeFailureKindEnum.TaskFailure), "a task failure says nothing about the sign-in");
+                AssertFalse(RuntimeLoginLaunchFailure.ShouldVerify(new Captain("host default"), RuntimeFailureKindEnum.AuthFailure), "a host default captain has no login to check");
+            }));
+
             cases.Add(Case("api_key_auth_failure_reaches_probe", "An API-key login's probe is told when a bound captain was quarantined for a provider auth failure", TestTags.Database, async ct =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

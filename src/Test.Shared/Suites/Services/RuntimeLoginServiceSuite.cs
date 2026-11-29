@@ -451,7 +451,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(RuntimeLoginStatusEnum.Unverified, unchanged.Status, "not observed");
             }));
 
-            cases.Add(CaseAsync("record_observation", "RecordObservationAsync stores status, account details and the verification time, keeping fields it does not report", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("record_observation", "RecordObservationAsync stores status, account details and the time of every completed check, keeping fields it does not report", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 RuntimeLoginService service = NewService(testDb.Driver);
@@ -464,21 +464,28 @@ namespace Test.Shared.Suites.Services
                     AccountEmail = "personal@example.com",
                     AccountPlan = "pro",
                     HostPlatform = HostPlatformEnum.Windows,
+                    LoginExpiresUtc = seen.AddDays(30),
                     ObservedUtc = seen
                 }).ConfigureAwait(false);
                 AssertEqual(RuntimeLoginStatusEnum.SignedIn, signedIn.Status);
                 AssertEqual("personal@example.com", signedIn.AccountEmail);
                 AssertEqual(HostPlatformEnum.Windows, signedIn.HostPlatform);
 
-                RuntimeLogin signedOut = await service.RecordObservationAsync("ten_svc_obs", login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.SignedOut, StatusDetail = "Run the sign-in command again." }).ConfigureAwait(false);
+                DateTime checkedOut = seen.AddMinutes(9);
+                RuntimeLogin signedOut = await service.RecordObservationAsync("ten_svc_obs", login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.SignedOut, StatusDetail = "Run the sign-in command again.", ObservedUtc = checkedOut }).ConfigureAwait(false);
                 RuntimeLogin? read = await service.ReadAsync("ten_svc_obs", login.Id).ConfigureAwait(false);
                 AssertEqual(RuntimeLoginStatusEnum.SignedOut, read!.Status);
                 AssertEqual("Run the sign-in command again.", read.StatusDetail);
                 AssertEqual("personal@example.com", read.AccountEmail, "kept");
                 AssertEqual("pro", read.AccountPlan, "kept");
                 AssertEqual(HostPlatformEnum.Windows, read.HostPlatform, "kept");
-                AssertNotNull(read.LastVerifiedUtc, "last verified kept from the signed-in observation");
-                AssertTrue(Math.Abs((read.LastVerifiedUtc!.Value - seen).TotalSeconds) < 1, "verified at the observation time");
+                AssertNotNull(read.LastVerifiedUtc, "a signed-out check is a completed check");
+                AssertTrue(Math.Abs((read.LastVerifiedUtc!.Value - checkedOut).TotalSeconds) < 1, "last verified is the time of the signed-out check, not the earlier sign-in (UT-10)");
+                AssertNull(read.LoginExpiresUtc, "the expiry of a sign-in that no longer exists is dropped (UT-10)");
+
+                await service.RecordObservationAsync("ten_svc_obs", login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.Unreachable, ObservedUtc = checkedOut.AddMinutes(5) }).ConfigureAwait(false);
+                RuntimeLogin? unreachable = await service.ReadAsync("ten_svc_obs", login.Id).ConfigureAwait(false);
+                AssertTrue(Math.Abs((unreachable!.LastVerifiedUtc!.Value - checkedOut).TotalSeconds) < 1, "a probe that could not reach the host did not check the login");
             }));
 
             cases.Add(CaseAsync("harbor_delete_marks_logins_unreachable", "Deleting a Harbor keeps its logins and marks them Unreachable", TestTags.Positive, async () =>

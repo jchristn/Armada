@@ -1,6 +1,6 @@
 namespace Armada.Core.Settings
 {
-    /// <summary>Minimal file envelope for detecting pre-revision-2 usage settings.</summary>
+    /// <summary>Minimal file envelope for detecting a settings file that predates revision 2.</summary>
     internal class UsageDefaultsFile
     {
         /// <summary>Persisted usage default revision.</summary>

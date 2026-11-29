@@ -1463,8 +1463,8 @@ namespace Armada.Core.Settings
             UsageDefaultsFile? previous = JsonSerializer.Deserialize<UsageDefaultsFile>(json, _SerializerOptions);
             if ((previous?.UsageCapture?.DefaultsRevision ?? 0) < 2)
             {
-                settings.UsageCapture.Enabled = null;
-                settings.UsageCapture.AllowPtyFallback = null;
+                // An Enabled or AllowPtyFallback value the file states is the operator's choice and is kept; only the
+                // revision is stamped (UT-05).
                 settings.UsageCapture.DefaultsRevision = 2;
                 settings.WriteBack(path);
             }

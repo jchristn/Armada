@@ -123,6 +123,11 @@ records the email, organization, plan and expiry it reports. A good result is `S
 this login is named ...". If two logins on one host resolve to the same account, both get "Same account as ... on this
 host: quotas are shared." Neither warning blocks anything, but the second one means your three logins are really two.
 
+`LastVerifiedUtc` is the time of the last check that got an answer, whether that answer was `SignedIn`, `SignedOut` or
+`Expired`; a check that could not reach the host (`Unreachable`) or failed (`Error`) leaves it. A check that finds the
+login signed out also clears the old sign-in expiry, and keeps the account email so you know which account to sign
+back in.
+
 ### 4. Create a captain for each login
 
 A new Admiral has no captains, so create one per login and bind it in the same call. Use the login ids that step 1
@@ -308,7 +313,9 @@ Claude access tokens last about eight hours. A login that sits idle overnight wo
 usage readings would stop, which is exactly when the lowest-usage ranking needs them.
 
 So the usage capture loop refreshes every captain bound to a login at least every `RuntimeLogins.UsageRefreshMinutes`
-(15 by default), whether or not it has missions. Before reading usage for a Claude Code login, the host checks whether
+(15 by default), whether or not it has missions, and whether or not the server-wide `UsageCapture.Enabled` switch is
+on (only usage selection mode `Disabled` stops it). Lowest-usage routing ranks bound captains by these readings with
+capture off too; only captains with no login go `Unknown`, with reason `UsageCaptureDisabled`. Before reading usage for a Claude Code login, the host checks whether
 the freshest saved sign-in (the scoped Keychain item or the file, whichever has the later expiry) is within
 `RuntimeLogins.RenewalLeadMinutes` (30 by default) of expiring, or whether the last usage call got a 401. If so it renews
 the token the way Claude Code does.
@@ -359,6 +366,18 @@ it, and Armada releases only the captains it quarantined itself. A manual, quota
 alone. `Unreachable` (a Harbor that is not connected) and `Error` quarantine nothing. A sign-in that expires within
 `RuntimeLogins.ExpiryWarningDays` (7 by default) raises a warning, and `/api/v1/health` reports signed-out and expiring
 logins as a warning rather than a failure.
+
+**A login that signs out between checks.** A launch does not wait for the schedule to notice. When a captain bound to a
+login exits with an authentication failure, or with a failure Armada cannot classify (Claude Code's "Please run /login"
+result carries no status or error type), the Admiral verifies that login at once, whether or not scheduled verification
+is enabled. If the login is now `SignedOut` or `Expired`, its captains are quarantined as above, the signed-out event
+and notification go out, and the mission goes back to `Pending` instead of being resumed on the same captain or failed.
+Routing then places it by its target: any other login the target allows (a runtime target such as "lowest usage Claude
+Code" picks another Claude login), or, for a strict login target, a wait with `LoginSignedOut`. The voyage is not halted
+and its queued missions are not cancelled. A mission re-routed this way counts one re-dispatch
+(`MaxNoOpRedispatchAttempts`, at least 3); once those are spent the failure is handled as before. If the probe finds the
+login still signed in, the ordinary recovery runs (one resume in place for an unclassified exit, a quarantine for an
+authentication failure).
 
 A missing directory is treated as signed out, not as a reason to fall back. If someone deletes
 `~/.armada/logins/rlg_abc123`, launches fail with `RuntimeLoginUnavailable` and Verify reports `SignedOut`. Armada will

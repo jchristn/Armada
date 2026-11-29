@@ -382,7 +382,10 @@ A captain bound to a login is ineligible while that login is signed out, expired
 (`LoginSignedOut`), inactive or drained (`LoginInactive`), on a connected Harbor that cannot run logins
 (`HarborLacksRuntimeLogins`), cooling down after a provider limit (`LoginCooldown`), or already running its maximum
 number of concurrent missions (`LoginConcurrencyLimit`). The facts come from `IRuntimeLoginRoutingFacts`; with no
-logins nothing changes. When no captain can take a mission and some are held only by their login, the mission's typed
+logins nothing changes. A login that signs out between scheduled checks is found by the first launch that fails on it:
+an authentication failure or unclassified exit of a bound captain verifies its login at once, and when it is signed out
+the mission returns to `Pending` and is routed again under the same target rules, without halting its voyage (UT-01,
+see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#what-happens-when-a-login-signs-out-or-runs-out)). When no captain can take a mission and some are held only by their login, the mission's typed
 blocker names the hold, checked in this order: `LoginConcurrencyLimit` (the login's other captains are held with it),
 `HarborLacksRuntimeLogins` (advice: update the Harbor), `LoginInactive` (advice: reactivate the login; the blocker
 lists the missions still running on it). `MaxConcurrentMissions` is enforced a second time in the claim transaction
@@ -431,6 +434,10 @@ explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 - captains that share a login share its load, so one busy account is not counted twice; ties break by that load,
   then routing order (which includes outcome scores), then last assignment, then captain id;
 - logins with unknown usage rank after logins with known headroom (`UnknownUsageRankedLast`);
+- with `UsageCapture.Enabled` off, a captain bound to a login is still ranked by its login refresh readings (the
+  refresh runs whatever the switch says, see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#idle-renewal-and-usage)). A captain
+  with no login has no readings then: it is `Unknown` with reason `UsageCaptureDisabled`, shown in the decision and the
+  preview, so a tie among such captains is visibly a tie and not a usage ranking (UT-04);
 - API-key logins have no plan windows: they rank after subscription logins with known headroom
   (`ApiKeyRankedAfterSubscription`), and when a bucket holds only API-key logins they rank by token spend over the
   last `UsageSelection.ApiKeyWindowHours` hours, default 5 (`MoreApiKeySpend`).

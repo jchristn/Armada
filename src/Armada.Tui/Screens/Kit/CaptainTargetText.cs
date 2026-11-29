@@ -63,6 +63,7 @@ namespace Armada.Tui.Screens.Kit
                 case UsageSelectionReasonCodes.MoreApiKeySpend:
                 case UsageSelectionReasonCodes.LowerRoutingPreference:
                 case UsageSelectionReasonCodes.TieBreak:
+                case UsageSelectionReasonCodes.UsageCaptureDisabled:
                     return UsageSelectionText.ForReason(code);
                 default:
                     return null;
