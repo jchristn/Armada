@@ -1,0 +1,19 @@
+=== release-build: dotnet build src/Armada.sln -c Release -nologo
+    rc=0 7s
+=== automated: dotnet run --project src/Test.Automated --framework net10.0 -- --results /Users/joelchristner/Code/Armada/docs/runtime-logins/validation-logs/ml-13.1/automated-results.json
+    rc=0 2019s
+=== smoke: dotnet run --project src/Test.Smoke --framework net10.0
+    rc=0 4s
+=== xunit: dotnet test src/Test.Xunit --framework net10.0 --nologo
+    rc=0 2227s
+=== nunit: dotnet test src/Test.Nunit --framework net10.0 --nologo
+    rc=1 2239s
+=== tui-parity: python3 scripts/tui/generate-parity-manifest.py --check
+    rc=0 1s
+=== dashboard: bash -c cd src/Armada.Dashboard && npm ci && npm run build && npm run test:run
+    rc=0 20s
+=== mobile: bash -c cd src/Armada.Mobile && npm ci && npm run typecheck && npm run lint && npm run test:ci
+    rc=0 43s
+=== vscode: bash -c cd src/Armada.VSCode && npm ci && npm run typecheck && npm test
+    rc=0 7s
+DONE

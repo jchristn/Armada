@@ -288,9 +288,9 @@ installed when the work starts, because both CLIs change often.
   predates the relational rule. Recommendation: add a `voyage_captain_assignments` child table in migration 14x with a
   backfill from the JSON, read both during 1.6.0, write only the table, and drop the column in a later release
   (record the deprecation in `docs/UPGRADING.md` and the deprecation doc, wherever it lives at the time). Answer: confirmed, removal in 2.0 (Joel, 2026-11-28). Evidence: migration 149; deprecated as D-029 in `archive/DEPRECATION.md`, CHANGELOG Deprecated, `docs/UPGRADING.md`, REST_API.md and MCP_API.md.
-- [ ] **ML-0.11** Baseline: warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
+- [~] **ML-0.11** Baseline (superseded 2026-11-28: no baseline was recorded before the work started; the pre-fix full run below is the reference point for ML-13.1): warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
   adapters; dashboard `npm ci && npm run build && npm run test:run`; mobile `npm run test:ci`; VS Code unit tests;
-  TUI parity check. Record counts so later regressions are attributable. Evidence:
+  TUI parity check. Record counts so later regressions are attributable. Evidence: pre-fix run at `e959a0f3a` to `c540133cd` (`docs/runtime-logins/validation-logs/ml-13.1/`): Release build 0 warnings; Test.Automated 8,179 passed, 0 failed, 36 skipped of 8,215; xUnit 0 failed; NUnit 8,185 of 8,187 (two load timeouts, see Validation log); TUI parity 756 entries; dashboard 2,286; mobile 1,549; VS Code 285.
 - [-] **ML-0.12** [VERIFY] For each harness in ML-0.5, on the installed CLI version, record in the Validation log:
   the environment variable or flag that relocates its config and credentials; where credentials live on macOS,
   Linux and Windows (file or OS keychain, and whether the keychain item name changes with the config directory); the
@@ -473,10 +473,10 @@ installed when the work starts, because both CLIs change often.
   local equivalent on the Admiral host, writing the key with ML-2.12 permissions and returning only the preview. The
   key is excluded from request history bodies (`[Sensitive]` handling or redaction in the capture middleware), from
   WebSocket echoes and from Harbor link logs. Evidence: Wave 2A merge; runtimeLoginSetSecret wired both sides. (Earlier: Merge `02493ea7a`; RuntimeLoginSecretWriter and Harbor message model; composition wiring in wave 2A.)
-- [-] **ML-2.19** Shared-use rules for one login: any number of missions may run on one login at once (subject to
+- [x] **ML-2.19** Shared-use rules for one login: any number of missions may run on one login at once (subject to
   `MaxConcurrentMissions`), but sign-in, import, API-key rotation, directory change and delete require that no mission
   on that login is running. The API returns `409` with the running mission ids; the UI offers "drain and continue",
-  which holds new admissions on that login until it is idle (Kameo's exclusive lease, ML-3.12). Evidence: RuntimeLoginUseGuard and 409 mapping merged; drain holding admissions in the backend fix-up. (Earlier: Merge `02493ea7a`; RuntimeLoginUseGuard; 409 mapping in wave 2C.
+  which holds new admissions on that login until it is idle (Kameo's exclusive lease, ML-3.12). Evidence: RuntimeLoginUseGuard and 409 mapping; `POST /api/v1/runtime-logins/{id}/drain` holds new admissions (LoginInactive) until reactivated: Services.RuntimeLoginWiring `drained_login_holds_admission_until_reactivated`, E2E.RuntimeLogin `drain_usage_and_health`, Services.HelmRuntimeLogins `drain_discover_adopt_import` (all green 2026-11-28). (Earlier: Merge `02493ea7a`; RuntimeLoginUseGuard; 409 mapping in wave 2C.
 
 ### Antigravity runtime (new in 1.6.0)
 
@@ -608,8 +608,8 @@ records that path); read it first.)
   `UsageSelectionPolicy.cs:157`). Quarantine on `AdmiralService.cs:1112` extends to the login's other captains with
   the same reset time. Verify `CaptainService.ApplyUsageQuotaAsync` (`:503`) has a live caller; if not, wire it or
   record why it is dead and remove it. Evidence: Phase 4 merge (`b48f446cf`); UsageQuotaApplier now live (behavior change: 100% observation holds idle captains of that login).
-- [-] **ML-4.5** Usage read model by login: `GET /api/v1/runtime-logins/{id}/usage` and a `usage` summary on login
-  list rows (five-hour and weekly percent used, reset times, band, freshness), reusing `UsageWindow`. Evidence: Per-login usage route merged; list rows without usage summary are being fixed in the backend fix-up.
+- [x] **ML-4.5** Usage read model by login: `GET /api/v1/runtime-logins/{id}/usage` and a `usage` summary on login
+  list rows (five-hour and weekly percent used, reset times, band, freshness), reusing `UsageWindow`. Evidence: per-login usage route; list rows carry `Usage` with `includeUsage=true` (RuntimeLoginAccessService, RuntimeLoginUsageSummaryBuilder): E2E.RuntimeLogin `list_include_usage`, Client.Contract runtime login cases (green 2026-11-28).
 - [x] **ML-4.7** Claude idle renewal (ML-0.15): port Kameo `ClaudeTokenRefresh.cs` into a host-side
   `ClaudeLoginRenewer`. Renew when the freshest saved login (scoped Keychain item or file, by `expiresAt`) is within
   `RuntimeLogins.RenewalLeadMinutes` (default 30, 5 to 240) of expiry, or a usage check got a 401. Run only while the
@@ -767,9 +767,9 @@ records that path); read it first.)
   `AskDispatchFormView.cs`) get a target selector with live preview; persona priority and pipeline stage editors get
   the new fields; `MissionSelectionPanel.cs` shows the login and strategy; `UsageLimitsScreen.cs` groups by login.
   Evidence: TUI/Helm merge; planning panel points to Open In Dispatch until the planning dispatch target lands.
-- [-] **ML-8.6** TUI tests: `Tui.RuntimeLogins`, extended `Tui.Build.Captains` and `Tui.CaptainSelection`; update
+- [x] **ML-8.6** TUI tests: `Tui.RuntimeLogins`, extended `Tui.Build.Captains` and `Tui.CaptainSelection`; update
   `src/Armada.Tui/parity.json` and pass `scripts/tui/generate-parity-manifest.py --check`; add a
-  `docs/tui-screens/logins-120x40.txt` capture with example accounts. Evidence: Parity 728 entries, none planned; docs/tui-screens/logins-120x40.txt; TUI strings not yet translated.
+  `docs/tui-screens/logins-120x40.txt` capture with example accounts. Evidence: Parity 728 entries, none planned; docs/tui-screens/logins-120x40.txt; every `Loc.T` string in the TUI login and target screens is in all eight locales (the last one, "strict", added 2026-11-28 in `c47e62f3c`); parity 756 entries after the UT fixes.
 
 ## Phase 9: Dashboard
 
@@ -905,8 +905,8 @@ humanizer pass and a manual check against the Signs of AI writing page before an
 - [x] **ML-12.11** `docs/BACKLOG.md`: Cursor subscription logins if ML-0.13 could not isolate them, encrypted at-rest storage for
   `ModelEndpoint` keys (they are stored in the database today), and anything deferred by the UI/UX passes, each with a
   reason. Evidence: Docs merge.
-- [-] **ML-12.12** `CHANGELOG.md`: a `## Unreleased` (or `## v1.6.0`, after ML-0.2) section covering every
-  user-visible change, setting, migration, deprecation and behavior change, in the style of the 1.5.0 entry. Evidence: Unreleased section written in the docs merge; to be completed after the UX passes.
+- [x] **ML-12.12** `CHANGELOG.md`: a `## Unreleased` (or `## v1.6.0`, after ML-0.2) section covering every
+  user-visible change, setting, migration, deprecation and behavior change, in the style of the 1.5.0 entry. Evidence: Unreleased section written in the docs merge, completed after UX pass 3 with breaking changes (.NET 8 dropped), D-029, Weathertop on by default and one bullet per ML-13.6 fix (UT-01 to UT-19).
 - [x] **ML-12.13** `postman/README.md`: the login examples and how to point them at a test Admiral. Evidence: Docs merge.
 - [x] **ML-12.14** `CLAUDE.md` and `AGENTS.md`: add `RuntimeLogin` and captain targets to Key Concepts and the routing
   note, and `rlg_` to the prefix list. [DECISION] permission to edit `AGENTS.md`, kept in sync in the same commit.
@@ -948,11 +948,11 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   maintainer machine using the Add login wizard; the agent runs the scenarios, records results in
   `benchmarks/results/1.6.0/runtime-logins.local.md` (git-ignored, real accounts allowed there only) and a redacted
   summary in `benchmarks/VERIFICATION_1.6.0.md`. Evidence:
-- [ ] **ML-13.6** Simulated user testing per `SIMULATED_USER_TESTING.md` on an isolated `armada-usertest` stack, with
+- [-] **ML-13.6** Simulated user testing per `SIMULATED_USER_TESTING.md` on an isolated `armada-usertest` stack, with
   at least these users: an operator with three Claude subscriptions setting them up from `docs/RUNTIME_LOGINS.md`
   alone; a team lead building a mixed pipeline (lowest-usage Claude Worker, any-Codex Judge, Qwen on an endpoint for
   research); an operator whose login signs out mid-voyage. Findings ranked and surfaced to Joel; Joel decides what is
-  fixed; fixes verified in a focused session. Evidence:
+  fixed; fixes verified in a focused session. Evidence: session report `docs/runtime-logins/SIMULATED_USER_TESTING_1.6.0.md` (`470a1b6c4`): 20 findings (2 S1, 4 S2, 9 S3, 5 S4). Joel chose to fix all of UT-01 to UT-19 (UT-20, the version, is ML-16.2). Fixed with a regression test each, merged 2026-11-28: UT-02, 07, 08, 09, 13, 14 (`0261fbb29`); UT-03, 06, 15 (`6e3749b9f`); UT-11, 12, 16 to 19 (merge of the surfaces branch, follow-up `774415ecc`); UT-01, 04, 05, 10 (`2dd52d62b`). Focused verification session still to run.
 - [x] **ML-13.7** Security review of the diff: no OAuth token or keychain read reaches the Admiral, the Harbor link,
   logs, telemetry or the black box; API keys appear only in the one write request and in the host-side key file
   (grep request history, logs, events, black box and `ps` output after an A13 run); inherited credential variables
@@ -1158,3 +1158,5 @@ too; a validation entry is not complete until the command passes.
 | 2026-11-28 | ML-13.4 | `scripts/common/e2e-split-mode.sh --logins` (HEAD `13e5d7da1`, older side v1.5.0 `723fe44f8`) | SPLIT-MODE LOGINS OK: 28/28 (case 1: 12, case 2: 11, case 3: 5) | `docs/runtime-logins/validation-logs/e2e-5.log` |
 | 2026-11-28 | ML-13.4 | `python3 scripts/tests/test-scripts.py` | 681 script checks passed | console |
 | 2026-11-28 | ML-13.3 | `scripts/common/run-upgrade-test.sh --from-ref v1.5.0 --providers all` (HEAD `13e5d7da1`) | UPGRADE OK: 8/8 on SQLite, PostgreSQL, MySQL, SQL Server; containers removed | `docs/runtime-logins/validation-logs/upgrade-all-final.log` |
+| 2026-11-28 | ML-0.11, ML-13.1 | `ml131.sh`: Release build, `Test.Automated`, Smoke, xUnit, NUnit, TUI parity, dashboard, mobile, VS Code (pre-fix) | all green except NUnit 2 of 8,187: `Services.HandoffResilience` overlap check (passes alone) and `Services.UsageSelectionStress` 200 missions over the NUnit adapter's 60 s limit (82 s on v1.5.0, 103 s on 1.6.0: dispatch regression under investigation) | `docs/runtime-logins/validation-logs/ml-13.1/` |
+| 2026-11-28 | ML-13.6 | `dotnet test src/Test.Smoke --framework net10.0` (merged UT fixes, `2dd52d62b`) | passed | console |
