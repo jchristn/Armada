@@ -867,8 +867,8 @@ themes at 1280, 768 and 390 pixels.
 - [-] **ML-11.2** `Armada.PerfSeed`: logins at scale (50 logins, 500 captains) so the Logins tab, captain enumerate
   with `loginId` and selection ranking are covered by the performance baseline; record numbers in
   `docs/PERFORMANCE.md`. Evidence: PerfSeed 50 logins and 500 captains; numbers pending in docs/PERFORMANCE.md.
-- [ ] **ML-11.3** Refresh store and docs screenshots that show captains, dispatch or personas, from the demo seed,
-  with example accounts only. Evidence:
+- [x] **ML-11.3** Refresh store and docs screenshots that show captains, dispatch or personas, from the demo seed,
+  with example accounts only. Evidence: README dashboard 9 to 11 (Logins tab, captain selection, lowest-usage dispatch) in `f354fb2d4` and `ad9530535`; store sets for iPhone 6.9, iPad 13 and Android phone with new 08-logins and 09-captain-selection plus the changed screens re-captured (`82dcced40`, merged in `9a0201ad6`); demo seed fixed so lowest usage ranks the seeded logins (`ad9530535`).
 
 ## Phase 12: Documentation
 
