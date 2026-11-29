@@ -4,6 +4,22 @@ All notable changes to Armada are documented in this file.
 
 ---
 
+## Unreleased
+
+### Dashboard
+
+- **Captain Usage names accounts and captains** (`cdbc43ad0`). The Limit utilization legend used to read
+  "anthropic #1, #2, #3", and the Account filter listed pseudonymous keys. Each usage series now carries the runtime
+  login of the account's latest observation (`LoginId`, plus `LoginName` and `AccountEmail` from the API, masked per
+  `RuntimeLogins.IdentityDisplay`), and the chart names each series by that login. One "Captain or account" picker
+  replaces the Provider, Account and Host dropdowns, shaped like Token Usage's "Captain or model": captains by name,
+  and accounts by login email or "Host default login (<runtime>) on <host>". Picking a captain filters both panels
+  and the Account Limits table by `captainId`. Strings in all eight locales. This landed after the `v1.6.0` tag, so
+  the 1.6.0 installers and release page do not have it, but the `v1.6.0` and `latest` Docker Hub images (server and
+  dashboard) were built after it and do.
+
+---
+
 ## v1.6.0 (2026-11-28)
 
 This release lets one Armada run several vendor accounts per harness. Three Claude subscriptions on one machine used to
