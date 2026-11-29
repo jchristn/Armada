@@ -165,25 +165,6 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
 [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md); upgrade notes are in
 [UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-160).
 
-## v1.5.0: open and frontier models in one pipeline
-
-v1.5.0 is about one goal: a pipeline where an open model such as Qwen3.8, served by Ollama, vLLM or a proxy, does the
-bulk of the work next to Opus and GPT-6.1, and finishes as reliably as an all-frontier pipeline. Open models fail in
-different ways (tool calls written as text, small context windows, slow first tokens, servers that only report an
-error as a message), so most of the release is Armada absorbing those failures instead of passing them on as a failed
-mission.
-
-A stage that stalls or keeps failing now moves up the persona's **escalation ladder** to a stronger model on the same
-branch, and the stronger model is told how the previous attempt failed. A pipeline's **Judge strength rule** keeps a
-weak Judge from approving strong work. Captains can **submit results as typed JSON**, checked in the same call, so a
-format slip is fixed in the loop instead of by a rerun. Each **model profile** carries its own recovery policy,
-timeouts scaled to its measured speed, a tier and a prompt size that fits its context window, and captains are ranked
-by their recorded results. The dashboard, TUI, mobile app and CLI show every attempt of a mission, and a Reliability
-view shows completion, failures, repairs and escalations per model and persona.
-
-Start with [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md). The .NET SDK now groups its calls into sub-clients, which is a
-breaking change for SDK users; see [UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-150).
-
 ## What You Get
 
 **Orchestration**
