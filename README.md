@@ -763,7 +763,7 @@ Populate mission, API, event, signal, and Harbor activity charts with the [C# sy
 Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to view its screenshots.
 
 <details>
-<summary>Dashboard (8 screenshots)</summary>
+<summary>Dashboard (10 screenshots)</summary>
 
 ### System status and mission history
 
@@ -796,6 +796,14 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 ### Token usage over time and by model
 
 ![Token usage over time and by model](assets/screenshot-dashboard-8.png)
+
+### Runtime logins: who each captain runs as and how much allowance is left
+
+![Runtime logins: who each captain runs as and how much allowance is left](assets/screenshot-dashboard-9.png)
+
+### Captain selection: why a mission ran on a login
+
+![Captain selection: why a mission ran on a login](assets/screenshot-dashboard-10.png)
 
 </details>
 
