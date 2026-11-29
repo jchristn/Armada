@@ -39,7 +39,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// CLI config directory on the host.
         /// </summary>
-        [Description("CLI config directory on the host, in the host's form (default: a managed directory under ~/.armada/logins)")]
+        [Description("CLI config directory on the host, in the host's form (default: a managed directory under the host's RuntimeLogins.ManagedRoot, ~/.armada/logins unless that setting or ARMADA_DATA_DIR moves it)")]
         [CommandOption("--config-dir <DIR>")]
         public string? ConfigDirectory { get; set; }
 
