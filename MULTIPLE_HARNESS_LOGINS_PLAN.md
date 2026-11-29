@@ -948,11 +948,11 @@ humanizer pass and a manual check against the Signs of AI writing page before an
   maintainer machine using the Add login wizard; the agent runs the scenarios, records results in
   `benchmarks/results/1.6.0/runtime-logins.local.md` (git-ignored, real accounts allowed there only) and a redacted
   summary in `benchmarks/VERIFICATION_1.6.0.md`. Evidence:
-- [-] **ML-13.6** Simulated user testing per `SIMULATED_USER_TESTING.md` on an isolated `armada-usertest` stack, with
+- [x] **ML-13.6** Simulated user testing per `SIMULATED_USER_TESTING.md` on an isolated `armada-usertest` stack, with
   at least these users: an operator with three Claude subscriptions setting them up from `docs/RUNTIME_LOGINS.md`
   alone; a team lead building a mixed pipeline (lowest-usage Claude Worker, any-Codex Judge, Qwen on an endpoint for
   research); an operator whose login signs out mid-voyage. Findings ranked and surfaced to Joel; Joel decides what is
-  fixed; fixes verified in a focused session. Evidence: session report `docs/runtime-logins/SIMULATED_USER_TESTING_1.6.0.md` (`470a1b6c4`): 20 findings (2 S1, 4 S2, 9 S3, 5 S4). Joel chose to fix all of UT-01 to UT-19 (UT-20, the version, is ML-16.2). Fixed with a regression test each, merged 2026-11-28: UT-02, 07, 08, 09, 13, 14 (`0261fbb29`); UT-03, 06, 15 (`6e3749b9f`); UT-11, 12, 16 to 19 (merge of the surfaces branch, follow-up `774415ecc`); UT-01, 04, 05, 10 (`2dd52d62b`). Focused verification session still to run.
+  fixed; fixes verified in a focused session. Evidence: session report `docs/runtime-logins/SIMULATED_USER_TESTING_1.6.0.md` (`470a1b6c4`): 20 findings (2 S1, 4 S2, 9 S3, 5 S4). Joel chose to fix all of UT-01 to UT-19 (UT-20, the version, is ML-16.2). Fixed with a regression test each, merged 2026-11-28: UT-02, 07, 08, 09, 13, 14 (`0261fbb29`); UT-03, 06, 15 (`6e3749b9f`); UT-11, 12, 16 to 19 (merge of the surfaces branch, follow-up `774415ecc`); UT-01, 04, 05, 10 (`2dd52d62b`). Focused verification session 2026-11-28 (`9b4f146c4`, report section "Focused verification"): UT-01 to UT-16 and UT-18 to UT-20 pass; UT-17 was partly fixed and is completed in `81a50bc02`; new finding N-1 (S2, sign-out push never sent) fixed in `81a50bc02`; N-2 to N-7 (S3, S4) recorded in `docs/BACKLOG.md`.
 - [x] **ML-13.7** Security review of the diff: no OAuth token or keychain read reaches the Admiral, the Harbor link,
   logs, telemetry or the black box; API keys appear only in the one write request and in the host-side key file
   (grep request history, logs, events, black box and `ps` output after an A13 run); inherited credential variables
