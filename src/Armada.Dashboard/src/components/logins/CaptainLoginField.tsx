@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
 import type { Harbor, RuntimeLogin } from '../../types/models';
-import { isHarnessRuntime, loginBlocksCaptains, loginIdentity, loginSecondary, LOGIN_STATUS_TEXT, runtimeLabel } from '../../lib/runtimeLogins';
-import { captainLoginGroups } from '../../lib/captainLogins';
+import { isHarnessRuntime, loginBlocksCaptains, loginHostLabel, loginIdentity, loginSecondary, LOGIN_STATUS_TEXT, runtimeLabel } from '../../lib/runtimeLogins';
+import { captainLoginGroups, otherHostLogins } from '../../lib/captainLogins';
 import LoginStatusBadge from './LoginStatusBadge';
 import './RuntimeLogins.css';
 import './CaptainLogins.css';
@@ -34,6 +34,8 @@ export default function CaptainLoginField({ id = 'captain-login', runtime, value
   const { t } = useLocale();
   if (!isHarnessRuntime(runtime)) return null;
   const groups = captainLoginGroups(logins, runtime, harbors, t, harborId);
+  const elsewhere = otherHostLogins(logins, runtime, harborId);
+  const hostOf = (l: RuntimeLogin) => loginHostLabel(l.harborId ?? null, harbors, t);
   const selected = value ? logins.find((l) => l.id === value) ?? null : null;
   const unknownSelection = !!value && !groups.some((g) => g.logins.some((l) => l.id === value));
   const helpId = `${id}-help`;
@@ -58,6 +60,11 @@ export default function CaptainLoginField({ id = 'captain-login', runtime, value
             {group.logins.map((l) => <option key={l.id} value={l.id}>{optionText(l)}</option>)}
           </optgroup>
         ))}
+        {elsewhere.length > 0 && (
+          <optgroup label={t('On another host (this captain launches on {{host}})', { host: loginHostLabel(harborId || null, harbors, t) })}>
+            {elsewhere.map((l) => <option key={l.id} value={l.id} disabled>{`${loginIdentity(l)}: ${hostOf(l)}`}</option>)}
+          </optgroup>
+        )}
         {unknownSelection && <option value={value}>{selected ? optionText(selected) : value} {t('(different runtime or host)')}</option>}
       </select>
       <small id={helpId} className="text-dim">
@@ -65,8 +72,10 @@ export default function CaptainLoginField({ id = 'captain-login', runtime, value
           ? t('Loading logins...')
           : failed
             ? t('Logins could not be loaded. The captain keeps its current login; Host default login is always available.')
-            : groups.length === 0
+            : groups.length === 0 && elsewhere.length === 0
               ? t('No {{runtime}} logins yet. Add one on the Logins tab to run this captain as another account.', { runtime: runtimeLabel(runtime) })
+              : elsewhere.length > 0
+                ? t('A captain can run only as a login on the host it launches on. Logins on other hosts are shown but cannot be chosen; add the account on this captain\'s host, or change where the captain launches.')
               : t('Only logins of this runtime are listed. A captain and its login must be on the same host.')}
       </small>
       {selected && (

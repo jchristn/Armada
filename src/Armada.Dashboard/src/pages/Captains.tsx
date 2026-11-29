@@ -474,7 +474,7 @@ export default function Captains() {
       ),
     },
     {
-      key: 'activeMissions', label: t('Active Missions'), headerTitle: t('Missions currently holding this captain’s capacity. Open a mission to see its dock, process and progress.'), cellClassName: 'mono text-dim', interactive: true,
+      key: 'activeMissions', label: t('Active Missions'), defaultHidden: true, headerTitle: t('Missions currently holding this captain’s capacity. Open a mission to see its dock, process and progress.'), cellClassName: 'mono text-dim', interactive: true,
       cellTitle: c => c.activeMissionIds?.join(', '),
       render: c => (c.activeMissionIds?.length ?? 0) > 0 ? (
         <span style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -492,15 +492,15 @@ export default function Captains() {
       render: c => `${c.activeMissionCount ?? 0} / ${c.maxConcurrency ?? 1}`,
     },
     {
-      key: 'evaluations', label: t('Evaluations'), headerTitle: t('All evaluations of this captain'), interactive: true,
+      key: 'evaluations', label: t('Evaluations'), defaultHidden: true, headerTitle: t('All evaluations of this captain'), interactive: true,
       render: (c) => <Link to={evaluationsListPath(c.id)}>{t('Evaluations')}</Link>,
     },
     {
-      key: 'heartbeat', label: t('Heartbeat'), headerTitle: t('When the captain last produced agent output. If it stops advancing while the captain is Working, the captain may be stalled. Hover a value for the exact time.'), cellClassName: 'text-dim cell-nowrap', cellTitle: (c) => formatDateTime(c.lastHeartbeatUtc),
+      key: 'heartbeat', label: t('Heartbeat'), defaultHidden: true, headerTitle: t('When the captain last produced agent output. If it stops advancing while the captain is Working, the captain may be stalled. Hover a value for the exact time.'), cellClassName: 'text-dim cell-nowrap', cellTitle: (c) => formatDateTime(c.lastHeartbeatUtc),
       render: (c) => formatRelativeTime(c.lastHeartbeatUtc),
     },
     {
-      key: 'created', label: t('Created'), sortKey: 'createdUtc', headerTitle: t('When this captain was created. Hover a value for the exact time; click to sort.'),
+      key: 'created', label: t('Created'), sortKey: 'createdUtc', defaultHidden: true, headerTitle: t('When this captain was created. Hover a value for the exact time; click to sort.'),
       cellClassName: 'text-dim cell-nowrap', cellTitle: (c) => formatDateTime(c.createdUtc),
       render: (c) => formatRelativeTime(c.createdUtc),
     },
@@ -710,6 +710,7 @@ export default function Captains() {
       <DataTable
         loading={loading && !loaded}
         tableKey="captains"
+        columnsVersion={1}
         columns={columns}
         rows={paginated}
         rowKey={(c) => c.id}

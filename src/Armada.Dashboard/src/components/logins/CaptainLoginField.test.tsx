@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CaptainLoginField from './CaptainLoginField';
-import { captainLoginGroups } from '../../lib/captainLogins';
+import { captainLoginGroups, otherHostLogins } from '../../lib/captainLogins';
 import type { RuntimeLogin } from '../../types/models';
 
 vi.mock('../../context/LocaleContext', async () => {
@@ -53,6 +53,18 @@ describe('captainLoginGroups', () => {
 });
 
 describe('CaptainLoginField', () => {
+  it('shows logins on another host as disabled with their host when the captain is pinned to a host', () => {
+    expect(otherHostLogins(logins, 'ClaudeCode', 'hbr_1').map((l) => l.id)).toEqual(['personal', 'work']);
+    expect(otherHostLogins(logins, 'ClaudeCode', undefined)).toEqual([]);
+    render(<MemoryRouter><CaptainLoginField runtime="ClaudeCode" value="" onChange={() => {}} logins={logins} harbors={harbors} harborId="hbr_1" /></MemoryRouter>);
+    const select = screen.getByLabelText('Login');
+    const studio = within(select).getByRole('option', { name: /foundation@example.org/ });
+    expect(studio).not.toBeDisabled();
+    const personal = within(select).getByRole('option', { name: /personal@example.com: Admiral host/ });
+    expect(personal).toBeDisabled();
+    expect(screen.getByText(/Logins on other hosts are shown but cannot be chosen/)).toBeInTheDocument();
+  });
+
   it('offers the host default first and only logins of the runtime, grouped by host', () => {
     render(<Harness />);
     const select = screen.getByLabelText('Login');

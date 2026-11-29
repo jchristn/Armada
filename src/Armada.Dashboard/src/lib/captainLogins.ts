@@ -34,3 +34,15 @@ export function captainLoginGroups(
     .map((host) => ({ harborId: host, label: loginHostLabel(host || null, harbors, t), logins: loginsForCaptain(logins, runtime, host || null) }))
     .filter((group) => group.logins.length > 0);
 }
+
+/**
+ * Logins of the captain's runtime on hosts other than `harborId` (empty for the Admiral host), so the picker can show
+ * them disabled with their host instead of hiding them: a captain can bind only a login on the host it launches on.
+ * Empty when the captain is not pinned to a host (every host is already listed).
+ */
+export function otherHostLogins(logins: RuntimeLogin[], runtime: string, harborId?: string | null): RuntimeLogin[] {
+  if (harborId === undefined || harborId === null) return [];
+  return logins
+    .filter((l) => l.runtime === runtime && (l.harborId ?? '') !== harborId)
+    .sort((a, b) => (a.harborId ?? '').localeCompare(b.harborId ?? '') || a.name.localeCompare(b.name));
+}

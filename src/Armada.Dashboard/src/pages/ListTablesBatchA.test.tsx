@@ -8,6 +8,7 @@ import Personas from './Personas';
 import Pipelines from './Pipelines';
 import Voyages from './Voyages';
 import Captains from './Captains';
+import { columnStorageKey } from '../lib/useColumnVisibility';
 import Signals from './Signals';
 import Events from './Events';
 import {
@@ -154,6 +155,7 @@ describe('batch A space fixes', () => {
   });
 
   it('Captains keeps the state badge and time cells on one line', async () => {
+    localStorage.setItem(columnStorageKey('captains'), JSON.stringify({ hidden: [], version: 1 }));
     render(<MemoryRouter><Captains /></MemoryRouter>);
     const row = (await screen.findByText('alpha')).closest('tr')!;
     expect(row.querySelector('td[data-col="state"]')).toHaveClass('cell-nowrap');

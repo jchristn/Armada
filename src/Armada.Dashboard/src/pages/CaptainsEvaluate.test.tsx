@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Captains from './Captains';
+import { columnStorageKey } from '../lib/useColumnVisibility';
 import { evaluateCaptain, getCaptain, listBatteryPacks, listCaptains } from '../api/client';
 import { translateTemplate } from '../i18n/runtime';
 import type { Captain, ModelProbeRun } from '../types/models';
@@ -124,6 +125,7 @@ describe('Captains Evaluate row action', () => {
   });
 
   it('links to captain evaluation history from the table', async () => {
+    localStorage.setItem(columnStorageKey('captains'), JSON.stringify({ hidden: [], version: 1 }));
     renderCaptains();
     const link = await screen.findByRole('link', { name: 'Evaluations' });
     expect(link).toHaveAttribute('href', '/evaluations?captainId=cpt_1');
