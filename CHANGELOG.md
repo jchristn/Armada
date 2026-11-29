@@ -297,6 +297,11 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   tracked directories. An API-key login that changes mode, moves its directory or host, or is deleted has its key file
   (and Codex's API-key `auth.json`) removed from the host. Shown cmd sign-in commands escape characters a quote in a
   login name would otherwise expose, and a symlinked Claude `.credentials.json` is not read (ML-13.7).
+- **Login discovery runs only when asked (UT-11).** The dashboard Add login wizard no longer searches the host for
+  existing sign-ins on its harness step (that showed the host user's own accounts, emails included); it offers "Find
+  existing sign-ins" instead, and "Discover existing logins" still searches at once. Request history stores
+  `[OMITTED: host account discovery]` instead of the `GET /api/v1/runtime-logins/discover` response body. Mobile has
+  no discovery, and VS Code discovers only from its explicit command.
 
 ### Deprecated
 
