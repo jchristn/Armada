@@ -265,7 +265,7 @@ namespace Armada.Server.Mcp.Tools
             if (stageArgs.CaptainTarget != null)
             {
                 try { stageArgs.CaptainTarget.Validate(); }
-                catch (ArgumentException ex) { return "captainTarget for stage " + stageNumber + " is invalid: " + ex.Message; }
+                catch (ArgumentException ex) { return "captainTarget for stage " + stageNumber + " is invalid: " + UserFacingExceptionMessage.For(ex); }
                 stage.CaptainTarget = stageArgs.CaptainTarget;
             }
 

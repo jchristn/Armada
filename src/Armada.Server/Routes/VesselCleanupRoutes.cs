@@ -94,7 +94,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex)
                 {
-                    return BadRequest(req, ex.Message);
+                    return BadRequest(req, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api
@@ -127,7 +127,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex)
                 {
-                    return BadRequest(req, ex.Message);
+                    return BadRequest(req, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api
@@ -172,7 +172,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                 {
-                    return BadRequest(req, ex.Message);
+                    return BadRequest(req, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api

@@ -134,7 +134,7 @@ namespace Armada.Server.Routes
                 catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = ex.Message };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(ex) };
                 }
             },
             api => api

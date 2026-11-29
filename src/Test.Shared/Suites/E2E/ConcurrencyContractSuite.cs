@@ -34,11 +34,11 @@ namespace Test.Shared.Suites.E2E
                     }
                     using McpToolClient mcp = new(fx.McpUrl+"/mcp", null, new Dictionary<string,string> { ["X-Api-Key"]=fx.ApiKey });
                     await mcp.InitializeAsync();
-                    foreach (string tool in new[] { "add_vessel", "update_vessel" })
-                    {
-                        var result = await mcp.CallToolResultAsync(tool, JsonHelper.Serialize(new { fleetId="flt_fixture", vesselId=vessel.Id, name="old input", repoUrl="https://example.invalid/repo", allowConcurrentMissions=true }));
-                        AssertContains("MaxParallelVoyages", result.Text);
-                    }
+                    // Each tool gets only the arguments it declares: an undeclared one is refused before the handler runs (UT-12).
+                    Armada.Runtimes.Mcp.McpToolCallResult added = await mcp.CallToolResultAsync("add_vessel", JsonHelper.Serialize(new { fleetId="flt_fixture", name="old input", repoUrl="https://example.invalid/repo", allowConcurrentMissions=true }));
+                    AssertContains("MaxParallelVoyages", added.Text);
+                    Armada.Runtimes.Mcp.McpToolCallResult updated = await mcp.CallToolResultAsync("update_vessel", JsonHelper.Serialize(new { vesselId=vessel.Id, name="old input", repoUrl="https://example.invalid/repo", allowConcurrentMissions=true }));
+                    AssertContains("MaxParallelVoyages", updated.Text);
                 }),
                 new(suite, "mission_metadata_is_server_owned", "Mission creation cannot forge hierarchy provenance or assignment timestamps", async ct =>
                 {

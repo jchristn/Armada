@@ -293,6 +293,7 @@ namespace Armada.Server
         private readonly List<string> _RegisteredMcpTools = new List<string>();
         private readonly List<CaptainToolSummary> _RegisteredMcpToolDescriptors = new List<CaptainToolSummary>();
         private readonly object _RegisteredMcpToolsLock = new object();
+        private readonly Armada.Server.Mcp.McpToolCallAdapter _McpArguments = new Armada.Server.Mcp.McpToolCallAdapter();
 
         private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions
         {
@@ -2334,6 +2335,7 @@ namespace Armada.Server
                     RegistrationSource = "Armada MCP"
                 });
             }
+            _McpArguments.Declare(name, inputSchema);
             _McpServer.RegisterTool(name, description, inputSchema, async (RpcParameters? parameters, CancellationToken callToken) =>
             {
                 System.Text.Json.JsonElement? args = null;
@@ -2346,15 +2348,20 @@ namespace Armada.Server
                 // The call's token (cancelled when the client cancels or drops the call) flows to handlers that wait,
                 // such as cli_permission_prompt. Set inside this async lambda, so it never leaks to the caller's flow.
                 McpToolHelpers.SetCallToken(callToken);
+                // An argument no tool declares is refused (UnknownArgument), and a typed tool error is sent with isError
+                // true; see McpToolCallAdapter.
+                McpToolError? unknown = _McpArguments.RejectUnknownArguments(name, args, out string? ignored);
+                if (unknown != null) return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(unknown);
+                if (ignored != null) _Logging.Warn(_Header + "MCP tool " + name + " was called with argument " + ignored + ", which it does not declare");
                 try
                 {
-                    return await handler(args).ConfigureAwait(false);
+                    return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(await handler(args).ConfigureAwait(false));
                 }
                 catch (CollectionLimitExceededException limit)
                 {
                     // A collection over its limit is a typed InvalidArgument (Code CollectionLimitExceeded), never a
                     // generic tool failure.
-                    return McpToolError.FromException(limit);
+                    return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(McpToolError.FromException(limit));
                 }
             });
         }

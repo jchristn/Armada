@@ -159,7 +159,7 @@ namespace Armada.Server.Routes
                         ?? throw new ArgumentException("Synthetic activity profile is required.");
                     return (object)await SyntheticActivityGenerator.GenerateAsync(_database, body, ctx.TenantId!, ctx.UserId!).ConfigureAwait(false);
                 }
-                catch (ArgumentException ex) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = ex.Message }; }
+                catch (ArgumentException ex) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(ex) }; }
                 catch (JsonException) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid synthetic activity JSON." }; }
             }, api => api.WithTag("SyntheticActivity")
                 .WithSummary("Generate historical synthetic activity for screenshots")
@@ -179,7 +179,7 @@ namespace Armada.Server.Routes
                         ?? throw new ArgumentException("Synthetic import body is required.");
                     return (object)await TokenUsageSyntheticImporter.ImportAsync(_database.TokenUsage, body, ctx.TenantId!, ctx.UserId!, DateTime.UtcNow).ConfigureAwait(false);
                 }
-                catch (ArgumentException ex) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = ex.Message }; }
+                catch (ArgumentException ex) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(ex) }; }
                 catch (JsonException) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid synthetic import JSON." }; }
                 catch (TokenUsageSyntheticConflictException ex) { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = ex.Message }; }
             }, api => api

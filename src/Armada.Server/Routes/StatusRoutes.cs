@@ -564,7 +564,7 @@ namespace Armada.Server.Routes
                 catch (ArgumentException invalid) when (invalid.ParamName == nameof(WeathertopSettings.BaseUrl))
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid.Message, Data = new { Code = "InvalidWeathertopSettings", Field = "Weathertop.BaseUrl" } };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(invalid), Data = new { Code = "InvalidWeathertopSettings", Field = "Weathertop.BaseUrl" } };
                 }
                 catch (ArgumentException invalid)
                 {
@@ -582,7 +582,7 @@ namespace Armada.Server.Routes
                         catch (ArgumentException invalid)
                         {
                             req.Http.Response.StatusCode = 400;
-                            return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid.Message, Data = new { Code = "InvalidUsageSelection", Field = "UsageSelection." + invalid.ParamName } };
+                            return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(invalid), Data = new { Code = "InvalidUsageSelection", Field = "UsageSelection." + invalid.ParamName } };
                         }
                     }
                 }
@@ -597,7 +597,7 @@ namespace Armada.Server.Routes
                         catch (ArgumentException invalid)
                         {
                             req.Http.Response.StatusCode = 400;
-                            return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid.Message, Data = new { Code = "InvalidRuntimeLogins", Field = "RuntimeLogins." + invalid.ParamName } };
+                            return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(invalid), Data = new { Code = "InvalidRuntimeLogins", Field = "RuntimeLogins." + invalid.ParamName } };
                         }
                     }
                 }
@@ -618,7 +618,7 @@ namespace Armada.Server.Routes
                     catch (ArgumentException invalid)
                     {
                         req.Http.Response.StatusCode = 400;
-                        return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid.Message, Data = new { Code = "InvalidUsageSelection", Field = "UsageSelection." + invalid.ParamName } };
+                        return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(invalid), Data = new { Code = "InvalidUsageSelection", Field = "UsageSelection." + invalid.ParamName } };
                     }
                 }
 

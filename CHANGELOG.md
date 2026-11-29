@@ -297,6 +297,12 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   tracked directories. An API-key login that changes mode, moves its directory or host, or is deleted has its key file
   (and Codex's API-key `auth.json`) removed from the host. Shown cmd sign-in commands escape characters a quote in a
   login name would otherwise expose, and a symlinked Claude `.credentials.json` is not read (ML-13.7).
+- **MCP tool errors are flagged and readable (UT-12).** Every typed tool error (`ErrorCode` NotFound, InvalidArgument,
+  Conflict and the rest) is now a tool result with `isError: true`; the JSON body is unchanged. An argument value that
+  does not bind names the argument and the values it accepts instead of a .NET type name, error messages drop the
+  `(Parameter 'x')` suffix (REST messages too), and an argument no tool declares is refused with `Code`
+  `UnknownArgument` instead of being ignored (one only another tool declares is accepted and logged). See
+  [MCP_API.md](docs/MCP_API.md#unknown-arguments).
 - **Login discovery runs only when asked (UT-11).** The dashboard Add login wizard no longer searches the host for
   existing sign-ins on its harness step (that showed the host user's own accounts, emails included); it offers "Find
   existing sign-ins" instead, and "Discover existing logins" still searches at once. Request history stores

@@ -216,7 +216,7 @@ namespace Armada.Server.WebSocket
             }
             catch (ArgumentException ex)
             {
-                return WebSocketCommandError.Create(action, WebSocketCommandErrorCodeEnum.InvalidArgument, ex.Message);
+                return WebSocketCommandError.Create(action, WebSocketCommandErrorCodeEnum.InvalidArgument, UserFacingExceptionMessage.For(ex));
             }
         }
 
@@ -339,7 +339,7 @@ namespace Armada.Server.WebSocket
                     }
                     catch (ArgumentException envelopeEx)
                     {
-                        return WebSocketCommandError.Create("create_vessel", WebSocketCommandErrorCodeEnum.InvalidArgument, envelopeEx.Message);
+                        return WebSocketCommandError.Create("create_vessel", WebSocketCommandErrorCodeEnum.InvalidArgument, UserFacingExceptionMessage.For(envelopeEx));
                     }
                     await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(_Database, newVessel).ConfigureAwait(false);
                     newVessel = await _Database.Vessels.CreateAsync(newVessel).ConfigureAwait(false);
@@ -362,7 +362,7 @@ namespace Armada.Server.WebSocket
                         }
                         catch (ArgumentException envelopeEx)
                         {
-                            return WebSocketCommandError.Create("update_vessel", WebSocketCommandErrorCodeEnum.InvalidArgument, envelopeEx.Message);
+                            return WebSocketCommandError.Create("update_vessel", WebSocketCommandErrorCodeEnum.InvalidArgument, UserFacingExceptionMessage.For(envelopeEx));
                         }
                         await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(_Database, updVessel).ConfigureAwait(false);
                         updVessel = await _Database.Vessels.UpdateAsync(updVessel).ConfigureAwait(false);
@@ -626,7 +626,7 @@ namespace Armada.Server.WebSocket
                             // Same rule as REST PUT: null keeps, {} clears, a change only tightens and only before the mission starts.
                             Vessel? envelopeVessel = String.IsNullOrEmpty(updMission.VesselId) ? null : await _Database.Vessels.ReadAsync(updMission.VesselId).ConfigureAwait(false);
                             try { updMission.WorkerEnvelope = WorkerEnvelopeRules.ValidateMissionEnvelopeUpdate(updMission, envelopeVessel?.WorkerEnvelope, updMissionBody.WorkerEnvelope); }
-                            catch (ArgumentException ex) { return WebSocketCommandError.Create("update_mission", WebSocketCommandErrorCodeEnum.InvalidArgument, ex.Message); }
+                            catch (ArgumentException ex) { return WebSocketCommandError.Create("update_mission", WebSocketCommandErrorCodeEnum.InvalidArgument, UserFacingExceptionMessage.For(ex)); }
                             catch (InvalidOperationException ex) { return WebSocketCommandError.Create("update_mission", WebSocketCommandErrorCodeEnum.Conflict, ex.Message); }
                         }
                         updMission = await _Database.Missions.UpdateAsync(updMission).ConfigureAwait(false);

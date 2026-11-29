@@ -227,7 +227,7 @@ namespace Armada.Server.Mcp.Tools
                     }
                     catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                     {
-                        return (object)McpToolError.InvalidArgument(ex.Message);
+                        return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
                     }
                 });
 

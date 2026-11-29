@@ -97,7 +97,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message, VesselImportRequestException.CodeFor(ex), path);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), path);
                 }
             },
             api => api
@@ -138,7 +138,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message, VesselImportRequestException.CodeFor(ex), null);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), null);
                 }
             },
             api => api
@@ -177,7 +177,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message, VesselImportRequestException.CodeFor(ex), null);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), null);
                 }
             },
             api => api
@@ -281,7 +281,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message, VesselImportRequestException.CodeFor(ex), null);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), null);
                 }
             },
             api => api
@@ -323,7 +323,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message, VesselImportRequestException.CodeFor(ex), null);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex), VesselImportRequestException.CodeFor(ex), null);
                 }
             },
             api => api

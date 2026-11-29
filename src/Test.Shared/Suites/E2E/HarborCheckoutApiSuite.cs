@@ -239,8 +239,10 @@ namespace Test.Shared.Suites.E2E
             E2eMcpToolEnvelope envelope = JsonHelper.Deserialize<E2eMcpToolEnvelope>(body);
             if (envelope.Error != null) throw new AssertionException("MCP " + tool + " returned a JSON-RPC error: " + body);
             if (envelope.Result == null || envelope.Result.Content.Count == 0) throw new AssertionException("MCP " + tool + " returned no content: " + body);
-            if (envelope.Result.IsError) throw new AssertionException("MCP " + tool + " returned an untyped tool error: " + body);
-            return envelope.Result.Content[0].Text ?? String.Empty;
+            string text = envelope.Result.Content[0].Text ?? String.Empty;
+            // Typed errors carry isError true (UT-12); an isError result without a typed body is an untyped failure.
+            if (envelope.Result.IsError && McpToolResultProbe.FromText(text).ErrorCode == null) throw new AssertionException("MCP " + tool + " returned an untyped tool error: " + body);
+            return text;
         }
 
         #endregion

@@ -3,6 +3,7 @@ namespace Armada.Server.Routes
     using System;
     using System.Text.Json;
     using WatsonWebserver.Core;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Wraps the Admiral's JSON serializer so a request body that does not bind (on every typed route, before any handler
@@ -53,7 +54,7 @@ namespace Armada.Server.Routes
             {
                 // A model setter refused the value (for example a settings member validated in its setter): the body is
                 // well formed but the value is not acceptable, which is the caller's error, not a server fault.
-                throw new WebserverException(ApiResultEnum.BadRequest, invalid.Message, invalid);
+                throw new WebserverException(ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(invalid), invalid);
             }
         }
 
