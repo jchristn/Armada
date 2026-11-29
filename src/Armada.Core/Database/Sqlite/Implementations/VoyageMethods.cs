@@ -102,6 +102,18 @@ namespace Armada.Core.Database.Sqlite.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<List<CaptainAssignmentOverride>> ReadEffectiveCaptainAssignmentsAsync(string voyageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(voyageId)) throw new ArgumentNullException(nameof(voyageId));
+
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await Armada.Core.Database.CaptainTargetColumns.ReadEffectiveVoyageAssignmentsAsync(conn, voyageId, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
         public async Task<Voyage?> ReadAsync(string id, CancellationToken token = default)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
