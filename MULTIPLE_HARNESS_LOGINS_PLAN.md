@@ -125,7 +125,7 @@ These apply to every item. A change that breaks one of them is not complete, how
    `codex-a@example.com` and `codex-b@example.com`, and paths under `~/.armada/logins/`. Live-run evidence that shows
    real accounts goes in the git-ignored `benchmarks/results/1.6.0/*.local.md`; check with `git check-ignore -v`
    before writing.
-10. **Leave alone:** the untracked `assets/vscode/` folder. `AGENTS.md` changes only through ML-12.14.
+10. **Leave alone:** `AGENTS.md` changes only through ML-12.14. (`assets/vscode/`, the VS Code extension screenshots, was committed on 2026-11-28 at the owner's request.)
 11. **Commits.** Small, one item or a tight group per commit, message prefixed with the item id
     (`ML-2.3: launch Codex captains with their login's CODEX_HOME`). Commit only when asked; push only when asked.
 12. **Cross-platform.** Logins work the same on Linux, Windows and macOS, on the Admiral host and on every Harbor,
