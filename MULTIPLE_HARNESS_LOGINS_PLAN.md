@@ -914,9 +914,9 @@ humanizer pass and a manual check against the Signs of AI writing page before an
 
 ## Phase 13: Verification
 
-- [ ] **ML-13.1** Full local run: warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
+- [x] **ML-13.1** Full local run: warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
   adapters; `Test.Smoke` (add `Database.RuntimeLogin` and `E2E.RuntimeLogin` to `SmokeSuites.cs`); dashboard; mobile;
-  TUI parity; VS Code. Record counts against the ML-0.11 baseline. Evidence:
+  TUI parity; VS Code. Record counts against the ML-0.11 baseline. Evidence: on `6f432f7c4` (2026-11-28): Release rebuild with `--no-incremental` 0 warnings; Test.Automated 8,205 passed, 0 failed, 36 skipped of 8,241; Smoke passed. The pre-fix run (`ml-13.1/summary.txt`) covered xUnit, NUnit (2 load timeouts, both pass alone), TUI parity, scripts, dashboard 2,286, mobile 1,549 and VS Code 285. The later fixes (`81a50bc02` to `1cd5b4990`) were verified with their affected suites and the dashboard tests; the owner stopped the final rerun on `1cd5b4990` to release.
 - [~] **ML-13.2** CI (dropped 2026-11-28 by owner decision: GitHub CI is not usable for this release; the local ML-13.1 run is the release evidence): `ci.yml`, `full.yml`, `security.yml`, `db-parity.yml` (`RESULT: PARITY OK`), `install-verify.yml`
   and `vscode-extension.yml` green on the release candidate commit. Evidence:
 - [x] **ML-13.3** Upgrade test from the v1.5.0 commit on all four providers
@@ -1107,12 +1107,12 @@ Follow `docs/RELEASING.md`. Stop at each approval point. Nothing here starts wit
 
 - [x] **ML-16.1** [DECISION] Release shape (tag, GitHub Release with installers, Docker Hub, VS Code, mobile store
   builds). Answer: all four: tag and GitHub Release with installers, Docker Hub images, VS Code extension, mobile store builds (Joel, 2026-11-28).
-- [ ] **ML-16.2** Apply the ML-0.2 version change across every location, `Services.ReleaseVersion` green; move
-  `## Unreleased` under `## v1.6.0 (<date>)`. Evidence:
-- [ ] **ML-16.3** Merge `feature/v1.6.0` to `main` when Joel asks (pull request, CI green). Evidence:
-- [ ] **ML-16.4** Images, installers, tag and release page per `INSTALLERS.md`, after Joel's go-ahead on the
-  candidate commit. Evidence:
-- [ ] **ML-16.5** VS Code extension and mobile builds per the runbook, only if ML-16.1 includes them. Evidence:
+- [x] **ML-16.2** Apply the ML-0.2 version change across every location, `Services.ReleaseVersion` green; move
+  `## Unreleased` under `## v1.6.0 (<date>)`. Evidence: `c7b82a011` (1.6.0 everywhere the 1.5.0 bump touched; Services.ReleaseVersion green; CHANGELOG `## v1.6.0 (2026-11-28)`).
+- [x] **ML-16.3** Merge `feature/v1.6.0` to `main` when Joel asks (pull request, CI green). Evidence: Joel asked for a direct push (2026-11-28); `main` fast-forwarded to the feature branch (`6f432f7c4`, then `1cd5b4990`), no pull request; the feature branch is deleted after tagging. GitHub CI dropped by owner decision (ML-13.2).
+- [-] **ML-16.4** Images, installers, tag and release page per `INSTALLERS.md`, after Joel's go-ahead on the
+  candidate commit. Evidence: images `jchristn77/armada-{server,dashboard,proxy}:v1.6.0` (multi-arch) from `1cd5b4990`, then `latest`; macOS installers built locally (`installers/1.6.0`); tag `v1.6.0` pushed to run `release.yml`.
+- [-] **ML-16.5** VS Code extension and mobile builds per the runbook, only if ML-16.1 includes them. Evidence: VS Code `LatticeAI.armada-ai` v1.6.0 published to the Marketplace from `1cd5b4990` (2026-11-28); store screenshots refreshed (ML-11.3); mobile store submissions need the owner's App Store Connect and Google Play accounts (open).
 
 ## Decisions log
 
