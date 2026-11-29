@@ -5097,6 +5097,10 @@ export interface UsageSeriesPoint {
 export interface UsageSeries {
   provider: string | null;
   accountKey: string | null;
+  /** The runtime login the account's latest observation was captured under (1.6.0), with its name and (masked) email. */
+  loginId?: string | null;
+  loginName?: string | null;
+  accountEmail?: string | null;
   hostId: string | null;
   runtime: string | null;
   window: string | null;

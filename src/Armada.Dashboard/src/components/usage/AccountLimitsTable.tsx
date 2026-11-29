@@ -20,13 +20,15 @@ interface AccountLimitsTableProps {
   refreshRevision?: number;
   provider?: string;
   accountKey?: string;
+  /** Only the accounts this captain is a member of. */
+  captainId?: string;
   hostId?: string;
 }
 
 const MAX_PAGE_SIZE = 100;
 
 /** Limits grouped by account and host: one row per account observation, member captains beneath it. */
-export default function AccountLimitsTable({ provider, accountKey, hostId, refreshRevision = 0 }: AccountLimitsTableProps) {
+export default function AccountLimitsTable({ provider, accountKey, captainId, hostId, refreshRevision = 0 }: AccountLimitsTableProps) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const revision = useUsageRevision();
   const [pageNumber, setPageNumber] = useState(1);
@@ -41,7 +43,7 @@ export default function AccountLimitsTable({ provider, accountKey, hostId, refre
   const [groupByLogin, setGroupByLogin] = useState(false);
   const captainLogins = useCaptainLogins(revision);
 
-  const filterKey = `${provider ?? ''}|${accountKey ?? ''}|${hostId ?? ''}`;
+  const filterKey = `${provider ?? ''}|${accountKey ?? ''}|${captainId ?? ''}|${hostId ?? ''}`;
   const [shownKey, setShownKey] = useState(filterKey);
   if (shownKey !== filterKey) {
     setShownKey(filterKey);
@@ -52,7 +54,7 @@ export default function AccountLimitsTable({ provider, accountKey, hostId, refre
     const version = ++requestVersion.current;
     setStatus('loading');
     try {
-      const data = await getUsageLatest({ provider: provider || undefined, accountKey: accountKey || undefined, hostId: hostId || undefined, pageNumber, pageSize, sortBy: sort.field, sortDirection: sort.dir === 'asc' ? 'ascending' : 'descending' });
+      const data = await getUsageLatest({ provider: provider || undefined, accountKey: accountKey || undefined, captainId: captainId || undefined, hostId: hostId || undefined, pageNumber, pageSize, sortBy: sort.field, sortDirection: sort.dir === 'asc' ? 'ascending' : 'descending' });
       if (version !== requestVersion.current) return;
       setResult(data);
       setError('');
@@ -62,7 +64,7 @@ export default function AccountLimitsTable({ provider, accountKey, hostId, refre
       setError(err instanceof Error ? err.message : String(err));
       setStatus('error');
     }
-  }, [provider, accountKey, hostId, pageNumber, pageSize, sort]);
+  }, [provider, accountKey, captainId, hostId, pageNumber, pageSize, sort]);
   useEffect(() => {
     void load();
     return () => { requestVersion.current++; };

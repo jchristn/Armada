@@ -145,7 +145,7 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
     if (kind === 'tokens') return series.provider ?? t('Unknown provider');
     return t('{{provider}} account {{account}} on {{host}}, {{window}}', {
       provider: series.provider ?? t('Unknown provider'),
-      account: accountAlias(series.accountKey),
+      account: series.accountEmail || series.loginName || accountAlias(series.accountKey),
       host: series.hostId ?? '-',
       window: series.window ? usageWindowLabel({ name: series.window, model: series.model }, t) : t('all windows'),
     });
@@ -168,7 +168,9 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
   const legendName = (series: UsageSeries): string => {
     const provider = series.provider ?? t('Unknown provider');
     const number = sourceNumbers.get(series.provider ?? '')?.get(JSON.stringify([series.accountKey, series.hostId]));
-    const source = number ? `${provider} #${number}` : provider;
+    // Name the account by the login it was captured under when the server knows it (1.6.0).
+    const login = series.accountEmail || series.loginName;
+    const source = login ? login : number ? `${provider} #${number}` : provider;
     const window = series.window ? usageWindowLabel({ name: series.window, model: series.model }, t) : t('all windows');
     return `${source} · ${window}`;
   };

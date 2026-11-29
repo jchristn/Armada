@@ -25,6 +25,11 @@ namespace Armada.Server
         /// </summary>
         public Armada.Core.Services.Pricing.UsagePricingService? Pricing { get; }
 
+        /// <summary>
+        /// Runtime login settings, for how series name their login's account email (IdentityDisplay); null shows it in full.
+        /// </summary>
+        public Armada.Core.Settings.RuntimeLoginSettings? LoginSettings { get; set; } = null;
+
         /// <summary>UsageAccessService: account usage contract.</summary>
         /// <param name="database">Database driver.</param>
         /// <param name="capture">Usage capture service.</param>
@@ -313,7 +318,31 @@ namespace Armada.Server
         {
             await ScopeAsync(caller, query).ConfigureAwait(false);
             if (query.CaptainIds != null) throw new ArgumentException("captainIds is supported only by latest."); ValidateRange(query, true);
-            return await _Aggregation.SeriesAsync(query).ConfigureAwait(false);
+            UsageSeriesResult result = await _Aggregation.SeriesAsync(query).ConfigureAwait(false);
+            await NameLoginsAsync(query.TenantId, result.Series).ConfigureAwait(false);
+            return result;
+        }
+
+        // Charts label an account by the login it was captured under ("work@example.net"), not "anthropic #2".
+        private async Task NameLoginsAsync(string? tenantId, List<UsageSeries> series)
+        {
+            Armada.Core.Enums.RuntimeLoginIdentityDisplayEnum display = LoginSettings?.IdentityDisplay ?? Armada.Core.Enums.RuntimeLoginIdentityDisplayEnum.Full;
+            Dictionary<string, RuntimeLogin?> logins = new Dictionary<string, RuntimeLogin?>(StringComparer.Ordinal);
+            foreach (UsageSeries item in series)
+            {
+                if (String.IsNullOrEmpty(item.LoginId)) continue;
+                if (!logins.TryGetValue(item.LoginId, out RuntimeLogin? login))
+                {
+                    login = String.IsNullOrEmpty(tenantId)
+                        ? await _Database.RuntimeLogins.ReadAsync(item.LoginId).ConfigureAwait(false)
+                        : await _Database.RuntimeLogins.ReadAsync(tenantId!, item.LoginId).ConfigureAwait(false);
+                    logins[item.LoginId] = login;
+                }
+
+                if (login == null) continue;
+                item.LoginName = login.Name;
+                item.AccountEmail = RuntimeLoginIdentityMask.Display(login.AccountEmail, display);
+            }
         }
 
         /// <summary>MissionsAsync: account usage contract.</summary>

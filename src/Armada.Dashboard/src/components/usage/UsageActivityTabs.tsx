@@ -11,6 +11,7 @@ import UsageMissionDrilldown from './UsageMissionDrilldown';
 import UsageOverTimeChart, { type UsageBucketSelection } from './UsageOverTimeChart';
 import UsageState from './UsageState';
 import RefreshButton from '../shared/RefreshButton';
+import CaptainOrAccountSelect from './CaptainOrAccountSelect';
 
 /** Keep account scope and coverage caveats available without pushing charts down. */
 function UsageHelp({ warnings }: { warnings: string[] }) {
@@ -166,14 +167,10 @@ function UsageFilterForm({ fields, series = [], children, onRefresh, help }: { f
   );
 }
 
-const IDENTITY_FIELDS: FilterField[] = [
-  { param: 'provider', label: 'Provider', title: 'Provider name, for example anthropic or openai.' },
-  { param: 'accountKey', label: 'Account', title: 'Pseudonymous account key from a usage row or the captain usage card.' },
-  { param: 'hostId', label: 'Host', title: 'Admiral or Harbor host id.' },
-];
 
+// Captain Usage scopes by captain or account through CaptainOrAccountSelect (named, like Token Usage), so its form
+// keeps only the window filter here; provider, account and host stay readable from links that set them.
 const OVERVIEW_FIELDS: FilterField[] = [
-  ...IDENTITY_FIELDS,
   { param: 'window', label: 'Window', title: 'Limit window name, for example 5h or weekly.' },
 ];
 
@@ -201,6 +198,7 @@ export function CaptainUsageTab() {
   const metric = metricFor(params.get('metric'));
   const provider = params.get('provider') || '';
   const accountKey = params.get('accountKey') || '';
+  const captainId = params.get('captainId') || '';
   const hostId = params.get('hostId') || '';
   const windowName = params.get('window') || '';
   const [state, setState] = useState<SeriesState>({ status: 'loading', limits: [], tokens: [], limitCoverage: null, tokenCoverage: null, fromUtc: '', toUtc: '', error: '' });
@@ -229,6 +227,7 @@ export function CaptainUsageTab() {
       bucketMinutes: range.bucketMinutes,
       provider: provider || undefined,
       accountKey: accountKey || undefined,
+      captainId: captainId || undefined,
       hostId: hostId || undefined,
     };
     const limitsFilter: UsageSeriesFilter = { ...base, metric: 'limits', groupBy: 'account', window: windowName || undefined };
@@ -254,7 +253,7 @@ export function CaptainUsageTab() {
       if (version === requestVersion.current) setState((prev) => ({ ...prev, status: 'error', error: err instanceof Error ? err.message : String(err) }));
       throw err;
     }
-  }, [range.bucketMinutes, range.hours, metric, provider, accountKey, hostId, windowName]);
+  }, [range.bucketMinutes, range.hours, metric, provider, accountKey, captainId, hostId, windowName]);
   useEffect(() => {
     void load().catch(() => {});
     return () => { requestVersion.current++; };
@@ -292,6 +291,19 @@ export function CaptainUsageTab() {
   return (
     <div className="usage-overview">
       <UsageFilterForm fields={OVERVIEW_FIELDS} series={[...state.limits, ...state.tokens]} onRefresh={refresh} help={<UsageHelp warnings={warnings} />}>
+        <CaptainOrAccountSelect
+          captainId={captainId}
+          accountKey={accountKey}
+          onChange={(next) => {
+            const updated = new URLSearchParams(params);
+            for (const [name, value] of [['captainId', next.captainId], ['accountKey', next.accountKey]] as const) {
+              if (value) updated.set(name, value); else updated.delete(name);
+            }
+            updated.delete('provider');
+            updated.delete('hostId');
+            setParams(updated);
+          }}
+        />
         <label className="usage-filter-field" title={t('Time range of both panels. 24 hours uses 5-minute buckets, 7 days hourly and 30 days 6-hour buckets.')}>
           <span>{t('Range')}</span>
           <select className="filter-select" value={range.value} onChange={(e) => setParam('range', e.target.value === USAGE_RANGES[0].value ? null : e.target.value)}>
@@ -339,7 +351,7 @@ export function CaptainUsageTab() {
       )}
       <section ref={accountLimitsRef} style={{ scrollMarginTop: '5rem' }} id="account-limits" aria-labelledby="account-limits-title">
         <h3 id="account-limits-title">{t('Account Limits')}</h3>
-        <AccountLimitsTable provider={provider || undefined} accountKey={accountKey || undefined} hostId={hostId || undefined} refreshRevision={refreshRevision} />
+        <AccountLimitsTable provider={provider || undefined} accountKey={accountKey || undefined} captainId={captainId || undefined} hostId={hostId || undefined} refreshRevision={refreshRevision} />
       </section>
     </div>
   );

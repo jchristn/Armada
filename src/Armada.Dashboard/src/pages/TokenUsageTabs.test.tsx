@@ -6,11 +6,12 @@ vi.mock('./History', () => ({ default: () => <div>History</div> }));
 vi.mock('./RequestHistory', () => ({ default: () => null }));
 vi.mock('./Events', () => ({ default: () => null }));
 vi.mock('./Signals', () => ({ default: () => null }));
-import { getTokenUsage, getUsageLatest, getUsageMissions, getUsageSeries, listCaptains } from '../api/client';
+import { getTokenUsage, getUsageLatest, getUsageMissions, getUsageSeries, listCaptains, listHarbors, listRuntimeLogins } from '../api/client';
 import type { UsageSeriesPoint, UsageSeriesResult } from '../types/models';
 
 vi.mock('../api/client', () => ({
   getTokenUsage: vi.fn(), listCaptains: vi.fn(), getUsageSeries: vi.fn(), getUsageMissions: vi.fn(), getUsageLatest: vi.fn(),
+  listRuntimeLogins: vi.fn(), listHarbors: vi.fn(),
 }));
 vi.mock('../context/LocaleContext', async () => {
   const { translateTemplate } = await import('../i18n/runtime');
@@ -60,6 +61,8 @@ describe('Token usage tabs', () => {
     vi.resetAllMocks();
     vi.mocked(getTokenUsage).mockResolvedValue(summary as never);
     vi.mocked(listCaptains).mockResolvedValue({ objects: [] } as never);
+    vi.mocked(listRuntimeLogins).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 0, objects: [], totalMs: 1 } as never);
+    vi.mocked(listHarbors).mockResolvedValue([] as never);
     vi.mocked(getUsageSeries).mockImplementation(async (filter) => series(filter.metric, filter.from));
     vi.mocked(getUsageMissions).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 0, objects: [], totalMs: 1, coverage });
     vi.mocked(getUsageLatest).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 25, totalPages: 1, totalRecords: 0, objects: [], totalMs: 1 });
@@ -86,13 +89,13 @@ describe('Token usage tabs', () => {
   });
 
   it('refreshes both charts, filter choices and the selected bucket without applying a draft or changing the URL', async () => {
-    renderAt('/activity?source=usage-overview&range=7d&provider=anthropic&from=2026-10-01T00:00:00Z&to=2026-10-01T01:00:00Z&bucketProvider=anthropic');
+    renderAt('/activity?source=usage-overview&range=7d&provider=anthropic&window=seven_day&from=2026-10-01T00:00:00Z&to=2026-10-01T01:00:00Z&bucketProvider=anthropic');
     await screen.findByRole('button', { name: 'Show chart data table' });
     await screen.findByText('No completed missions in this bucket');
     const query = screen.getByTestId('where').textContent;
     const optionsBefore = vi.mocked(getUsageLatest).mock.calls.length;
     const missionsBefore = vi.mocked(getUsageMissions).mock.calls.length;
-    fireEvent.change(screen.getByRole('combobox', { name: 'Provider' }), { target: { value: '' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Window' }), { target: { value: '' } });
     const releases: Array<() => void> = [];
     vi.mocked(getUsageSeries).mockImplementation(filter => new Promise(resolve => { releases.push(() => resolve(series(filter.metric, filter.from))); }));
     const refresh = screen.getByRole('button', { name: 'Refresh captain usage' });
@@ -108,7 +111,7 @@ describe('Token usage tabs', () => {
     await act(async () => { releases[1](); });
     await waitFor(() => expect(refresh).toHaveClass('refresh-success'));
     expect(screen.getByTestId('where').textContent).toBe(query);
-    expect(screen.getByRole('combobox', { name: 'Provider' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Window' })).toHaveValue('');
     expect(getUsageSeries).toHaveBeenLastCalledWith(expect.objectContaining({ provider: 'anthropic', bucketMinutes: 60 }));
   });
 
@@ -171,27 +174,39 @@ describe('Token usage tabs', () => {
     expect(await screen.findByText('No completed missions in this bucket')).toBeInTheDocument();
   });
 
-  it('offers captured identities and readable windows as dropdowns and applies and clears selections', async () => {
+  it('scopes by a named captain or account, like Token Usage, and applies and clears the window', async () => {
     vi.mocked(getUsageLatest).mockImplementation(async (filter) => ({
-      success: true, pageNumber: filter?.pageNumber ?? 1, pageSize: 100, totalPages: 2, totalRecords: 2, totalMs: 1,
-      objects: [{ provider: filter?.pageNumber === 2 ? 'openai' : 'anthropic', accountKey: 'acct_choice', hostId: 'hbr_choice', windows: [{ name: 'seven_day', model: null, windowMinutes: 10080 }] }],
+      success: true, pageNumber: filter?.pageNumber ?? 1, pageSize: 100, totalPages: 1, totalRecords: 2, totalMs: 1,
+      objects: [
+        { id: 'u1', provider: 'anthropic', accountKey: 'acct_work', hostId: 'hbr_choice', harborId: 'hbr_choice', runtime: 'ClaudeCode', loginId: 'rlg_w', windows: [{ name: 'seven_day', model: null, windowMinutes: 10080 }] },
+        { id: 'u2', provider: 'openai', accountKey: 'acct_default', hostId: 'admiral', harborId: null, runtime: 'Codex', loginId: null, windows: [] },
+      ],
     }) as never);
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ id: 'cpt_a', name: 'claude-work' }] } as never);
+    vi.mocked(listRuntimeLogins).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 100, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ id: 'rlg_w', name: 'Work', accountEmail: 'work@example.net' }] } as never);
+    vi.mocked(listHarbors).mockResolvedValue([{ id: 'hbr_choice', name: 'studio-mac' }] as never);
     renderAt('/activity?tab=overview');
-    const provider = screen.getByRole('combobox', { name: 'Provider' });
-    await waitFor(() => expect(within(provider).getByRole('option', { name: 'openai' })).toBeInTheDocument());
-    expect(getUsageLatest).toHaveBeenCalledWith({ pageNumber: 2, pageSize: 100 });
+    const scope = screen.getByRole('combobox', { name: 'Captain or account' });
+    await waitFor(() => expect(within(scope).getByRole('option', { name: 'work@example.net' })).toHaveValue('account:acct_work'));
+    expect(within(scope).getByRole('option', { name: 'claude-work' })).toHaveValue('captain:cpt_a');
+    expect(within(scope).getByRole('option', { name: 'Host default login (Codex) on Admiral host' })).toHaveValue('account:acct_default');
+    expect(screen.queryByRole('combobox', { name: 'Provider' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Host' })).toBeNull();
+
+    fireEvent.change(scope, { target: { value: 'account:acct_work' } });
+    await waitFor(() => expect(getUsageSeries).toHaveBeenCalledWith(expect.objectContaining({ metric: 'limits', accountKey: 'acct_work' })));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Captain or account' }), { target: { value: 'captain:cpt_a' } });
+    await waitFor(() => expect(getUsageSeries).toHaveBeenCalledWith(expect.objectContaining({ metric: 'limits', captainId: 'cpt_a' })));
+    expect(vi.mocked(getUsageSeries).mock.calls.filter((c) => c[0].captainId === 'cpt_a').every((c) => c[0].accountKey === undefined)).toBe(true);
+    await waitFor(() => expect(getUsageLatest).toHaveBeenCalledWith(expect.objectContaining({ captainId: 'cpt_a', pageNumber: 1, pageSize: 25 })));
+
     const window = screen.getByRole('combobox', { name: 'Window' });
-    expect(within(window).getByRole('option', { name: 'Weekly' })).toHaveValue('seven_day');
-    for (const [name, value] of [['Provider', 'openai'], ['Account', 'acct_choice'], ['Host', 'hbr_choice'], ['Window', 'seven_day']]) {
-      fireEvent.change(screen.getByRole('combobox', { name }), { target: { value } });
-    }
+    await waitFor(() => expect(within(window).getByRole('option', { name: 'Weekly' })).toHaveValue('seven_day'));
+    fireEvent.change(window, { target: { value: 'seven_day' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
-    await waitFor(() => expect(getUsageSeries).toHaveBeenCalledWith(expect.objectContaining({ metric: 'limits', provider: 'openai', accountKey: 'acct_choice', hostId: 'hbr_choice', window: 'seven_day' })));
-    expect(within(provider).getByRole('option', { name: 'anthropic' })).toBeInTheDocument();
+    await waitFor(() => expect(getUsageSeries).toHaveBeenCalledWith(expect.objectContaining({ metric: 'limits', captainId: 'cpt_a', window: 'seven_day' })));
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(provider).toHaveValue('');
-    expect(window).toHaveValue('');
-    expect(screen.getByTestId('where')).not.toHaveTextContent('accountKey=');
+    expect(screen.getByRole('combobox', { name: 'Window' })).toHaveValue('');
   });
 
   it('retains filter values after a failed request and offers a retry', async () => {
@@ -199,14 +214,12 @@ describe('Token usage tabs', () => {
     renderAt('/activity?tab=limits&provider=anthropic&hostId=hbr_laptop');
     await waitFor(() => expect(getUsageLatest).toHaveBeenCalledWith(expect.objectContaining({ provider: 'anthropic', hostId: 'hbr_laptop' })));
     expect((await screen.findAllByText('latest unavailable')).length).toBeGreaterThan(0);
-    expect(screen.getByRole('combobox', { name: 'Provider' })).toHaveValue('anthropic');
-    expect(screen.getByRole('combobox', { name: 'Host' })).toHaveValue('hbr_laptop');
     expect(screen.getByTestId('where')).toHaveTextContent('provider=anthropic');
     const calls = vi.mocked(getUsageLatest).mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(vi.mocked(getUsageLatest).mock.calls.length).toBe(calls + 1));
     expect(vi.mocked(getUsageLatest).mock.calls[calls][0]).toMatchObject({ provider: 'anthropic', hostId: 'hbr_laptop' });
-    expect(screen.getByRole('combobox', { name: 'Provider' })).toHaveValue('anthropic');
+    expect(screen.getByTestId('where')).toHaveTextContent('hostId=hbr_laptop');
   });
 
   it('opens the account table with preserved filters from a legacy limits link', async () => {
@@ -216,6 +229,6 @@ describe('Token usage tabs', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('section=account-limits');
     expect(screen.getByRole('tab', { name: 'Captain Usage' })).toHaveAttribute('aria-selected', 'true');
     await waitFor(() => expect(getUsageLatest).toHaveBeenCalledWith({ provider: 'anthropic', accountKey: 'acct_x', hostId: 'hbr_y', pageNumber: 1, pageSize: 25, sortBy: 'updated', sortDirection: 'descending' }));
-    expect(screen.getByRole('combobox', { name: 'Account' })).toHaveValue('acct_x');
+    expect(screen.getByRole('combobox', { name: 'Captain or account' })).toHaveValue('account:acct_x');
   });
 });

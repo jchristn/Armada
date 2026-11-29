@@ -17,6 +17,16 @@ namespace Armada.Core.Models
         /// <summary>HostId identity or samples.</summary>
         public string? HostId { get; set; } = null;
 
+        /// <summary>The runtime login (rlg_) the latest observation of this account was captured under, or null for a host
+        /// default login or an account seen only in hourly rollups.</summary>
+        public string? LoginId { get; set; } = null;
+
+        /// <summary>The login's name, filled by the API for display; null without a login.</summary>
+        public string? LoginName { get; set; } = null;
+
+        /// <summary>The login's account email, masked per <c>RuntimeLogins.IdentityDisplay</c>; null when unknown.</summary>
+        public string? AccountEmail { get; set; } = null;
+
         /// <summary>Runtime identity or samples.</summary>
         public string? Runtime { get; set; } = null;
 

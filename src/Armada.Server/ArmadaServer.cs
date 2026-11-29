@@ -636,6 +636,7 @@ namespace Armada.Server
             _UsagePricing = new Armada.Core.Services.Pricing.UsagePricingService(_Settings.Weathertop, _Logging, PricingHttpHandler);
             _UsagePricing.Start();
             _UsageAccess = new UsageAccessService(_Database, _UsageCapture, _UsageCaptureScheduler, _Settings.UsageCapture, _HarborConnectionManager, _UsagePricing);
+            _UsageAccess.LoginSettings = _Settings.RuntimeLogins;
             _RuntimeLoginAccess = new RuntimeLoginAccessService(_Database, _RuntimeLogins!, _Settings, _RuntimeLoginOperations, _UsageAccess);
             _UsageCapture.SnapshotCommitted += (snapshot, captainIds) => _WebSocketHub?.BroadcastToTenant(snapshot.TenantId, "usage.snapshot", new { tenantId = snapshot.TenantId, snapshotId = snapshot.Id, hostId = snapshot.HostId, runtime = snapshot.Runtime, provider = snapshot.Provider, captainIds, capturedUtc = snapshot.CapturedUtc, status = snapshot.Status });
             _FleetActionService = new FleetActionService(_Database, _Settings, _FleetActionRunner, fleetActionSeeder, _Logging);

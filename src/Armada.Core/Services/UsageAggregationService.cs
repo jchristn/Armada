@@ -193,6 +193,7 @@ namespace Armada.Core.Services
                 {
                     if (window == null || (query.Window != null && window.Name != query.Window) || (query.Model != null && window.Model != query.Model)) continue;
                     UsageSeries series = GetSeries(seriesByKey, snapshot.Provider, snapshot.AccountKey, snapshot.HostId, snapshot.Runtime.ToString(), window.Name, window.Model);
+                    if (!String.IsNullOrEmpty(snapshot.LoginId)) series.LoginId = snapshot.LoginId; // latest observation wins (ordered by time)
                     UsageSeriesPoint point = GetPoint(series, query, snapshot.CapturedUtc);
                     Merge(point, weights, window.UsedPercent, window.UsedPercent, window.UsedPercent, window.UsedPercent, 1, snapshot.CapturedUtc, window.ResetsUtc, snapshot.Status.ToString(), snapshot.Status == UsageSnapshotStatusEnum.Estimated);
                 }
