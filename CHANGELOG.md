@@ -297,6 +297,9 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   tracked directories. An API-key login that changes mode, moves its directory or host, or is deleted has its key file
   (and Codex's API-key `auth.json`) removed from the host. Shown cmd sign-in commands escape characters a quote in a
   login name would otherwise expose, and a symlinked Claude `.credentials.json` is not read (ML-13.7).
+- **A settings file without `UsageCapture.DefaultsRevision` keeps its explicit capture choices.** Loading such a file
+  used to reset `Enabled` and `AllowPtyFallback` to inherit (on), so a hand-written `"usageCapture": { "enabled":
+  false }` turned capture back on. The loader now only stamps revision 2; an explicit `false` stays off (UT-05).
 
 ### Deprecated
 

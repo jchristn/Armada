@@ -27,13 +27,22 @@ namespace Test.Shared.Suites.Services
             const string suite = "Services.UsagePhase6";
             return new TestSuiteDescriptor(suite, "Phase 6 capture", new List<TestCaseDescriptor>
             {
-                new TestCaseDescriptor(suite, "settings_upgrade_once", "Legacy false choices reset once; revision 2 preserves explicit opt-outs and null write-back", async token =>
+                new TestCaseDescriptor(suite, "settings_upgrade_once", "Files without a revision stamp revision 2, keep explicit opt-outs (UT-05) and write back null for unset values", async token =>
                 {
                     string directory = TestTemp.NewDirectory("usage_revision");
                     string path = Path.Combine(directory, "settings.json");
                     try
                     {
-                        foreach (string json in new[] { "{}", "{\"UsageCapture\":null}", "{\"UsageCapture\":{\"Enabled\":false,\"AllowPtyFallback\":false}}" })
+                        await File.WriteAllTextAsync(path, "{\"usageCapture\":{\"enabled\":false}}", token).ConfigureAwait(false);
+                        ArmadaSettings handWritten = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                        AssertFalse(handWritten.UsageCapture.EffectiveEnabled, "an explicit enabled false without defaultsRevision is kept (UT-05)");
+                        AssertEqual(2, handWritten.UsageCapture.DefaultsRevision);
+                        AssertFalse((await ArmadaSettings.LoadAsync(path).ConfigureAwait(false)).UsageCapture.EffectiveEnabled, "the kept value survives the write-back");
+                        await File.WriteAllTextAsync(path, "{\"UsageCapture\":{\"Enabled\":false,\"AllowPtyFallback\":false}}", token).ConfigureAwait(false);
+                        ArmadaSettings noRevision = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                        AssertFalse(noRevision.UsageCapture.EffectiveEnabled);
+                        AssertFalse(noRevision.UsageCapture.EffectiveAllowPtyFallback);
+                        foreach (string json in new[] { "{}", "{\"UsageCapture\":null}" })
                         {
                             await File.WriteAllTextAsync(path, json, token).ConfigureAwait(false);
                             ArmadaSettings settings = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);

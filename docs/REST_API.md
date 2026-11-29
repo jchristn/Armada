@@ -11340,8 +11340,9 @@ GlobalAdmin-only: inherited Enabled and AllowPtyFallback default on,
 MinimumIntervalSeconds=60, ProbeTimeoutSeconds=20, MaximumConcurrentProbes=4,
 MaximumConcurrentProbesPerHost=1, MaximumBackoffSeconds=3600,
 MaximumExcerptBytes=2048, RawSnapshotRetentionDays=7 and RollupRetentionDays=90.
-The v1.2.0 defaults upgrade resets old false values once (DefaultsRevision=2);
-explicit opt-outs saved after that upgrade remain off.
+A settings file without DefaultsRevision is stamped with revision 2 on load;
+an Enabled or AllowPtyFallback value it states is kept (since 1.6.0; earlier
+builds reset them to inherit once).
 
 At most 576 points per series and 20 series are returned. More accounts set
 `Coverage.SeriesTruncated`; narrow filters rather than treating the visible subset
