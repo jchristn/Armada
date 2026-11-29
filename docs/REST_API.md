@@ -4632,7 +4632,7 @@ says what to do; when the login's Harbor is offline or too old they answer `503`
 
 | Status | `Data.Code` | When |
 |---|---|---|
-| 400 | (none) | Malformed JSON (with `Data` a `JsonValueError`), a missing `Name`, an unknown enum value, `MaxConcurrentMissions` outside 1 to 64, paging outside 1..1000, a runtime that is not a harness (`ApiEndpoint`, `Custom`), or a mode and directory that disagree |
+| 400 | (none) | Malformed JSON (with `Data` a `JsonValueError`), a missing `Name` or (on create) `Runtime`, an unknown enum value, a `ConfigDirectory` the Admiral host cannot use (relative, or missing outside the home and `ManagedRoot`), `MaxConcurrentMissions` outside 1 to 64, paging outside 1..1000, a runtime that is not a harness (`ApiEndpoint`, `Custom`), or a mode and directory that disagree |
 | 400 | `RuntimeLoginMismatch` | Changing the runtime or host while captains are bound, or a replacement login whose runtime or host differs from the captains' (`Reason` names the mismatch) |
 | 400 | `RuntimeLoginConflict` | The runtime's configuration conflicts with the login (for example an option the harness cannot isolate) |
 | 401 / 403 | (none) | Not authenticated, or a write without tenant admin |
@@ -4752,11 +4752,11 @@ Create a login in the caller's tenant. It starts `Unverified`: sign it in on its
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `Name` | string | yes | Display name, 1 to 64 characters, unique per tenant, host and runtime |
-| `Runtime` | string | no | Harness (`AgentRuntimeEnum`); default `ClaudeCode`. `ApiEndpoint` and `Custom` are refused |
+| `Runtime` | string | yes | Harness (`AgentRuntimeEnum`); `400` when omitted. `ApiEndpoint` and `Custom` are refused |
 | `HarborId` | string? | no | Harbor that hosts the login (must be in the caller's tenant); omit for the Admiral host |
 | `Mode` | string | no | `HostDefault` (the CLI's default location), `ConfigDirectory` (default; a directory of its own) or `ApiKey` |
-| `ConfigDirectory` | string? | no | CLI config directory on the host, in the host's form (for example `~/.armada/logins/personal`). Omitted with `ConfigDirectory` mode, the host picks a managed directory under `RuntimeLogins.ManagedRoot` |
-| `apiKey` | string? | no | Write-only API key for `ApiKey` logins; never returned |
+| `ConfigDirectory` | string? | no | CLI config directory on the host, in the host's form (for example `~/.armada/logins/personal`). Omitted, the host picks the managed directory `<ManagedRoot>/<login id>`: at sign-in for `ConfigDirectory` mode, when the key is written for `ApiKey` mode. On the Admiral host a relative path, or a missing directory outside the host user's home and `ManagedRoot`, is `400` on create and update |
+| `apiKey` | string? | no | Write-only API key for `ApiKey` logins, written on the login's host; never returned or stored by the Admiral |
 | `MaxConcurrentMissions` | int? | no | Most missions at once across every captain on the login, 1 to 64; omit for unlimited |
 | `Notes` | string? | no | Operator notes |
 | `Active` | bool | no | Whether the login accepts new missions; default `true` |
@@ -4988,8 +4988,9 @@ Copy the host's current login (`Source` `CurrentLogin`, default) or a credential
 #### PUT /api/v1/runtime-logins/{id}/api-key
 
 Write-only. Send the key once; it is written on the login's host with owner-only access and takes effect at the next
-launch. The login's mode must be `ApiKey` (otherwise `400`). `409` (`RuntimeLoginBusy`) while missions run on the
-login; `503` when no host can store the key. The request body is never recorded in request history.
+launch. The login's mode must be `ApiKey` (otherwise `400`). A login with no `ConfigDirectory` gets the managed directory
+`<ManagedRoot>/<login id>` on its host first. `409` (`RuntimeLoginBusy`) while missions run on the login; `503` when no
+host can store the key. The request body is never recorded in request history.
 
 **Permission:** TenantAdmin
 

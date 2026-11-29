@@ -46,6 +46,17 @@ namespace Armada.Core.Services
         public Func<RuntimeLogin, CancellationToken, Task>? HostCredentialRemover { get; set; } = null;
 
         /// <summary>
+        /// Asks the login's host which directory the login uses, without creating anything, given the login: its
+        /// <see cref="RuntimeLogin.ConfigDirectory"/> resolved on the host, or, when it has none, the managed directory the
+        /// host assigns (<c>&lt;ManagedRoot&gt;/&lt;login id&gt;</c>). The host applies the ML-13.7 directory rules and
+        /// throws <see cref="ArgumentException"/> for a directory it refuses (relative, through a link, or missing outside
+        /// the home directory and the managed root). It runs on create and update for a directory on the Admiral host
+        /// (UT-08), and before an API key is written for a login with no directory, which then keeps the assigned one
+        /// (UT-02). Null (the default) checks nothing, and a key for a login with no directory has nowhere to go.
+        /// </summary>
+        public Func<RuntimeLogin, CancellationToken, Task<string?>>? DirectoryResolver { get; set; } = null;
+
+        /// <summary>
         /// Called with the recorded <c>login.renewal_failed</c> event when a login's idle renewal fails
         /// <see cref="RuntimeLoginRenewalApplier.NotifyAfterFailures"/> times in a row, for live delivery. Null delivers
         /// nothing live; the event log entry is written either way. Exceptions it throws are logged and swallowed.
@@ -127,6 +138,7 @@ namespace Armada.Core.Services
             await ValidateConfigurationAsync(login, token).ConfigureAwait(false);
             EnsureApiKeyVariable(login);
             await EnsureNameAvailableAsync(login, token).ConfigureAwait(false);
+            await CheckHostDirectoryAsync(login, token).ConfigureAwait(false);
 
             DateTime now = DateTime.UtcNow;
             login.Status = RuntimeLoginStatusEnum.Unverified;
@@ -206,6 +218,7 @@ namespace Armada.Core.Services
 
             bool hostOrRuntimeChanged = existing.Runtime != login.Runtime || !String.Equals(existing.HarborId, login.HarborId, StringComparison.Ordinal);
             bool sourceChanged = existing.Mode != login.Mode || !String.Equals(existing.ConfigDirectory, login.ConfigDirectory, StringComparison.Ordinal);
+            bool directoryChanged = !String.Equals(existing.ConfigDirectory, login.ConfigDirectory, StringComparison.Ordinal);
             RuntimeLogin? staleKey = existing.Mode == RuntimeLoginModeEnum.ApiKey && (sourceChanged || hostOrRuntimeChanged)
                 ? new RuntimeLogin { Id = existing.Id, TenantId = existing.TenantId, UserId = existing.UserId, Name = existing.Name, Runtime = existing.Runtime, HarborId = existing.HarborId, Mode = existing.Mode, ConfigDirectory = existing.ConfigDirectory }
                 : null;
@@ -222,6 +235,7 @@ namespace Armada.Core.Services
             await ValidateConfigurationAsync(existing, token).ConfigureAwait(false);
             if (sourceChanged || hostOrRuntimeChanged || apiKey != null) EnsureApiKeyVariable(existing);
             await EnsureNameAvailableAsync(existing, token).ConfigureAwait(false);
+            if (directoryChanged || hostOrRuntimeChanged) await CheckHostDirectoryAsync(existing, token).ConfigureAwait(false);
 
             if (hostOrRuntimeChanged)
             {
@@ -545,6 +559,31 @@ namespace Armada.Core.Services
             }
         }
 
+        private async Task CheckHostDirectoryAsync(RuntimeLogin login, CancellationToken token)
+        {
+            // UT-08: a directory on the Admiral host that can never work (relative, or missing outside the home directory
+            // and the managed root) is refused here instead of at sign-in. A Harbor may be offline at create time, so its
+            // logins' directories are checked on the Harbor when they are used.
+            Func<RuntimeLogin, CancellationToken, Task<string?>>? resolver = DirectoryResolver;
+            if (resolver == null || login.HarborId != null || login.Mode == RuntimeLoginModeEnum.HostDefault) return;
+            if (String.IsNullOrWhiteSpace(login.ConfigDirectory)) return;
+            await resolver(login, token).ConfigureAwait(false);
+        }
+
+        private async Task AssignKeyDirectoryAsync(RuntimeLogin login, CancellationToken token)
+        {
+            // UT-02: an API-key login created without a directory gets the managed directory its host assigns, so the key
+            // has a place on that host. The key itself still goes only to the host.
+            if (login.Mode != RuntimeLoginModeEnum.ApiKey || !String.IsNullOrWhiteSpace(login.ConfigDirectory)) return;
+            Func<RuntimeLogin, CancellationToken, Task<string?>>? resolver = DirectoryResolver;
+            if (resolver == null) return;
+            string? assigned = await resolver(login, token).ConfigureAwait(false);
+            if (String.IsNullOrWhiteSpace(assigned)) return;
+            login.ConfigDirectory = assigned;
+            if (login.HarborId == null) await EnsureDirectoryNotOtherTenantsAsync(login, token).ConfigureAwait(false);
+            _Logging.Info(_Header + "assigned the managed directory of runtime login " + login.Id + " on " + HostLabel(login.HarborId));
+        }
+
         private static bool SameKeyLocation(RuntimeLogin before, RuntimeLogin after)
         {
             return after.Mode == RuntimeLoginModeEnum.ApiKey
@@ -625,6 +664,7 @@ namespace Armada.Core.Services
         {
             if (ApiKeyWriter == null)
                 throw new InvalidOperationException("No host can store an API key for runtime login '" + login.Name + "' yet. Create the login without a key and set it once its host is connected.");
+            await AssignKeyDirectoryAsync(login, token).ConfigureAwait(false);
             await ApiKeyWriter(login, apiKey, token).ConfigureAwait(false);
             login.HasApiKey = true;
             login.ApiKeyPreview = apiKey;

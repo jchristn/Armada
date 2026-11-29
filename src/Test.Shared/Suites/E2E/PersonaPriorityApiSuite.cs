@@ -105,7 +105,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<string> CreateLoginAsync(HttpClient client, string name, CancellationToken token)
         {
-            string directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "armada-test-logins", name);
+            string directory = TestLoginPaths.For(name);
             using StringContent content = JsonHelper.ToJsonContent(new { Name = name, Runtime = "ClaudeCode", ConfigDirectory = directory });
             using HttpResponseMessage response = await client.PostAsync("/api/v1/runtime-logins", content, token).ConfigureAwait(false);
             string body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);

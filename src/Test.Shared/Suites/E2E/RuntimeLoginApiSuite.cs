@@ -91,9 +91,9 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.GetAsync("/api/v1/runtime-logins").ConfigureAwait(false), "anonymous");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Runtime = "ClaudeCode" })).ConfigureAwait(false), "name required");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "endpoint", Runtime = "ApiEndpoint" })).ConfigureAwait(false), "not a harness");
-                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "bad", Mode = "HostDefault", ConfigDirectory = TestLoginPaths.For("host-default") })).ConfigureAwait(false), "host default takes no directory");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "bad", Runtime = "ClaudeCode", Mode = "HostDefault", ConfigDirectory = TestLoginPaths.For("host-default") })).ConfigureAwait(false), "host default takes no directory");
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "opencode-key", Runtime = "OpenCode", Mode = "ApiKey" })).ConfigureAwait(false), "OpenCode has no default API key variable");
-                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "cap", MaxConcurrentMissions = 99 })).ConfigureAwait(false), "cap out of range");
+                AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "cap", Runtime = "ClaudeCode", MaxConcurrentMissions = 99 })).ConfigureAwait(false), "cap out of range");
                 AssertStatusCode(HttpStatusCode.Conflict, await a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "personal", Runtime = "ClaudeCode" })).ConfigureAwait(false), "duplicate name on the host");
 
                 HttpResponseMessage updated = await a.PutAsync("/api/v1/runtime-logins/" + foundation.Id, JsonHelper.ToJsonContent(new { Notes = "Foundation account", MaxConcurrentMissions = 0 })).ConfigureAwait(false);
@@ -469,7 +469,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlg-usage-a", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                string directory = Path.Combine(Path.GetTempPath(), "armada-test-logins", "usage-" + Guid.NewGuid().ToString("N"));
+                string directory = TestLoginPaths.For("usage-" + Guid.NewGuid().ToString("N"));
                 RuntimeLogin login = await CreateAsync(a, new { Name = "usage-personal", Runtime = "ClaudeCode", ConfigDirectory = directory }).ConfigureAwait(false);
                 HttpResponseMessage captain = await a.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "usage-captain", Runtime = "ClaudeCode", LoginId = login.Id })).ConfigureAwait(false);
                 AssertTrue(captain.IsSuccessStatusCode, "bind a captain: " + await captain.Content.ReadAsStringAsync().ConfigureAwait(false));

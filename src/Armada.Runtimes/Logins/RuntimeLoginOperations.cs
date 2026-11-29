@@ -80,6 +80,7 @@ namespace Armada.Runtimes.Logins
 
         #region Private-Members
 
+        private static readonly Regex _ParameterSuffix = new Regex(@"\s*\(Parameter '[^']*'\)$", RegexOptions.CultureInvariant);
         private static readonly Regex _DuplicateWarning = new Regex("Same account as .*? on this host: quotas are shared\\.", RegexOptions.CultureInvariant);
         private readonly string _Header = "[RuntimeLoginOperations] ";
         private readonly RuntimeLoginService _Logins;
@@ -200,6 +201,41 @@ namespace Armada.Runtimes.Logins
                 ? reply.NoteDetails
                 : reply.Notes.Select(n => RuntimeLoginSignInNotes.FromText(n)));
             return signIn;
+        }
+
+        /// <summary>
+        /// Ask the login's host which directory the login uses (<see cref="RuntimeLoginService.DirectoryResolver"/>): its
+        /// directory resolved on the host, or the managed directory the host assigns when it has none. Nothing is created
+        /// and nothing is stored (UX2-T20). The host applies the ML-13.7 rules: a relative path, a path through a link,
+        /// or a missing directory outside the host's home and managed root is refused.
+        /// </summary>
+        /// <param name="login">The login, not yet stored or with its new values.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The absolute directory on the host, or null for a host default login.</returns>
+        /// <exception cref="ArgumentNullException">login is null.</exception>
+        /// <exception cref="ArgumentException">The host refused the directory; the parameter is ConfigDirectory.</exception>
+        /// <exception cref="RuntimeLoginHostUnreachableException">The login's Harbor is not connected or did not answer.</exception>
+        /// <exception cref="NotSupportedException">The login's Harbor does not support runtime logins.</exception>
+        public async Task<string?> ResolveDirectoryAsync(RuntimeLogin login, CancellationToken token = default)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            if (login.Mode == RuntimeLoginModeEnum.HostDefault) return null;
+            HarborRuntimeLoginSignInRequest request = new HarborRuntimeLoginSignInRequest
+            {
+                RequestId = NewRequestId(),
+                LoginId = login.Id,
+                Runtime = login.Runtime,
+                Name = login.Name,
+                Mode = login.Mode,
+                ConfigDirectory = String.IsNullOrWhiteSpace(login.ConfigDirectory) ? null : login.ConfigDirectory,
+                ManagedRoot = RequestedManagedRoot()
+            };
+
+            HarborRuntimeLoginReply reply = await SendAsync(login.HarborId, request, _HarborTimeoutMs, token).ConfigureAwait(false);
+            if (!reply.Success && reply.ErrorKind == RuntimeLoginHostErrorEnum.InvalidRequest)
+                throw new ArgumentException(_ParameterSuffix.Replace(reply.Error ?? "The login's host refused the directory.", ""), "ConfigDirectory");
+            HarborRuntimeLoginSignInResult result = (HarborRuntimeLoginSignInResult)Require(reply, login.Id, "directory check");
+            return String.IsNullOrWhiteSpace(result.ConfigDirectory) ? null : result.ConfigDirectory;
         }
 
         /// <inheritdoc />

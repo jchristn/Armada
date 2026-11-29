@@ -62,8 +62,11 @@ for name in personal@example.com foundation@example.org work@example.net; do
 done
 ```
 
-With no `ConfigDirectory`, the host assigns a managed directory under `RuntimeLogins.ManagedRoot`, named after the
-login id. With the default setting the root is under the host's data directory: `<data directory>/logins` on the
+`Runtime` is required; a create without it is `400`. With no `ConfigDirectory`, the host assigns a managed directory
+under `RuntimeLogins.ManagedRoot`, named after the login id. A `ConfigDirectory` you give for a login on the Admiral host
+is checked when you create or change the login: a relative path, or a directory that does not exist outside the host
+user's home and `ManagedRoot`, is `400` with the reason. A Harbor login's directory is checked on the Harbor when it is
+used. With the default setting the root is under the host's data directory: `<data directory>/logins` on the
 Admiral (`~/.armada/logins`, or under `ARMADA_DATA_DIR` when that is set) and `~/.armada/logins` on a Harbor (under
 `ARMADA_HARBOR_HOME` when that is set). Adding a login, or showing its sign-in commands, writes nothing on the host:
 the directory is created when the sign-in command runs (owner-only on macOS and Linux) or Armada opens a sign-in
@@ -266,7 +269,9 @@ You send the key once, on create (`apiKey` in the body) or later with `PUT /api/
 Admiral forwards it to the login's host (a local write on the Admiral host, or a Harbor message) and keeps only
 `HasApiKey`, a four-character `ApiKeyPreview` and `ApiKeyUpdatedUtc`. On the host the key is written into the login's
 directory, owner-only, in a file named `armada-api-key`; for Codex it is also written as `auth.json` in the CLI's API-key
-form. The key never appears in an API response, the database, logs, events, telemetry, the black box or request
+form. A login created without `ConfigDirectory` gets its directory when the key is first written: the host assigns the
+managed directory `<ManagedRoot>/<login id>` and creates it owner-only, so create-with-key works in one step on every
+surface (REST, MCP, the CLI's `add --api-key-stdin`, the dashboard and the TUI), and so does a key set later. The key never appears in an API response, the database, logs, events, telemetry, the black box or request
 history (the body of the api-key route is replaced with a redaction marker). At launch the host reads the file and sets
 exactly one variable in the child process environment, never on the command line and never through a shell:
 

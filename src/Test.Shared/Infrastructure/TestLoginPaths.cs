@@ -20,12 +20,14 @@ namespace Test.Shared.Infrastructure
         public static readonly string DefaultManagedRoot = "~/.armada/logins";
 
         /// <summary>
-        /// Root of the throwaway login tree under the system temp directory. Nothing creates it ahead of time.
+        /// Root of the throwaway login tree under the system temp directory, created by <see cref="For"/>.
         /// </summary>
         public static string Root => Path.Combine(Path.GetTempPath(), "armada-test-logins");
 
         /// <summary>
-        /// A login directory under <see cref="Root"/>.
+        /// A login directory under <see cref="Root"/>, created (empty) when missing. A server refuses a missing login
+        /// directory outside the host's home and managed root when the login is created (ML-13.7, UT-08), and the temp
+        /// directory is neither, so the directory exists before a test hands it to a server.
         /// </summary>
         /// <param name="name">Directory name.</param>
         /// <returns>The absolute path.</returns>
@@ -33,7 +35,9 @@ namespace Test.Shared.Infrastructure
         public static string For(string name)
         {
             if (String.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
-            return Path.Combine(Root, name);
+            string directory = Path.Combine(Root, name);
+            Directory.CreateDirectory(directory);
+            return directory;
         }
 
         /// <summary>

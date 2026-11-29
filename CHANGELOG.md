@@ -128,6 +128,16 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 - **Creating a login requires `Runtime` (UT-14).** `POST /api/v1/runtime-logins` and MCP `create_runtime_login`
   without a runtime answer `400` ("Runtime is required") instead of silently making a Claude Code login. Every
   first-party client (dashboard, mobile, VS Code, Helm, TUI, SDK, Postman) already sends it.
+- **API-key logins can be created in one step on every surface (UT-02).** Creating an `ApiKey` login with a key and
+  no `ConfigDirectory` (REST, MCP, `armada runtime-login add --api-key-stdin`, the dashboard Add login wizard, the TUI),
+  or setting the key later with `PUT .../api-key` (also the mobile key sheet), now asks the login's host for its managed
+  directory `<ManagedRoot>/<login id>` and writes the key there owner-only, instead of answering 400 "has no config
+  directory on its host". The key still goes only to the login's host; the Admiral keeps the preview.
+- **Login directories that can never work are refused when they are set (UT-08).** On create and update, a
+  `ConfigDirectory` for a login on the Admiral host is checked on that host: a relative path, or a missing directory
+  outside the host user's home and `ManagedRoot`, is `400` naming the problem (field `ConfigDirectory`) instead of
+  failing later at sign-in and verify. Nothing is created by the check. A Harbor login's directory is still checked on
+  the Harbor when it is used.
 
 ### Antigravity runtime
 

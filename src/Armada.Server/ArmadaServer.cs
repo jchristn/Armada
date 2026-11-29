@@ -515,6 +515,9 @@ namespace Armada.Server
             Armada.Runtimes.Logins.RuntimeLoginHostOperations loginHostOps = new Armada.Runtimes.Logins.RuntimeLoginHostOperations();
             loginHostOps.Prober.DefaultTimeoutSeconds = _Settings.RuntimeLogins.ProbeTimeoutSeconds;
             Armada.Runtimes.Logins.RuntimeLoginOperations loginOperations = new Armada.Runtimes.Logins.RuntimeLoginOperations(_RuntimeLogins, _Database, _Settings.RuntimeLogins, loginHostOps, _HarborConnectionManager, _Logging);
+            // UT-02, UT-08: a login's directory is checked on its host when it is set, and an API-key login without one gets
+            // the managed directory its host assigns before the key is written there.
+            _RuntimeLogins.DirectoryResolver = loginOperations.ResolveDirectoryAsync;
             // A sign-in terminal for an Admiral-host login opens only when the operator allowed it and this process runs in a
             // desktop session; by default an Admiral (a service, a container, a remote server) opens none.
             loginHostOps.TerminalLauncher = new Armada.Runtimes.Logins.RuntimeLoginTerminalLauncher(loginHostOps, Path.Combine(_Settings.DataDirectory, "login-terminals"))
