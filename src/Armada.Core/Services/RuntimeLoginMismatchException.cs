@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
     /// Raised when a captain cannot run as a runtime login: the login does not exist in the captain's tenant, it
@@ -51,6 +52,20 @@ namespace Armada.Core.Services
             Reason = reason;
             LoginId = loginId ?? String.Empty;
             CaptainId = captainId;
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The <c>Data</c> of the 400 answered for this mismatch on every REST route: <see cref="ErrorCode"/>, the login
+        /// and the reason.
+        /// </summary>
+        /// <returns>The error detail.</returns>
+        public RuntimeLoginErrorDetail ToErrorDetail()
+        {
+            return new RuntimeLoginErrorDetail { Code = ErrorCode, LoginId = LoginId, Reason = Reason.ToString() };
         }
 
         #endregion

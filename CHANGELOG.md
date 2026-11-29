@@ -122,6 +122,9 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 - **The three-account walkthrough runs as written (UT-07).** Step 4 of "Three Claude accounts on one machine" in
   RUNTIME_LOGINS.md now creates each captain with its login (`POST /api/v1/captains` with `Name`, `Runtime` and
   `LoginId`, or `armada captain add <name> --runtime claude --login <login>`) before showing how to bind an existing one.
+- **Captain and login mismatch carries its code on every REST route (UT-09).** `POST` and `PUT /api/v1/captains`
+  with a `LoginId` of another runtime or host answer `400` with `Data.Code` `RuntimeLoginMismatch`, `LoginId` and
+  `Reason`, the same shape as the login routes, instead of a message alone.
 
 ### Antigravity runtime
 

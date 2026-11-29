@@ -325,7 +325,7 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = busy.Message, Data = new RuntimeLoginErrorDetail { Code = "RuntimeLoginBusy", LoginId = busy.LoginId, RunningMissionIds = busy.RunningMissionIds.Take(CollectionLimits.MaxLinkedIds).ToList() } };
                 case RuntimeLoginMismatchException mismatch:
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = mismatch.Message, Data = new RuntimeLoginErrorDetail { Code = RuntimeLoginMismatchException.ErrorCode, LoginId = mismatch.LoginId, Reason = mismatch.Reason.ToString() } };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = mismatch.Message, Data = mismatch.ToErrorDetail() };
                 case RuntimeLoginConflictException conflict:
                     req.Http.Response.StatusCode = 400;
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = conflict.Message, Data = new RuntimeLoginErrorDetail { Code = "RuntimeLoginConflict" } };
