@@ -1,0 +1,52 @@
+# Store screenshots (store/README.md): fresh install, add the demo Admiral (src/Armada.DemoSeed) as a server and sign
+# in as its non-admin reviewer. SERVER_URL is the Admiral as the device reaches it; REVIEWER_PASSWORD is the password
+# the demo was seeded with. Ends on Ask Armada.
+appId: ${APP_ID}
+name: 01-store-sign-in
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "profile-url"
+    timeout: 60000
+- tapOn:
+    id: "profile-url"
+- runFlow: ../common/dismiss-keyboard-tips.yaml
+- tapOn:
+    id: "profile-url"
+- inputText: ${SERVER_URL}
+- pressKey: Enter
+- tapOn:
+    id: "profile-save"
+- extendedWaitUntil:
+    visible:
+      id: "sign-in-email"
+    timeout: 20000
+- tapOn:
+    id: "sign-in-email"
+- inputText: "reviewer@example.com"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "sign-in-password"
+    timeout: 20000
+- tapOn:
+    id: "sign-in-password"
+- inputText: ${REVIEWER_PASSWORD}
+- pressKey: Enter
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "push-prompt-later"
+          timeout: 20000
+      - tapOn:
+          id: "push-prompt-later"
+- extendedWaitUntil:
+    visible:
+      id: "ask-screen"
+    timeout: 20000
