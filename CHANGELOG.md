@@ -308,6 +308,8 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   existing sign-ins" instead, and "Discover existing logins" still searches at once. Request history stores
   `[OMITTED: host account discovery]` instead of the `GET /api/v1/runtime-logins/discover` response body. Mobile has
   no discovery, and VS Code discovers only from its explicit command.
+- **CAPTAIN_ROUTING.md describes the target pickers (UT-16).** The Strict section no longer says the pickers are still
+  being built; it lists the picker on the dashboard, mobile, TUI, VS Code and Helm and their Strict defaults.
 
 ### Deprecated
 
