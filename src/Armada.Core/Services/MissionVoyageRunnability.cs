@@ -1,5 +1,7 @@
 namespace Armada.Core.Services
 {
+    using System;
+    using System.Diagnostics.CodeAnalysis;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -23,7 +25,7 @@ namespace Armada.Core.Services
         /// <param name="voyage">The mission's voyage, or null.</param>
         /// <returns>True when the voyage is settled and the mission is not a rescue.</returns>
         /// <exception cref="ArgumentNullException">The mission is null.</exception>
-        public static bool StopsMission(Mission mission, Voyage? voyage)
+        public static bool StopsMission(Mission mission, [NotNullWhen(true)] Voyage? voyage)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (voyage == null || !IsSettled(voyage.Status)) return false;
