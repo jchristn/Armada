@@ -222,7 +222,7 @@ namespace Test.Shared.Suites.Services
                     stub.Replies["GET " + Logins + "/rlg_a"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Login("rlg_a", "personal", "personal@example.com")));
                     stub.Replies["POST " + Logins + "/rlg_a/verify"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Login("rlg_a", "personal", "personal@example.com", RuntimeLoginStatusEnum.SignedOut)));
                     HelmCliRun run = await Run(stub, "runtime-login", "verify", "rlg_a").ConfigureAwait(false);
-                    AssertEqual(2, run.ExitCode, "non-zero when not signed in");
+                    AssertEqual(3, run.ExitCode, "UT-13: 3 when not signed in, distinct from 2 for an unreachable Admiral");
                     AssertContains("Signed out", run.Output);
                     AssertContains("armada runtime-login sign-in rlg_a", run.Output, "next step");
                 }
@@ -242,6 +242,31 @@ namespace Test.Shared.Suites.Services
                     HelmCliRun removed = await Run(stub, "runtime-login", "remove", "rlg_a", "--unbind", "--yes").ConfigureAwait(false);
                     AssertEqual(0, removed.ExitCode, removed.StandardError + removed.Output);
                     AssertContains("host default login", removed.Output, "captains unbound");
+                }
+            }));
+
+            cases.Add(CaseAsync("remove_without_terminal_asks_for_yes", "UT-13: remove without a terminal and without --yes says to pass --yes, exits 1 and sends no delete", TestTags.Negative, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    stub.Replies["GET " + Logins + "/rlg_a"] = StubAdmiralReply.Json(ArmadaJson.Serialize(Login("rlg_a", "personal", "personal@example.com")));
+                    HelmCliRun run = await RunWithInput(stub, "", "runtime-login", "remove", "rlg_a").ConfigureAwait(false);
+                    AssertEqual(1, run.ExitCode, run.StandardError + run.Output);
+                    AssertContains("--yes", run.StandardError, "names the option");
+                    AssertFalse(run.StandardError.Contains("non-interactive mode", StringComparison.Ordinal), "no Spectre prompt failure");
+                    AssertFalse(stub.Requests().Any(r => r.Method == "DELETE"), "nothing deleted");
+                }
+            }));
+
+            cases.Add(CaseAsync("admiral_refusal_exits_one", "UT-13: a request the Admiral refuses prints its message and exits 1, like a login that is not found", TestTags.Negative, async () =>
+            {
+                using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
+                {
+                    stub.Replies["POST " + Logins] = StubAdmiralReply.Json("{\"Error\":\"Conflict\",\"Message\":\"A ClaudeCode login named 'personal' already exists on the Admiral host.\",\"Data\":{\"Code\":\"DuplicateEntity\"}}", 409);
+                    HelmCliRun run = await RunHandled(stub, "runtime-login", "add", "personal", "--runtime", "claude", "--no-verify").ConfigureAwait(false);
+                    AssertEqual(1, run.ExitCode, run.StandardError + run.Output);
+                    AssertContains("already exists", run.StandardError, "server message");
+                    AssertContains("DuplicateEntity", run.StandardError, "stable code");
                 }
             }));
 

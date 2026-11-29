@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Skip the confirmation.
         /// </summary>
-        [Description("Do not ask for confirmation")]
+        [Description("Do not ask for confirmation (required without a terminal)")]
         [CommandOption("--yes|-y")]
         public bool Yes { get; set; } = false;
     }

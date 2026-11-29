@@ -17,7 +17,7 @@ namespace Armada.Helm.Commands
     public class RuntimeLoginDiscoverCommand : RuntimeLoginCommandBase<RuntimeLoginDiscoverSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginDiscoverSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginDiscoverSettings settings, CancellationToken cancellationToken)
         {
             string path = "/api/v1/runtime-logins/discover" + (String.IsNullOrWhiteSpace(settings.Harbor) ? "" : "?harborId=" + Uri.EscapeDataString(settings.Harbor.Trim()));
             RuntimeLoginDiscoveryResult? result = await GetAsync<RuntimeLoginDiscoveryResult>(path).ConfigureAwait(false);

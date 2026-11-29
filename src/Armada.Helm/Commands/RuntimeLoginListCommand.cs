@@ -22,7 +22,7 @@ namespace Armada.Helm.Commands
     public class RuntimeLoginListCommand : RuntimeLoginCommandBase<RuntimeLoginListSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginListSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginListSettings settings, CancellationToken cancellationToken)
         {
             List<string> query = new List<string>();
             if (!String.IsNullOrWhiteSpace(settings.Runtime))

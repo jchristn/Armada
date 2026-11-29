@@ -18,7 +18,7 @@ namespace Armada.Helm.Commands
     public class RuntimeLoginAdoptCommand : RuntimeLoginCommandBase<RuntimeLoginAdoptSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginAdoptSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginAdoptSettings settings, CancellationToken cancellationToken)
         {
             AgentRuntimeEnum runtime = AgentRuntimeEnum.ClaudeCode;
             if (settings.Runtime != null && !AgentRuntimeParser.TryParse(settings.Runtime, out runtime))

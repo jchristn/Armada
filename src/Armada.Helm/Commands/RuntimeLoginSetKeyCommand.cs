@@ -17,7 +17,7 @@ namespace Armada.Helm.Commands
     public class RuntimeLoginSetKeyCommand : RuntimeLoginCommandBase<RuntimeLoginIdSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginIdSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginIdSettings settings, CancellationToken cancellationToken)
         {
             string? key = HelmSecretInput.Read("API key for " + settings.Login + " (input hidden):");
             if (key == null)

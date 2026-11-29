@@ -26,7 +26,7 @@ namespace Armada.Helm.Commands
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>0 when a terminal opened, 1 when the login is unknown or the host could not open one.</returns>
         /// <exception cref="ArgumentNullException">Thrown when settings is null.</exception>
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginIdSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginIdSettings settings, CancellationToken cancellationToken)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             RuntimeLogin? login = await RequireLoginAsync(settings.Login).ConfigureAwait(false);

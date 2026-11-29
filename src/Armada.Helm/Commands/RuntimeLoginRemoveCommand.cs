@@ -12,13 +12,13 @@ namespace Armada.Helm.Commands
 
     /// <summary>
     /// Delete a runtime login. Bound captains move to <c>--replacement</c> or return to the host default login with
-    /// <c>--unbind</c>; with neither, the Admiral refuses and names them.
+    /// <c>--unbind</c>; with neither, the Admiral refuses and names them. Without a terminal, <c>--yes</c> is required.
     /// </summary>
     [Description("Remove a runtime login (--replacement or --unbind for bound captains)")]
     public class RuntimeLoginRemoveCommand : RuntimeLoginCommandBase<RuntimeLoginRemoveSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginRemoveSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginRemoveSettings settings, CancellationToken cancellationToken)
         {
             if (settings.Unbind && !String.IsNullOrWhiteSpace(settings.Replacement))
             {
@@ -44,8 +44,9 @@ namespace Armada.Helm.Commands
                 effect = "Its captains return to the host default login.";
             }
 
-            if (!settings.Yes && !IsJsonMode(settings) && !AnsiConsole.Confirm("Remove runtime login [bold]" + Markup.Escape(login.Name) + "[/]? " + Markup.Escape(effect)))
-                return 1;
+            if (!settings.Yes && !IsJsonMode(settings)
+                && !ConfirmOrExplain("Remove runtime login [bold]" + Markup.Escape(login.Name) + "[/]? " + Markup.Escape(effect), "remove runtime login " + login.Name))
+                return RuntimeLoginExitCodes.Failed;
 
             string path = LoginPath(login.Id) + (query.Count == 0 ? "" : "?" + String.Join("&", query));
             RuntimeLoginDeleteResult? result = await DeleteWithResultAsync<RuntimeLoginDeleteResult>(path).ConfigureAwait(false);

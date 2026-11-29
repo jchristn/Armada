@@ -4649,7 +4649,8 @@ covers every route above; each takes a login ID or name and `--json`. `armada ru
 claude` creates the login, prints the sign-in commands for the host's shell, and verifies when you press Enter (or pass
 `--verify`). `set-key` and `add --api-key-stdin` read the API key from standard input only, never from an argument
 (`armada runtime-login set-key billing < key.txt`), and print only its preview. `armada runtime-login remove <login>
---replacement <login>` or `--unbind` handles bound captains. `armada captain add|update --login <id|name>` binds a
+--replacement <login>` or `--unbind` handles bound captains; without a terminal it needs `--yes`. Exit codes are listed
+in [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#scripting-the-cli). `armada captain add|update --login <id|name>` binds a
 captain (`--host-default` unbinds it), and `armada captain list --login <id|name>` filters by login and shows a Login
 column. Over REST, `PUT /api/v1/captains/{id}` with `{"LoginId": null}` (or `""`) unbinds a captain and keeps its other
 fields; an omitted `LoginId` keeps the binding. The .NET client sends that body with

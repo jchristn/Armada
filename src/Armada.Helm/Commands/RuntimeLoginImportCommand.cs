@@ -17,7 +17,7 @@ namespace Armada.Helm.Commands
     public class RuntimeLoginImportCommand : RuntimeLoginCommandBase<RuntimeLoginImportSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginImportSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginImportSettings settings, CancellationToken cancellationToken)
         {
             RuntimeLogin? login = await RequireLoginAsync(settings.Login).ConfigureAwait(false);
             if (login == null) return 1;

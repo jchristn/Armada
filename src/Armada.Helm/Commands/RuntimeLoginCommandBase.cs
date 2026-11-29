@@ -3,7 +3,9 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Net;
     using System.Net.Http;
+    using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
@@ -12,12 +14,59 @@ namespace Armada.Helm.Commands
 
     /// <summary>
     /// Shared plumbing for the <c>armada runtime-login</c> commands: resolve a login by ID or name and print why when
-    /// none matches.
+    /// none matches, ask for confirmation only on a terminal, and exit with <see cref="RuntimeLoginExitCodes"/>: a
+    /// request the Admiral refused prints its message and exits <see cref="RuntimeLoginExitCodes.Failed"/>, the same as a
+    /// login that is not found.
     /// </summary>
     /// <typeparam name="TSettings">Settings type.</typeparam>
     public abstract class RuntimeLoginCommandBase<TSettings> : BaseCommand<TSettings> where TSettings : CommandSettings
     {
+        #region Public-Methods
+
+        /// <inheritdoc />
+        public sealed override async Task<int> ExecuteAsync(CommandContext context, TSettings settings, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await RunAsync(context, settings, cancellationToken).ConfigureAwait(false);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode.HasValue && ex.StatusCode != HttpStatusCode.Unauthorized && ex.StatusCode != HttpStatusCode.Forbidden)
+            {
+                HelmConsole.Error.MarkupLine("[red]Error:[/] " + Markup.Escape(ex.Message));
+                return RuntimeLoginExitCodes.Failed;
+            }
+        }
+
+        #endregion
+
         #region Protected-Methods
+
+        /// <summary>
+        /// Run the command.
+        /// </summary>
+        /// <param name="context">Command context.</param>
+        /// <param name="settings">Settings.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>A <see cref="RuntimeLoginExitCodes"/> value.</returns>
+        protected abstract Task<int> RunAsync(CommandContext context, TSettings settings, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Ask a yes/no question on the terminal, or, when there is none to ask on (standard input redirected, or no
+        /// interactive console), print that <c>--yes</c> is needed and decline.
+        /// </summary>
+        /// <param name="question">Question, as Spectre markup.</param>
+        /// <param name="action">What the command would do, for the message, for example "remove runtime login work".</param>
+        /// <returns>True to go ahead.</returns>
+        protected static bool ConfirmOrExplain(string question, string action)
+        {
+            if (!AnsiConsole.Profile.Capabilities.Interactive || Console.IsInputRedirected)
+            {
+                HelmConsole.Error.MarkupLine("[red]Not confirmed: there is no terminal to ask whether to " + Markup.Escape(action) + ". Pass --yes (-y) to go ahead without a prompt.[/]");
+                return false;
+            }
+
+            return AnsiConsole.Confirm(question);
+        }
 
         /// <summary>
         /// The login named by an ID or name, or null after printing why none matched.

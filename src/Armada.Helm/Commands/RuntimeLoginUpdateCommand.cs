@@ -19,7 +19,7 @@ namespace Armada.Helm.Commands
     public class RuntimeLoginUpdateCommand : RuntimeLoginCommandBase<RuntimeLoginUpdateSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginUpdateSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginUpdateSettings settings, CancellationToken cancellationToken)
         {
             RuntimeLoginRequest request = new RuntimeLoginRequest();
             if (settings.Mode != null)

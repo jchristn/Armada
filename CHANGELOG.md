@@ -113,6 +113,12 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   `ARMADA_HARBOR_HOME` when that is set. Adding a login or showing its sign-in commands no longer creates
   `~/.armada/logins/<id>`: the sign-in command creates the directory owner-only when it runs, and the terminal opener
   creates it before it starts (UX2-T20).
+- **`armada runtime-login` scripts cleanly (UT-13).** `remove` without a terminal and without `--yes` removes
+  nothing, says to pass `--yes` (`-y`) and exits 1, instead of failing at the prompt with exit 255. Every subcommand
+  exits 0 when done, 1 when it did not act (a bad option, a login not found, a declined confirmation or a request the
+  Admiral refused, whose message and code go to standard error), 2 when the Admiral cannot be reached or rejects the
+  credential, and 3 when `verify` finds the login not signed in (it was 2, the same as an unreachable Admiral). The codes
+  are in [RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md#scripting-the-cli).
 
 ### Antigravity runtime
 

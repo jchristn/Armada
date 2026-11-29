@@ -19,7 +19,7 @@ namespace Armada.Helm.Commands
         #region Public-Methods
 
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, RuntimeLoginIdSettings settings, CancellationToken cancellationToken)
+        protected override async Task<int> RunAsync(CommandContext context, RuntimeLoginIdSettings settings, CancellationToken cancellationToken)
         {
             RuntimeLogin? login = await RequireLoginAsync(settings.Login).ConfigureAwait(false);
             if (login == null) return 1;
@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
 
             if (verified == null) return 1;
             WriteResult(verified);
-            return verified.Status == RuntimeLoginStatusEnum.SignedIn ? 0 : 2;
+            return verified.Status == RuntimeLoginStatusEnum.SignedIn ? RuntimeLoginExitCodes.Success : RuntimeLoginExitCodes.NotSignedIn;
         }
 
         /// <summary>

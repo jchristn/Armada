@@ -136,6 +136,20 @@ From here, a mission dispatched to any of the three captains runs under the boun
 the login and the account email observed at launch. To let Armada choose, dispatch with a captain target of kind
 `Runtime` and strategy `MostRemainingAllowance`; see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
+### Scripting the CLI
+
+Every `armada runtime-login` subcommand exits with the same codes:
+
+| Exit | Meaning |
+|---|---|
+| `0` | Done (`verify`: the login is signed in) |
+| `1` | Not done: an invalid option, no login with that ID or name, a confirmation that was declined, or a request the Admiral refused (its message and `Data.Code` are on standard error) |
+| `2` | The Admiral could not be reached, or it rejected the credential |
+| `3` | `verify` checked the login, and it is not signed in |
+
+`remove` asks for confirmation only on a terminal. Without one (standard input redirected, as in a script or CI job),
+it removes nothing, says to pass `--yes` (`-y`) and exits `1`.
+
 ## Other ways to get a login
 
 Signing in fresh is the cleanest route, but it is not the only one.
