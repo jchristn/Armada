@@ -316,6 +316,8 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 - **TUI login page (UT-18).** `t` (Open sign-in terminal) is offered for every login that signs in; when the host
   cannot open a terminal it says so and points at the sign-in command instead of doing nothing. The add form's
   directory hint no longer claims `~/.armada/logins` (the managed root follows `ARMADA_DATA_DIR`).
+- **`armada doctor` summary reflects warnings (UT-19).** A run with WARN rows and no failures ends with "No failures,
+  N warning(s)" instead of "All checks passed."; failures still set exit code 1 and warnings still exit 0.
 
 ### Deprecated
 
