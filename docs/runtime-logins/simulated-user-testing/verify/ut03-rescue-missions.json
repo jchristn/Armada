@@ -1,0 +1,34 @@
+[
+  {
+    "Id": "msn_mx1d3xp1_QOwDU8mdxxO",
+    "Title": "[Rescue] T task 1",
+    "Status": "Complete",
+    "VoyageId": "vyg_mx1d3r94_SWMmcwUn9Ex",
+    "CaptainId": "cpt_mx1cila3_O3EdHrjdZfL",
+    "CaptainTarget": {
+      "Kind": "Runtime",
+      "Runtime": "ClaudeCode",
+      "Strategy": "MostRemainingAllowance",
+      "Strict": true
+    },
+    "IsRescue": true,
+    "RescueOfMissionId": "msn_mx1d3r95_XK9QG4XhQy0",
+    "FailureReason": null
+  },
+  {
+    "Id": "msn_mx1d3r95_XK9QG4XhQy0",
+    "Title": "T task 1",
+    "Status": "Complete",
+    "VoyageId": "vyg_mx1d3r94_SWMmcwUn9Ex",
+    "CaptainId": "cpt_mx1cilb0_OVfVItsirm1",
+    "CaptainTarget": {
+      "Kind": "Runtime",
+      "Runtime": "ClaudeCode",
+      "Strategy": "MostRemainingAllowance",
+      "Strict": true
+    },
+    "IsRescue": false,
+    "RescueOfMissionId": null,
+    "FailureReason": "Resolved by landed rescue msn_mx1d3xp1_QOwDU8mdxxO. Prior failure: Agent process exited with code 1\nRemediation: The runtime reported no provider error. Inspect the mission log for the last model turn and tool call; if the cause is a provider message Armada does not recognize, report it so it can be classified."
+  }
+]

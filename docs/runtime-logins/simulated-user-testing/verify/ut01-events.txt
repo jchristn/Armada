@@ -1,0 +1,54 @@
+04:39:49 captain.process_exited msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Agent process 28598 exited with code 0 for captain claude-personal
+04:39:49 mission.branch_verified msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Branch armada/claude-personal/msn_mx1cnkmk_MUowCCKiC9f in $W/data/repos/demo.git holds the produced commit 2774a2602a03e6c8da6372c31b0bce4a55b2a24c.
+04:39:49 mission.contract_repaired msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Contract repaired (CompletionLineMissing): J3 task 2
+04:39:49 mission.stage_check msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Stage check for mission msn_mx1cnkmk_MUowCCKiC9f (claude-personal) skipped (NoCommands)
+04:39:49 mission.stage_check_started msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Stage check queued or running for msn_mx1cnkmk_MUowCCKiC9f
+04:39:49 mission.status_changed msn_mx1cnkmk_cKg9WS9eXym cpt_mx1cila3_O3EdHrjdZfL Mission Assigned to cpt_mx1cila3_O3EdHrjdZfL: J3 task 4
+04:39:49 mission.status_changed msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Mission Verifying: J3 task 2
+04:39:49 mission.status_changed msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Mission WorkProduced: J3 task 2
+04:39:49 mission.work_produced msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Work produced: J3 task 2
+04:39:50 captain.launched msn_mx1cnkmk_cKg9WS9eXym cpt_mx1cila3_O3EdHrjdZfL Agent process started for captain claude-personal as runtime login personal@example.com (rlg_mx1cib72_Tsuf78vcEHo)
+04:39:50 captain.process_exited msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Agent process 28634 exited with code 0 for captain claude-foundation
+04:39:50 captain.process_exited msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Agent process 28668 exited with code 0 for captain claude-work
+04:39:50 dock.reclaimed msn_mx1cnkmk_MUowCCKiC9f  Reclaimed dock dck_mx1cnko0_5TVF02wd5z8 for MissionCompletion (mission msn_mx1cnkmk_MUowCCKiC9f Complete)
+04:39:50 mission.branch_verified msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Branch armada/claude-foundation/msn_mx1cnkm3_T0E0i6Urcq1 in $W/data/repos/demo.git holds the produced commit d400117af91b4b5c5a0af20c796e8f803c9a35d9.
+04:39:50 mission.branch_verified msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Branch armada/claude-work/msn_mx1cnkmk_YtAH2bkd0GD in $W/data/repos/demo.git holds the produced commit 2c7ebc72298e3a28a89ff9c9d491731716c308b1.
+04:39:50 mission.completed msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Mission completed: J3 task 2
+04:39:50 mission.contract_repaired msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Contract repaired (CompletionLineMissing): J3 task 1
+04:39:50 mission.contract_repaired msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Contract repaired (CompletionLineMissing): J3 task 3
+04:39:50 mission.landing_verification msn_mx1cnkmk_MUowCCKiC9f  Landing verification Skipped at 2774a2602a03e6c8da6372c31b0bce4a55b2a24c
+04:39:50 mission.stage_check msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Stage check for mission msn_mx1cnkm3_T0E0i6Urcq1 (claude-foundation) skipped (NoCommands)
+04:39:50 mission.stage_check msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Stage check for mission msn_mx1cnkmk_YtAH2bkd0GD (claude-work) skipped (NoCommands)
+04:39:50 mission.stage_check_started msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Stage check queued or running for msn_mx1cnkm3_T0E0i6Urcq1
+04:39:50 mission.stage_check_started msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Stage check queued or running for msn_mx1cnkmk_YtAH2bkd0GD
+04:39:50 mission.status_changed msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Mission Verifying: J3 task 1
+04:39:50 mission.status_changed msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Mission WorkProduced: J3 task 1
+04:39:50 mission.status_changed msn_mx1cnkmk_cKg9WS9eXym cpt_mx1cila3_O3EdHrjdZfL Mission InProgress: J3 task 4
+04:39:50 mission.status_changed msn_mx1cnkmk_ejTkZ45gHgg cpt_mx1cilb0_OVfVItsirm1 Mission Assigned to cpt_mx1cilb0_OVfVItsirm1: J3 task 5
+04:39:50 mission.status_changed msn_mx1cnkmk_MUowCCKiC9f cpt_mx1cila3_O3EdHrjdZfL Mission Complete: J3 task 2
+04:39:50 mission.status_changed msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Mission Verifying: J3 task 3
+04:39:50 mission.status_changed msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Mission WorkProduced: J3 task 3
+04:39:50 mission.work_produced msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Work produced: J3 task 1
+04:39:50 mission.work_produced msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Work produced: J3 task 3
+04:39:51 captain.launched msn_mx1cnkmk_ejTkZ45gHgg cpt_mx1cilb0_OVfVItsirm1 Agent process started for captain claude-foundation as runtime login foundation@example.org (rlg_mx1cib89_6dVAsi5ppyu)
+04:39:51 captain.process_exited msn_mx1cnkmk_ejTkZ45gHgg cpt_mx1cilb0_OVfVItsirm1 Agent process 29682 exited with code 1 for captain claude-foundation
+04:39:51 dock.reclaimed msn_mx1cnkm3_T0E0i6Urcq1  Reclaimed dock dck_mx1cnko0_VZwDex1rZrM for MissionCompletion (mission msn_mx1cnkm3_T0E0i6Urcq1 Complete)
+04:39:51 dock.reclaimed msn_mx1cnkmk_ejTkZ45gHgg  Reclaimed dock dck_mx1cogn1_JZMOR18llG9 for TryRerouteAfterLoginSignOutAsync (mission msn_mx1cnkmk_ejTkZ45gHgg InProgress)
+04:39:51 login.changed   Runtime login 'foundation@example.org' is now SignedOut
+04:39:51 mission.completed msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Mission completed: J3 task 1
+04:39:51 mission.landing_target_advanced msn_mx1cnkm3_T0E0i6Urcq1  Integrated the current target; landing verifies the resulting commit before publishing.
+04:39:51 mission.landing_target_advanced msn_mx1cnkmk_YtAH2bkd0GD  Integrated the current target; landing verifies the resulting commit before publishing.
+04:39:51 mission.landing_verification msn_mx1cnkm3_T0E0i6Urcq1  Landing verification Skipped at 3bcddeca4a517ca4dd5b17c4e0ff74fa33c51eec
+04:39:51 mission.landing_verification msn_mx1cnkmk_YtAH2bkd0GD  Landing verification Skipped at 0ae9febae76e4685b1c8974a74d7224e8c2471b5
+04:39:51 mission.redispatched msn_mx1cnkmk_ejTkZ45gHgg cpt_mx1cilb0_OVfVItsirm1 Mission re-dispatched because runtime login foundation@example.org is SignedOut: J3 task 5
+04:39:51 mission.status_changed msn_mx1cnkm3_T0E0i6Urcq1 cpt_mx1cilb0_OVfVItsirm1 Mission Complete: J3 task 1
+04:39:51 mission.status_changed msn_mx1cnkmk_ejTkZ45gHgg  Mission Pending: J3 task 5
+04:39:51 mission.status_changed msn_mx1cnkmk_ejTkZ45gHgg cpt_mx1cilb0_OVfVItsirm1 Mission InProgress: J3 task 5
+04:39:51 mission.status_changed msn_mx1cnkmk_ejTkZ45gHgg cpt_mx1cilbl_daPBFQalifW Mission Assigned to cpt_mx1cilbl_daPBFQalifW: J3 task 5
+04:39:51 Runtime login 'foundation@example.org' (ClaudeCode) is SignedOut. Its captains are quarantined (runtime login signed out) until it verifies again. Sign in again, then choose Verify.   Runtime login foundation@example.org (ClaudeCode): Claude Code is not signed in for this login. Sign in again.
+04:39:51 runtime_login.signed_out   Runtime login 'foundation@example.org' (ClaudeCode) is SignedOut. Its captains are quarantined (runtime login signed out) until it verifies again. Sign in again, then choose Verify.
+04:39:52 captain.launched msn_mx1cnkmk_ejTkZ45gHgg cpt_mx1cilbl_daPBFQalifW Agent process started for captain claude-work as runtime login work@example.net (rlg_mx1cib90_HM71mlJrAnw)
+04:39:52 dock.reclaimed msn_mx1cnkmk_YtAH2bkd0GD  Reclaimed dock dck_mx1cnko1_5BqaZ5PcGDo for MissionCompletion (mission msn_mx1cnkmk_YtAH2bkd0GD Complete)
+04:39:52 mission.completed msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Mission completed: J3 task 3
+04:39:52 mission.status_changed msn_mx1cnkmk_ejTkZ45gHgg cpt_mx1cilbl_daPBFQalifW Mission InProgress: J3 task 5
+04:39:52 mission.status_changed msn_mx1cnkmk_YtAH2bkd0GD cpt_mx1cilbl_daPBFQalifW Mission Complete: J3 task 3

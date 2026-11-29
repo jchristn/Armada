@@ -1,0 +1,36 @@
+
+### tools/call create_runtime_login {"name": "mcp-bad", "runtime": "Claude"}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Error\u0022:\u0022runtime must be one of ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, ApiEndpoint, Custom, Pi or Antigravity.\u0022,\u0022ErrorCode\u0022:\u0022InvalidArgument\u0022,\u0022Code\u0022:\u0022InvalidJsonValue\u0022,\u0022StatusCode\u0022:null}"}],"isError":true},"id":2}
+
+### tools/call get_runtime_login {"loginId": "rlg_nope"}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Error\u0022:\u0022Runtime login rlg_nope was not found.\u0022,\u0022ErrorCode\u0022:\u0022NotFound\u0022,\u0022Code\u0022:null,\u0022StatusCode\u0022:null}"}],"isError":true},"id":2}
+
+### tools/call get_runtime_login {"loginId": "rlg_mx1cib72_Tsuf78vcEHo", "bogus": 1}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Error\u0022:\u0022Tool \\u0027get_runtime_login\\u0027 has no argument \\u0027bogus\\u0027. Its arguments are loginId.\u0022,\u0022ErrorCode\u0022:\u0022InvalidArgument\u0022,\u0022Code\u0022:\u0022UnknownArgument\u0022,\u0022StatusCode\u0022:null}"}],"isError":true},"id":2}
+
+### tools/call create_runtime_login {"name": "mcp-codex-key", "runtime": "Codex", "mode": "ApiKey", "apiKey": "armada-usertest-key-mcp-not-for-production"}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Id\u0022:\u0022rlg_mx1ck9c0_dTzdPrImT21\u0022,\u0022TenantId\u0022:\u0022default\u0022,\u0022UserId\u0022:\u0022default\u0022,\u0022Name\u0022:\u0022mcp-codex-key\u0022,\u0022Runtime\u0022:\u0022Codex\u0022,\u0022HarborId\u0022:null,\u0022HostName\u0022:\u0022Admiral\u0022,\u0022HostPlatform\u0022:\u0022Unknown\u0022,\u0022Mode\u0022:\u0022ApiKey\u0022,\u0022ConfigDirectory\u0022:\u0022$W/data/logins/rlg_mx1ck9c0_dTzdPrImT21\u0022,\u0022HasApiKey\u0022:true,\u0022ApiKeyPreview\u0022:\u0022tion\u0022,\u0022ApiKeyUpdatedUtc\u0022:\u00222026-11-29T04:36:33.984902Z\u0022,\u0022AccountEmail\u0022:null,\u0022AccountOrganization\u0022:null,\u0022AccountPlan\u0022:null,\u0022Status\u0022:\u0022Unverified\u0022,\u0022StatusDetail\u0022:null,\u0022LoginExpiresUtc\u0022:null,\u0022LastVerifiedUtc\u0022:null,\u0022LastRenewedUtc\u0022:null,\u0022LastRenewalAttemptUtc\u0022:null,\u0022LastRenewalOutcome\u0022:null,\u0022RenewalFailureStreak\u0022:0,\u0022MaxConcurrentMissions\u0022:null,\u0022Notes\u0022:null,\u0022Active\u0022:true,\u0022CreatedUtc\u0022:\u00222026-11-29T04:36:33.984902Z\u0022,\u0022LastUpdateUtc\u0022:\u00222026-11-29T04:36:33.984902Z\u0022}"}]},"id":2}
+
+### tools/call create_runtime_login {"name": "mcp-noruntime", "mode": "ConfigDirectory"}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"Tool \u0027create_runtime_login\u0027 arguments is missing required property \u0027runtime\u0027."}],"isError":true},"id":2}
+
+### tools/call get_runtime_logins_summary {}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Total\u0022:1,\u0022Active\u0022:1,\u0022SignedIn\u0022:1,\u0022ByStatus\u0022:[{\u0022Status\u0022:\u0022SignedIn\u0022,\u0022Count\u0022:1}],\u0022ByRuntime\u0022:[{\u0022Runtime\u0022:\u0022Codex\u0022,\u0022Count\u0022:1,\u0022SignedIn\u0022:1}],\u0022ByHost\u0022:[{\u0022HarborId\u0022:null,\u0022HostName\u0022:\u0022Admiral\u0022,\u0022Count\u0022:1,\u0022SignedIn\u0022:1}],\u0022AttentionCount\u0022:0,\u0022Attention\u0022:[],\u0022ClosestWeekly\u0022:null,\u0022ClosestFiveHour\u0022:null,\u0022ExpiryWarningDays\u0022:7,\u0022ComputedUtc\u0022:\u00222026-11-29T04:36:47.99831Z\u0022,\u0022TotalMs\u0022:3.09}"}]},"id":2}
+
+### tools/call get_runtime_login {"loginId": "rlg_mx1cib72_Tsuf78vcEHo"}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Error\u0022:\u0022Runtime login rlg_mx1cib72_Tsuf78vcEHo was not found.\u0022,\u0022ErrorCode\u0022:\u0022NotFound\u0022,\u0022Code\u0022:null,\u0022StatusCode\u0022:null}"}],"isError":true},"id":2}
+
+### tools/call enumerate {"entityType": "captains", "pageSize": 10}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Success\u0022:true,\u0022PageNumber\u0022:1,\u0022PageSize\u0022:10,\u0022TotalPages\u0022:0,\u0022TotalRecords\u0022:0,\u0022Objects\u0022:[],\u0022TotalMs\u0022:0}"}]},"id":2}
+
+### tools/call create_captain {"name": "mcp-c", "runtime": "Codex", "loginId": "rlg_mx1ck9c0_dTzdPrImT21"}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Id\u0022:\u0022cpt_mx1d2nwo_BiAfGRpmkWp\u0022,\u0022TenantId\u0022:\u0022default\u0022,\u0022UserId\u0022:\u0022default\u0022,\u0022Name\u0022:\u0022mcp-c\u0022,\u0022Runtime\u0022:\u0022Codex\u0022,\u0022SupportsPlanningSessions\u0022:true,\u0022PlanningSessionSupportReason\u0022:null,\u0022Model\u0022:null,\u0022ModelEndpointId\u0022:null,\u0022ModelProfileId\u0022:null,\u0022LoginId\u0022:\u0022rlg_mx1ck9c0_dTzdPrImT21\u0022,\u0022Login\u0022:null,\u0022SystemInstructions\u0022:null,\u0022AllowedPersonas\u0022:null,\u0022PreferredPersona\u0022:null,\u0022ReasoningEffort\u0022:null,\u0022Tier\u0022:null,\u0022RuntimeOptionsJson\u0022:null,\u0022CliPermissionPolicy\u0022:null,\u0022UsageCaptureEnabled\u0022:null,\u0022UsageCaptureIntervalSeconds\u0022:300,\u0022UsageCaptureMode\u0022:\u0022Auto\u0022,\u0022UsageCaptureCommand\u0022:null,\u0022UsageCaptureHarborId\u0022:null,\u0022LaunchHarborId\u0022:null,\u0022LaunchesOnAdmiral\u0022:true,\u0022UsageCaptureActive\u0022:true,\u0022State\u0022:\u0022Idle\u0022,\u0022MaxConcurrency\u0022:1,\u0022ActiveMissionCount\u0022:0,\u0022ActiveMissionIds\u0022:[],\u0022CurrentSessionId\u0022:null,\u0022Active\u0022:true,\u0022ProcessId\u0022:null,\u0022HarborUpdateRecommended\u0022:false,\u0022RecoveryAttempts\u0022:0,\u0022QuarantineUntilUtc\u0022:null,\u0022QuarantineReason\u0022:null,\u0022LastHeartbeatUtc\u0022:null,\u0022LastProcessAliveUtc\u0022:null,\u0022CreatedUtc\u0022:\u00222026-11-29T04:50:52.680702Z\u0022,\u0022LastUpdateUtc\u0022:\u00222026-11-29T04:50:52.68108Z\u0022}"}]},"id":2}
+
+### tools/call create_runtime_login {"name": "mcp-oc-key", "runtime": "OpenCode", "mode": "ApiKey", "apiKey": "armada-usertest-key-oc"}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"{\u0022Error\u0022:\u0022OpenCode has no API key environment variable configured, so it cannot use an API-key login. OpenCode reads a different variable for each model provider. Add an entry for OpenCode to RuntimeLogins.Launch.ApiKeyVariables (for example the provider\\u0027s key variable such as ANTHROPIC_API_KEY or OPENAI_API_KEY) on the Admiral and on the login\\u0027s host, or use a ConfigDirectory login.\u0022,\u0022ErrorCode\u0022:\u0022InvalidArgument\u0022,\u0022Code\u0022:null,\u0022StatusCode\u0022:null}"}],"isError":true},"id":2}
+
+### tools/call get_runtime_login {}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"Tool \u0027get_runtime_login\u0027 arguments is missing required property \u0027loginId\u0027."}],"isError":true},"id":2}
+
+### tools/call get_runtime_login {"loginId": 5}
+< 200 {"jsonrpc":"2.0","result":{"content":[{"type":"text","text":"Tool \u0027get_runtime_login\u0027 arguments.loginId must be a JSON string."}],"isError":true},"id":2}

@@ -638,3 +638,126 @@ Pending. Joel decides which findings to address, defer, document or decline; rec
 | UT-18 | Fix later | |
 | UT-19 | Fix later | |
 | UT-20 | Discuss | |
+
+## Focused verification (2026-11-28)
+
+ML-13.6 requires this focused session: each finding's original reproduction re-run as a user would, plus a look around
+each fix for anything it broke. Observe only: no product code was changed.
+
+### Environment
+
+| Item | Value |
+|---|---|
+| Commit | `538224d31` (tip of `feature/v1.6.0`; the worktree was reset to it before testing), clean tree |
+| OS and tools | macOS 26.6, .NET SDK 10.0.403, Node 24.21.0, Python 3.14 with pyte, Playwright 1.65.1 (Chromium headless) |
+| Build | `dotnet build src/Armada.Server` and `src/Armada.Helm`, Release, net10.0; dashboard `npm ci && npm run build` |
+| Admiral | REST and dashboard `http://127.0.0.1:17890`, MCP `http://127.0.0.1:17891/mcp`, SQLite, `ARMADA_DATA_DIR` in a temp directory (`$W/data`), managed login root `$W/data/logins` |
+| Fake model server | `http://127.0.0.1:17899`, OpenAI-compatible, stands in for vLLM serving `qwen3.8:27b` |
+| Settings | Written by hand before first start without `defaultsRevision` (the UT-05 reproduction): `usageCapture.enabled` false, `runtimeLogins.renewalEnabled` false, Weathertop and telemetry off |
+
+Isolation followed the original session, with one improvement: this time the Admiral, the CLI and the TUI ran under
+`env -i` with `HOME` set to a temp directory, so nothing could resolve the real home. `claude`, `codex`, `gemini`, `agy`,
+`mux`, `opencode`, `pi` and `cursor-agent` on PATH were one fake script. Its sign-in state is a file in the login's own
+directory. A mission run commits one file. A signed-out run prints "Invalid API key · Please run /login" and exits 1. A
+dock whose `CLAUDE.md` says `FAILME` crashes on every attempt. Per-login usage was seeded with a throwaway program that
+mirrors `DemoLoginSeeder.AddUsageAsync` (personal 80% / 40%, foundation 38% / 20%, work 12% / 91%). Only example
+accounts were used. "Find existing sign-ins" and "Discover existing logins" were never clicked, and the discover route
+was never called. Afterwards `~/.armada` (listing and mtimes), `~/.claude`, `~/.gemini` and `~/.armada-harbor` were
+unchanged. `~/.codex` changed only in the real Codex app daemon's own files (SQLite WAL, models cache, daemon updater
+log), as in the original session, and every `codex` call the Admiral made is in the fake's log. The real Harbor app and
+the Docker containers were not touched. One stray input: a TUI pass that expected a login prompt typed the word
+"password" into Ask Armada instead, and it went to the fake model only. Teardown: the Admiral and the fake model server
+were stopped, ports 17890, 17891 and 17899 were free, and the temp directory was deleted.
+
+Evidence paths below are relative to `docs/runtime-logins/simulated-user-testing/verify/`. Temp paths in them read `$W`.
+
+### Results
+
+| UT | Result | Evidence |
+|---|---|---|
+| UT-01 | PASS | Five-mission voyage, strict lowest-usage Claude Code target, 40 s missions. Foundation signed out at 04:39:27 UTC. At 04:39:51 mission 5 launched on foundation and exited 1. In the same second the login was verified (`SignedOut`, `LastVerifiedUtc` 04:39:51), `claude-foundation` was quarantined, `runtime_login.signed_out` was recorded, `mission.redispatched` said "because runtime login foundation@example.org is SignedOut", and the mission went `Pending`, was assigned to `claude-work` and launched at 04:39:52. All five missions `Complete`, voyage `Complete`, nothing cancelled. Signing in again and verifying released the captain (`Idle`). `ut01-events.txt`, `ut01-ut02-fake-cli-calls.txt`, `voyages.txt` |
+| UT-02 | PASS | REST create with `ApiKey` is `201` with the managed directory assigned and `HasApiKey: true`; Verify `SignedIn`; `armada-api-key` and `auth.json` are `-rw-------` in a `drwx------` directory. Create without a key, then `PUT .../api-key`, is `200`. `armada runtime-login add billing --runtime codex --api-key-stdin` exits 0. MCP `create_runtime_login` with `apiKey` succeeds. The dashboard wizard (Codex, API key, Create login) ends "Key stored on the host. It ends in tion. Signed in.". A Codex captain on the key login ran a strict Login-target mission with `OPENAI_API_KEY` set (38 chars). None of the five keys appears in the database, WAL, logs or Admiral output. `rest-transcript.txt`, `cli-journey.txt`, `mcp-calls.txt`, `dashboard-v02-wizard-apikey-created.png`, `ut01-ut02-fake-cli-calls.txt` |
+| UT-03 | PASS | A strict lowest-usage Claude Code mission whose dock fails on every attempt was resumed once, failed and halted its voyage. `[Rescue] T task 1` carries the same strict target and `VoyageId`, ran on `claude-personal` (the Qwen `ApiEndpoint` captain existed and was not used), and landed. The original reads `Complete`, "Resolved by landed rescue". The vessel (`MaxParallelVoyages` 1) took the next voyage straight away. See N-3 for the voyage's own status. `ut03-rescue-missions.json`, `voyages.txt` |
+| UT-04 | PASS | With `UsageCapture` `Enabled: false` (`EffectiveEnabled: false`), the preview selects foundation (62%, `Comfortable`, `SelectedForHeadroom`), runner-up personal (20%), then work (9%), as the worked example says. An unbound Claude captain added for the check reads band `Unknown`, reason `UsageCaptureDisabled`. `ut04-preview-capture-off.json`, `ut04-preview-unbound-captain.json` |
+| UT-05 | PASS | The settings file written with `"usageCapture": { "enabled": false }` and no `defaultsRevision` was rewritten on start with `"enabled": false` and `"defaultsRevision": 2`; the settings API reports `EffectiveEnabled: false`. `ut05-settings.txt` |
+| UT-06 | PASS | The five parallel missions of the UT-01 voyage (`MaxParallelMissionsPerVoyage` 4, `MergeAndPush`, local bare repository) all landed: four `mission.landing_target_advanced` events ("Integrated the current target"), no rejected push, no `LandingFailed`. `ut06-main-log.txt`, `ut01-events.txt` |
+| UT-07 | PASS | `RUNTIME_LOGINS.md` step 4 is now "Create a captain for each login". Its `POST /api/v1/captains` with `LoginId`, run once per login, answered `201` three times. `rest-transcript.txt` |
+| UT-08 | PASS | Create with `../../../etc` is `400` "is not an absolute path on this host."; with `/opt/armada-usertest-nonexistent` it is `400` "does not exist and is outside the home directory and the managed login folder of this host. Create it first, or choose a folder under ..."; update with `../../../etc` is `400` too. `rest-transcript.txt` |
+| UT-09 | PASS | Captain create and update with a login for another runtime are `400` with `Data.Code` `RuntimeLoginMismatch`, `Reason` `Runtime`; an unknown login gets the same code with `Reason` `LoginNotFound`. The suffix in their message belongs to UT-17. `rest-transcript.txt` |
+| UT-10 | PASS | Verify at 04:37:15 was `SignedIn` (expires 2026-12-29). After sign-out, verify at 04:37:17 was `SignedOut` with `LastVerifiedUtc` 04:37:17, `LoginExpiresUtc` null and the account email kept. CLI list says "checked just now", doctor prints "SignedOut as spare@example.com" with no stale expiry, and `verify` exits 3. `rest-transcript.txt`, `cli-journey.txt` |
+| UT-11 | PASS | Logins, Add login, Admiral host, Next: the harness step shows "Find existing sign-ins" and "Armada looks only when you ask, because the search shows the host user's own accounts.", and neither dashboard pass made a `/discover` request. The request-history placeholder was not exercised live (that needs a discover call on the host). `Services.RequestHistoryCapture` passes 4 of 4, including "UT-11: BuildRecord never stores a runtime login discovery response". `dashboard-v01-wizard-harness-no-discovery.png`, `dashboard-requests.txt` |
+| UT-12 | PASS | `create_runtime_login` with `runtime: "Claude"` returns `isError: true` and "runtime must be one of ..." with no .NET type name; `get_runtime_login` for `rlg_nope` returns `isError: true`, `NotFound`; an extra `bogus` argument is refused (`UnknownArgument`, naming the valid arguments); a missing or wrongly typed `loginId` is refused. `mcp-calls.txt` |
+| UT-13 | PASS | `armada runtime-login remove x1 < /dev/null` answers "Not confirmed: there is no terminal to ask whether to remove runtime login x1. Pass --yes (-y) to go ahead without a prompt." and exits 1. An unknown login, an unknown runtime and a `409` duplicate each exit 1; a signed-out `verify` exits 3. Exit 2 could not be produced (see N-6). `cli-journey.txt` |
+| UT-14 | PASS | REST create without `Runtime` is `400` "Runtime is required: one of ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, Pi, Antigravity."; MCP create without `runtime` is refused as a missing required property. `rest-transcript.txt`, `mcp-calls.txt` |
+| UT-15 | PASS | `PUT /api/v1/vessels/{id} {"MaxParallelVoyages":10}` is `400` "PUT /api/v1/vessels/{id} replaces the whole vessel, and the body is missing Name, RepoUrl. ..."; a full read-modify-write `PUT` is `200`. `rest-transcript.txt` |
+| UT-16 | PASS | `CAPTAIN_ROUTING.md` "Strict or fallback" no longer says the pickers are being built. It has a table of each picker and its Strict default for the dashboard, mobile, TUI, VS Code and the Helm CLI. Docs |
+| UT-17 | FAIL (partly fixed) | Fixed: sign-in notes say "macOS" (REST, CLI); `captain.launched` reads "as runtime login personal@example.com (rlg_...)"; the `LoginInactive` blocker names "login personal@example.com (rlg_...)"; runtime-login validation messages have no suffix. Still there: captain create and update with a mismatched or unknown `LoginId` end with "(Parameter 'LoginId')" (REST, both `Reason` values). S4. `rest-transcript.txt`, `ut17-loginactive-blocker.json` |
+| UT-18 | PASS | `t` on a login page shows "[!] This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal"; the actions menu lists "Open sign-in terminal t"; the Add Login form says "Blank: managed, under the host's Armada data directory". `tui-t06-x1-t.txt`, `tui-t07-x1-actions.txt`, `tui-t08-add-form.txt` |
+| UT-19 | PASS | With only unbound signed-out logins, doctor ends "No failures, 2 warning(s). See the WARN lines above." (exit 0). With a captain bound to a signed-out login it fails with "1 issue(s) found and 1 warning(s)" (exit 1). `cli-journey.txt` |
+| UT-20 | PASS | Health reports `"Version":"1.6.0"` and `BuildVersion` `1.6.0+538224d31...`; the dashboard login page and sidebar, the CLI banner and the TUI login screen show `v1.6.0`. `rest-transcript.txt` |
+
+18 of the 19 fixes (UT-01 to UT-19) pass; UT-17 is partly fixed. UT-20 passes.
+
+### New findings
+
+Ranked by severity. None of them was introduced by the UT fixes: N-1, N-2 and N-6 come from earlier code, and N-3 is
+UT-03's chosen behavior as the voyage list shows it.
+
+| Severity | Count |
+|---|---|
+| S2 Major | 1 |
+| S3 Minor | 1 |
+| S4 Polish | 5 |
+
+**N-1 (S2, Defect): the login sign-out push notification never fires, and each sign-out writes a malformed event.**
+`RuntimeLoginVerificationService.OnNotification` is called with `(login, message)`, but the handler in
+`src/Armada.Server/ArmadaServer.cs` (lines 542 to 548, from `d0124df09`) names its second parameter `eventType` and uses
+it as one. The comparison with `SignedOutEventType` therefore never matches, so `OnRuntimeLoginSignedOut` (the
+`RuntimeLogin` push to the owner's and tenant admins' devices) is never called. `EmitEventAsync` also writes a second
+event whose `EventType` is the whole message ("Runtime login 'foundation@example.org' (ClaudeCode) is SignedOut. Its
+captains are quarantined ...") and which has no `TenantId` or `UserId`. This was seen for the scheduled check (x1) and for
+the UT-01 launch path (foundation). The correctly typed `runtime_login.signed_out` event is still written. Evidence:
+`new-signed-out-event-type.jsonl`. Suggested direction: rename the parameter, pass the event type, emit the event with
+the login's tenant, and add a test that a sign-out reaches the push service.
+
+**N-2 (S3, Question): MCP on unauthenticated loopback works in a different tenant from REST with the Admiral API key.**
+With the default `mcp.allowUnauthenticatedLoopback: true`, MCP calls act in tenant `default`, while REST calls with the
+generated `apiKey` from `settings.json` act in `ten_system`. Logins and captains created over REST are invisible over MCP
+(`get_runtime_login` `NotFound`, `get_runtime_logins_summary` `Total: 1`, `enumerate` captains 0), and the login created
+over MCP (`mcp-codex-key`) has `TenantId: default`. The dashboard (global admin) shows both. This is not specific to
+logins. The original session did not see it because it used the bearer token `default` everywhere. Evidence:
+`mcp-calls.txt`, `rest-transcript.txt`.
+
+**N-3 (S4, Question): a voyage halted by a failure stays `Cancelled` after its rescue lands inside it.** The UT-03 fix
+deliberately does not re-open a settled voyage, so "UT-03 rescue keeps target (3)" is listed as `Cancelled` while its
+only mission is `Complete` ("Resolved by landed rescue") and the rescue is `Complete`. Someone reading the voyage list
+sees cancelled work that actually landed. Evidence: `voyages.txt`, `ut03-rescue-missions.json`.
+
+**N-4 (S4, Defect): runtime lists in login errors do not match what logins accept.** MCP `create_runtime_login` with a
+bad runtime lists "ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, ApiEndpoint, Custom, Pi or Antigravity", while REST
+lists the eight login runtimes without `ApiEndpoint` and `Custom`. `armada runtime-login add --runtime bogus` lists
+"claude, codex, gemini, cursor, mux, opencode, pi, api (ApiEndpoint), custom" and does not name Antigravity. Evidence:
+`mcp-calls.txt`, `cli-journey.txt`.
+
+**N-5 (S4, Polish): wording.** After `armada runtime-login add ... --api-key-stdin` the CLI prints "Verify it after
+signing in" for a login that has nothing to sign in. The dashboard wizard's harness step says "Already signed in on this
+host? Adopt it below instead of signing in again." directly above the heading "Already signed in on this host?".
+Evidence: `cli-journey.txt`, `dashboard-v01-wizard-harness-no-discovery.png`.
+
+**N-6 (S4, Question): with the Admiral stopped, `armada runtime-login` starts an embedded Admiral instead of exiting 2.**
+`RUNTIME_LOGINS.md` ("Scripting the CLI") says exit 2 means the Admiral could not be reached. With the local profile the
+CLI printed "Admiral not running -- starting embedded server...", ran the command against the data directory (including
+login verification) and exited 0. A script that checks for 2 gets an Admiral started for it instead. This is
+long-standing Helm behavior: the doc table could mention it, or the scripting path could skip the embedded start.
+Evidence: `cli-journey.txt` (last entry).
+
+**N-7 (S4, Question): a captain created on a login that is already signed out shows `Idle`.** `claude-spare`, created
+bound to the signed-out `spare@example.com`, is listed `Idle` by doctor, while a captain whose login signs
+out later is `Quarantined`. Doctor still fails ("1 captain(s) are on a SignedOut login and cannot run"), so the problem is
+flagged. Routing was not checked. Evidence: `cli-journey.txt` (doctor after `claude-spare` was created).
+
+### Not verified
+
+- Exit code 2 of `armada runtime-login` (N-6).
+- The request-history placeholder for discover responses was checked through its suite, not live (see UT-11).
+- Windows, Linux, Harbor split mode, mobile and VS Code, as in the original session.

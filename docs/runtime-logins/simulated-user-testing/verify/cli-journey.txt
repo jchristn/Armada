@@ -1,0 +1,269 @@
+
+$ armada runtime-login add billing --runtime codex --api-key-stdin
+Runtime login added: billing (rlg_mx1cjj5e_VE7XixSc5sK) for Codex on Admiral
+  API key stored on the host, ending in tion.
+Verify it after signing in:
+    armada runtime-login verify billing
+Bind an existing captain, or add one:
+    armada captain update <captain> --login billing
+    armada captain add <name> --runtime codex --login billing
+[exit 0]
+
+$ armada runtime-login verify billing
+billing: Signed in (API key stored on this host.)
+[exit 0]
+
+$ armada runtime-login add x1 --runtime claude
+Runtime login added: x1 (rlg_mx1cjmqi_tvmCIBTjZ2c) for Claude Code on Admiral
+Run this on the login's host (macOS) and finish the sign-in in the browser:
+  Terminal (bash, zsh):
+    (umask 077 && mkdir -p $W/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c) && CLAUDE_CONFIG_DIR=$W/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c CLAUDE_SECURESTORAGE_CONFIG_DIR=$W/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c ANTHROPIC_CONFIG_DIR=$W/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c/anthropic claude auth login
+Other shells:
+  PowerShell:
+    New-Item -ItemType Directory -Force -Path '$W/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c' -ErrorAction Stop | Out-Null; $env:CLAUDE_CONFIG_DIR = '$W/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c'; $env:CLAUDE_SECURESTORAGE_CONFIG_DIR = '$W/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c'; $env:ANTHROPIC_CONFIG_DIR = '$W/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c/anthropic'; claude auth login
+Armada does not run this command. Run it in a terminal on the login's macOS 
+host, finish the sign-in, then choose Verify.
+Confirm the account in the browser before you approve: the browser may already 
+be signed in to another account, and Armada cannot keep browser sign-ins apart.
+Verify it after signing in:
+    armada runtime-login verify x1
+Bind an existing captain, or add one:
+    armada captain update <captain> --login x1
+    armada captain add <name> --runtime claude --login x1
+[exit 0]
+
+$ armada runtime-login remove x1
+Not confirmed: there is no terminal to ask whether to remove runtime login x1. 
+Pass --yes (-y) to go ahead without a prompt.
+[exit 1]
+
+$ armada runtime-login show x1
+Runtime login x1
+╭──────────────────────┬───────────────────────────────────────────────────────╮
+│ Field                │ Value                                                 │
+├──────────────────────┼───────────────────────────────────────────────────────┤
+│ Id                   │ rlg_mx1cjmqi_tvmCIBTjZ2c                              │
+│ Runtime              │ Claude Code                                           │
+│ Account              │ unknown                                               │
+│ Host                 │ Admiral                                               │
+│ Mode                 │ Own directory                                         │
+│ Directory            │ $W/(temp path, wrapped) │
+│                      │ ada/640b363a-ecba-475b-8330-8089ad524bf0/scratchpad/u │
+│                      │ t/w/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c              │
+│ Status               │ Not verified                                          │
+│ Accepts new missions │ Yes                                                   │
+│ Concurrency cap      │ Unlimited                                             │
+│ Last verified (UTC)  │ Never                                                 │
+╰──────────────────────┴───────────────────────────────────────────────────────╯
+No usage captured for this login yet.
+No captains run as this login. Bind one with: armada captain update <captain> 
+--login x1
+[exit 0]
+
+$ armada runtime-login remove nosuchlogin -y
+No runtime login named 'nosuchlogin'. List them with 'armada runtime-login 
+list'.
+[exit 1]
+
+$ armada runtime-login add dup --runtime bogus
+Unknown runtime 'bogus'. Use one of: claude, codex, gemini, cursor, mux, 
+opencode, pi, api (ApiEndpoint), custom.
+[exit 1]
+
+$ armada doctor
+Armada Doctor
+Checking system health...
+
+PASS  Settings file exists
+PASS  Settings file is valid JSON
+PASS  git is available
+PASS  ClaudeCode runtime available
+PASS  Codex runtime available
+PASS  Gemini runtime available
+PASS  Cursor runtime available
+PASS  Mux runtime available
+PASS  Antigravity runtime available
+PASS  Database file exists
+PASS  Admiral server is running
+PASS  No stalled captains
+INFO  Admiral host, ClaudeCode: 5 login(s)
+PASS    foundation@example.org (rlg_mx1cib89_6dVAsi5ppyu, ConfigDirectory): 
+SignedIn as foundation@example.org, expires 2026-12-29
+          Captains: claude-foundation (Idle)
+          Signed in (claude.ai).
+PASS    personal@example.com (rlg_mx1cib72_Tsuf78vcEHo, ConfigDirectory): 
+SignedIn as personal@example.com, expires 2026-12-29
+          Captains: claude-personal (Idle)
+          Signed in (claude.ai).
+WARN    spare@example.com (rlg_mx1ckx2c_pLZJT87cwuY, ConfigDirectory): SignedOut
+as spare@example.com
+          Captains: none
+          Claude Code is not signed in for this login. Sign in again.
+PASS    work@example.net (rlg_mx1cib90_HM71mlJrAnw, ConfigDirectory): SignedIn 
+as work@example.net, expires 2026-12-29
+          Captains: claude-work (Idle)
+          Signed in (claude.ai).
+WARN    x1 (rlg_mx1cjmqi_tvmCIBTjZ2c, ConfigDirectory): SignedOut
+          Captains: none
+          The login directory 
+'$W/(temp path, wrapped)
+0-8089ad524bf0/scratchpad/ut/w/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c' does not 
+exist on this host. Sign in again or restore it.
+INFO  Admiral host, Codex: 4 login(s)
+PASS    billing (rlg_mx1cjj5e_VE7XixSc5sK, ApiKey): SignedIn
+          Captains: none
+          API key stored on this host.
+PASS    codex-billing (rlg_mx1ciu0i_iMaQk6jp0aU, ApiKey): SignedIn
+          Captains: none
+          API key stored on this host.
+PASS    codex-billing-2 (rlg_mx1ciyam_0KTSqSao4UO, ApiKey): SignedIn
+          Captains: none
+          API key stored on this host.
+PASS    mcp-codex-key (rlg_mx1ck9c0_dTzdPrImT21, ApiKey): SignedIn
+          Captains: none
+          API key stored on this host.
+
+No failures, 2 warning(s). See the WARN lines above.
+[exit 0]
+
+$ armada runtime-login list
+Page 1 of 1 · 9 total records · 0.4ms
+Runtime logins
+╭────────────────────────┬────────────────┬──────────────────┬─────────╮
+│ Name                   │ Harness / host │ Status           │ Left    │
+│                        │                │                  │ 5h / wk │
+├────────────────────────┼────────────────┼──────────────────┼─────────┤
+│ billing                │ Codex          │ Signed in        │ - / -   │
+│ API key ...tion        │ on Admiral     │ checked just now │         │
+│ codex-billing          │ Codex          │ Signed in        │ - / -   │
+│ API key ...tion        │ on Admiral     │ checked 1m ago   │         │
+│ codex-billing-2        │ Codex          │ Signed in        │ - / -   │
+│ API key ...tion        │ on Admiral     │ checked 1m ago   │         │
+│ foundation@example.org │ Claude Code    │ Signed in        │ - / -   │
+│                        │ on Admiral     │ checked 1m ago   │         │
+│ mcp-codex-key          │ Codex          │ Signed in        │ - / -   │
+│ API key ...tion        │ on Admiral     │ checked just now │         │
+│ personal@example.com   │ Claude Code    │ Signed in        │ - / -   │
+│                        │ on Admiral     │ checked 1m ago   │         │
+│ spare@example.com      │ Claude Code    │ Signed out       │ - / -   │
+│                        │ on Admiral     │ checked just now │         │
+│ work@example.net       │ Claude Code    │ Signed in        │ - / -   │
+│                        │ on Admiral     │ checked 1m ago   │         │
+│ x1                     │ Claude Code    │ Signed out       │ - / -   │
+│                        │ on Admiral     │ checked just now │         │
+╰────────────────────────┴────────────────┴──────────────────┴─────────╯
+No usage captured yet; it appears after a captain on a login runs or captures.
+Commands take a name or an ID; --json shows the IDs. Sort with --sort weekly 
+(least left first).
+[exit 0]
+
+$ armada runtime-login verify spare@example.com
+spare@example.com: Signed out as spare@example.com (Claude Code is not signed in
+for this login. Sign in again.)
+  Sign in with the commands from armada runtime-login sign-in 
+rlg_mx1ckx2c_pLZJT87cwuY, then verify again.
+[exit 3]
+
+$ armada captain add codex-wrong --runtime codex --login personal@example.com
+No runtime login named 'personal@example.com' for Codex. List them with 'armada 
+runtime-login list'.
+[exit 1]
+
+$ armada doctor
+Armada Doctor
+Checking system health...
+
+PASS  Settings file exists
+PASS  Settings file is valid JSON
+PASS  git is available
+PASS  ClaudeCode runtime available
+PASS  Codex runtime available
+PASS  Gemini runtime available
+PASS  Cursor runtime available
+PASS  Mux runtime available
+PASS  Antigravity runtime available
+PASS  Database file exists
+PASS  Admiral server is running
+PASS  No stalled captains
+INFO  Admiral host, ClaudeCode: 5 login(s)
+PASS    foundation@example.org (rlg_mx1cib89_6dVAsi5ppyu, ConfigDirectory): 
+SignedIn as foundation@example.org, expires 2026-12-29
+          Captains: claude-foundation (Idle)
+          Signed in (claude.ai).
+PASS    personal@example.com (rlg_mx1cib72_Tsuf78vcEHo, ConfigDirectory): 
+SignedIn as personal@example.com, expires 2026-12-29
+          Captains: claude-personal (Idle)
+          Signed in (claude.ai).
+FAIL    spare@example.com (rlg_mx1ckx2c_pLZJT87cwuY, ConfigDirectory): SignedOut
+as spare@example.com
+          Captains: claude-spare (Idle)
+FAIL      1 captain(s) are on a SignedOut login and cannot run. Fix: open the 
+login's sign-in instructions, sign in on its host, then verify it.
+          Claude Code is not signed in for this login. Sign in again.
+PASS    work@example.net (rlg_mx1cib90_HM71mlJrAnw, ConfigDirectory): SignedIn 
+as work@example.net, expires 2026-12-29
+          Captains: claude-work (Idle)
+          Signed in (claude.ai).
+WARN    x1 (rlg_mx1cjmqi_tvmCIBTjZ2c, ConfigDirectory): SignedOut
+          Captains: none
+          The login directory 
+'$W/(temp path, wrapped)
+0-8089ad524bf0/scratchpad/ut/w/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c' does not 
+exist on this host. Sign in again or restore it.
+INFO  Admiral host, Codex: 5 login(s)
+PASS    billing (rlg_mx1cjj5e_VE7XixSc5sK, ApiKey): SignedIn
+          Captains: none
+          API key stored on this host.
+PASS    codex-billing (rlg_mx1ciu0i_iMaQk6jp0aU, ApiKey): SignedIn
+          Captains: codex-key (Idle)
+          API key stored on this host.
+PASS    codex-billing-2 (rlg_mx1ciyam_0KTSqSao4UO, ApiKey): SignedIn
+          Captains: none
+          API key stored on this host.
+PASS    codex-dashboard-key (rlg_mx1cy3ha_DcF3vPOrcHR, ApiKey): SignedIn
+          Captains: none
+          API key stored on this host.
+PASS    mcp-codex-key (rlg_mx1ck9c0_dTzdPrImT21, ApiKey): SignedIn
+          Captains: none
+          API key stored on this host.
+
+1 issue(s) found and 1 warning(s). See suggestions above.
+[exit 1]
+
+$ armada runtime-login add personal@example.com --runtime claude
+Error: A ClaudeCode login named 'personal@example.com' already exists on the 
+Admiral host. (HTTP 409 on POST /api/v1/runtime-logins, DuplicateEntity)
+[exit 1]
+
+$ armada runtime-login list
+Admiral not running -- starting embedded server...
+Page 1 of 1 · 10 total records · 59.3ms
+Runtime logins
+╭────────────────────────┬────────────────┬──────────────────┬───────────╮
+│ Name                   │ Harness / host │ Status           │ Left      │
+│                        │                │                  │ 5h / wk   │
+├────────────────────────┼────────────────┼──────────────────┼───────────┤
+│ billing                │ Codex          │ Signed in        │ - / -     │
+│ API key ...tion        │ on Admiral     │ checked 17m ago  │           │
+│ codex-billing          │ Codex          │ Signed in        │ - / -     │
+│ API key ...tion        │ on Admiral     │ checked 18m ago  │           │
+│ codex-billing-2        │ Codex          │ Signed in        │ - / -     │
+│ API key ...tion        │ on Admiral     │ checked 18m ago  │           │
+│ codex-dashboard-key    │ Codex          │ Signed in        │ - / -     │
+│ API key ...tion        │ on Admiral     │ checked 6m ago   │           │
+│ foundation@example.org │ Claude Code    │ Signed in        │ 62% / 80% │
+│                        │ on Admiral     │ checked just now │ stale     │
+│ mcp-codex-key          │ Codex          │ Signed in        │ - / -     │
+│ API key ...tion        │ on Admiral     │ checked 17m ago  │           │
+│ personal@example.com   │ Claude Code    │ Signed in        │ 20% / 60% │
+│                        │ on Admiral     │ checked just now │ stale     │
+│ spare@example.com      │ Claude Code    │ Signed out       │ - / -     │
+│                        │ on Admiral     │ checked 16m ago  │           │
+│ work@example.net       │ Claude Code    │ Signed in        │ 88% / 9%  │
+│                        │ on Admiral     │ checked 18m ago  │ stale     │
+│ x1                     │ Claude Code    │ Signed out       │ - / -     │
+│                        │ on Admiral     │ checked 17m ago  │           │
+╰────────────────────────┴────────────────┴──────────────────┴───────────╯
+Commands take a name or an ID; --json shows the IDs. Sort with --sort weekly 
+(least left first).
+[exit 0]

@@ -1,0 +1,24 @@
+# settings.json as written before first start (no defaultsRevision)
+{
+  "dataDirectory": "$W/data",
+  "logDirectory": "$W/data/logs",
+  "docksDirectory": "$W/data/docks",
+  "reposDirectory": "$W/data/repos",
+  "admiralPort": 17890,
+  "mcpPort": 17891,
+  "webSocketEnabled": true,
+  "rest": { "hostname": "127.0.0.1" },
+  "syslogServers": [],
+  "database": { "type": "Sqlite", "filename": "$W/data/armada.db" },
+  "telemetry": { "enabled": false, "prometheusEnabled": false },
+  "weathertop": { "enabled": false },
+  "runtimeLogins": { "renewalEnabled": false },
+  "usageCapture": { "enabled": false }
+}
+
+# usageCapture block after the Admiral loaded and rewrote the file
+  "usageCapture": {
+    "enabled": false,
+    "effectiveEnabled": false,
+    "defaultsRevision": 2,
+    "minimumIntervalSeconds": 60,

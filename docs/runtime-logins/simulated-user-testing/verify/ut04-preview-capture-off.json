@@ -1,0 +1,81 @@
+{
+  "MissionId": "",
+  "IsPreview": true,
+  "Mode": "Observe",
+  "Strategy": "FirstAvailable",
+  "AlgorithmVersion": "usage-bands-v2",
+  "EvaluatedUtc": "2026-11-29T04:38:48.559304Z",
+  "ActualCaptainId": "cpt_mx1cilb0_OVfVItsirm1",
+  "HypotheticalCaptainId": "cpt_mx1cilb0_OVfVItsirm1",
+  "ReasonCode": "SelectedForHeadroom",
+  "RunnerUpCaptainId": "cpt_mx1cila3_O3EdHrjdZfL",
+  "Target": {
+    "Kind": "Runtime",
+    "Runtime": "ClaudeCode",
+    "Strategy": "MostRemainingAllowance",
+    "Strict": true
+  },
+  "TargetSource": "Mission",
+  "EffectiveStrategy": "MostRemainingAllowance",
+  "StrategySource": "Mission",
+  "SelectedLoginId": "rlg_mx1cib89_6dVAsi5ppyu",
+  "SelectedBand": "Comfortable",
+  "SelectedAvailablePercent": 62,
+  "SelectedRoutingBucket": "RequestedTarget",
+  "CandidateCount": 3,
+  "EligibleCount": 3,
+  "Candidates": {
+    "Success": true,
+    "PageNumber": 1,
+    "PageSize": 25,
+    "TotalPages": 1,
+    "TotalRecords": 3,
+    "Objects": [
+      {
+        "CaptainId": "cpt_mx1cilb0_OVfVItsirm1",
+        "CaptainAvailable": true,
+        "CaptainName": "claude-foundation",
+        "Band": "Comfortable",
+        "ReasonCode": "SufficientHeadroom",
+        "CanSelect": true,
+        "AvailablePercent": 62,
+        "CapturedUtc": "2026-11-29T04:36:37.936410Z",
+        "Rank": 1,
+        "ActualSelection": true,
+        "HypotheticalSelection": true,
+        "LoginId": "rlg_mx1cib89_6dVAsi5ppyu"
+      },
+      {
+        "CaptainId": "cpt_mx1cila3_O3EdHrjdZfL",
+        "CaptainAvailable": true,
+        "CaptainName": "claude-personal",
+        "Band": "Constrained",
+        "ReasonCode": "SufficientHeadroom",
+        "CanSelect": true,
+        "AvailablePercent": 20,
+        "CapturedUtc": "2026-11-29T04:36:37.936410Z",
+        "Rank": 2,
+        "ActualSelection": false,
+        "HypotheticalSelection": false,
+        "LoginId": "rlg_mx1cib72_Tsuf78vcEHo",
+        "LossReasonCode": "LessRemainingAllowance"
+      },
+      {
+        "CaptainId": "cpt_mx1cilbl_daPBFQalifW",
+        "CaptainAvailable": true,
+        "CaptainName": "claude-work",
+        "Band": "Constrained",
+        "ReasonCode": "SufficientHeadroom",
+        "CanSelect": true,
+        "AvailablePercent": 9,
+        "CapturedUtc": "2026-11-29T04:36:37.936410Z",
+        "Rank": 3,
+        "ActualSelection": false,
+        "HypotheticalSelection": false,
+        "LoginId": "rlg_mx1cib90_HM71mlJrAnw",
+        "LossReasonCode": "LessRemainingAllowance"
+      }
+    ],
+    "TotalMs": 0
+  }
+}

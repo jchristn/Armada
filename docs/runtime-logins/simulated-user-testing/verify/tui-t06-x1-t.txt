@@ -1,0 +1,45 @@
+ Armada  [Default Tenant] admin@armada  [Global Admin]                                                         * Healthy  * Live  [bell 0]
+ ! Default credentials are in use. An admin@armada account still has the default password, or the default bearer token is active. Change ...
+ File  Go  View  Actions  Ask  Help                                                                                                F10 Menu
+┌──────────────────────┐┌────────────────────────────────────────────────────── [!] This login's host cannot open a sign-in terminal.      ┐
+│  Dashboard           ││x1  ! Signed out                                       Press i for the sign-in command and run it in a terminal   │
+│  Ask Armada          │├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│- OPERATIONS          ││[ Verify v ] [ Sign-in commands i ] [ Open sign-in terminal t ] [ Edit e ] [ Drain D ] [ View JSON j ]            │
+│   Needs You          ││[ Delete Del ]                                                                                                    │
+│   Dispatch           │├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│   Fleet Actions      ││[Overview]  Usage   Captains   Sign-in                                                                            │
+│   Missions           │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   Activity           │┃Login                                                                                                             ┃
+│- BUILD               │┃                                                                                                                  ┃
+│   Vessels            │┃Account         -                                                                                                 ┃
+│>  Captains           │┃Status          ! Signed out                                                                                      ┃
+│   Delivery           │┃Detail          The login directory                                                                               ┃
+│- CONFIGURATION       │┃                '$W/(temp path, wrapped)┃
+│   Configuration      │┃                atchpad/ut/w/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c' does not exist on this host. Sign in again or  ┃
+│- SYSTEM              │┃                restore it.                                                                                       ┃
+│   API Explorer       │┃Next step       Run the sign-in command on the login's host (Sign-in tab), then press v to verify.                ┃
+│   Settings           │┃Harness         Claude Code                                                                                       ┃
+│                      │┃Host            Admiral (macOS)                                                                                   ┃
+│                      │┃Mode            Own directory                                                                                     ┃
+│                      │┃Directory       $W/(temp path, wrapped)┃
+│                      │┃                tchpad/ut/w/data/logins/rlg_mx1cjmqi_tvmCIBTjZ2c                                                  ┃
+│                      │┃Expires         -                                                                                                 ┃
+│                      │┃Last verified   13m ago                                                                                           ┃
+│                      │┃Max concurrent  Unlimited                                                                                         ┃
+│                      │┃Notes           -                                                                                                 ┃
+│                      │┃ID              rlg_mx1cjmqi_tvmCIBTjZ2c                                                                          ┃
+│                      │┃Created         11/28/2026 8:36 PM                                                                                ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+│                      │┃                                                                                                                  ┃
+└──────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ [ ] Panels  . Actions  j JSON  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh                                        auto 15s
