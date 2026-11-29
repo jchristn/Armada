@@ -119,6 +119,9 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   Admiral refused, whose message and code go to standard error), 2 when the Admiral cannot be reached or rejects the
   credential, and 3 when `verify` finds the login not signed in (it was 2, the same as an unreachable Admiral). The codes
   are in [RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md#scripting-the-cli).
+- **The three-account walkthrough runs as written (UT-07).** Step 4 of "Three Claude accounts on one machine" in
+  RUNTIME_LOGINS.md now creates each captain with its login (`POST /api/v1/captains` with `Name`, `Runtime` and
+  `LoginId`, or `armada captain add <name> --runtime claude --login <login>`) before showing how to bind an existing one.
 
 ### Antigravity runtime
 

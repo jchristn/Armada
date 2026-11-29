@@ -120,10 +120,26 @@ records the email, organization, plan and expiry it reports. A good result is `S
 this login is named ...". If two logins on one host resolve to the same account, both get "Same account as ... on this
 host: quotas are shared." Neither warning blocks anything, but the second one means your three logins are really two.
 
-### 4. Bind captains
+### 4. Create a captain for each login
+
+A new Admiral has no captains, so create one per login and bind it in the same call. Use the login ids that step 1
+returned (`rlg_abc123` stands for the `personal@example.com` login):
 
 ```bash
-curl -s -X PUT http://127.0.0.1:7890/api/v1/captains/cpt_personal \
+curl -s -X POST http://127.0.0.1:7890/api/v1/captains \
+  -H "Authorization: Bearer YOUR_TOKEN" -H "Content-Type: application/json" \
+  -d '{"Name":"claude-personal","Runtime":"ClaudeCode","LoginId":"rlg_abc123"}'
+```
+
+The answer is the new captain with its id (`cpt_...`). Repeat for the other two logins with their own names and login
+ids. From the CLI it is `armada captain add claude-personal --runtime claude --login personal@example.com`, the command
+`armada runtime-login add` prints when it finishes. The captain and the login must use the same harness on the same
+host; otherwise the answer is `400` with `Data.Code` `RuntimeLoginMismatch`.
+
+To bind a captain you already have instead, update it with the login id (`cpt_abc123` stands for its id):
+
+```bash
+curl -s -X PUT http://127.0.0.1:7890/api/v1/captains/cpt_abc123 \
   -H "Authorization: Bearer YOUR_TOKEN" -H "Content-Type: application/json" \
   -d '{"LoginId":"rlg_abc123"}'
 ```
