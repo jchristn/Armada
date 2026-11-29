@@ -25,6 +25,18 @@ namespace Armada.Core.Database.Interfaces
         Task<List<CaptainAssignmentOverride>> ReadCaptainAssignmentsAsync(string voyageId, CancellationToken token = default);
 
         /// <summary>
+        /// Read the captain assignments that apply to a voyage: its voyage_captain_assignments rows in assignment order,
+        /// or, when it has no rows (a voyage created before 1.6.0 without a backfill), the assignments parsed from its
+        /// <see cref="Voyage.CaptainOverridesJson"/> column. Both reads share one connection. A missing voyage, or a
+        /// null, empty or malformed JSON column, reads as an empty list.
+        /// </summary>
+        /// <param name="voyageId">Voyage identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The assignments, possibly empty.</returns>
+        /// <exception cref="System.ArgumentNullException">The voyage identifier is null or empty.</exception>
+        Task<List<CaptainAssignmentOverride>> ReadEffectiveCaptainAssignmentsAsync(string voyageId, CancellationToken token = default);
+
+        /// <summary>
         /// Read a voyage by identifier.
         /// </summary>
         Task<Voyage?> ReadAsync(string id, CancellationToken token = default);

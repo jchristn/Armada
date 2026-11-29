@@ -94,6 +94,18 @@ namespace Armada.Core.Database.Mysql.Implementations
             }
         }
 
+        /// <inheritdoc />
+        public async Task<List<CaptainAssignmentOverride>> ReadEffectiveCaptainAssignmentsAsync(string voyageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(voyageId)) throw new ArgumentNullException(nameof(voyageId));
+
+            using (MySqlConnection conn = new MySqlConnection(_ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await Armada.Core.Database.CaptainTargetColumns.ReadEffectiveVoyageAssignmentsAsync(conn, voyageId, token).ConfigureAwait(false);
+            }
+        }
+
         /// <summary>
         /// Read a voyage by identifier.
         /// </summary>

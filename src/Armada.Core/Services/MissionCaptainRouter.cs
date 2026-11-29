@@ -64,12 +64,19 @@ namespace Armada.Core.Services
 
         internal async Task<bool> HasStrictCaptainOverrideAsync(Mission mission, CancellationToken token)
         {
+            // The voyage assignments are read only when the mission has no target of its own.
+            if (CaptainTargetResolver.MissionTarget(mission) != null) return IsStrictCaptainOverride(mission, new List<CaptainAssignmentOverride>());
+            List<CaptainAssignmentOverride> overrides = await ReadVoyageCaptainOverridesAsync(mission.VoyageId, token).ConfigureAwait(false);
+            return IsStrictCaptainOverride(mission, overrides);
+        }
+
+        internal static bool IsStrictCaptainOverride(Mission mission, List<CaptainAssignmentOverride> overrides)
+        {
             // A mission's own target wins over the voyage assignment (ML-5.5); a strict Captain target pins its captain.
             CaptainTarget? own = CaptainTargetResolver.MissionTarget(mission);
             if (own != null)
                 return own.Kind == CaptainTargetKindEnum.Captain && own.Strict && !String.IsNullOrEmpty(own.CaptainId)
                     && String.Equals(own.CaptainId, mission.RequestedCaptainId, StringComparison.Ordinal);
-            List<CaptainAssignmentOverride> overrides = await ReadVoyageCaptainOverridesAsync(mission.VoyageId, token).ConfigureAwait(false);
             CaptainAssignmentOverride? chosen = CaptainTargetResolver.ChooseAssignment(overrides, RoutingPersona(mission));
             return chosen?.StrictCaptain == true && !String.IsNullOrEmpty(chosen.CaptainId);
         }
@@ -113,7 +120,9 @@ namespace Armada.Core.Services
             context.UsageFallbackAuthorized = _Settings.EffectiveUsageSelection.Mode == UsageSelectionModeEnum.Enforce && mission.UsageRecovery?.AllowFallback == true;
             context.UsageFallbackRequired = _Settings.EffectiveUsageSelection.Mode == UsageSelectionModeEnum.Enforce
                 && !String.IsNullOrEmpty(mission.RequestedCaptainId) && mission.UsageRecovery?.AllowFallback != true;
-            context.StrictCaptainOverride = await HasStrictCaptainOverrideAsync(mission, token).ConfigureAwait(false);
+            // One read of the voyage assignments serves the strict-pin check and the target resolution below.
+            List<CaptainAssignmentOverride> assignments = await ReadVoyageCaptainOverridesAsync(mission.VoyageId, token).ConfigureAwait(false);
+            context.StrictCaptainOverride = IsStrictCaptainOverride(mission, assignments);
             if (String.IsNullOrEmpty(mission.RequestedCaptainId))
             {
                 context.DefaultCaptainId = await PersonaDefaultCaptainIdAsync(mission, context.RoutingPersona, token).ConfigureAwait(false);
@@ -122,10 +131,10 @@ namespace Armada.Core.Services
             context.EnvelopeGate = await _Context.WorkerEnvelopeService.BuildWorkerEnvelopeGateAsync(mission, token).ConfigureAwait(false);
 
             // ML-5.5: one resolution of target and strategy precedence, shared by eligibility, buckets and usage ranking.
-            List<CaptainAssignmentOverride> assignments = await ReadVoyageCaptainOverridesAsync(mission.VoyageId, token).ConfigureAwait(false);
             CaptainAssignmentOverride? assignment = CaptainTargetResolver.ChooseAssignment(assignments, context.RoutingPersona);
-            Persona? routingPersona = context.Persona
-                ?? await _Context.MissionDispatchPass.PassPersonaAsync(mission.TenantId, context.RoutingPersona, mission.UserId, token).ConfigureAwait(false);
+            // Without a requested captain the persona was read above, and a null result means it does not exist.
+            Persona? routingPersona = String.IsNullOrEmpty(mission.RequestedCaptainId) ? context.Persona
+                : await _Context.MissionDispatchPass.PassPersonaAsync(mission.TenantId, context.RoutingPersona, mission.UserId, token).ConfigureAwait(false);
             context.Routing = CaptainTargetResolver.Resolve(mission, assignment, routingPersona, _Settings.EffectiveUsageSelection.Strategy);
             context.LoginFacts = await ReadLoginFactsAsync(mission.TenantId, visible, token).ConfigureAwait(false);
             context.EvaluatedUtc = DateTime.UtcNow;
@@ -504,11 +513,8 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(voyageId)) return new List<CaptainAssignmentOverride>();
             // ML-0.10: the relational rows first; a voyage without rows (written before 1.6.0) falls back to the JSON column.
-            List<CaptainAssignmentOverride> rows = await _Context.MissionDispatchPass.PassVoyageAssignmentsAsync(voyageId, token).ConfigureAwait(false);
-            if (rows.Count > 0) return rows;
-            Voyage? voyage = await _Context.MissionDispatchPass.PassVoyageAsync(voyageId, token).ConfigureAwait(false);
-            if (voyage == null) return new List<CaptainAssignmentOverride>();
-            return DeserializeCaptainOverrides(voyage.CaptainOverridesJson);
+            // One database read (one connection) returns whichever applies.
+            return await _Context.MissionDispatchPass.PassVoyageAssignmentsAsync(voyageId, token).ConfigureAwait(false);
         }
 
         /// <summary>

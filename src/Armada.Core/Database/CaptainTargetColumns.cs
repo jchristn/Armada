@@ -140,6 +140,20 @@ namespace Armada.Core.Database
             return assignments;
         }
 
+        // The relational rows, else the legacy captain_overrides_json column of a voyage written before 1.6.0, on one
+        // connection: admission reads this several times per attempt, and a second connection per read doubled its cost.
+        internal static async Task<List<CaptainAssignmentOverride>> ReadEffectiveVoyageAssignmentsAsync(DbConnection connection, string voyageId, CancellationToken token)
+        {
+            List<CaptainAssignmentOverride> rows = await ReadVoyageAssignmentsAsync(connection, voyageId, token).ConfigureAwait(false);
+            if (rows.Count > 0) return rows;
+            using DbCommand command = connection.CreateCommand();
+            command.CommandText = "SELECT captain_overrides_json FROM voyages WHERE id = @id;";
+            Add(command, "@id", voyageId);
+            object? value = await command.ExecuteScalarAsync(token).ConfigureAwait(false);
+            string? json = value == null || value == DBNull.Value ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+            return Armada.Core.Services.MissionCaptainRouter.DeserializeCaptainOverrides(json);
+        }
+
         internal static CaptainTarget Target(CaptainTargetKindEnum kind, string? captainId, string? loginId, string? runtime, string? model, string? strategy, int? strict)
         {
             return new CaptainTarget
