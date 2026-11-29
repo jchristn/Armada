@@ -8,7 +8,7 @@ export const selectionReasons: Record<string, string> = {
   SelectedForHeadroom: 'usageSelection.reason.selected', SelectedByRouting: 'usageSelection.reason.routed',
   AuthorizedFallback: 'usageSelection.reason.fallback', SufficientHeadroom: 'usageSelection.reason.headroom',
   BelowReserve: 'usageSelection.reason.reserve', AccountQuotaExhausted: 'usageSelection.reason.exhausted', AccountCooldown: 'usageSelection.reason.cooldown',
-  UsageIdentityUnknown: 'usageSelection.reason.identity', UsageConfigurationChanged: 'usageSelection.reason.configuration',
+  UsageIdentityUnknown: 'usageSelection.reason.identity', UsageCaptureDisabled: 'usageSelection.reason.captureDisabled', UsageConfigurationChanged: 'usageSelection.reason.configuration',
   UsageMissing: 'usageSelection.reason.missing', FutureObservation: 'usageSelection.reason.future', UsageStale: 'usageSelection.reason.stale',
   UsageNotAuthoritative: 'usageSelection.reason.authority', UsageUncertainDebt: 'usageSelection.reason.debt', NoApplicableWindows: 'usageSelection.reason.windows',
   UsageEvidenceInvalid: 'usageSelection.reason.invalid', UsageModelUnknown: 'usageSelection.reason.model', UsageScopeUnknown: 'usageSelection.reason.scope',
@@ -70,7 +70,8 @@ export function routingBucketLabel(code: string | null | undefined): string {
 
 /** Codes added in 1.6.0 for runtime logins and captain targets. */
 export const LOGIN_SELECTION_CODES: readonly string[] = ['LoginMismatch', 'TargetMismatch', 'LoginSignedOut', 'LoginInactive', 'LoginConcurrencyLimit', 'LoginCooldown', 'ApiKeyLogin',
-  'HarborLacksRuntimeLogins', 'LessRemainingAllowance', 'MoreRemainingAllowance', 'UnknownUsageRankedLast', 'ApiKeyRankedAfterSubscription', 'MoreApiKeySpend', 'LowerRoutingPreference', 'TieBreak'];
+  'HarborLacksRuntimeLogins', 'LessRemainingAllowance', 'MoreRemainingAllowance', 'UnknownUsageRankedLast', 'ApiKeyRankedAfterSubscription', 'MoreApiKeySpend', 'LowerRoutingPreference', 'TieBreak',
+  'UsageCaptureDisabled'];
 
 /** Every English catalog key the 1.6.0 additions render (for the i18n catalog test). */
 export const LOGIN_SELECTION_KEYS: string[] = [

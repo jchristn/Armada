@@ -278,7 +278,9 @@ Claude access tokens last about eight hours. A login that sits idle overnight wo
 usage readings would stop, which is exactly when the lowest-usage ranking needs them.
 
 So the usage capture loop refreshes every captain bound to a login at least every `RuntimeLogins.UsageRefreshMinutes`
-(15 by default), whether or not it has missions. Before reading usage for a Claude Code login, the host checks whether
+(15 by default), whether or not it has missions, and whether or not the server-wide `UsageCapture.Enabled` switch is
+on (only usage selection mode `Disabled` stops it). Lowest-usage routing ranks bound captains by these readings with
+capture off too; only captains with no login go `Unknown`, with reason `UsageCaptureDisabled`. Before reading usage for a Claude Code login, the host checks whether
 the freshest saved sign-in (the scoped Keychain item or the file, whichever has the later expiry) is within
 `RuntimeLogins.RenewalLeadMinutes` (30 by default) of expiring, or whether the last usage call got a 401. If so it renews
 the token the way Claude Code does.

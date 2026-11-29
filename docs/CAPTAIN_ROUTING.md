@@ -417,6 +417,10 @@ explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 - captains that share a login share its load, so one busy account is not counted twice; ties break by that load,
   then routing order (which includes outcome scores), then last assignment, then captain id;
 - logins with unknown usage rank after logins with known headroom (`UnknownUsageRankedLast`);
+- with `UsageCapture.Enabled` off, a captain bound to a login is still ranked by its login refresh readings (the
+  refresh runs whatever the switch says, see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#idle-renewal-and-usage)). A captain
+  with no login has no readings then: it is `Unknown` with reason `UsageCaptureDisabled`, shown in the decision and the
+  preview, so a tie among such captains is visibly a tie and not a usage ranking (UT-04);
 - API-key logins have no plan windows: they rank after subscription logins with known headroom
   (`ApiKeyRankedAfterSubscription`), and when a bucket holds only API-key logins they rank by token spend over the
   last `UsageSelection.ApiKeyWindowHours` hours, default 5 (`MoreApiKeySpend`).

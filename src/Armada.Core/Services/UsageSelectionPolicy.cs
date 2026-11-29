@@ -191,7 +191,7 @@ namespace Armada.Core.Services
         // Account-level evidence checks; any failure makes the candidate Unknown rather than blocked.
         private static string? EvidenceGate(UsageSelectionCandidate candidate, UsageSelectionSettings settings, DateTime nowUtc)
         {
-            if (!candidate.IdentityVerified) return UsageSelectionReasonCodes.UsageIdentityUnknown;
+            if (!candidate.IdentityVerified) return candidate.UsageCaptureOff ? UsageSelectionReasonCodes.UsageCaptureDisabled : UsageSelectionReasonCodes.UsageIdentityUnknown;
             if (!candidate.ConfigurationMatches) return UsageSelectionReasonCodes.UsageConfigurationChanged;
             if (!candidate.CapturedUtc.HasValue) return UsageSelectionReasonCodes.UsageMissing;
             if (candidate.CapturedUtc.Value > nowUtc + UsageQuotaPolicy.MaximumFutureSkew) return UsageSelectionReasonCodes.FutureObservation;

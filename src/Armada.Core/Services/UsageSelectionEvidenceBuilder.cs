@@ -13,12 +13,21 @@ namespace Armada.Core.Services
         internal static void Apply(UsageSelectionCandidate candidate, Captain captain, UsageSelectionAccountEvidence account,
             IReadOnlyList<UsageSelectionBudgetTotals> totals, string tenantId, bool captureEnabled)
         {
-            string? fingerprint = UsageAccountResolver.CaptureFingerprint(captain);
+            // UT-04: a captain's usage is read by its own capture while the server-wide switch is on, and otherwise, when
+            // it is bound to a runtime login, by the login refresh (ML-4.8), which probes in Auto mode. Evidence from
+            // either counts; only an unbound captain with capture off has none.
+            bool ownCapture = captureEnabled && captain.UsageCaptureActive;
+            bool loginRefresh = !ownCapture && !String.IsNullOrEmpty(captain.LoginId);
+            UsageCaptureModeEnum mode = ownCapture ? captain.UsageCaptureMode : UsageCaptureModeEnum.Auto;
+            string? fingerprint = ownCapture
+                ? UsageAccountResolver.CaptureFingerprint(captain)
+                : UsageAccountResolver.CaptureFingerprint(UsageCaptureModeEnum.Auto, null, captain.LoginId);
             string revision = UsageAccountResolver.ConfigurationRevision(account.HostId, captain.Runtime, fingerprint);
             string groupKey = UsageAccountResolver.GroupKey(tenantId, account.HostId, captain.Runtime, fingerprint);
             candidate.CooldownUntilUtc = account.CooldownUntilUtc;
             candidate.Provider = account.Provider;
-            candidate.IdentityVerified = account.Runtime == captain.Runtime && captain.UsageCaptureActive && captureEnabled;
+            candidate.IdentityVerified = account.Runtime == captain.Runtime && (ownCapture || loginRefresh);
+            MarkCaptureOff(candidate, captain, captureEnabled);
             candidate.ConfigurationMatches = account.ConfigurationRevision == revision && account.CaptureContextKey == UsageAccountResolver.CaptureContextKey(groupKey, revision)
                 && (String.IsNullOrEmpty(captain.UsageCaptureHarborId) || captain.UsageCaptureHarborId == account.HostId)
                 && SameLogin(account.SnapshotLoginId, captain.LoginId);
@@ -30,7 +39,7 @@ namespace Armada.Core.Services
             foreach (UsageWindow window in UsageWindowsJson.Deserialize(account.WindowsJson))
             {
                 if (window == null) { candidate.Windows.Add(new UsageSelectionWindowEvidence()); continue; }
-                string key = UsageBudgetIdentity.WindowKey(window, captain.UsageCaptureMode == UsageCaptureModeEnum.Custom ? account.ConfigurationRevision : null);
+                string key = UsageBudgetIdentity.WindowKey(window, mode == UsageCaptureModeEnum.Custom ? account.ConfigurationRevision : null);
                 candidate.Windows.Add(new UsageSelectionWindowEvidence { Window = window,
                     ScopeApplies = String.IsNullOrEmpty(window.Scope) || String.Equals(window.Scope, "account", StringComparison.OrdinalIgnoreCase),
                     WindowIdentityConfirmed = !String.IsNullOrWhiteSpace(window.Name)
@@ -43,6 +52,13 @@ namespace Armada.Core.Services
             }
             foreach (IGrouping<string, UsageSelectionWindowEvidence> duplicate in candidate.Windows.GroupBy(w => UsageBudgetIdentity.WindowKey(w.Window)).Where(g => g.Count() > 1))
                 foreach (UsageSelectionWindowEvidence window in duplicate) window.WindowIdentityConfirmed = false;
+        }
+
+        // UT-04: with the server-wide switch off, an unbound captain's usage is not read at all, so lowest usage cannot
+        // rank it; the candidate says so (UsageCaptureDisabled) instead of the generic UsageIdentityUnknown.
+        internal static void MarkCaptureOff(UsageSelectionCandidate candidate, Captain captain, bool captureEnabled)
+        {
+            candidate.UsageCaptureOff = !captureEnabled && String.IsNullOrEmpty(captain.LoginId);
         }
 
         // UX2-T19: evidence counts only when its snapshot was captured under the captain's current login (both null for

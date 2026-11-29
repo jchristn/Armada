@@ -33,6 +33,7 @@ namespace Armada.Core.Services
             "FallbackPermissionRequired" => "usageSelection.reason.fallbackPermission",
             "AccountCooldown" => "usageSelection.reason.cooldown",
             "UsageIdentityUnknown" => "usageSelection.reason.identity",
+            "UsageCaptureDisabled" => "usageSelection.reason.captureDisabled",
             "UsageConfigurationChanged" => "usageSelection.reason.configuration",
             "UsageMissing" => "usageSelection.reason.missing",
             "FutureObservation" => "usageSelection.reason.future",

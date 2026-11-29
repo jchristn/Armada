@@ -66,6 +66,7 @@
   "usageSelection.reason.exhausted": "An applicable account limit is exhausted.",
   "usageSelection.reason.cooldown": "The account is waiting after a provider rate limit.",
   "usageSelection.reason.identity": "No verified account usage is available.",
+  "usageSelection.reason.captureDisabled": "Usage capture is off, so this captain's usage is not read and lowest usage cannot rank it. Turn usage capture on, or bind the captain to a runtime login.",
   "usageSelection.reason.configuration": "Usage was captured for a different configuration.",
   "usageSelection.reason.missing": "No account usage capture is available.",
   "usageSelection.reason.future": "The observation time is unexpectedly in the future.",

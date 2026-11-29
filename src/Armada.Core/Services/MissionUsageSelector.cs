@@ -392,6 +392,7 @@ namespace Armada.Core.Services
                 candidate.IneligibilityReason = failure?.Code;
                 if (selection.CapacityExclusions.TryGetValue(captain.Id, out MissionAssignmentBlocker? capacity)) candidate.IneligibilityReason = capacity.Reason.ToString();
                 if (candidate.IneligibilityReason == null && !buckets.ContainsKey(captain.Id)) candidate.IneligibilityReason = UsageSelectionReasonCodes.RoutingPreferenceExcluded;
+                UsageSelectionEvidenceBuilder.MarkCaptureOff(candidate, captain, _Settings.UsageCapture.EffectiveEnabled);
                 if (snapshot.Evidence.TryGetValue(captain.Id, out UsageSelectionAccountEvidence? account))
                 {
                     UsageSelectionEvidenceBuilder.Apply(candidate, captain, account, totals, selection.Mission.TenantId!, _Settings.UsageCapture.EffectiveEnabled);

@@ -59,6 +59,7 @@ namespace Armada.Core.Database
                 OccupiedSlots = captain.ActiveMissionCount,
                 HasAuthoritativeQuotaHold = captain.QuarantineUntilUtc > now && UsageQuotaHold.IsQuotaOwned(captain.QuarantineReason)
             };
+            UsageSelectionEvidenceBuilder.MarkCaptureOff(input, captain, records.AdmissionCaptureEnabled);
             if (source != null) UsageSelectionEvidenceBuilder.Apply(input, captain, source, totals, decision.TenantId, records.AdmissionCaptureEnabled);
             if (input.IdentityVerified && input.ConfigurationMatches && source?.HostId != records.AdmissionHostId) return false;
 

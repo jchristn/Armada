@@ -183,6 +183,11 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   each rejected login lost. New eligibility reasons: `LoginMismatch`, `LoginSignedOut`, `LoginConcurrencyLimit` and
   `LoginCooldown`. Escalation and Judge rules still apply on top of a target, and escalations record the login they
   came from (ML-5.8, ML-5.10).
+- **Lowest usage works with usage capture off.** With `UsageCapture.Enabled` false every candidate used to be
+  `UsageIdentityUnknown`, so lowest usage silently picked by tie break (an 80%-used login over a 38%-used one). Bound
+  captains now rank by their login refresh readings, which keep running with the switch off; a captain with no login
+  is `Unknown` with the new operator-actionable reason `UsageCaptureDisabled` ("Usage capture is off ..."), shown in
+  decisions, previews, the dashboard and the TUI (UT-04).
 
 ### API, SDK and telemetry
 

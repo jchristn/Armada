@@ -37,6 +37,12 @@ namespace Armada.Core.Models
         /// <summary>Whether current effective account membership is verified.</summary>
         public bool IdentityVerified { get; set; } = false;
 
+        /// <summary>
+        /// Whether the server-wide usage capture switch is off and nothing else reads this captain's usage (it has no
+        /// runtime login, whose refresh would). Such a candidate is Unknown with reason UsageCaptureDisabled (UT-04).
+        /// </summary>
+        public bool UsageCaptureOff { get; set; } = false;
+
         /// <summary>Existing quota hold that unknown evidence cannot bypass.</summary>
         public bool HasAuthoritativeQuotaHold { get; set; } = false;
 

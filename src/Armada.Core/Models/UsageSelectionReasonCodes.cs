@@ -47,6 +47,12 @@ namespace Armada.Core.Models
         /// <summary>The captain's account identity is not verified.</summary>
         public const string UsageIdentityUnknown = "UsageIdentityUnknown";
 
+        /// <summary>
+        /// Usage capture is off server-wide (UsageCapture.Enabled false) and the captain has no runtime login whose refresh
+        /// would read its usage, so lowest usage cannot rank it (UT-04).
+        /// </summary>
+        public const string UsageCaptureDisabled = "UsageCaptureDisabled";
+
         /// <summary>The capture configuration changed since the latest evidence.</summary>
         public const string UsageConfigurationChanged = "UsageConfigurationChanged";
 
@@ -165,7 +171,7 @@ namespace Armada.Core.Models
         /// </summary>
         public static IReadOnlyList<string> OperatorActionable { get; } = new List<string>
         {
-            UsageIdentityUnknown, UsageConfigurationChanged, UsageMissing, UsageStale, UsageNotAuthoritative,
+            UsageIdentityUnknown, UsageCaptureDisabled, UsageConfigurationChanged, UsageMissing, UsageStale, UsageNotAuthoritative,
             UsageEvidenceInvalid, UsageModelUnknown, UsageScopeUnknown, CandidateLimitExceeded, FallbackPermissionRequired,
             "UsageHostMismatch", "UsageHostUnresolved"
         }.AsReadOnly();
