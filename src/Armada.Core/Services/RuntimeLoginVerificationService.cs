@@ -37,6 +37,22 @@ namespace Armada.Core.Services
         public static readonly string ExpiringEventType = "runtime_login.expiring";
 
         /// <summary>
+        /// The event type of a notification the service raises for a login: <see cref="SignedOutEventType"/> while the login
+        /// is signed out or expired, otherwise <see cref="ExpiringEventType"/> (the service warns of expiry only while the
+        /// login is signed in). A <see cref="OnNotification"/> handler receives the message, not the type, and uses this.
+        /// </summary>
+        /// <param name="login">The notified login.</param>
+        /// <returns>The event type.</returns>
+        /// <exception cref="ArgumentNullException">The login is null.</exception>
+        public static string NotificationEventType(RuntimeLogin login)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            return login.Status == RuntimeLoginStatusEnum.SignedOut || login.Status == RuntimeLoginStatusEnum.Expired
+                ? SignedOutEventType
+                : ExpiringEventType;
+        }
+
+        /// <summary>
         /// Seconds between checks for due logins. Default 60, clamped to 5..3600. A login is verified only when due.
         /// </summary>
         public int CheckIntervalSeconds

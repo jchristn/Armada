@@ -539,14 +539,7 @@ namespace Armada.Server
             admiralService.OnVerifyCaptainLogin = (failedCaptain, verifyToken) => String.IsNullOrEmpty(failedCaptain.LoginId)
                 ? Task.FromResult<RuntimeLogin?>(null)
                 : launchVerifier.VerifyNowAsync(failedCaptain.LoginId, verifyToken);
-            _RuntimeLoginVerification.OnNotification = (notifiedLogin, eventType) =>
-            {
-                // Push RuntimeLogin: a sign-out reaches the owner's and the tenant admins' devices (expiry warnings stay
-                // in the event log and the notification center).
-                if (String.Equals(eventType, RuntimeLoginVerificationService.SignedOutEventType, StringComparison.Ordinal))
-                    _PushNotifications?.OnRuntimeLoginSignedOut(notifiedLogin);
-                return EmitEventAsync(eventType, "Runtime login " + notifiedLogin.Name + " (" + notifiedLogin.Runtime + "): " + (notifiedLogin.StatusDetail ?? notifiedLogin.Status.ToString()), "runtime_login", notifiedLogin.Id);
-            };
+            _RuntimeLoginVerification.OnNotification = (notifiedLogin, message) => NotifyRuntimeLoginAsync(notifiedLogin, message);
             _HarborMetricsRecorder = new HarborMetricsRecorder(_Database, _Logging, _Settings.Harbor);
             _HarborConnectionManager.RestoredJobReconnectGrace = TimeSpan.FromSeconds(_Settings.Harbor.HeartbeatTimeoutSeconds);
             _HarborConnectionManager.Metrics = _HarborMetricsRecorder;
@@ -2482,6 +2475,25 @@ namespace Armada.Server
             catch
             {
                 return null;
+            }
+        }
+
+        private async Task NotifyRuntimeLoginAsync(RuntimeLogin login, string message)
+        {
+            // The verification service has already recorded the typed event (runtime_login.signed_out or .expiring) with
+            // the login's tenant and user; this only pushes a sign-out to devices and broadcasts the event to live clients.
+            // The service calls this with a sign-out only when the login is SignedOut or Expired, and with an expiry
+            // warning only while it is SignedIn (N-1).
+            string eventType = RuntimeLoginVerificationService.NotificationEventType(login);
+            if (eventType == RuntimeLoginVerificationService.SignedOutEventType) _PushNotifications?.OnRuntimeLoginSignedOut(login);
+            try
+            {
+                _WebSocketHub?.BroadcastToTenant(login.TenantId, eventType, message, new { entityType = "runtime_login", entityId = login.Id });
+                await _RemoteTunnel.PublishEventAsync(eventType, new { message = message, entityType = "runtime_login", entityId = login.Id }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "error broadcasting " + eventType + " for " + login.Id + ": " + ex.Message);
             }
         }
 

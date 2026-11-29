@@ -192,6 +192,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual("RuntimeLoginMismatch", error.Data!.Code, label + ": Data.Code");
             AssertEqual(loginId, error.Data.LoginId, label + ": Data.LoginId");
             AssertEqual("Runtime", error.Data.Reason, label + ": Data.Reason");
+            AssertFalse(body.Contains("(Parameter '", StringComparison.Ordinal), label + ": no parameter suffix in the message (UT-17)");
         }
 
         private static async Task<RuntimeLogin> CreateAsync(HttpClient client, object body)

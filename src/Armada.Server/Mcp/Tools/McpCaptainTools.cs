@@ -201,7 +201,7 @@ namespace Armada.Server.Mcp.Tools
                     }
                     catch (RuntimeLoginMismatchException loginEx)
                     {
-                        return (object)McpToolError.InvalidArgument(loginEx.Message, RuntimeLoginMismatchException.ErrorCode);
+                        return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(loginEx), RuntimeLoginMismatchException.ErrorCode);
                     }
 
                     await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(database, captain).ConfigureAwait(false);
@@ -299,7 +299,7 @@ namespace Armada.Server.Mcp.Tools
                     }
                     catch (RuntimeLoginMismatchException loginEx)
                     {
-                        return (object)McpToolError.InvalidArgument(loginEx.Message, RuntimeLoginMismatchException.ErrorCode);
+                        return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(loginEx), RuntimeLoginMismatchException.ErrorCode);
                     }
 
                     captain.LastUpdateUtc = DateTime.UtcNow;

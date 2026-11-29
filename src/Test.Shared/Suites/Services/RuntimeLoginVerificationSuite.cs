@@ -34,6 +34,14 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
+            cases.Add(Case("notification_event_type_follows_status", "N-1: a notified login that is signed out or expired maps to runtime_login.signed_out (which pushes), a signed-in one to runtime_login.expiring", TestTags.Positive, ct =>
+            {
+                foreach (RuntimeLoginStatusEnum status in new[] { RuntimeLoginStatusEnum.SignedOut, RuntimeLoginStatusEnum.Expired })
+                    AssertEqual(RuntimeLoginVerificationService.SignedOutEventType, RuntimeLoginVerificationService.NotificationEventType(new RuntimeLogin { Status = status }), status + " is a sign-out");
+                AssertEqual(RuntimeLoginVerificationService.ExpiringEventType, RuntimeLoginVerificationService.NotificationEventType(new RuntimeLogin { Status = RuntimeLoginStatusEnum.SignedIn }), "SignedIn is an expiry warning");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("signed_out_quarantines_signed_in_releases", "SignedOut quarantines idle bound captains; SignedIn releases only those; working captains, foreign holds and unbound captains are untouched", TestTags.Database, async ct =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

@@ -218,7 +218,7 @@ namespace Armada.Server.Routes
                 catch (RuntimeLoginMismatchException loginEx)
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = loginEx.Message, Data = loginEx.ToErrorDetail() };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(loginEx), Data = loginEx.ToErrorDetail() };
                 }
                 CaptainModelValidationFailure? createValidationError = await _agentLifecycle.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                 if (createValidationError != null)
@@ -362,7 +362,7 @@ namespace Armada.Server.Routes
                 catch (RuntimeLoginMismatchException loginEx)
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = loginEx.Message, Data = loginEx.ToErrorDetail() };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(loginEx), Data = loginEx.ToErrorDetail() };
                 }
                 bool usageConfigurationChanged = CaptainUsageCaptureValidator.ConfigurationChanged(existing, updated);
                 // Live model validation runs only when the merged update changes Model, Runtime, or ModelEndpointId.
