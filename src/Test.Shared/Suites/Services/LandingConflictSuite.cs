@@ -644,6 +644,48 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(events.Exists(e => e.EventType == "mission.landing_target_advanced" && e.EntityId == f.Mission.Id), "nothing was integrated");
             }));
 
+            cases.Add(CaseAsync("parallel_voyage_push_landings_without_checkout_integrate", "UT-06: missions of one voyage that finish together land one after another with MergeAndPush and no working directory, none rejected as non-fast-forward", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush, "three.txt", "three\n");
+                Vessel vessel = f.Vessel;
+                vessel.WorkingDirectory = null;
+                await testDb.Driver.Vessels.UpdateAsync(vessel);
+                Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("parallel landings") { Status = VoyageStatusEnum.InProgress });
+                f.Mission.VoyageId = voyage.Id;
+                await testDb.Driver.Missions.UpdateAsync(f.Mission);
+
+                List<Mission> missions = new List<Mission> { f.Mission };
+                List<Dock> docks = new List<Dock> { f.Dock };
+                foreach (string file in new[] { "four.txt", "five.txt" })
+                {
+                    string branch = "armada/real/" + Guid.NewGuid().ToString("N").Substring(0, 10);
+                    f.Repos.PushBranch(branch, file, file + "\n");
+                    string dockPath = TestTemp.NewDirectory("parallel_landing") + "_dock";
+                    await f.Git.CreateWorktreeAsync(f.Repos.VesselRepo, dockPath, branch);
+                    Dock dock = await testDb.Driver.Docks.CreateAsync(new Dock(vessel.Id) { WorktreePath = dockPath, BranchName = branch, Active = true });
+                    Mission mission = await testDb.Driver.Missions.CreateAsync(new Mission("Add " + file)
+                    {
+                        Status = MissionStatusEnum.WorkProduced, VesselId = vessel.Id, VoyageId = voyage.Id, DockId = dock.Id, BranchName = branch,
+                        CommitHash = await f.Git.GetHeadCommitHashAsync(dockPath), DiffSnapshot = "diff --git a/" + file + " b/" + file
+                    });
+                    missions.Add(mission);
+                    docks.Add(dock);
+                }
+
+                List<Task> landings = new List<Task>();
+                for (int i = 0; i < missions.Count; i++) landings.Add(f.Handler.HandleMissionCompleteAsync(missions[i], docks[i]));
+                await Task.WhenAll(landings);
+
+                foreach (Mission mission in missions)
+                {
+                    Mission landed = (await testDb.Driver.Missions.ReadAsync(mission.Id))!;
+                    AssertEqual(MissionStatusEnum.Complete, landed.Status, landed.Title + ": " + landed.FailureReason);
+                }
+                foreach (string file in new[] { "three.txt", "four.txt", "five.txt" })
+                    AssertTrue(f.Repos.OriginHasFile("main", file), file + " is on origin main");
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Landing Conflict",

@@ -302,6 +302,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   another runtime, and a second rescue does not escalate outside a strict target. A rescue in a voyage that has
   already settled runs there without re-opening it and holds no voyage slot, so an unlanded rescue no longer blocks
   the vessel's other work with `VesselVoyageLimit`.
+- **Parallel `MergeAndPush` landings no longer reject each other (UT-06).** On a vessel with no working directory,
+  `MergeAndPush` pushed the mission's commit without first integrating the current target, so when several missions
+  of one voyage finished together every landing after the first failed with a non-fast-forward push. Landing now
+  integrates the current target (under the vessel's landing lock) in every mode that publishes.
 
 ### Deprecated
 
