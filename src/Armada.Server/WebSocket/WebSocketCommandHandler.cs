@@ -953,7 +953,7 @@ namespace Armada.Server.WebSocket
                     EntityUpdateMerger.ResetCaptainOperationalState(newCaptain);
                     try
                     {
-                        await RuntimeLoginBindingValidator.ValidateAsync(_Database, newCaptain).ConfigureAwait(false);
+                        await RuntimeLoginBindingValidator.ValidateAsync(_Database, newCaptain, default, true).ConfigureAwait(false);
                     }
                     catch (RuntimeLoginMismatchException loginEx)
                     {
@@ -982,7 +982,7 @@ namespace Armada.Server.WebSocket
                             return WebSocketCommandError.Create("update_captain", WebSocketCommandErrorCodeEnum.InvalidArgument, updCptUsageError);
                         try
                         {
-                            await RuntimeLoginBindingValidator.ValidateAsync(_Database, updCpt).ConfigureAwait(false);
+                            await RuntimeLoginBindingValidator.ValidateAsync(_Database, updCpt, default, true).ConfigureAwait(false);
                         }
                         catch (RuntimeLoginMismatchException loginEx)
                         {

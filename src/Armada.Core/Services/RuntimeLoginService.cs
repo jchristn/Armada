@@ -457,9 +457,19 @@ namespace Armada.Core.Services
             Captain captain = await RequireCaptainAsync(tenantId, captainId, token).ConfigureAwait(false);
             string? previous = captain.LoginId;
             captain.LoginId = loginId;
-            RuntimeLogin login = (await RuntimeLoginBindingValidator.ValidateAsync(_Database, captain, token).ConfigureAwait(false))!;
+            string? pinnedHarbor = captain.UsageCaptureHarborId;
+            RuntimeLogin login = (await RuntimeLoginBindingValidator.ValidateAsync(_Database, captain, token, true).ConfigureAwait(false))!;
 
-            await _Database.Captains.UpdateLoginAsync(captain.TenantId, captain.Id, login.Id, token).ConfigureAwait(false);
+            if (!String.Equals(pinnedHarbor, captain.UsageCaptureHarborId, StringComparison.Ordinal))
+            {
+                // The captain was not pinned and its new login lives on a Harbor: it now launches there (saved with the login).
+                captain.LastUpdateUtc = DateTime.UtcNow;
+                await _Database.Captains.UpdateAsync(captain, token).ConfigureAwait(false);
+            }
+            else
+            {
+                await _Database.Captains.UpdateLoginAsync(captain.TenantId, captain.Id, login.Id, token).ConfigureAwait(false);
+            }
             if (previous != null && !String.Equals(previous, login.Id, StringComparison.Ordinal))
             {
                 RuntimeLogin? old = await ReadAsync(captain.TenantId, previous, token).ConfigureAwait(false);

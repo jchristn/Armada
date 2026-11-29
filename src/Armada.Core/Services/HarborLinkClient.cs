@@ -830,7 +830,7 @@ namespace Armada.Core.Services
             reply.RequestId = request.RequestId;
             reply.CorrelationId = request.CorrelationId;
             Enqueue(reply);
-            LogEntry(_LogClassifier.Link(HarborLogDirection.Out, request.GetType().Name.Replace("Harbor", "").Replace("Request", "") + " for " + (request.LoginId ?? "this host") + (reply.Success ? " done" : " failed: " + reply.Error) + " [req " + request.RequestId + "]",
+            LogEntry(_LogClassifier.Link(HarborLogDirection.Out, request.GetType().Name.Replace("Harbor", "").Replace("Request", "") + " for " + request.LoginLabel() + (request.LoginId != null && (request.LoginName != null || request.AccountEmail != null) ? " [" + request.LoginId + "]" : "") + (reply.Success ? " done" : " failed: " + reply.Error) + " [req " + request.RequestId + "]",
                 reply.Success ? HarborLogOutcomeEnum.Ok : HarborLogOutcomeEnum.Failed));
         }
 

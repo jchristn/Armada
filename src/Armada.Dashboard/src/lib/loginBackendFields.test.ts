@@ -25,7 +25,7 @@ describe('1.6.0 backend fields the dashboard consumes', () => {
   });
 
   it('filters the Login picker to the host the server says the captain launches on', () => {
-    expect(captainLoginHostFilter({ launchesOnAdmiral: true, launchHarborId: null })).toBe('');
+    expect(captainLoginHostFilter({ launchesOnAdmiral: true, launchHarborId: null })).toBeUndefined();
     expect(captainLoginHostFilter({ launchesOnAdmiral: false, launchHarborId: 'hbr_1' })).toBe('hbr_1');
     expect(captainLoginHostFilter({})).toBeUndefined();
     expect(captainLaunchHost({ launchesOnAdmiral: false, launchHarborId: 'hbr_2', usageCaptureHarborId: null })).toBe('hbr_2');

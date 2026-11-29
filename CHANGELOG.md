@@ -313,6 +313,15 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 
 ### Upgrade notes and behavior changes
 
+- **A captain takes its Harbor login's host.** Creating a captain with a login that lives on a Harbor (or binding one
+  to a captain on the Admiral host) used to fail with `RuntimeLoginMismatch` because a captain with no launch Harbor
+  launches on the Admiral host. A captain that is not pinned to a Harbor now moves to its login's Harbor
+  (`UsageCaptureHarborId`); a captain pinned to another Harbor is still refused. The dashboard's Login picker shows logins
+  on other hosts disabled, with their host, instead of hiding them.
+- **Harbor activity log names logins.** Runtime login requests carry the login's name and (masked per
+  `RuntimeLogins.IdentityDisplay`) account email, so the Harbor logs `RuntimeLoginProbe for Personal
+  (personal@example.com) [rlg_...] done` instead of the id alone.
+
 - **Migrations 144 to 150** add the login table and `captains.login_id` (144), fold Mux config directories into
   logins (145), store mission targets and explained decisions as typed columns (146), add persona login matchers and
   strategy (147) and pipeline stage targets (148), and move voyage assignments into `voyage_captain_assignments` with a

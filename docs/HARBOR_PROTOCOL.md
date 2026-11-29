@@ -243,7 +243,8 @@ sends them, so a 1.6.0 Harbor runs its default login for every launch from it.
 Verification, discovery, sign-in guidance, sign-in terminals and import of a Harbor's logins run on that Harbor, through
 five additive request and reply pairs (1.6.0, protocol 1.0), sent only to a Harbor that advertises `runtime-logins`
 (and, for `runtimeLoginOpenTerminal`, `runtime-login-terminal`). Every request
-carries `requestId`, `loginId` (null for discovery) and `runtime`; every reply carries `requestId`, `success`,
+carries `requestId`, `loginId` (null for discovery) and `runtime`, plus the display-only `loginName` and `accountEmail`
+(masked when `RuntimeLogins.IdentityDisplay` is `Masked`) that the Harbor's activity log uses to name the login; every reply carries `requestId`, `success`,
 `errorKind` (`None`, `InvalidRequest`, `Busy`, `NotFound`, `Unsupported`, `Failed`), an operator-facing `error`, and the
 answering host's `hostPlatform`. The Admiral decides by `errorKind`, never by the error text. A Harbor without a login
 handler answers each request with `Unsupported`.

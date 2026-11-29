@@ -137,6 +137,8 @@ namespace Armada.Runtimes.Logins
             {
                 RequestId = NewRequestId(),
                 LoginId = login.Id,
+                LoginName = login.Name,
+                AccountEmail = RuntimeLoginIdentity.Display(login.AccountEmail, _Settings.IdentityDisplay),
                 Runtime = login.Runtime,
                 Mode = login.Mode,
                 ConfigDirectory = login.ConfigDirectory,
@@ -172,6 +174,8 @@ namespace Armada.Runtimes.Logins
             {
                 RequestId = NewRequestId(),
                 LoginId = login.Id,
+                LoginName = login.Name,
+                AccountEmail = RuntimeLoginIdentity.Display(login.AccountEmail, _Settings.IdentityDisplay),
                 Runtime = login.Runtime,
                 Name = login.Name,
                 Mode = login.Mode,
@@ -224,6 +228,8 @@ namespace Armada.Runtimes.Logins
             {
                 RequestId = NewRequestId(),
                 LoginId = login.Id,
+                LoginName = login.Name,
+                AccountEmail = RuntimeLoginIdentity.Display(login.AccountEmail, _Settings.IdentityDisplay),
                 Runtime = login.Runtime,
                 Name = login.Name,
                 Mode = login.Mode,
@@ -329,6 +335,8 @@ namespace Armada.Runtimes.Logins
             {
                 RequestId = NewRequestId(),
                 LoginId = login.Id,
+                LoginName = login.Name,
+                AccountEmail = RuntimeLoginIdentity.Display(login.AccountEmail, _Settings.IdentityDisplay),
                 Runtime = login.Runtime,
                 Mode = login.Mode,
                 ConfigDirectory = login.ConfigDirectory,
@@ -367,6 +375,8 @@ namespace Armada.Runtimes.Logins
             {
                 RequestId = NewRequestId(),
                 LoginId = login.Id,
+                LoginName = login.Name,
+                AccountEmail = RuntimeLoginIdentity.Display(login.AccountEmail, _Settings.IdentityDisplay),
                 Runtime = login.Runtime,
                 Name = login.Name,
                 Mode = login.Mode,

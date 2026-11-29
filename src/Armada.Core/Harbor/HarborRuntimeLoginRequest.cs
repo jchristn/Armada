@@ -1,5 +1,6 @@
 namespace Armada.Core.Harbor
 {
+    using System;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -20,6 +21,33 @@ namespace Armada.Core.Harbor
         /// The runtime login (rlg_ prefix), or null for an operation that is not about one login (discovery).
         /// </summary>
         public string? LoginId { get; set; } = null;
+
+        /// <summary>
+        /// The login's name, so the Harbor's activity log can say which login a request is about. Display only: the Harbor
+        /// acts on <see cref="LoginId"/>. Null from an Admiral before 1.6.0 and for discovery.
+        /// </summary>
+        public string? LoginName { get; set; } = null;
+
+        /// <summary>
+        /// The login's account email as last observed, already masked when <c>RuntimeLogins.IdentityDisplay</c> is Masked,
+        /// for the Harbor's activity log. Display only; null when unknown.
+        /// </summary>
+        public string? AccountEmail { get; set; } = null;
+
+        /// <summary>
+        /// How the Harbor's activity log names this request's login: "name (email)", the name, the email, the id, or
+        /// "this host" for a request about no login.
+        /// </summary>
+        /// <returns>The label.</returns>
+        public string LoginLabel()
+        {
+            string? name = String.IsNullOrWhiteSpace(LoginName) ? null : LoginName!.Trim();
+            string? email = String.IsNullOrWhiteSpace(AccountEmail) ? null : AccountEmail!.Trim();
+            if (name != null && email != null && !String.Equals(name, email, StringComparison.OrdinalIgnoreCase)) return name + " (" + email + ")";
+            if (name != null) return name;
+            if (email != null) return email;
+            return LoginId ?? "this host";
+        }
 
         /// <summary>
         /// The login's harness runtime.

@@ -213,7 +213,7 @@ namespace Armada.Server.Routes
                 }
                 try
                 {
-                    await RuntimeLoginBindingValidator.ValidateAsync(_database, captain).ConfigureAwait(false);
+                    await RuntimeLoginBindingValidator.ValidateAsync(_database, captain, default, true).ConfigureAwait(false);
                 }
                 catch (RuntimeLoginMismatchException loginEx)
                 {
@@ -357,7 +357,7 @@ namespace Armada.Server.Routes
                 }
                 try
                 {
-                    await RuntimeLoginBindingValidator.ValidateAsync(_database, updated).ConfigureAwait(false);
+                    await RuntimeLoginBindingValidator.ValidateAsync(_database, updated, default, true).ConfigureAwait(false);
                 }
                 catch (RuntimeLoginMismatchException loginEx)
                 {

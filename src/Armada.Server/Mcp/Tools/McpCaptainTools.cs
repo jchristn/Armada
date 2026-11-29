@@ -197,7 +197,7 @@ namespace Armada.Server.Mcp.Tools
 
                     try
                     {
-                        await RuntimeLoginBindingValidator.ValidateAsync(database, captain).ConfigureAwait(false);
+                        await RuntimeLoginBindingValidator.ValidateAsync(database, captain, default, true).ConfigureAwait(false);
                     }
                     catch (RuntimeLoginMismatchException loginEx)
                     {
@@ -295,7 +295,7 @@ namespace Armada.Server.Mcp.Tools
 
                     try
                     {
-                        await RuntimeLoginBindingValidator.ValidateAsync(database, captain).ConfigureAwait(false);
+                        await RuntimeLoginBindingValidator.ValidateAsync(database, captain, default, true).ConfigureAwait(false);
                     }
                     catch (RuntimeLoginMismatchException loginEx)
                     {

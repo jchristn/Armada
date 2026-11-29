@@ -38,10 +38,14 @@ namespace Armada.Core.Services
         /// <param name="database">Database.</param>
         /// <param name="captain">Captain about to be created or updated.</param>
         /// <param name="token">Cancellation token.</param>
+        /// <param name="adoptLoginHost">When true and the captain is not pinned to a Harbor, a login on a Harbor moves the
+        /// captain there (<see cref="Captain.UsageCaptureHarborId"/> is set to the login's Harbor) instead of being refused:
+        /// binding a Harbor's login means the captain runs where that account lives. The caller must save the captain.
+        /// A captain already pinned to another Harbor is still refused.</param>
         /// <returns>The resolved login, or null when the captain has none.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="RuntimeLoginMismatchException">Thrown when the login is missing from the captain's tenant, or its runtime or host differs.</exception>
-        public static async Task<RuntimeLogin?> ValidateAsync(DatabaseDriver database, Captain captain, CancellationToken token = default)
+        public static async Task<RuntimeLogin?> ValidateAsync(DatabaseDriver database, Captain captain, CancellationToken token = default, bool adoptLoginHost = false)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (captain == null) throw new ArgumentNullException(nameof(captain));
@@ -54,8 +58,25 @@ namespace Armada.Core.Services
                 throw new RuntimeLoginMismatchException(RuntimeLoginMismatchReasonEnum.LoginNotFound, captain.LoginId, captain.Id,
                     "Runtime login " + captain.LoginId + " was not found in the captain's tenant.");
 
+            if (adoptLoginHost) AdoptLoginHost(login, captain);
             Check(login, captain);
             return login;
+        }
+
+        /// <summary>
+        /// Move a captain that is not pinned to a Harbor onto the Harbor its login lives on, when the runtimes match.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="captain">Captain.</param>
+        /// <returns>True when the captain's launch Harbor was set.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static bool AdoptLoginHost(RuntimeLogin login, Captain captain)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            if (captain == null) throw new ArgumentNullException(nameof(captain));
+            if (login.HarborId == null || captain.UsageCaptureHarborId != null || login.Runtime != captain.Runtime) return false;
+            captain.UsageCaptureHarborId = login.HarborId;
+            return true;
         }
 
         /// <summary>

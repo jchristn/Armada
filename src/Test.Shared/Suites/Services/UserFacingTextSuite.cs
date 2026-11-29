@@ -64,6 +64,12 @@ namespace Test.Shared.Suites.Services
 
                 AssertEqual("work (rlg_work)", AgentLifecycleHandler.LaunchLoginLabel(new CaptainLaunchedPayload { LoginId = "rlg_work", LoginName = "work" }), "launch label");
                 AssertEqual("rlg_work", AgentLifecycleHandler.LaunchLoginLabel(new CaptainLaunchedPayload { LoginId = "rlg_work" }), "launch label without a name");
+
+                // Harbor activity log: a runtime login request names the login by name and email, falling back to the id.
+                AssertEqual("Personal (personal@example.com)", new Armada.Core.Harbor.HarborRuntimeLoginProbeRequest { LoginId = "rlg_p", LoginName = "Personal", AccountEmail = "personal@example.com" }.LoginLabel(), "harbor request label");
+                AssertEqual("personal@example.com", new Armada.Core.Harbor.HarborRuntimeLoginProbeRequest { LoginId = "rlg_p", LoginName = "personal@example.com", AccountEmail = "personal@example.com" }.LoginLabel(), "name that is the email is not repeated");
+                AssertEqual("rlg_p", new Armada.Core.Harbor.HarborRuntimeLoginProbeRequest { LoginId = "rlg_p" }.LoginLabel(), "older Admiral: id only");
+                AssertEqual("this host", new Armada.Core.Harbor.HarborRuntimeLoginDiscoverRequest().LoginLabel(), "discovery is about this host");
             }));
 
             return new TestSuiteDescriptor(SuiteId, "User-facing text", cases);

@@ -259,6 +259,24 @@ namespace Test.Shared.Suites.Services
                 RuntimeLoginMismatchException wrongHost = await ExpectMismatchAsync(service, new Captain("svc-bind-5", AgentRuntimeEnum.ClaudeCode) { TenantId = tenant, LoginId = admiralClaude.Id, UsageCaptureHarborId = harbor.Id }).ConfigureAwait(false);
                 AssertEqual(RuntimeLoginMismatchReasonEnum.Host, wrongHost.Reason);
 
+                // Creating or editing a captain (adoptLoginHost) that is not pinned moves it onto its Harbor login's host;
+                // one pinned to another Harbor is still refused, and the launch-time check never moves a captain.
+                Harbor other = await db.Harbors.CreateAsync(new Harbor { TenantId = tenant, Name = "Desk" }).ConfigureAwait(false);
+                Captain adopting = new Captain("svc-bind-8", AgentRuntimeEnum.ClaudeCode) { TenantId = tenant, LoginId = harborClaude.Id };
+                AssertNotNull(await RuntimeLoginBindingValidator.ValidateAsync(db, adopting, default, true).ConfigureAwait(false), "an unpinned captain takes its Harbor login");
+                AssertEqual(harbor.Id, adopting.UsageCaptureHarborId, "the captain now launches on the login's Harbor");
+                Captain pinnedElsewhere = new Captain("svc-bind-9", AgentRuntimeEnum.ClaudeCode) { TenantId = tenant, LoginId = harborClaude.Id, UsageCaptureHarborId = other.Id };
+                try
+                {
+                    await RuntimeLoginBindingValidator.ValidateAsync(db, pinnedElsewhere, default, true).ConfigureAwait(false);
+                    throw new AssertionException("a captain pinned to another Harbor must be refused");
+                }
+                catch (RuntimeLoginMismatchException ex)
+                {
+                    AssertEqual(RuntimeLoginMismatchReasonEnum.Host, ex.Reason);
+                    AssertEqual(other.Id, pinnedElsewhere.UsageCaptureHarborId, "a pinned captain is not moved");
+                }
+
                 RuntimeLoginMismatchException foreign = await ExpectMismatchAsync(service, new Captain("svc-bind-6", AgentRuntimeEnum.ClaudeCode) { TenantId = tenant, LoginId = otherTenant.Id }).ConfigureAwait(false);
                 AssertEqual(RuntimeLoginMismatchReasonEnum.LoginNotFound, foreign.Reason);
                 RuntimeLoginMismatchException missing = await ExpectMismatchAsync(service, new Captain("svc-bind-7", AgentRuntimeEnum.ClaudeCode) { TenantId = tenant, LoginId = "rlg_missing" }).ConfigureAwait(false);

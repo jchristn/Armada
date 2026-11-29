@@ -64,6 +64,10 @@ describe('page helpers', () => {
     expect(canBindCaptain({ runtime: 'Codex', usageCaptureHarborId: null, loginId: null }, l)).toBe(false);
     expect(canBindCaptain({ runtime: 'ClaudeCode', usageCaptureHarborId: null, loginId: 'rlg_1' }, l)).toBe(false);
     expect(captainLaunchHost({ usageCaptureHarborId: undefined })).toBe('');
+    // A captain on the Admiral host may take a Harbor's login (it moves there); one pinned elsewhere may not.
+    const harborLogin = login({ harborId: 'hbr_1' });
+    expect(canBindCaptain({ runtime: 'ClaudeCode', usageCaptureHarborId: null, loginId: null }, harborLogin)).toBe(true);
+    expect(canBindCaptain({ runtime: 'ClaudeCode', usageCaptureHarborId: 'hbr_2', loginId: null }, harborLogin)).toBe(false);
   });
 
   it('warns when the signed-in account differs from an email-like name', () => {

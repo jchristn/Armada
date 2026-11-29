@@ -37,6 +37,9 @@ and its cooldowns.
 
 A captain's login must match the captain's runtime and its launch host. A Claude Code captain on a Harbor cannot be
 bound to a Claude Code login on the Admiral host, and the API answers `400` with `RuntimeLoginMismatch` if you try.
+A captain that is not pinned to a Harbor (it would launch on the Admiral host) and is given a login on a Harbor moves to
+that Harbor instead: creating or editing it, or binding it from the Logins tab, sets its `UsageCaptureHarborId` to the
+login's Harbor, because the account lives there.
 
 ## Three Claude accounts on one machine
 
@@ -352,7 +355,8 @@ does not.
 A login lives on one host: the Admiral (`HarborId` null) or a Harbor. A captain launches on its credential Harbor
 (`UsageCaptureHarborId`), or on the Admiral host when it has none, and captain responses say so in the read-only
 `LaunchHarborId` and `LaunchesOnAdmiral` fields. A captain can bind only a login on the same host, so a login picker
-filters logins by `HarborId == LaunchHarborId`. To see which harnesses a host can run: a Harbor advertises them in
+for a captain pinned to a Harbor lists that Harbor's logins (others are shown disabled), and a captain on the Admiral host
+can take any host's login (a Harbor login moves it to that Harbor). To see which harnesses a host can run: a Harbor advertises them in
 `Harbor.Capabilities`, and `GET /api/v1/runtimes/installed` reports the Admiral host's in the same shape (Claude Code,
 Codex, Gemini, Cursor, Mux, OpenCode, Pi and Antigravity, checked on the Admiral's PATH with the Harbor's rules).
 

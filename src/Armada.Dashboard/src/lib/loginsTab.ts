@@ -97,17 +97,22 @@ export function captainLaunchHost(captain: Pick<Captain, 'usageCaptureHarborId' 
 }
 
 /**
- * The host filter of an existing captain's Login picker: '' (Admiral host) or a Harbor id when the server reports
- * where the captain launches, else undefined (an older server: every host is listed and the server checks the host).
+ * The host filter of an existing captain's Login picker: the Harbor id when the captain is pinned to a Harbor, else
+ * undefined (every host is listed). A captain that is not pinned (it launches on the Admiral host) may take a login on
+ * any host: binding a Harbor's login moves the captain to that Harbor (the server sets its launch Harbor).
  */
 export function captainLoginHostFilter(captain: Pick<Captain, 'launchHarborId' | 'launchesOnAdmiral'> | null | undefined): string | undefined {
-  if (!captain || captain.launchesOnAdmiral === undefined) return undefined;
-  return captain.launchesOnAdmiral ? '' : captain.launchHarborId ?? undefined;
+  if (!captain || captain.launchesOnAdmiral === undefined || captain.launchesOnAdmiral) return undefined;
+  return captain.launchHarborId ?? undefined;
 }
 
-/** Whether a captain can bind a login: same runtime, same launch host, and not already bound to it. */
+/**
+ * Whether a captain can bind a login: same runtime, not already bound to it, and the same launch host, except that a
+ * captain on the Admiral host may bind a Harbor's login (it then launches on that Harbor).
+ */
 export function canBindCaptain(captain: Pick<Captain, 'runtime' | 'usageCaptureHarborId' | 'loginId' | 'launchHarborId' | 'launchesOnAdmiral'>, login: Pick<RuntimeLogin, 'id' | 'runtime' | 'harborId'>): boolean {
-  return captain.runtime === login.runtime && captainLaunchHost(captain) === (login.harborId ?? '') && captain.loginId !== login.id;
+  const host = captainLaunchHost(captain);
+  return captain.runtime === login.runtime && (host === (login.harborId ?? '') || (host === '' && !!login.harborId)) && captain.loginId !== login.id;
 }
 
 /** Looks like an email address (the login name can double as the account hint). */
