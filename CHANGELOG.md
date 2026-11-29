@@ -322,6 +322,21 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   tracked directories. An API-key login that changes mode, moves its directory or host, or is deleted has its key file
   (and Codex's API-key `auth.json`) removed from the host. Shown cmd sign-in commands escape characters a quote in a
   login name would otherwise expose, and a symlinked Claude `.credentials.json` is not read (ML-13.7).
+- **A rescue keeps its original's target and voyage (UT-03).** An autonomous rescue copies the failed mission's
+  `CaptainTarget` (strict included) and `VoyageId`, so strict work waits for a matching captain instead of running on
+  another runtime, and a second rescue does not escalate outside a strict target. A rescue in a voyage that has
+  already settled runs there without re-opening it and holds no voyage slot, so an unlanded rescue no longer blocks
+  the vessel's other work with `VesselVoyageLimit`.
+- **Parallel `MergeAndPush` landings no longer reject each other (UT-06).** On a vessel with no working directory,
+  `MergeAndPush` pushed the mission's commit without first integrating the current target, so when several missions
+  of one voyage finished together every landing after the first failed with a non-fast-forward push. Landing now
+  integrates the current target (under the vessel's landing lock) in every mode that publishes.
+- **A partial vessel update answers 400, not 500 (UT-15).** `PUT /api/v1/vessels/{id}` and WebSocket `update_vessel`
+  replace the whole vessel; a body without `Name` or `RepoUrl` (or with `DefaultBranch` null), such as
+  `{"MaxParallelVoyages":10}` sent after `EditVessel` blocker advice, used to fail with a raw database constraint
+  error. It is now refused with `400` (`InvalidArgument` on WebSocket) naming the missing fields and the
+  read-modify-write to use, before any provider is touched. `REST_API.md` and `WEBSOCKET_API.md` describe the
+  read-modify-write.
 
 ### Deprecated
 

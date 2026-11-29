@@ -1891,7 +1891,9 @@ Update an existing vessel.
   "action": "update_vessel",
   "id": "vsl_abc123",
   "data": {
-    "Name": "renamed-repo"
+    "Name": "renamed-repo",
+    "RepoUrl": "https://github.com/org/repo.git",
+    "DefaultBranch": "main"
   }
 }
 ```
@@ -1900,7 +1902,7 @@ Update an existing vessel.
 |---|---|---|---|
 | `action` | string | Yes | `"update_vessel"` |
 | `id` | string | Yes | Vessel ID (prefix `vsl_`) |
-| `data` | object | Yes | The full vessel: the record is replaced (send every field you want to keep). `id`, `tenantId`, and `userId` are always kept from the stored record, and the stored GitHub token override is preserved unless `GitHubTokenOverride` is sent (same rules as `PUT /api/v1/vessels/{id}`) |
+| `data` | object | Yes | The full vessel: the record is replaced (send every field you want to keep). `id`, `tenantId`, and `userId` are always kept from the stored record, and the stored GitHub token override is preserved unless `GitHubTokenOverride` is sent (same rules as `PUT /api/v1/vessels/{id}`). `data` without `Name` or `RepoUrl`, or with `DefaultBranch` null, is `command.error` `InvalidArgument` naming the missing fields; read the vessel first and send it back whole |
 
 ---
 

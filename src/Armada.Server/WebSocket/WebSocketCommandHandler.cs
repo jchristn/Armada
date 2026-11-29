@@ -352,6 +352,12 @@ namespace Armada.Server.WebSocket
                         return WebSocketCommandError.Create("update_vessel", WebSocketCommandErrorCodeEnum.NotFound, "Vessel not found");
                     else
                     {
+                        WebSocketDataCommand<VesselReplacementFields>? updVesselFields = JsonSerializer.Deserialize<WebSocketDataCommand<VesselReplacementFields>>(rawBody, _JsonOptions);
+                        if (updVesselFields?.Data == null)
+                            return WebSocketCommandError.Create("update_vessel", WebSocketCommandErrorCodeEnum.InvalidArgument, "data is required");
+                        string? updVesselMissing = VesselReplacementFields.MissingFieldsMessage(updVesselFields.Data, "update_vessel");
+                        if (updVesselMissing != null)
+                            return WebSocketCommandError.Create("update_vessel", WebSocketCommandErrorCodeEnum.InvalidArgument, updVesselMissing);
                         Vessel? updVesselBody = JsonSerializer.Deserialize<WebSocketDataCommand<Vessel>>(rawBody, _JsonOptions)?.Data;
                         if (updVesselBody == null)
                             return WebSocketCommandError.Create("update_vessel", WebSocketCommandErrorCodeEnum.InvalidArgument, "data is required");

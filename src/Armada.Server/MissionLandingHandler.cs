@@ -259,8 +259,11 @@ namespace Armada.Server
                     }
                 }
 
+                // Every mode that publishes integrates the current target first, under the vessel lock. MergeAndPush pushes
+                // from the dock whether or not the vessel has a working directory, so it integrates either way; without
+                // that, the second of two missions finishing together was rejected as non-fast-forward (UT-06).
                 bool synchronizeTarget = false;
-                if (!synchronizationFailed && !landingModeIsNone && vessel != null && (!String.IsNullOrEmpty(targetWorkDir) || effectivePr || landingModeIsMergeQueue))
+                if (!synchronizationFailed && !landingModeIsNone && vessel != null && (!String.IsNullOrEmpty(targetWorkDir) || effectivePush || effectivePr || landingModeIsMergeQueue))
                 {
                     try
                     {

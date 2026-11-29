@@ -313,10 +313,7 @@ namespace Armada.Core.Services
                         return false;
                     }
 
-                    if (voyage != null &&
-                        (voyage.Status == VoyageStatusEnum.Cancelled ||
-                         voyage.Status == VoyageStatusEnum.Failed ||
-                         voyage.Status == VoyageStatusEnum.Complete))
+                    if (MissionVoyageRunnability.StopsMission(mission, voyage))
                     {
                         mission.ProcessId = null;
                         mission.CompletedUtc = DateTime.UtcNow;

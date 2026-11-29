@@ -29,7 +29,10 @@ namespace Armada.Core.Services
             string key = Group(MissionAdmissionSnapshot.FromMission(candidate));
             List<IGrouping<string, MissionAdmissionSnapshot>> admitted = all.GroupBy(Group)
                 .Where(g => VoyageSlotPolicy.Admitted(g)).ToList();
-            bool alreadyAdmitted = admitted.Any(g => g.Key == key);
+            // A rescue kept in its original's settled voyage holds no voyage slot (UT-03), so it needs none to start.
+            bool slotless = candidate.IsRescue && missions.Any(m => m.Id == candidate.Id && m.VoyageStatus.HasValue
+                && MissionVoyageRunnability.IsSettled(m.VoyageStatus.Value));
+            bool alreadyAdmitted = slotless || admitted.Any(g => g.Key == key);
             if (!alreadyAdmitted && vessel.MaxParallelVoyages > 0 && admitted.Count >= vessel.MaxParallelVoyages)
             {
                 MissionAssignmentBlocker result = new MissionAssignmentBlocker

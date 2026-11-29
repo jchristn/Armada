@@ -213,7 +213,11 @@ escalated attempt's output.
 
 Autonomous rescues (RS-5.8) reuse the same selector and memory: from the second rescue of an incident on, the rescue is
 pinned to the escalation choice with the captain of the failed rescue excluded, and every rescue brief carries the last
-failed attempt's failure kind, rule hint and output tail. See [Delivery operations](DELIVERY_OPERATIONS.md).
+failed attempt's failure kind, rule hint and output tail. A rescue keeps the original mission's `CaptainTarget`
+(strict included) and its voyage: a strict target waits for a matching captain, and an escalation outside a strict
+target is not taken. A rescue shares its voyage's slot; when that voyage has already settled (for example halted by
+the failure being rescued) it is not re-opened, the rescue still runs inside it, and it holds no voyage slot there.
+See [Delivery operations](DELIVERY_OPERATIONS.md).
 
 ### How recovery is chosen
 

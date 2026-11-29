@@ -1145,6 +1145,41 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(vessel.StyleGuide == null, "StyleGuide should be null or absent");
             }));
 
+            cases.Add(CaseAsync("update_vessel_partial_body_returns_400_naming_missing_fields", "UT-15: a partial vessel PUT answers 400 naming the missing fields, not 500 with a database error, and leaves the vessel unchanged", TestTags.Negative, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                HttpClient authClient = fx.AuthClient;
+                List<string> createdFleetIds = new List<string>();
+                List<string> createdVesselIds = new List<string>();
+
+                string fleetId = await CreateFleetAsync(authClient, createdFleetIds, "PartialPutFleet");
+                string vesselId = await CreateVesselAndReturnIdAsync(authClient, createdVesselIds, "PartialPutVessel", fleetId: fleetId);
+                Vessel original = await JsonHelper.DeserializeAsync<Vessel>(await authClient.GetAsync("/api/v1/vessels/" + vesselId));
+
+                HttpResponseMessage response = await authClient.PutAsync("/api/v1/vessels/" + vesselId, JsonHelper.ToJsonContent(new { MaxParallelVoyages = 10 }));
+                AssertEqual(HttpStatusCode.BadRequest, response.StatusCode);
+                string body = await response.Content.ReadAsStringAsync();
+                AssertContains("replaces the whole vessel", body);
+                AssertContains("Name, RepoUrl", body);
+                AssertFalse(body.Contains("SQLite", StringComparison.OrdinalIgnoreCase) || body.Contains("constraint", StringComparison.OrdinalIgnoreCase), "no raw database error: " + body);
+
+                HttpResponseMessage nullBranch = await authClient.PutAsync("/api/v1/vessels/" + vesselId,
+                    new StringContent("{\"Name\":\"PartialPutVessel\",\"RepoUrl\":\"https://github.com/test/partialputvessel\",\"DefaultBranch\":null}", System.Text.Encoding.UTF8, "application/json"));
+                AssertEqual(HttpStatusCode.BadRequest, nullBranch.StatusCode);
+                AssertContains("DefaultBranch", await nullBranch.Content.ReadAsStringAsync());
+
+                Vessel stored = await JsonHelper.DeserializeAsync<Vessel>(await authClient.GetAsync("/api/v1/vessels/" + vesselId));
+                AssertEqual(original.Name, stored.Name, "the refused update changed nothing");
+                AssertEqual(original.RepoUrl, stored.RepoUrl, "the refused update changed nothing");
+                AssertTrue(stored.MaxParallelVoyages != 10, "the refused update changed nothing");
+
+                // The read-modify-write the message describes works.
+                stored.MaxParallelVoyages = 10;
+                HttpResponseMessage full = await authClient.PutAsync("/api/v1/vessels/" + vesselId, JsonHelper.ToJsonContent(stored));
+                AssertEqual(HttpStatusCode.OK, full.StatusCode);
+                AssertEqual(10, (await JsonHelper.DeserializeAsync<Vessel>(full)).MaxParallelVoyages);
+            }));
+
             cases.Add(CaseAsync("update_vessel_project_context_and_style_guide_returns_updated_values", "Update Vessel ProjectContext And StyleGuide Returns Updated Values", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);

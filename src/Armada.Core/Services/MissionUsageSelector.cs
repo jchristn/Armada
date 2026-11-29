@@ -139,7 +139,7 @@ namespace Armada.Core.Services
             else if (!String.IsNullOrWhiteSpace(mission.VoyageId))
             {
                 Voyage? voyage = await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
-                if (voyage?.Status == VoyageStatusEnum.Complete || voyage?.Status == VoyageStatusEnum.Cancelled || voyage?.Status == VoyageStatusEnum.Failed)
+                if (MissionVoyageRunnability.StopsMission(mission, voyage))
                     readiness = UsageSelectionReasonCodes.VoyageNotRunnable;
             }
             if (readiness == null)
