@@ -408,7 +408,7 @@ namespace Armada.Core.Services
                 Reason = MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit,
                 SelectionReasonCode = UsageSelectionReasonCodes.LoginConcurrencyLimit,
                 Summary = "Waiting for a runtime login slot: " + String.Join("; ", logins.Take(MissionAssignmentBlocker.MaxListed)
-                    .Select(f => "login " + f.LoginId + " runs " + f.ActiveMissionCount + " / limit " + f.MaxConcurrentMissions!.Value))
+                    .Select(f => "login " + f.Label + " runs " + f.ActiveMissionCount + " / limit " + f.MaxConcurrentMissions!.Value))
                     + ". A slot opens when a mission on the login finishes."
             };
             blocker.SetBlockingMissions(blockingMissionIds);
@@ -419,8 +419,8 @@ namespace Armada.Core.Services
                 blocker.Advice.Add(new AssignmentBlockerAdvice
                 {
                     Text = suggested.HasValue
-                        ? "To admit one more mission on login " + login.LoginId + " now, raise its MaxConcurrentMissions from " + limit + " to " + suggested + ", or bind another login."
-                        : "Wait for a mission on login " + login.LoginId + " to finish, or bind another login.",
+                        ? "To admit one more mission on login " + login.Label + " now, raise its MaxConcurrentMissions from " + limit + " to " + suggested + ", or bind another login."
+                        : "Wait for a mission on login " + login.Label + " to finish, or bind another login.",
                     TargetType = "runtime_login",
                     TargetId = login.LoginId,
                     Setting = "MaxConcurrentMissions",
@@ -447,7 +447,7 @@ namespace Armada.Core.Services
                     Reason = MissionAssignmentBlockerReasonEnum.HarborLacksRuntimeLogins,
                     SelectionReasonCode = UsageSelectionReasonCodes.HarborLacksRuntimeLogins,
                     Summary = "Waiting for a Harbor update: " + String.Join("; ", logins.Take(MissionAssignmentBlocker.MaxListed)
-                        .Select(f => "login " + f.LoginId + " is on Harbor " + (f.HarborId ?? "(unknown)")))
+                        .Select(f => "login " + f.Label + " is on Harbor " + (f.HarborId ?? "(unknown)")))
                         + ", which does not support runtime logins (capability '" + Armada.Core.Harbor.HarborCapabilityFlags.RuntimeLogins
                         + "'). Update the Harbor, or bind the captain to a login it can run."
                 };
@@ -473,7 +473,7 @@ namespace Armada.Core.Services
                     Reason = MissionAssignmentBlockerReasonEnum.LoginInactive,
                     SelectionReasonCode = UsageSelectionReasonCodes.LoginInactive,
                     Summary = "Waiting for a runtime login: " + String.Join("; ", logins.Take(MissionAssignmentBlocker.MaxListed)
-                        .Select(f => "login " + f.LoginId + " is inactive (drained)" + (f.ActiveMissionCount > 0 ? ", " + f.ActiveMissionCount + " mission(s) still running" : ", idle")))
+                        .Select(f => "login " + f.Label + " is inactive (drained)" + (f.ActiveMissionCount > 0 ? ", " + f.ActiveMissionCount + " mission(s) still running" : ", idle")))
                         + ". Reactivate the login, or bind its captains to another login."
                 };
                 blocker.SetBlockingMissions(selection.Visible.Where(c => c.LoginId != null && loginIds.Contains(c.LoginId)).SelectMany(c => c.ActiveMissionIds));
@@ -481,7 +481,7 @@ namespace Armada.Core.Services
                 {
                     blocker.Advice.Add(new AssignmentBlockerAdvice
                     {
-                        Text = "Reactivate login " + login.LoginId + " (update it with Active true) once its maintenance is done, or bind another login.",
+                        Text = "Reactivate login " + login.Label + " (update it with Active true) once its maintenance is done, or bind another login.",
                         TargetType = "runtime_login",
                         TargetId = login.LoginId,
                         Setting = "Active"

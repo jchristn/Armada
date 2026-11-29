@@ -100,6 +100,7 @@ namespace Armada.Core.Services
                 RuntimeLoginRoutingFact fact = new RuntimeLoginRoutingFact
                 {
                     LoginId = login.Id,
+                    Name = login.Name,
                     Status = login.Status,
                     Active = login.Active,
                     MaxConcurrentMissions = login.MaxConcurrentMissions,

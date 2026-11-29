@@ -162,7 +162,7 @@ namespace Armada.Runtimes.Logins
             }
             catch (ArgumentException ex)
             {
-                reply.Fail(RuntimeLoginHostErrorEnum.InvalidRequest, ex.Message);
+                reply.Fail(RuntimeLoginHostErrorEnum.InvalidRequest, UserFacingExceptionMessage.For(ex));
             }
             catch (IOException ex)
             {

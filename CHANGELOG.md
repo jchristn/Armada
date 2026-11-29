@@ -310,6 +310,9 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   no discovery, and VS Code discovers only from its explicit command.
 - **CAPTAIN_ROUTING.md describes the target pickers (UT-16).** The Strict section no longer says the pickers are still
   being built; it lists the picker on the dashboard, mobile, TUI, VS Code and Helm and their Strict defaults.
+- **Internal names stay out of messages (UT-17).** Sign-in notes say "macOS" instead of "MacOs", REST, MCP, WebSocket
+  and login status messages drop the .NET `(Parameter 'x')` suffix, and login blockers, routing reasons and the
+  `captain.launched` message name a login as "name (id)" instead of by id alone.
 
 ### Deprecated
 

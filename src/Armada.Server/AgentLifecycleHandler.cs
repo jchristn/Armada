@@ -1296,7 +1296,7 @@ namespace Armada.Server
             Func<string, string, string?, string?, string?, string?, string?, string?, object?, Task>? payloadEmitter = EmitPayloadEventAsync;
             if (launchPayload != null && payloadEmitter != null)
             {
-                await payloadEmitter("captain.launched", "Agent process started for captain " + captain.Name + " as runtime login " + launchPayload.LoginId,
+                await payloadEmitter("captain.launched", "Agent process started for captain " + captain.Name + " as runtime login " + LaunchLoginLabel(launchPayload),
                     "captain", captain.Id,
                     captain.Id, mission.Id, mission.VesselId, mission.VoyageId, launchPayload).ConfigureAwait(false);
             }
@@ -1943,6 +1943,17 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        /// <summary>
+        /// How the captain.launched message names the login: its name with the id in parentheses, or the id alone.
+        /// </summary>
+        /// <param name="payload">Launch payload.</param>
+        /// <returns>Label.</returns>
+        internal static string LaunchLoginLabel(CaptainLaunchedPayload payload)
+        {
+            if (String.IsNullOrWhiteSpace(payload.LoginName)) return payload.LoginId ?? String.Empty;
+            return payload.LoginName.Trim() + (String.IsNullOrEmpty(payload.LoginId) ? String.Empty : " (" + payload.LoginId + ")");
+        }
 
         private CaptainLaunchedPayload? LaunchPayload(RuntimeLogin? login, Armada.Runtimes.Interfaces.IAgentRuntime runtime)
         {

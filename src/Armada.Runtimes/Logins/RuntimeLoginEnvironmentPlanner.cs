@@ -284,7 +284,7 @@ namespace Armada.Runtimes.Logins
             }
             catch (ArgumentException ex)
             {
-                throw new RuntimeLoginUnavailableException(runtime, loginId, ex.Message, ex);
+                throw new RuntimeLoginUnavailableException(runtime, loginId, UserFacingExceptionMessage.For(ex), ex);
             }
 
             bool exists = Directory.Exists(Platform.ToIoPath(directory));
@@ -297,7 +297,7 @@ namespace Armada.Runtimes.Logins
             }
             catch (IOException ex)
             {
-                throw new RuntimeLoginUnavailableException(runtime, loginId, ex.Message, ex);
+                throw new RuntimeLoginUnavailableException(runtime, loginId, UserFacingExceptionMessage.For(ex), ex);
             }
 
             plan.ConfigDirectory = directory;

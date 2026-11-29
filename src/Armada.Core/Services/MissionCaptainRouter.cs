@@ -633,14 +633,14 @@ namespace Armada.Core.Services
         private static string LoginBlockSummary(string reason, RuntimeLoginRoutingFact login)
         {
             if (reason == UsageSelectionReasonCodes.LoginCooldown)
-                return "login " + login.LoginId + " is cooling down until " + login.CooldownUntilUtc!.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
+                return "login " + login.Label + " is cooling down until " + login.CooldownUntilUtc!.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
             if (reason == UsageSelectionReasonCodes.LoginConcurrencyLimit)
-                return "login " + login.LoginId + " already runs " + login.ActiveMissionCount + " of " + login.MaxConcurrentMissions + " concurrent missions";
+                return "login " + login.Label + " already runs " + login.ActiveMissionCount + " of " + login.MaxConcurrentMissions + " concurrent missions";
             if (reason == UsageSelectionReasonCodes.LoginInactive)
-                return "login " + login.LoginId + " is inactive (drained); reactivate it to run new missions";
+                return "login " + login.Label + " is inactive (drained); reactivate it to run new missions";
             if (reason == UsageSelectionReasonCodes.HarborLacksRuntimeLogins)
-                return "login " + login.LoginId + " is on Harbor " + (login.HarborId ?? "(unknown)") + ", which does not support runtime logins; update the Harbor";
-            return "login " + login.LoginId + " is " + (login.Exists ? login.Status.ToString().ToLowerInvariant() : "missing") + "; sign in again or verify it";
+                return "login " + login.Label + " is on Harbor " + (login.HarborId ?? "(unknown)") + ", which does not support runtime logins; update the Harbor";
+            return "login " + login.Label + " is " + (login.Exists ? login.Status.ToString().ToLowerInvariant() : "missing") + "; sign in again or verify it";
         }
 
         private async Task<HashSet<string>> ReviewAuthorCaptainIdsAsync(Mission mission, CancellationToken token)

@@ -198,7 +198,7 @@ namespace Armada.Runtimes.Logins
                 }
                 catch (ArgumentException ex)
                 {
-                    return RuntimeLoginProbeResult.Of(RuntimeLoginStatusEnum.Error, ex.Message);
+                    return RuntimeLoginProbeResult.Of(RuntimeLoginStatusEnum.Error, UserFacingExceptionMessage.For(ex));
                 }
 
                 if (!Directory.Exists(Planner.Platform.ToIoPath(directory)))
@@ -209,7 +209,7 @@ namespace Armada.Runtimes.Logins
                 }
                 catch (IOException ex)
                 {
-                    return RuntimeLoginProbeResult.Of(RuntimeLoginStatusEnum.Error, ex.Message);
+                    return RuntimeLoginProbeResult.Of(RuntimeLoginStatusEnum.Error, UserFacingExceptionMessage.For(ex));
                 }
             }
 
@@ -249,7 +249,7 @@ namespace Armada.Runtimes.Logins
             }
             catch (IOException ex)
             {
-                return RuntimeLoginProbeResult.Of(RuntimeLoginStatusEnum.Error, ex.Message);
+                return RuntimeLoginProbeResult.Of(RuntimeLoginStatusEnum.Error, UserFacingExceptionMessage.For(ex));
             }
 
             if (!present)
@@ -306,7 +306,7 @@ namespace Armada.Runtimes.Logins
             }
             catch (InvalidOperationException ex)
             {
-                return RuntimeLoginProbeResult.Of(RuntimeLoginStatusEnum.Error, ex.Message);
+                return RuntimeLoginProbeResult.Of(RuntimeLoginStatusEnum.Error, UserFacingExceptionMessage.For(ex));
             }
 
             try

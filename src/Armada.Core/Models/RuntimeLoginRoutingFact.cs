@@ -23,6 +23,14 @@ namespace Armada.Core.Models
             }
         }
 
+        /// <summary>Display name of the login, or null when it is not known (for example a login that no longer exists).</summary>
+        public string? Name { get; set; } = null;
+
+        /// <summary>
+        /// How messages name the login: its name with the id in parentheses, or the id alone when the name is not known.
+        /// </summary>
+        public string Label => String.IsNullOrWhiteSpace(Name) ? LoginId : Name!.Trim() + " (" + LoginId + ")";
+
         /// <summary>Last observed status. Default <see cref="RuntimeLoginStatusEnum.SignedIn"/>, which imposes no constraint.</summary>
         public RuntimeLoginStatusEnum Status { get; set; } = RuntimeLoginStatusEnum.SignedIn;
 
