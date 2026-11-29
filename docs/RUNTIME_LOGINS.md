@@ -221,8 +221,8 @@ leak into a login. Then it applies the login's own.
 | Codex | `CODEX_HOME` to the directory, plus `-c cli_auth_credentials_store="file"` | `<dir>/auth.json` | `codex login status` |
 | Gemini | `GEMINI_CLI_HOME` to the directory, `GEMINI_FORCE_FILE_STORAGE=true`, and `GEMINI_FORCE_ENCRYPTED_FILE_STORAGE` removed | `<dir>/.gemini/oauth_creds.json` | the active account in `<dir>/.gemini/google_accounts.json` |
 | Antigravity | `--gemini_dir <dir>`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true`, `SSH_CONNECTION`, `AGY_CLI_DISABLE_AUTO_UPDATE=true` | `<dir>/antigravity-cli/` | `agy --gemini_dir <dir> models` |
-| Cursor | `HOME` (and `USERPROFILE` on Windows) to the directory | not verified | `cursor-agent status` (not verified) |
-| OpenCode | `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` under the directory, plus `--standalone` | under `<dir>/data/opencode/` | none |
+| Cursor | `HOME` (and `USERPROFILE` on Windows) to the directory | Linux headless: `<dir>/.config/cursor/auth.json`; elsewhere an OS store shared by every login (see [Known limits](#known-limits)) | `cursor-agent status` |
+| OpenCode | `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` under the directory, plus `--standalone` | the `credential` table of `<dir>/data/opencode/opencode.db` | none |
 | Pi | `PI_CODING_AGENT_DIR` | `<dir>/auth.json` | none |
 | Mux | `MUX_CONFIG_DIR` | `<dir>/endpoints.json` | `mux probe` |
 
@@ -253,9 +253,11 @@ a code after you approve, and that code goes into the terminal running `agy`, no
 would replace the profile directory, the provider or the updater are refused. Version handling has its own section
 below.
 
-**Cursor** has not been verified with this release. The login sets `HOME` and the probe expects `Logged in as <email>`
-or `Not logged in` from `cursor-agent status`, and says in its detail that the contract is unverified. Treat Cursor
-subscription logins as experimental; an API-key login (`CURSOR_API_KEY`) is the safer route for now. Cursor captains
+**Cursor** was checked on Linux only (2026.11.22-e9042b2, 2026-11-29). The login sets `HOME`, and `cursor-agent status`
+prints `Logged in as <email>` or `Not logged in`. Relocating `HOME` keeps two logins apart only on a headless Linux
+host; on macOS, a Linux desktop and Windows the CLI keeps its sign-in in an OS store that every login shares (see
+[Known limits](#known-limits)). Treat Cursor subscription logins as experimental there; an API-key login
+(`CURSOR_API_KEY`) is the safer route for now. Cursor captains
 also write a `.cursor/mcp.json` into the dock for Armada's tools, excluded from git, instead of touching your home
 directory.
 
@@ -535,6 +537,25 @@ A launch is refused only when a required capability is missing, with a message n
 that it "has not been verified with Armada". Add a version to the list once you have watched it work to silence the
 warning. Every Antigravity login turns the updater off (`AGY_CLI_DISABLE_AUTO_UPDATE=true`), so the version cannot change under
 a running mission.
+
+## Known limits
+
+These harness and OS pairs cannot hold two subscription logins with 1.6.0, because the CLI keeps its sign-in in one
+place that does not follow the login directory. One login works; a second one signs the first one out or replaces it.
+An API-key login passes its key in the environment at launch (`CURSOR_API_KEY`), so it should not depend on the stored
+sign-in; that has not been run against a real key. The evidence is in
+[runtime-logins/CLI_VERIFICATION_1.6.0.md](runtime-logins/CLI_VERIFICATION_1.6.0.md#known-limits-found).
+
+| Harness | OS | Why |
+|---|---|---|
+| Cursor | macOS | The Keychain items have fixed names (`cursor-access-token`, `cursor-refresh-token`, account `cursor-user`), and with `HOME` moved to the login directory macOS finds no default keychain to save into |
+| Cursor | Linux with a desktop session (a D-Bus session bus and a display) | One Secret Service item (`cursor-credentials`, account `cursor-user`) for every login; a second sign-in overwrites the first |
+| Cursor | Windows | The sign-in lives under `%APPDATA%\Cursor\`, which the login does not move, or in a Credential Manager entry with a fixed name |
+
+Cursor on a headless Linux host (no desktop session) keeps each sign-in in `<dir>/.config/cursor/auth.json` and holds
+any number of logins. Two settings also need to stay as shipped: `RuntimeLogins.Launch.GeminiForceFileStorage` (on by
+default; turned off, a Gemini API key typed into the CLI goes to one shared keychain item on macOS, a Linux desktop and
+Windows), and the Antigravity file token store variable that every Antigravity login sets.
 
 ## Troubleshooting
 

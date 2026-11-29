@@ -1,8 +1,10 @@
 # Runtime CLI verification for 1.6.0 (macOS)
 
-This is the evidence for ML-0.12, the macOS rows of ML-0.13, and ML-0.16 in `MULTIPLE_HARNESS_LOGINS_PLAN.md`. It
-was gathered on 2026-11-27 on one macOS 26 (Apple silicon) maintainer machine. Windows and Linux rows of ML-0.13 are
-still open and are not covered here.
+This is the evidence for ML-0.12, ML-0.13 and ML-0.16 in `MULTIPLE_HARNESS_LOGINS_PLAN.md`. The first pass was
+gathered on 2026-11-27 on one macOS 26 (Apple silicon) maintainer machine. A second pass on 2026-11-29 added Cursor and
+the per-OS credential storage matrix, using the same Mac plus throwaway Linux containers; see
+[Per-OS credential storage matrix (ML-0.13)](#per-os-credential-storage-matrix-ml-013). Windows was inspected from the
+shipped packages only and never run.
 
 ## Method and safety
 
@@ -32,7 +34,7 @@ Paths are shown with `~` in place of the home directory. No account names or ema
 | OpenCode | `opencode` | 2.2.0 | Native binary in `~/.opencode/bin/` |
 | Pi | `pi` | 1.4.0 | Node package under `~/.pi/agent/` |
 | Mux | `mux` | 1.8.0 | .NET global tool |
-| Cursor | `cursor-agent` | not installed | Not verified on this machine |
+| Cursor | `cursor-agent` | 2026.11.22-e9042b2 (Linux container only, 2026-11-29) | Not installed on the Mac. Installed with `curl https://cursor.com/install` inside a `node:24` container: a Node bundle (`index.js` plus a bundled `node`) under `~/.local/share/cursor-agent/versions/`, linked as `~/.local/bin/cursor-agent` and `~/.local/bin/agent` |
 
 ## Summary per harness (ML-0.12)
 
@@ -42,10 +44,10 @@ Paths are shown with `~` in place of the home directory. No account names or ema
 | Codex | `CODEX_HOME=<dir>` plus `-c cli_auth_credentials_store="file"` | `<dir>/auth.json` | `codex login status` | `Not logged in`, exit 1 | `codex login`, `codex login --device-auth` (SSH), `codex login --with-api-key` (stdin) | `CODEX_API_KEY` (exec), `OPENAI_API_KEY` also recognized |
 | Gemini | `GEMINI_CLI_HOME=<dir>` (config lands in `<dir>/.gemini/`) | `<dir>/.gemini/oauth_creds.json` by default; see the Gemini section for the encrypted and keychain switches | none (no auth or status subcommand); identity is the `active` entry of `<dir>/.gemini/google_accounts.json` | n/a | interactive `gemini`, "Sign in with Google" | `GEMINI_API_KEY` |
 | Antigravity | `agy --gemini_dir <dir>` (also `ANTIGRAVITY_GEMINI_DIR`); file token store needs `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` on 1.5.18 | `<dir>/antigravity-cli/antigravity-oauth-token` only when the force variable is set; otherwise the shared OS keyring, regardless of `--gemini_dir` | none; `agy --gemini_dir <dir> models` is the cheapest signed-in check | `Error: Please sign in to view available models. Launch the CLI without arguments to sign in.` on stderr, exit 1 | interactive `agy` (browser URL, paste code) | `GEMINI_API_KEY` with `--settings {"modelProvider":"gemini"}` |
-| OpenCode | `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, and `--standalone` | `<XDG_DATA_HOME>/opencode/` (`auth.json` historically; 2.2.0 also keeps `opencode.db` there; not observed with a signed-in account) | `opencode auth list --standalone` | `No authenticated integrations`, exit 0 | `opencode auth login` | provider variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and so on) |
+| OpenCode | `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, and `--standalone` | the `credential` table of `<XDG_DATA_HOME>/opencode/opencode.db` (observed 2026-11-29 with a dummy key; a legacy `auth.json` there is imported once) | `opencode auth list --standalone` | `No authenticated integrations`, exit 0 | `opencode auth login` | provider variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and so on) |
 | Pi | `PI_CODING_AGENT_DIR=<dir>` | `<dir>/auth.json`, created `0600` on first run | `pi auth check --provider <p> --json --no-refresh` | `pi --list-models` prints `No models available. Use /login ...` | `/login` inside `pi` | provider variables, or `--api-key` |
 | Mux | `--config-dir <path>` or `MUX_CONFIG_DIR` | `<dir>/endpoints.json` | `mux probe` | not run | n/a (endpoints file) | per endpoint |
-| Cursor | not verified (CLI not installed) | not verified | `cursor-agent status` (per plan, unverified) | not verified | not verified | not verified |
+| Cursor (Linux run, 2026.11.22-e9042b2) | `HOME` only for the auth file; `AGENT_CLI_CREDENTIAL_STORE=file` is needed to keep it out of the OS store (see the Cursor section) | macOS: Keychain items with fixed names; Linux: `${XDG_CONFIG_HOME:-$HOME/.config}/cursor/auth.json`, or one shared Secret Service item when a desktop session is present; Windows: `%APPDATA%\Cursor\` | `cursor-agent status` (alias `whoami`), `--format text\|json` | `Not logged in`, exit 0; JSON `"status": "unauthenticated"` | `cursor-agent login` (prints a URL with `NO_OPEN_BROWSER` set, then polls) | `CURSOR_API_KEY` or `--api-key` |
 
 ## Claude Code 2.1.332
 
@@ -214,7 +216,14 @@ Other variables in 1.5.18 that carry credentials or select providers, to strip f
   held. With `--standalone` (a private server per invocation) it printed `No authenticated integrations` and created
   `<XDG_DATA_HOME>/opencode/opencode.db` and logs.
 - Consequence: an OpenCode login must pass `--standalone`, or the captain can end up on the host's shared service and
-  its credentials. Where 2.2.0 stores a new sign-in (`auth.json` or `opencode.db`) was not observed.
+  its credentials.
+- Where 2.2.0 stores a credential (2026-11-29): `opencode auth import --standalone` with a dummy API key
+  (`[{"id":"crd1","integrationID":"anthropic","label":"dummy","active":true,"value":{"type":"key","key":"..."}}]`)
+  wrote it in plain text to the `credential` table of `<XDG_DATA_HOME>/opencode/opencode.db` (mode 0600). No
+  `auth.json` was created. A migration (`import_legacy_credentials`) copies an existing `<data>/auth.json` into the
+  table once. `opencode auth list --standalone` then printed `Anthropic  dummy  stored` for that directory and
+  `No authenticated integrations` for a second directory. `opencode auth export` prints stored secrets, so Armada must
+  never call it for status.
 
 ## Pi 1.4.0
 
@@ -227,20 +236,142 @@ Other variables in 1.5.18 that carry credentials or select providers, to strip f
 - `--config-dir <path>` overrides the active config directory (Armada already uses `MUX_CONFIG_DIR`); endpoints live
   in `endpoints.json`. `mux probe` validates configuration and backend access.
 
-## Cursor
+## Cursor 2026.11.22-e9042b2 (ML-0.12)
 
-`cursor-agent` is not installed on this machine, so nothing about Cursor was verified. ML-0.12 and ML-0.13 stay open
-for it.
+`cursor-agent` is not installed on the Mac and was not installed there. On 2026-11-29 it was installed only inside a
+throwaway `node:24` container (Debian, arm64) with the official script, which downloads
+`downloads.cursor.com/lab/2026.11.22-e9042b2/<os>/<arch>/agent-cli-package.tar.gz`. The darwin arm64 package and the
+Windows x64 package (`.../windows/x64/agent-cli-package.zip`) were downloaded into the same container and inspected,
+not run. All three ship the same JavaScript credential code. Nothing signed in: every "signed in" state below came from
+a dummy token written by hand into a temp directory.
 
-## ML-0.13 macOS rows
+| Item | Finding | Method |
+|---|---|---|
+| Version | `cursor-agent --version` prints `2026.11.22-e9042b2` | observed (Linux) |
+| Relocation | No variable relocates the credential. The file store path is `os.homedir()/.cursor/auth.json` on macOS, `${XDG_CONFIG_HOME:-$HOME/.config}/cursor/auth.json` on Linux, and `%APPDATA%\Cursor\auth.json` on Windows (`getAuthFilePath` in `index.js`). `CURSOR_CONFIG_DIR` (else `XDG_CONFIG_HOME/cursor`, else `~/.cursor`) and `CURSOR_DATA_DIR` (else `~/.cursor`) move only settings (`cli-config.json`) and project data | inferred from source; HOME observed on Linux |
+| Store selection | `AGENT_CLI_CREDENTIAL_STORE` = `file`, `memory`, or unset (`default`). `file` always uses the file above. `default` uses the macOS Keychain on macOS; on Linux and Windows it uses an OS secret store with the file as a marker and fallback | inferred from source, `file` observed on Linux |
+| Identity command | `cursor-agent status` (alias `whoami`), `--format text` (default) or `json`. Exit 0 both signed in and signed out; exit 1 only on `Status check error: ...` | observed (Linux) |
+| Status output | Text: `Not logged in`, or `✓ Logged in as <email>` plus an optional `Team: <name> (id <n>)` line. JSON keys: `status` (`authenticated`, `partially-authenticated`, `unauthenticated`, `error`), `isAuthenticated`, `hasAccessToken`, `hasRefreshToken`, `message`, and `userInfo` (`email`, `userId`, `firstName`, `lastName`, `teamId`, `teamName`, `createdAt`) when the server answers. With a dummy token the server call failed and the output was `Logged in (unable to fetch user details)`; `status` counts only an access plus refresh token pair, not an API key in the file | observed (Linux) for the signed-out and dummy-token cases; the email form is from `src/commands/status.ts` |
+| Sign-in command | `cursor-agent login`. With `NO_OPEN_BROWSER=1` it printed `Open a browser and navigate to this link: https://cursor.com/loginDeepControl?challenge=...&uuid=...&mode=login` and `Waiting for browser authentication...`, then polls `/auth/poll`; there is no local callback port, so it works over SSH from any browser | observed (Linux, aborted before approval) |
+| API key | `CURSOR_API_KEY` or `--api-key <key>`; `CURSOR_API_ENDPOINT` or `-e` selects the endpoint | observed in `--help` |
+| Headless | `-p/--print`, `--output-format text\|json\|stream-json`, `--stream-partial-output`, `--model`, `--force`/`--yolo`, `--trust`, `--workspace` | observed in `--help` |
+| Windows launcher | `%LOCALAPPDATA%\cursor-agent\` holds `cursor-agent.cmd` and `agent.cmd`, which run `powershell.exe -File cursor-agent.ps1`, which runs the bundled `node.exe index.js`. This is not an npm shim | inspected, not run |
+
+Two Cursor findings matter for logins; both are in the matrix below. The OS secret store item names are fixed (macOS
+Keychain services `cursor-access-token`, `cursor-refresh-token`, `cursor-api-key`, account `cursor-user`; Linux Secret
+Service `service=cursor-credentials account=cursor-user`; Windows Credential Manager `cursor-credentials` when
+`CURSOR_CLI_WINDOWS_CREDENTIAL_MANAGER=1`), so relocating `HOME` does not give a second login its own entry. And on
+Windows the file path follows `APPDATA`, which Armada's Cursor login does not set.
+
+## ML-0.13 macOS rows (first pass)
+
+The 2026-11-27 summary, with the 2026-11-29 results folded in. The full matrix follows.
 
 | Harness | Credential after sign-in with relocation | Two relocated directories | Over SSH |
 |---|---|---|---|
 | Claude Code | Keychain item scoped by directory hash | two items (scoped names differ) | pasted URL (verified earlier) |
 | Codex | `<dir>/auth.json` (file store forced) | two files | `codex login --device-auth` |
-| Gemini | `<home>/.gemini/oauth_creds.json` by default, or `gemini-credentials.json` with file storage forced | two files, unless `GEMINI_FORCE_ENCRYPTED_FILE_STORAGE=true` without `GEMINI_FORCE_FILE_STORAGE`, which shares one keychain item | not checked |
+| Gemini | `<home>/.gemini/oauth_creds.json` by default, or `gemini-credentials.json` with file storage forced | two files, unless `GEMINI_FORCE_ENCRYPTED_FILE_STORAGE=true` without `GEMINI_FORCE_FILE_STORAGE`, which shares one keychain item | pasted authorization code (observed on Linux) |
 | Antigravity 1.5.18 | file in `<dir>/antigravity-cli/` only with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true`; otherwise the shared keyring | two files with the force variable; one shared keyring login without it | pasted authorization code (interactive) |
-| OpenCode | under `<XDG_DATA_HOME>/opencode/` with `--standalone` | separate with `--standalone`; shared service without it | not checked |
-| Pi | `<dir>/auth.json` | two files | not checked |
+| OpenCode | `credential` table in `<XDG_DATA_HOME>/opencode/opencode.db` with `--standalone` | separate with `--standalone`; shared service without it | device code for some providers (inferred) |
+| Pi | `<dir>/auth.json` | two files | pasted redirect URL or code, device code for some providers (inferred) |
 | Mux | `<dir>/endpoints.json` | two files | n/a |
-| Cursor | not verified | not verified | not verified |
+| Cursor | Keychain items with fixed names (see the Cursor section) | one shared set of items: a known limit | URL plus polling (observed on Linux) |
+
+## Per-OS credential storage matrix (ML-0.13)
+
+Gathered on 2026-11-29. Every cell assumes the environment Armada's planner applies to a login today (see
+`RuntimeLoginEnvironmentPlanner`): Gemini `GEMINI_CLI_HOME` plus `GEMINI_FORCE_FILE_STORAGE=true` with
+`GEMINI_FORCE_ENCRYPTED_FILE_STORAGE` removed; Antigravity `--gemini_dir`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` and
+`SSH_CONNECTION`; Cursor `HOME` (plus `USERPROFILE` on Windows); OpenCode the four `XDG_*` variables plus
+`--standalone`; Pi `PI_CODING_AGENT_DIR`. Where the answer changes without one of those settings, the cell says so.
+
+### Method
+
+- **observed**: run on this machine or in a container against fresh temp directories, with dummy secrets only. No
+  real account signed in, and the real `~/.gemini`, `~/.config/opencode`, `~/.pi/agent` (only its `install/` package
+  code was read), `~/.cursor` and Keychain items were never read.
+- **inferred from source**: read from the shipped JavaScript or `strings` of the native binary; the symbol or file is
+  named. Used where only a real sign-in, a real desktop or Windows would show it.
+- **inspected, not run**: Windows. Packages were downloaded into a container and read; nothing ran on Windows.
+- **not checked**: not established.
+
+Environments:
+
+| Name | What it was |
+|---|---|
+| macOS | The maintainer Mac (macOS 26, Apple silicon), temp directories from `mktemp -d` |
+| Linux headless | `node:24` container (Debian, arm64, Node 24.22.3) on Docker 29.9.3; no D-Bus session bus, no `DISPLAY` |
+| Linux desktop (simulated) | the same container inside `dbus-run-session`, with `gnome-keyring-daemon --unlock --components=secrets` unlocked by a throwaway password and `DISPLAY=:99` set (no X server). This exercises the Secret Service code paths; it is not a real desktop login |
+| Windows | `inspected, not run` |
+
+Versions: Gemini 0.68.0 (macOS and Linux), OpenCode 2.2.0 (macOS and Linux, installed in the container with
+`VERSION=2.2.0` from `opencode.ai/v2/install`), Pi 1.4.0 (macOS, and `npm i -g @earendil-works/pi-coding-agent@1.4.0`
+in the container), Antigravity 1.5.18 on macOS and 1.5.20 on Linux (the updater manifest no longer serves 1.5.18;
+`cli_linux_arm64.tar.gz` and `cli_windows_x64.exe` 1.5.20 were fetched from the manifest URLs and checked against their
+SHA-512), Cursor 2026.11.22-e9042b2 (Linux run; darwin arm64 and Windows x64 packages inspected).
+
+### How the Gemini and Cursor cells were observed
+
+Gemini: a small script imported the shipped `bundle/chunk-RCB6BI5H.js` and called its own exported `KeychainService`,
+`saveApiKey` and `loadApiKey` with a dummy value under two different `GEMINI_CLI_HOME` directories. That is the same
+`HybridTokenStorage` that holds OAuth tokens when the encrypted store is on, and API keys entered in the CLI always.
+OAuth tokens in the default mode go to `Storage.getOAuthCredsPath()`, which printed `<home>/.gemini/oauth_creds.json`.
+
+Cursor: a dummy `{"accessToken": "...", "refreshToken": "..."}` was written to the file store of one `HOME`, and
+`cursor-agent status --format json` was run for that `HOME` and a second one. In the simulated desktop the CLI moved
+the dummy token into the Secret Service on first read and left `{"storedIn": "os-secret-store"}` in the file.
+
+### Matrix
+
+| Harness | OS | Where the credential lands | Two relocated directories | Method |
+|---|---|---|---|---|
+| Gemini 0.68.0 | macOS | OAuth: `<dir>/.gemini/oauth_creds.json`. API key typed into the CLI: encrypted file `<dir>/.gemini/gemini-credentials.json` | two files | file fallback with `GEMINI_FORCE_FILE_STORAGE=true` observed (`fileFallback: true`, two files, each read back its own value); OAuth path observed from `Storage.getOAuthCredsPath()` |
+| Gemini 0.68.0 | macOS, force file off | API key (and OAuth with the encrypted store on): Keychain service `gemini-cli-api-key` (or `gemini-cli-oauth`), account `default-api-key` (or `main-account`) | one shared item | inferred from source (`KeychainService`, `apiKeyCredentialStorage`, `oauth-credential-storage`); not run, to keep out of the real Keychain |
+| Gemini 0.68.0 | Linux desktop | as macOS with force file on: two files | two files | observed (simulated desktop, force file on) |
+| Gemini 0.68.0 | Linux desktop, force file off | Secret Service item `gemini-cli-api-key/default-api-key` | one shared item: the second directory's save overwrote the first, and the first then read back the second value | observed (simulated desktop) |
+| Gemini 0.68.0 | Linux headless | no Secret Service, so the file fallback is used even without force file: `<dir>/.gemini/gemini-credentials.json` | two files | observed (`Using FileKeychain fallback for secure storage.`) |
+| Gemini 0.68.0 | Windows | OAuth: `<dir>\.gemini\oauth_creds.json`; API key: encrypted file with force file on, else Credential Manager via `@github/keytar` with the same fixed names | two files with force file on | inspected, not run (same bundle; keytar is the only native store) |
+| Antigravity | macOS (1.5.18) | file in `<dir>/antigravity-cli/` with the force variable; otherwise the shared keyring | two files with the force variable | observed earlier (see the Antigravity section) |
+| Antigravity | Linux headless (1.5.20) | file store chosen automatically: the log says `Using file-based token storage because container environment detected` or `because no D-Bus session bus detected`; with the force variable, `because AGY_CLI_FORCE_FILE_TOKEN_STORAGE is set`. App data in `<dir>/antigravity-cli/` | two files | observed (`agy --gemini_dir <empty dir> models` exits 1 with the sign-in message for each mode); the token file itself needs a real sign-in |
+| Antigravity | Linux desktop (1.5.20) | with the force variable: file. Without it, the go-keyring Secret Service backend, not scoped by `--gemini_dir` (as on macOS) | two files with the force variable | force variable observed; the keyring path could not be reached in a container (the container detector wins), so it is inferred from the binary's `keyring_detector_dbus.go`, `keyring_detector_container.go` and the macOS result |
+| Antigravity | Windows (1.5.20) | with the force variable: file. Without it, Windows Credential Manager (`go-keyring` `keyring_windows.go`, `CredWriteW`) | two files with the force variable | inspected, not run (`strings` on `cli_windows_x64.exe`) |
+| Cursor 2026.11.22 | macOS | Keychain via `/usr/bin/security`, fixed services `cursor-access-token`, `cursor-refresh-token`, `cursor-api-key`, account `cursor-user`, no `-k` keychain argument | **one shared set of items.** Worse, with `HOME` relocated `security default-keychain` reports `A default keychain could not be found` (observed on this Mac), so a sign-in under a relocated `HOME` is expected to fail to save at all | inferred from the darwin package source (`cli-credentials` factory, `keychain` module); the `security` behavior under a relocated `HOME` observed |
+| Cursor 2026.11.22 | macOS, `AGENT_CLI_CREDENTIAL_STORE=file` | `$HOME/.cursor/auth.json` | two files | inferred from source (same factory checks `file` before the platform) |
+| Cursor 2026.11.22 | Linux desktop | Secret Service item `service=cursor-credentials account=cursor-user`, label `Cursor CLI credentials (cursor)`, used when a session bus and `DISPLAY` or `WAYLAND_DISPLAY` exist; the file keeps only `{"storedIn": "os-secret-store"}` | **one shared item: the second directory's token replaced the first in the keyring** | observed (simulated desktop) |
+| Cursor 2026.11.22 | Linux desktop, `AGENT_CLI_CREDENTIAL_STORE=file` | `$HOME/.config/cursor/auth.json` (or `$XDG_CONFIG_HOME/cursor/auth.json` if that is set) | two files; the keyring item was not touched | observed (simulated desktop) |
+| Cursor 2026.11.22 | Linux headless | `$HOME/.config/cursor/auth.json` (or `$XDG_CONFIG_HOME/cursor/`), mode 0600 | two files: the first `HOME` reported `authenticated`, the second `unauthenticated` | observed |
+| Cursor 2026.11.22 | Windows | DPAPI-encrypted `%APPDATA%\Cursor\auth.dpapi` with `auth.json` as marker; Credential Manager target `cursor-credentials` when `CURSOR_CLI_WINDOWS_CREDENTIAL_MANAGER=1`; `%APPDATA%\Cursor\auth.json` with the file store | **one shared entry**: the path follows `APPDATA`, not `HOME` or `USERPROFILE`, and the Credential Manager name is fixed | inspected, not run (Windows package source) |
+| OpenCode 2.2.0 | macOS | `credential` table in `<dir>/data/opencode/opencode.db`, plain text, file mode 0600 | two databases, each listing only its own dummy key | observed |
+| OpenCode 2.2.0 | Linux desktop | same as headless; the app code calls no OS secret store | two databases | inferred from the binary (the only keyring strings are Bun runtime internals such as `libsecret not available`; no app call to `Bun.secrets`) |
+| OpenCode 2.2.0 | Linux headless | `credential` table in `<dir>/data/opencode/opencode.db` | two databases | observed |
+| OpenCode 2.2.0 | Windows | same table; the data path comes from `XDG_DATA_HOME` (else `~/.local/share`) on every OS | two databases | inspected, not run (strings of the macOS binary) |
+| Pi 1.4.0 | macOS | `<dir>/auth.json`, 0600 | two files | observed earlier |
+| Pi 1.4.0 | Linux desktop and headless | `<dir>/auth.json`, 0600; Pi has no OS secret store code at all (`FileAuthStorageBackend` in `dist/core/auth-storage.js`, no keytar or `secret-tool`) | two files: `pi auth check --provider anthropic --json --no-refresh` returned `ready` for the directory holding a dummy key and `not_ready` (`credentials_not_configured`) for the other | observed (container; headless only, desktop inferred since no keyring code exists) |
+| Pi 1.4.0 | Windows | `<dir>\auth.json` | two files | inspected, not run |
+
+### Headless fallback, Windows launcher and sign-in over SSH
+
+| Harness | Headless Linux falls back to a file | Windows executable | Sign-in over SSH |
+|---|---|---|---|
+| Gemini 0.68.0 | yes (observed), and Armada forces it anyway | npm shims `gemini.cmd` and `gemini.ps1` (npm global install; Armada runs the `.cmd` as `node` plus `bundle/gemini.js`); inspected, not run | yes: with no display (Linux without `DISPLAY`, or `SSH_CONNECTION` on other OSes, or `NO_BROWSER=true`) it prints a Google URL with redirect `codeassist.google.com/authcode` and asks `Enter the authorization code:`. Observed in the container; aborted before any code was entered |
+| Antigravity | yes (observed on 1.5.20: no D-Bus or container detected) | native `cli_windows_x64.exe`, no shim; inspected, not run | yes, the printed link plus a pasted code (observed earlier on macOS) |
+| Cursor 2026.11.22 | yes (observed) | `cursor-agent.cmd` and `agent.cmd` in `%LOCALAPPDATA%\cursor-agent\`, wrapping `powershell.exe -File cursor-agent.ps1`, which runs `node.exe index.js`. Not an npm shim, so `CliExecutableResolver` refuses it as a batch launcher; a Windows Cursor captain needs its CLI set to `node.exe` plus `index.js` in the version directory. Inspected, not run | yes: URL plus polling, no callback port (observed) |
+| OpenCode 2.2.0 | n/a (no OS store) | `opencode.exe` in `~/.opencode/bin` from the v2 installer (`binary_name="$SOURCE_APP.exe"` in `opencode.ai/v2/install`); inspected, not run | depends on the provider: API keys are typed in; device codes exist for ChatGPT (`chatgpt-headless`), GitHub Copilot and xAI (`Enter code: ...`). Inferred from the binary; `auth login` without a TTY refused with `API key input requires an interactive terminal` (observed) |
+| Pi 1.4.0 | n/a (no OS store) | npm shims `pi.cmd` and `pi.ps1` (`pi.dev/install.ps1` and `package-manager-cli.js` both use `node_modules/.bin/pi.cmd`); inspected, not run | yes: the OAuth prompt accepts a pasted redirect URL or code (`If the browser cannot reach this machine, paste the URL it was redirected to.`), and OpenAI Codex and GitHub Copilot offer device codes. Inferred from source |
+
+Claude Code, Codex and Antigravity on macOS are settled by the earlier sections and by Kameo (Claude Code: file on
+Linux and Windows, directory-scoped Keychain item on macOS; Codex: file store forced by flag on every OS). They were not
+re-run on Linux or Windows in this pass.
+
+### Known limits found
+
+| Harness and OS | Why two logins cannot coexist with Armada's current contract | What would fix it (not changed here) |
+|---|---|---|
+| Cursor on macOS | The Keychain item names are fixed (`cursor-*`, account `cursor-user`), and a relocated `HOME` has no default keychain, so a second sign-in either fails to save or replaces the first | set `AGENT_CLI_CREDENTIAL_STORE=file` for every Cursor login, which puts the token in `$HOME/.cursor/auth.json` |
+| Cursor on Linux desktop | One Secret Service item (`cursor-credentials` / `cursor-user`) for every `HOME`; observed overwrite | the same `AGENT_CLI_CREDENTIAL_STORE=file` (observed to work), and also set or strip `XDG_CONFIG_HOME`, which otherwise wins over `HOME` for the file path |
+| Cursor on Windows | The file and DPAPI paths follow `%APPDATA%`, which the login does not set; the Credential Manager name is fixed | `AGENT_CLI_CREDENTIAL_STORE=file` plus `APPDATA` set inside the login directory, and a launcher that is not `cursor-agent.cmd` |
+
+Cursor on Linux headless holds two logins today. No limit was found for Gemini, Antigravity (with the force variable),
+OpenCode or Pi on any OS. Gemini depends on `RuntimeLogins.Launch.GeminiForceFileStorage` staying on (the default):
+turned off, an API key typed into the CLI goes to one shared keychain item on macOS, Linux desktop and Windows.

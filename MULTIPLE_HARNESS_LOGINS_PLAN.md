@@ -291,7 +291,7 @@ installed when the work starts, because both CLIs change often.
 - [~] **ML-0.11** Baseline (superseded 2026-11-28: no baseline was recorded before the work started; the pre-fix full run below is the reference point for ML-13.1): warning-free Release build; `Test.Automated` on net10.0 (net8.0 dropped in 1.6.0 by owner decision, 2026-11-28); xUnit and NUnit
   adapters; dashboard `npm ci && npm run build && npm run test:run`; mobile `npm run test:ci`; VS Code unit tests;
   TUI parity check. Record counts so later regressions are attributable. Evidence: pre-fix run at `e959a0f3a` to `c540133cd` (`docs/runtime-logins/validation-logs/ml-13.1/`): Release build 0 warnings; Test.Automated 8,179 passed, 0 failed, 36 skipped of 8,215; xUnit 0 failed; NUnit 8,185 of 8,187 (two load timeouts, see Validation log); TUI parity 756 entries; dashboard 2,286; mobile 1,549; VS Code 285.
-- [-] **ML-0.12** [VERIFY] For each harness in ML-0.5, on the installed CLI version, record in the Validation log:
+- [x] **ML-0.12** [VERIFY] For each harness in ML-0.5, on the installed CLI version, record in the Validation log:
   the environment variable or flag that relocates its config and credentials; where credentials live on macOS,
   Linux and Windows (file or OS keychain, and whether the keychain item name changes with the config directory); the
   non-interactive command that reports the signed-in identity and its output format; the sign-in command. Starting
@@ -310,8 +310,8 @@ installed when the work starts, because both CLIs change often.
   | OpenCode | `XDG_DATA_HOME` / `XDG_CONFIG_HOME` | none | `auth.json` location |
   | Pi | `PI_CODING_AGENT_DIR` | none | |
 
-  Evidence: `docs/runtime-logins/CLI_VERIFICATION_1.6.0.md` : Claude 2.1.332 Keychain naming confirmed from bundled code; Codex 0.171.0 file store flag confirmed; Gemini 0.68.0 needs GEMINI_FORCE_FILE_STORAGE and must strip GEMINI_FORCE_ENCRYPTED_FILE_STORAGE; agy 1.5.18 needs AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true on macOS; OpenCode needs --standalone; Cursor not installed (open).
-- [ ] **ML-0.13** [VERIFY] Per-OS credential storage matrix, one row per harness and OS (macOS, Windows, Linux
+  Evidence: `docs/runtime-logins/CLI_VERIFICATION_1.6.0.md` : Claude 2.1.332 Keychain naming confirmed from bundled code; Codex 0.171.0 file store flag confirmed; Gemini 0.68.0 needs GEMINI_FORCE_FILE_STORAGE and must strip GEMINI_FORCE_ENCRYPTED_FILE_STORAGE; agy 1.5.18 needs AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true on macOS; OpenCode needs --standalone. Cursor 2026.11.22-e9042b2 (Linux container only, 2026-11-29): no dedicated variable moves the credential; the file follows `HOME` (`$XDG_CONFIG_HOME` or `~/.config/cursor/auth.json` on Linux, `~/.cursor/auth.json` on macOS, `%APPDATA%\Cursor` on Windows), and only `AGENT_CLI_CREDENTIAL_STORE=file` keeps it out of the OS store; identity is `cursor-agent status [--format json]` (`Logged in as <email>` or `Not logged in`; JSON keys `status`, `isAuthenticated`, `userInfo.email`; exit 0 either way); sign-in is `cursor-agent login` (URL plus polling, works over SSH with `NO_OPEN_BROWSER=1`); API key `CURSOR_API_KEY`.
+- [-] **ML-0.13** [VERIFY] Per-OS credential storage matrix, one row per harness and OS (macOS, Windows, Linux
   desktop, Linux headless), on the installed CLI versions. For each: where the credential lands after sign-in with
   the relocation variable set (file in the directory, macOS Keychain, Windows Credential Manager, libsecret or
   gnome-keyring), whether two relocated directories get two separate credential entries or overwrite one shared
@@ -323,7 +323,7 @@ installed when the work starts, because both CLIs change often.
   directory-scoped Keychain item on macOS), Codex (file store forced by flag on every OS) and Antigravity (file store
   selected by `SSH_CONNECTION`; inspected in the 1.5.7 binaries for macOS arm64, Linux amd64 and Windows amd64, run
   only on macOS). Still open: Gemini, Cursor, OpenCode and Pi on all OSes, and a real Windows and Linux run for
-  Antigravity. Evidence:
+  Antigravity. Evidence: `docs/runtime-logins/CLI_VERIFICATION_1.6.0.md`, "Per-OS credential storage matrix (ML-0.13)" (2026-11-29): Gemini 0.68.0, OpenCode 2.2.0, Pi 1.4.0, agy 1.5.20 and Cursor 2026.11.22-e9042b2 run on macOS and in Linux containers (headless, and a simulated desktop with D-Bus and gnome-keyring); Windows inspected from the shipped packages, not run. With Armada's login environment, Gemini, OpenCode, Pi and Antigravity keep one separate file or database per login directory on every OS; headless Linux falls back to a file for Gemini and agy (observed); Gemini without `GEMINI_FORCE_FILE_STORAGE` shares one keyring item `gemini-cli-api-key` (observed overwrite on a Linux desktop). Known limit: Cursor keeps its sign-in in an OS store with fixed names (macOS Keychain `cursor-*`, Secret Service `cursor-credentials`, `%APPDATA%\Cursor` on Windows), so only headless Linux holds two Cursor logins; listed in `docs/RUNTIME_LOGINS.md#known-limits`. `AGENT_CLI_CREDENTIAL_STORE=file` was observed to fix it on Linux (not yet set by Armada). Still open: a Windows run for every harness and a real Antigravity desktop-keyring run.
 - [x] **ML-0.14** [DECISION] Where API keys live. Answer (2026-11-27): on the Harbor, that is, on the login's host
   inside the login directory (owner-only), never in the Admiral database. For a login on the Admiral host (no Harbor),
   the same rule puts it in the login directory on the Admiral host. The dashboard sends the key once over the
