@@ -62,7 +62,7 @@ namespace Test.Shared.Suites.Database
                     Vessel vesselA = await CreateAsync<Vessel>(client, "/api/v1/vessels", new { Name = "vessel-a-" + s, RepoUrl = "https://example.com/a-" + s + ".git" }).ConfigureAwait(false);
                     Vessel vesselB = await CreateAsync<Vessel>(client, "/api/v1/vessels", new { Name = "vessel-b-" + s, RepoUrl = "https://example.com/b-" + s + ".git" }).ConfigureAwait(false);
                     await ExpectConflictAsync(client, HttpMethod.Post, "/api/v1/vessels", new { Name = vesselA.Name, RepoUrl = "https://example.com/c-" + s + ".git" }, "Vessel", "Name", "A vessel named '" + vesselA.Name + "' already exists.").ConfigureAwait(false);
-                    await ExpectConflictAsync(client, HttpMethod.Put, "/api/v1/vessels/" + vesselB.Id, new { Name = vesselA.Name }, "Vessel", "Name", "A vessel named '" + vesselA.Name + "' already exists.").ConfigureAwait(false);
+                    await ExpectConflictAsync(client, HttpMethod.Put, "/api/v1/vessels/" + vesselB.Id, new { Name = vesselA.Name, RepoUrl = vesselB.RepoUrl }, "Vessel", "Name", "A vessel named '" + vesselA.Name + "' already exists.").ConfigureAwait(false);
 
                     // Captains (the mobile app's case)
                     Captain captainA = await CreateAsync<Captain>(client, "/api/v1/captains", new { Name = "captain-a-" + s }).ConfigureAwait(false);
@@ -301,8 +301,10 @@ namespace Test.Shared.Suites.Database
             E2eMcpToolEnvelope envelope = JsonHelper.Deserialize<E2eMcpToolEnvelope>(body);
             if (envelope.Error != null) throw new AssertionException("MCP " + tool + " returned a JSON-RPC error: " + body);
             if (envelope.Result == null || envelope.Result.Content.Count == 0) throw new AssertionException("MCP " + tool + " returned no content: " + body);
-            if (envelope.Result.IsError) throw new AssertionException("MCP " + tool + " returned an untyped tool error: " + body);
-            return McpToolResultProbe.FromText(envelope.Result.Content[0].Text);
+            McpToolResultProbe probe = McpToolResultProbe.FromText(envelope.Result.Content[0].Text);
+            // UT-12: a typed tool error carries isError: true; only an error without an ErrorCode is untyped.
+            if (envelope.Result.IsError && probe.ErrorCode == null) throw new AssertionException("MCP " + tool + " returned an untyped tool error: " + body);
+            return probe;
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<CancellationToken, Task> body)
