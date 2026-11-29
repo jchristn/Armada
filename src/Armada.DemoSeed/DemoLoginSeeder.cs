@@ -228,8 +228,14 @@ namespace Armada.DemoSeed
                 Source = login.Runtime == AgentRuntimeEnum.Codex ? UsageCaptureSourceEnum.AppServer : UsageCaptureSourceEnum.OAuthEndpoint,
                 WindowsJson = UsageWindowsJson.Serialize(windows)
             };
+            // Stamp the readings the way a login refresh does (Auto mode, keyed by the login), so captain selection matches
+            // them to the bound captains instead of treating every login as Unknown.
+            string fingerprint = UsageAccountResolver.CaptureFingerprint(UsageCaptureModeEnum.Auto, null, login.Id)!;
+            string revision = UsageAccountResolver.ConfigurationRevision(_AdmiralHostId, login.Runtime, fingerprint);
+            string groupKey = UsageAccountResolver.GroupKey(_Tenant, _AdmiralHostId, login.Runtime, fingerprint);
             UsageLatestState state = new UsageLatestState
             {
+                CaptureContextKey = UsageAccountResolver.CaptureContextKey(groupKey, revision),
                 TenantId = _Tenant, HostId = _AdmiralHostId, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
                 LastGoodStatus = UsageSnapshotStatusEnum.Ok, LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = captured, LastGoodReceivedUtc = captured,
                 LastGoodWindowsJson = snapshot.WindowsJson, RequestedIntervalSeconds = 900, EffectiveIntervalSeconds = 900
@@ -243,7 +249,7 @@ namespace Armada.DemoSeed
                 await _Db.UsageMemberships.CreateAsync(new UsageAccountMembership
                 {
                     TenantId = _Tenant, CaptainId = captain.Id, HostId = _AdmiralHostId, Runtime = login.Runtime, Provider = provider, AccountKey = accountKey,
-                    EffectiveFromUtc = _Now.AddDays(-12)
+                    ConfigurationRevision = revision, EffectiveFromUtc = _Now.AddDays(-12)
                 }).ConfigureAwait(false);
             }
             await _Db.UsageSnapshots.CreateWithLatestStateAsync(snapshot, captainIds, state).ConfigureAwait(false);
