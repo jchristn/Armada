@@ -1,0 +1,176 @@
+# Store screenshots (store/README.md), signed in as the demo reviewer by 01-store-sign-in. Each shot opens an app link,
+# waits for its screen and saves <name>.png in the run's output folder (maestro test --test-output-dir); the
+# PNGs then go through JPEG and back to drop the alpha channel. MISSION_ID, VOYAGE_ID and PROFILE_ID come from the
+# demo's demo-ids.json, as does LOGIN_ID (the foundation login, opened beside the list on a tablet); LAST_LOGIN_ID is
+# the last login in the Logins list (work@example.net) and SELECTION_MISSION_ID a mission of the voyage "Spread work
+# across Claude Code logins".
+appId: ${APP_ID}
+name: 02-store-shots
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "(tab-ask|sidebar-/ask)"
+    timeout: 30000
+# 01: Dashboard
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://home"
+- extendedWaitUntil:
+    visible: "System Status"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 01-home
+# 02: Voyages
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://missions?tab=voyages"
+- extendedWaitUntil:
+    visible: ".*Spread work across Claude Code logins.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 02-voyages
+# 03: a mixed open and frontier voyage
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://voyages/${VOYAGE_ID}"
+- extendedWaitUntil:
+    visible: ".*Add partial refunds to the payments API.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 03-voyage-pipeline
+# 04: mission attempts
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://missions/${MISSION_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "mission-detail"
+    timeout: 15000
+# Scrolls settle differently per platform, so each frames the section its own way: Android to the oldest attempt and
+# back up to the heading, iOS to the footer under the attempts (an iPad shows the attempts without scrolling).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "mission-attempt-1-0"
+          direction: DOWN
+          speed: 10
+          visibilityPercentage: 100
+      - scrollUntilVisible:
+          element: "(?i)attempts \\(3\\)"
+          direction: UP
+          speed: 10
+          visibilityPercentage: 100
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: "Escalated from .*"
+          direction: DOWN
+          speed: 10
+          visibilityPercentage: 100
+          optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 04-mission-attempts
+# 05: Captains hub, Reliability tab
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://captains?tab=reliability"
+- extendedWaitUntil:
+    visible: ".*qwen3.8-coder.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 05-reliability
+# 06: model profile
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://model-profiles/${PROFILE_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "model-profile-detail"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 06-model-profile
+# 07: Approvals
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://approvals"
+- waitForAnimationToEnd
+- takeScreenshot: 07-approvals
+# 08: Captains hub, Logins tab
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://captains?tab=logins"
+- extendedWaitUntil:
+    visible:
+      id: "logins-list"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "login-row-${LAST_LOGIN_ID}"
+    direction: DOWN
+    speed: 10
+    visibilityPercentage: 100
+# A tablet shows the list beside an empty detail pane: open the foundation login (LOGIN_ID) there.
+- runFlow:
+    when:
+      visible: "Select an item to see its details."
+    commands:
+      - tapOn:
+          id: "login-row-${LOGIN_ID}"
+      - extendedWaitUntil:
+          visible:
+            id: "login-detail-identity"
+          timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 08-logins
+# 09: a mission's captain selection: what it asked for, the strategy, the login it ran as and why
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://missions/${SELECTION_MISSION_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "mission-detail"
+    timeout: 15000
+# The selection section loads after the mission; wait for its decision before scrolling.
+- extendedWaitUntil:
+    visible: ".*Selected captain.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "selection-explanation-matched"
+    direction: DOWN
+    speed: 10
+    visibilityPercentage: 100
+# Then the next heading, so the reason and time under the explanation are in view; on iOS, which scrolls past it,
+# back up to the section's own heading.
+- scrollUntilVisible:
+    element: "(?i)landing preview"
+    direction: DOWN
+    speed: 10
+    visibilityPercentage: 100
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: "(?i)captain selection"
+          direction: UP
+          speed: 10
+          visibilityPercentage: 100
+- waitForAnimationToEnd
+- takeScreenshot: 09-captain-selection

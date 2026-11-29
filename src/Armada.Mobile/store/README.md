@@ -15,9 +15,13 @@ rendered from `source/feature-graphic.html`.
 
 ## Screenshots
 
-Captured 2026-11-27 from Release builds (iOS simulator, Android emulator) signed in as the non-admin reviewer of a local
-demo Admiral seeded with `src/Armada.DemoSeed` (see `docs/DEMO_ADMIRAL.md`). Every name, repository and model in them
-is fictional. Status bar at 9:41; 24-bit PNG with no alpha.
+Captured from Release builds (iOS simulator, Android emulator) signed in as the non-admin reviewer of a local demo
+Admiral seeded with `src/Armada.DemoSeed` (see `docs/DEMO_ADMIRAL.md`). Every name, repository, model and account in
+them is fictional (the runtime logins are seeded `example.com`, `example.org` and `example.net` accounts with nothing
+behind them). Status bar at 9:41; 24-bit PNG with no alpha. 01 to 07 were captured 2026-11-27; on 2026-11-28 (1.6.0
+runtime logins and captain targets) 08 and 09 were added and every shot whose screen changed was captured again: 01,
+02 and 05 on all three targets (the demo's new voyage, captains and missions; the Logins tab in the Captains hub), and
+03, 04 and 06 on the iPad, whose list beside the detail and Captains hub tabs changed too.
 
 | Target | Folder | Device | Size |
 | --- | --- | --- | --- |
@@ -34,7 +38,22 @@ is fictional. Status bar at 9:41; 24-bit PNG with no alpha.
 | `05-reliability.png` | Captains hub, Reliability tab: completion, repairs and escalations per model and persona |
 | `06-model-profile.png` | The open model's profile and tier |
 | `07-approvals.png` | Approvals inbox: reviews waiting and items that need intervention |
+| `08-logins.png` | Captains hub, Logins tab: the Claude Code, Codex, Antigravity and Gemini accounts captains run as, signed in or signed out, with the 5-hour and weekly usage left (on the iPad, the foundation login open beside the list) |
+| `09-captain-selection.png` | A mission from the voyage "Spread work across Claude Code logins": what it asked for, the lowest-usage strategy, the login it ran as with its band and percent left, and why |
 
-On iOS every `armada://` link opened with `simctl openurl` raises an "Open in Armada?" prompt, so the shots were driven
-with Maestro (`openLink`, then tap Open) rather than `scripts/mobile/capture-store-screenshots.sh` alone. The app keeps its
-own theme setting, so the simulator appearance switch does not produce a dark shot.
+On iOS every `armada://` link opened with `simctl openurl` raises an "Open in Armada?" prompt, so the shots are driven
+with Maestro (`openLink`, then tap Open) rather than `scripts/mobile/capture-store-screenshots.sh` alone. The flows are
+in `../e2e/store/`: `01-store-sign-in.yaml` adds the demo Admiral (`SERVER_URL`, `http://10.0.2.2:<port>` from the
+Android emulator) and signs in as the reviewer (`REVIEWER_PASSWORD`), and
+`02-store-shots.yaml` opens each screen and saves 01 to 09, for example:
+
+```bash
+maestro --device <udid> test --test-output-dir <raw> -e APP_ID=<bundle id> -e MISSION_ID=... -e VOYAGE_ID=... \
+  -e PROFILE_ID=... -e LOGIN_ID=... -e LAST_LOGIN_ID=<work@example.net login> \
+  -e SELECTION_MISSION_ID=<a mission of "Spread work across Claude Code logins"> src/Armada.Mobile/e2e/store/02-store-shots.yaml
+```
+
+Each PNG then goes through JPEG and back with `sips` to drop the alpha channel. The Android shots are taken with the
+emulator display overridden to 1080 x 2160 (`adb shell wm size 1080x2160`) and the System UI demo mode on (clock
+09:41, full battery, Wi-Fi). The app keeps its own theme setting, so the simulator appearance switch does not produce
+a dark shot.
