@@ -223,6 +223,25 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, fixture.Host.Probes);
             }));
 
+            cases.Add(Case("harbor_link_rechecks_unreachable_logins", "A Harbor that links gets its Unreachable and Unverified logins re-checked at once, with the schedule off; its signed-in logins and other Harbors' logins are left alone", TestTags.Database, async ct =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                RuntimeLoginOperationsFixture fixture = new RuntimeLoginOperationsFixture(db);
+                string tenant = await fixture.NewTenantAsync("verify-link").ConfigureAwait(false);
+                Harbor linked = await db.Harbors.CreateAsync(new Harbor { TenantId = tenant, Name = "Laptop" }, ct).ConfigureAwait(false);
+                Harbor other = await db.Harbors.CreateAsync(new Harbor { TenantId = tenant, Name = "Desk" }, ct).ConfigureAwait(false);
+                await db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = tenant, Name = "unreachable@example.com", Runtime = AgentRuntimeEnum.ClaudeCode, HarborId = linked.Id, Status = RuntimeLoginStatusEnum.Unreachable }, ct).ConfigureAwait(false);
+                await db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = tenant, Name = "never@example.com", Runtime = AgentRuntimeEnum.ClaudeCode, HarborId = linked.Id, Status = RuntimeLoginStatusEnum.Unverified }, ct).ConfigureAwait(false);
+                await db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = tenant, Name = "fine@example.com", Runtime = AgentRuntimeEnum.ClaudeCode, HarborId = linked.Id, Status = RuntimeLoginStatusEnum.SignedIn }, ct).ConfigureAwait(false);
+                await db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = tenant, Name = "elsewhere@example.com", Runtime = AgentRuntimeEnum.ClaudeCode, HarborId = other.Id, Status = RuntimeLoginStatusEnum.Unreachable }, ct).ConfigureAwait(false);
+
+                RuntimeLoginSettings settings = new RuntimeLoginSettings { VerificationEnabled = false };
+                using RuntimeLoginVerificationService service = new RuntimeLoginVerificationService(fixture.Operations, db, settings, RuntimeLoginTestKit.QuietLogging());
+                AssertEqual(2, await service.VerifyHarborLoginsAsync(linked.Id, ct).ConfigureAwait(false), "the linked Harbor's Unreachable and Unverified logins are re-checked");
+                AssertEqual(0, await service.VerifyHarborLoginsAsync("hbr_none", ct).ConfigureAwait(false), "a Harbor with no logins re-checks nothing");
+            }));
+
             cases.Add(Case("verify_now_after_failed_launch", "UT-01: VerifyNowAsync probes one login at once, even with the schedule off, quarantines its idle captains, records the sign-out event and notifies once; inactive and missing logins return null", TestTags.Database, async ct =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

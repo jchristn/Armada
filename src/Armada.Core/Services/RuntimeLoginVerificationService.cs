@@ -245,6 +245,40 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Re-check the active logins on a Harbor that just linked whose last check could not reach it (Unreachable) or
+        /// that were never checked (Unverified). A check that ran while the Harbor was offline, for example the startup
+        /// pass of an Admiral that restarted a few seconds before its Harbors reconnected, otherwise keeps those logins and
+        /// their captains waiting until the next scheduled pass. Runs whether or not scheduled verification is enabled.
+        /// </summary>
+        /// <param name="harborId">The Harbor that linked.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Number of logins re-checked.</returns>
+        /// <exception cref="ArgumentNullException">harborId is null or empty.</exception>
+        /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+        public async Task<int> VerifyHarborLoginsAsync(string harborId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            int verified = 0;
+            foreach (RuntimeLogin login in await ActiveLoginsAsync(token).ConfigureAwait(false))
+            {
+                token.ThrowIfCancellationRequested();
+                if (!String.Equals(login.HarborId, harborId, StringComparison.Ordinal)) continue;
+                if (login.Status != RuntimeLoginStatusEnum.Unreachable && login.Status != RuntimeLoginStatusEnum.Unverified) continue;
+                try
+                {
+                    if (await VerifyNowAsync(login.Id, token).ConfigureAwait(false) != null) verified++;
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    _Logging.Warn(_Header + "could not re-check runtime login " + login.Id + " after Harbor " + harborId + " linked: " + ex.GetType().Name + ": " + ex.Message);
+                }
+            }
+
+            if (verified > 0) _Logging.Info(_Header + "re-checked " + verified + " runtime login(s) after Harbor " + harborId + " linked");
+            return verified;
+        }
+
+        /// <summary>
         /// Run one scheduled pass when <see cref="RuntimeLoginSettings.VerificationEnabled"/> is on: the same work as
         /// <see cref="RunOnceAsync"/>. With the schedule off nothing is probed and the method returns -1.
         /// </summary>

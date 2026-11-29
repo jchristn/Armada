@@ -1030,7 +1030,24 @@ namespace Armada.Server
                 _HarborConnectionManager.OnLinked = harborCheckouts.Warm;
             }
             Action<string>? onLinked = _HarborConnectionManager.OnLinked;
-            _HarborConnectionManager.OnLinked = harborId => { onLinked?.Invoke(harborId); admiralService.RequestDispatch(); };
+            RuntimeLoginVerificationService linkVerifier = _RuntimeLoginVerification;
+            _HarborConnectionManager.OnLinked = harborId =>
+            {
+                onLinked?.Invoke(harborId);
+                admiralService.RequestDispatch();
+                // A Harbor that just linked gets its Unreachable logins re-checked now, not at the next scheduled pass.
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        if (await linkVerifier.VerifyHarborLoginsAsync(harborId).ConfigureAwait(false) > 0) admiralService.RequestDispatch();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Logging.Warn(_Header + "runtime login re-check after Harbor " + harborId + " linked failed: " + ex.Message);
+                    }
+                });
+            };
             _AgentLifecycle.SetCliPermissionService(_CliPermissions);
             _WebSocketHub.SetCliPermissionService(_CliPermissions);
             _WebSocketHub.SetMissionService(_MissionService);
