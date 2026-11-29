@@ -313,7 +313,7 @@ namespace Armada.Runtimes.Logins
             List<RuntimeLoginSignInNote> notes = new List<RuntimeLoginSignInNote>();
             notes.Add(platform == HostPlatformEnum.Unknown
                 ? RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.RunOnHost)
-                : RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.RunOnPlatformHost, "platform", platform.ToString()));
+                : RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.RunOnPlatformHost, "platform", HostPlatformText.Display(platform)));
             if (mode == RuntimeLoginModeEnum.HostDefault)
                 notes.Add(RuntimeLoginSignInNotes.Create(RuntimeLoginSignInNotes.HostDefault));
 

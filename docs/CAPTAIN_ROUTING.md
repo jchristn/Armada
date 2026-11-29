@@ -402,8 +402,18 @@ Over REST and MCP `Strict` defaults to false, so a target is a preference: if no
 mission on this pass, the mission routes the way it would have without the target. That is the right default for a
 `Captain` target, which keeps the 1.5.0 meaning of a requested captain. For `Login` and `Runtime` targets the person
 asking usually means it ("run this on the work account", "this review must be Codex"), so set `Strict` to true there.
-The dispatch forms are meant to turn Strict on by default for login and runtime targets; the 1.6.0 dashboard,
-TUI and mobile target pickers are still being built, so until they ship, pass `strict` yourself. A strict mission
+The target pickers do that for you: on every surface Strict turns on when you pick a login, a runtime or lowest
+usage, and off for a captain, and you can change it before you dispatch.
+
+| Surface | Where the picker is | Strict |
+|---|---|---|
+| Dashboard | "Who runs it" on Dispatch, Voyage create and the planning dispatch card; the stage target dialog on a pipeline | Follows the kind; the live preview says whether a strict mission would wait or fall back |
+| Mobile | "Who runs it" on Dispatch, Voyage create, a planning session and the Ask Armada dispatch form | Same defaults (the mobile app uses the dashboard's target rules) |
+| TUI | The target selector on Dispatch, Voyage create, Planning, the Ask Armada dispatch form and the pipeline stage form | Follows the kind ("Strict: wait for a match instead of running elsewhere") |
+| VS Code | The captain target fields of the dispatch commands | "Default (on for a login or runtime, off for a captain)", or on or off |
+| Helm CLI | `--captain`, `--login` or `--runtime` with `--strategy` on `mission create`, `voyage create`, `go` and `pipeline stage-target` | `--strict` is the default for `--login` and `--runtime`; pass `--no-strict` for a preference |
+
+Over REST and MCP nothing is filled in for you, so pass `strict` yourself. A strict mission
 that cannot be served waits Pending with `NoEligibleCaptain`, and its candidates say why (`LoginMismatch`,
 `TargetMismatch`, `LoginSignedOut`, `LoginInactive`, `HarborLacksRuntimeLogins`, `LoginCooldown`,
 `LoginConcurrencyLimit`).

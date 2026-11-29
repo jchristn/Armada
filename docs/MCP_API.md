@@ -555,7 +555,7 @@ refused by the REST API and `/ws`. Calls without the claim (normal MCP clients, 
 
 ## Error Responses
 
-When an MCP tool encounters an error, it returns a JSON object with a machine-readable `ErrorCode` and an English `Error` message. Branch on `ErrorCode`; the message is for people and models and may change.
+When an MCP tool encounters an error, it returns a JSON object with a machine-readable `ErrorCode` and an English `Error` message, as the text of a tool result with `isError: true` (since 1.6.0; earlier versions sent the same object without `isError`). Branch on `ErrorCode`; the message is for people and models and may change. Messages never carry .NET type names or the `(Parameter 'x')` suffix .NET adds to argument errors.
 
 ```json
 {
@@ -575,7 +575,21 @@ When an MCP tool encounters an error, it returns a JSON object with a machine-re
 | `Unavailable` | A service the operation needs is not configured or not available (for example no saved diff) |
 | `Failed` | Any other failure |
 
-`Code` carries a feature-specific detail code where a tool has one (for example the vessel import codes such as `BatchNotFound` or `PathNotAllowed`), and `StatusCode` keeps the HTTP-equivalent status the fleet action tools have always returned. When a tool's service signals a missing entity, bad input, a state conflict, a missing permission, or an unavailable feature, the server maps the exception by type to the same JSON object (`NotFound`, `InvalidArgument`, `Conflict`, `Forbidden`, `Unavailable`). A call the tool authorization gate refuses (the caller lacks the tool's declared permission level) returns the same object with `ErrorCode` `Forbidden`. Any other unexpected handler error and calls refused by the per-client rate limit (`mcp.toolCallsPerSecond`, default 100 per second, 0 for no limit) come back as MCP tool results with `isError: true` instead.
+`Code` carries a feature-specific detail code where a tool has one (for example the vessel import codes such as `BatchNotFound` or `PathNotAllowed`), and `StatusCode` keeps the HTTP-equivalent status the fleet action tools have always returned. When a tool's service signals a missing entity, bad input, a state conflict, a missing permission, or an unavailable feature, the server maps the exception by type to the same JSON object (`NotFound`, `InvalidArgument`, `Conflict`, `Forbidden`, `Unavailable`). A call the tool authorization gate refuses (the caller lacks the tool's declared permission level) returns the same object with `ErrorCode` `Forbidden`. An argument value that does not bind (for example `runtime` `Claude`, or a number sent as text) is `InvalidArgument` with `Code` `InvalidJsonValue` and a message that names the argument and the values it accepts (`runtime must be one of ClaudeCode, Codex, ...`). Any other unexpected handler error and calls refused by the per-client rate limit (`mcp.toolCallsPerSecond`, default 100 per second, 0 for no limit) come back as MCP tool results with `isError: true` and plain text instead.
+
+### Unknown arguments
+
+Since 1.6.0 a call that sends an argument no Armada tool declares is refused before the tool runs: `InvalidArgument`
+with `Code` `UnknownArgument` and a message that names the argument and lists the ones the tool takes
+(`Tool 'create_runtime_login' has no argument 'bogus'. Its arguments are active, apiKey, ...`). Earlier versions ignored
+such arguments silently, so a misspelled optional argument had no effect. Argument names are matched without case, as
+before. A retired argument a tool still recognizes (`voyage_status` `includeMissions`) keeps its specific error that
+names the replacement.
+
+An argument the called tool does not declare but another tool does (for example `section`, which
+`read_blackbox_section` takes, sent to `get_blackbox`) is still accepted, because some tools read members of a shared
+argument object that their schema does not list, and refusing those would break callers that work today. The Admiral
+logs a warning the first time each such tool and argument pair is seen. Send only the arguments a tool's schema lists.
 
 ### Duplicate entities
 
@@ -599,7 +613,7 @@ message such as `A persona with the same name or ID already exists.`; database p
 REST equivalent is `409 Conflict` with `Data.Code` `DuplicateEntity` (see
 [REST_API.md](REST_API.md#duplicate-entities)).
 
-MCP tools do not return HTTP status codes (MCP uses JSON-RPC, not HTTP). The presence of an `ErrorCode` field (or a result with `isError: true`) indicates failure. On success, the response contains the requested data (entity object, status, list, etc.) without an `Error` field.
+MCP tools do not return HTTP status codes (MCP uses JSON-RPC, not HTTP). A result with `isError: true` indicates failure; its text is the `ErrorCode` object for every typed error. On success, the response contains the requested data (entity object, status, list, etc.) without an `Error` field.
 
 The stdio transport has no network attack surface -- the only caller is the parent process that spawned Armada -- so it runs anonymously under the default tenant-admin context. The HTTP MCP transport requires a credential except for loopback callers of a loopback-bound listener (see [Authentication](#authentication)).
 

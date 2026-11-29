@@ -201,6 +201,26 @@ describe('Add login wizard', () => {
     expect(await screen.findByText('Signed in.')).toBeInTheDocument();
   });
 
+  it('does not search the host for sign-ins until asked (UT-11)', async () => {
+    vi.mocked(discoverRuntimeLogins).mockResolvedValue({
+      discoveredUtc: '', candidates: [{ runtime: 'Gemini', mode: 'HostDefault', status: 'SignedIn', accountEmail: 'host-user@example.org', probedUtc: '2026-11-28T00:00:00Z' }],
+    });
+    vi.mocked(getInstalledRuntimes).mockRejectedValue(new Error('older server'));
+    renderWizard();
+    await toHarness();
+    expect(await screen.findByRole('button', { name: 'Find existing sign-ins' })).toBeInTheDocument();
+    await waitFor(() => expect(getDoctor).toHaveBeenCalled());
+    expect(discoverRuntimeLogins).not.toHaveBeenCalled();
+    expect(screen.queryByText('host-user@example.org')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Find existing sign-ins' }));
+    await waitFor(() => expect(discoverRuntimeLogins).toHaveBeenCalledTimes(1));
+  });
+
+  it('searches at once when opened from Discover existing logins', async () => {
+    render(<MemoryRouter><AddLoginWizard open onClose={vi.fn()} onCreated={vi.fn()} initialStep="harness" /></MemoryRouter>);
+    await waitFor(() => expect(discoverRuntimeLogins).toHaveBeenCalledTimes(1));
+  });
+
   it('adopts a discovered login in one click', async () => {
     vi.mocked(discoverRuntimeLogins).mockResolvedValue({
       discoveredUtc: '', candidates: [{ runtime: 'ClaudeCode', mode: 'HostDefault', status: 'SignedIn', accountEmail: 'foundation@example.org', accountPlan: 'Max', probedUtc: '2026-11-28T00:00:00Z' }],
@@ -208,6 +228,7 @@ describe('Add login wizard', () => {
     vi.mocked(adoptRuntimeLogin).mockResolvedValue(login({ name: 'foundation@example.org', mode: 'HostDefault', status: 'SignedIn', accountEmail: 'foundation@example.org' }));
     const { onCreated } = renderWizard();
     await toHarness();
+    fireEvent.click(screen.getByRole('button', { name: 'Find existing sign-ins' }));
     expect(await screen.findByDisplayValue('foundation@example.org')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Adopt' }));
     await waitFor(() => expect(adoptRuntimeLogin).toHaveBeenCalledWith({ name: 'foundation@example.org', runtime: 'ClaudeCode', harborId: undefined, mode: 'HostDefault', configDirectory: undefined }));

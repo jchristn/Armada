@@ -7,6 +7,7 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.BlackBox;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Registers the black box prevention, forensics and operations MCP tools (all read-only): preview_mission_overlap,
@@ -243,7 +244,7 @@ namespace Armada.Server.Mcp.Tools
             }
             catch (ArgumentException ex)
             {
-                return McpToolError.InvalidArgument(ex.Message);
+                return McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
             }
             catch (UnauthorizedAccessException ex)
             {

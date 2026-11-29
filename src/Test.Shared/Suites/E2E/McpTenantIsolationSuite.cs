@@ -225,7 +225,8 @@ namespace Test.Shared.Suites.E2E
                         // The owner must reach its own entity: NotFound, Forbidden, or InvalidArgument (or a failed call)
                         // means it could not. Other categories (for example Unavailable from get_mission_diff when the seeded mission has
                         // no diff yet) mean the entity was found.
-                        if (result.IsError
+                        // Typed errors carry isError true (UT-12); an isError result without a typed body is a failed call.
+                        if ((result.IsError && probe.ErrorCode == null)
                             || probe.ErrorCode == McpToolErrorCodeEnum.NotFound
                             || probe.ErrorCode == McpToolErrorCodeEnum.Forbidden
                             || probe.ErrorCode == McpToolErrorCodeEnum.InvalidArgument)
@@ -1000,8 +1001,9 @@ namespace Test.Shared.Suites.E2E
         /// </summary>
         private static bool IsDenied(Armada.Runtimes.Mcp.McpToolCallResult result)
         {
-            if (result.IsError) return false;
             McpToolResultProbe probe = McpToolResultProbe.From(result);
+            // A typed error is sent with isError true (UT-12); an untyped isError result is never a denial.
+            if (result.IsError && probe.ErrorCode == null) return false;
             if (probe.ErrorCode == McpToolErrorCodeEnum.NotFound) return true;
             return probe.Deleted == 0 || probe.EntriesPurged == 0;
         }

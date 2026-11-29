@@ -93,7 +93,7 @@ namespace Armada.Server.Routes
             if (ex is CollectionLimitExceededException limit) return LimitExceeded(req, limit);
             int statusCode = StatusCodeFor(ex, invalidOperationStatusCode);
             req.Http.Response.StatusCode = statusCode;
-            return new ApiErrorResponse { Error = ResultFor(statusCode), Message = ex.Message };
+            return new ApiErrorResponse { Error = ResultFor(statusCode), Message = UserFacingExceptionMessage.For(ex) };
         }
 
         /// <summary>
@@ -198,9 +198,7 @@ namespace Armada.Server.Routes
             if (ex is ArgumentException argument && UniqueConstraintViolation.Translate(ex) == null)
             {
                 string? field = String.IsNullOrEmpty(argument.ParamName) || String.Equals(argument.ParamName, "request", StringComparison.Ordinal) ? null : argument.ParamName;
-                string message = argument.ParamName != null && argument.Message.EndsWith(" (Parameter '" + argument.ParamName + "')", StringComparison.Ordinal)
-                    ? argument.Message.Substring(0, argument.Message.Length - (" (Parameter '" + argument.ParamName + "')").Length)
-                    : argument.Message;
+                string message = UserFacingExceptionMessage.For(argument);
                 req.Http.Response.StatusCode = 400;
                 return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = message, Data = new BlackBoxErrorDetail("InvalidArgument", field) };
             }

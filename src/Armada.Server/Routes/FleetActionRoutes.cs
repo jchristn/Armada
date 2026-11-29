@@ -338,7 +338,7 @@ namespace Armada.Server.Routes
             catch (ArgumentException e)
             {
                 req.Http.Response.StatusCode = 400;
-                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = e.Message };
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(e) };
             }
             catch (InvalidOperationException e)
             {

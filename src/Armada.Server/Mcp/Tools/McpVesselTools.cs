@@ -123,7 +123,7 @@ namespace Armada.Server.Mcp.Tools
                     }
                     catch (ArgumentException ex)
                     {
-                        return (object)McpToolError.InvalidArgument(ex.Message);
+                        return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
                     }
                     // A local-clone repoUrl with no explicit working directory gets that clone as its working
                     // directory; LocalPath is deliberately never set (see VesselService.CreateAsync).
@@ -260,7 +260,7 @@ namespace Armada.Server.Mcp.Tools
                         }
                         catch (ArgumentException ex)
                         {
-                            return (object)McpToolError.InvalidArgument(ex.Message);
+                            return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
                         }
                     }
                     await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(database, vessel).ConfigureAwait(false);

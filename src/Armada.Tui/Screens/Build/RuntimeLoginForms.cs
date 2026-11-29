@@ -47,7 +47,7 @@ namespace Armada.Tui.Screens.Build
                 new SelectOption<string>(RuntimeLoginModeEnum.HostDefault.ToString(), context.Loc.T("Use the host default login")),
                 new SelectOption<string>(RuntimeLoginModeEnum.ApiKey.ToString(), context.Loc.T("API key"))
             }, (existing?.Mode ?? RuntimeLoginModeEnum.ConfigDirectory).ToString(), null, true);
-            InputField directory = form.Text("Config Directory", existing?.ConfigDirectory ?? "", "Blank: a managed directory under ~/.armada/logins/", false,
+            InputField directory = form.Text("Config Directory", existing?.ConfigDirectory ?? "", "Blank: managed, under the host's Armada data directory", false,
                 "The CLI config directory on the host, in the host's form.");
             InputField apiKey = form.Text("API Key", "", existing?.HasApiKey == true ? "Stored (..." + existing.ApiKeyPreview + "); type to replace" : "Paste the key", false,
                 "Sent once to the login's host; Armada keeps only the last four characters.");

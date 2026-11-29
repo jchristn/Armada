@@ -1055,6 +1055,7 @@ namespace Armada.Core.Services
                 RuntimeLoginRoutingFact fact = new RuntimeLoginRoutingFact
                 {
                     LoginId = login.Id,
+                    Name = login.Name,
                     MaxConcurrentMissions = login.MaxConcurrentMissions,
                     ActiveMissionCount = bound.Sum(c => Math.Max(c.ActiveMissionCount, c.ActiveMissionIds.Count))
                 };

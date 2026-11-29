@@ -50,6 +50,7 @@ namespace Armada.Core.Services
 
         // Routes whose request body is a write-only secret: never recorded, whatever its content type or shape.
         private static readonly Regex _SecretBodyRoutes = new Regex("^/api/v1/runtime-logins/[^/]+/api-key/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex _PrivateResponseRoutes = new Regex("^/api/v1/runtime-logins/discover/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex _LooseJsonPair = new Regex("\"(?<k>[A-Za-z0-9_\\-]+)\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"", RegexOptions.Compiled);
         private static readonly Regex _LooseAssignment = new Regex("(?<k>[A-Za-z0-9_\\-]+)=(?<v>[^&\\s\"]*)", RegexOptions.Compiled);
@@ -115,7 +116,9 @@ namespace Armada.Core.Services
             string? requestBody = IsSecretBodyRoute(input.Route) || IsSecretBodyRoute(input.RouteTemplate)
                 ? (String.IsNullOrEmpty(input.RequestBodyText) ? input.RequestBodyText : SecretBodyPlaceholder)
                 : SanitizeBody(input.RequestBodyText, input.RequestContentType, out requestTruncated);
-            string? responseBody = SanitizeBody(input.ResponseBodyText, input.ResponseContentType, out responseTruncated);
+            string? responseBody = IsPrivateResponseRoute(input.Route) || IsPrivateResponseRoute(input.RouteTemplate)
+                ? (String.IsNullOrEmpty(input.ResponseBodyText) ? input.ResponseBodyText : PrivateResponsePlaceholder)
+                : SanitizeBody(input.ResponseBodyText, input.ResponseContentType, out responseTruncated);
 
             Dictionary<string, string?>? requestHeaders = _Settings.RequestHistoryCaptureRequestHeaders
                 ? SanitizeHeaders(input.RequestHeaders)
@@ -183,6 +186,25 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(path)) return false;
             int query = path.IndexOf('?');
             return _SecretBodyRoutes.IsMatch(query >= 0 ? path.Substring(0, query) : path);
+        }
+
+        /// <summary>
+        /// Placeholder stored instead of the response body of a route that reads the host user's own accounts.
+        /// </summary>
+        public const string PrivateResponsePlaceholder = "[OMITTED: host account discovery]";
+
+        /// <summary>
+        /// Whether a request path answers with what a host user is signed in as (for example
+        /// <c>GET /api/v1/runtime-logins/discover</c>, whose candidates carry account emails), so its response body is
+        /// never recorded. The querystring, if any, is ignored.
+        /// </summary>
+        /// <param name="path">Request path or route template.</param>
+        /// <returns>True for a private response route.</returns>
+        public static bool IsPrivateResponseRoute(string? path)
+        {
+            if (String.IsNullOrWhiteSpace(path)) return false;
+            int query = path.IndexOf('?');
+            return _PrivateResponseRoutes.IsMatch(query >= 0 ? path.Substring(0, query) : path);
         }
 
         #endregion

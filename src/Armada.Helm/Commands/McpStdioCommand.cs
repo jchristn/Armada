@@ -11,6 +11,7 @@ namespace Armada.Helm.Commands
     using Voltaic.Mcp;
     using Armada.Core;
     using Armada.Core.Database;
+    using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
@@ -68,9 +69,11 @@ namespace Armada.Helm.Commands
             mcpServer.IncludeToolExceptionMessages = true;
 
             // Adapt Armada's JsonElement-based tool handlers to Voltaic's RpcParameters API.
+            McpToolCallAdapter arguments = new McpToolCallAdapter();
             void RegisterAdapted(string name, string description, object inputSchema, Func<JsonElement?, Task<object>> handler)
             {
-                mcpServer.RegisterTool(name, description, inputSchema, (RpcParameters? parameters) =>
+                arguments.Declare(name, inputSchema);
+                mcpServer.RegisterTool(name, description, inputSchema, async (RpcParameters? parameters) =>
                 {
                     JsonElement? args = null;
                     if (parameters != null && parameters.HasValue && !string.IsNullOrEmpty(parameters.RawJson))
@@ -78,7 +81,12 @@ namespace Armada.Helm.Commands
                         using JsonDocument doc = JsonDocument.Parse(parameters.RawJson);
                         args = doc.RootElement.Clone();
                     }
-                    return handler(args);
+
+                    // Same as the HTTP server: unknown arguments are refused and typed errors carry isError true.
+                    McpToolError? unknown = arguments.RejectUnknownArguments(name, args, out string? ignored);
+                    if (unknown != null) return McpToolCallAdapter.ToTransportResult(unknown);
+                    if (ignored != null) logging.Warn("[McpStdioCommand] MCP tool " + name + " was called with argument " + ignored + ", which it does not declare");
+                    return McpToolCallAdapter.ToTransportResult(await handler(args).ConfigureAwait(false));
                 });
             }
 

@@ -8555,7 +8555,6 @@
         "Sign in to an account in its own directory": "Iniciar sesión en una cuenta en su propio directorio",
         "Use the host default login": "Usar el inicio de sesión predeterminado del host",
         "Config Directory": "Directorio de configuración",
-        "Blank: a managed directory under ~/.armada/logins/": "En blanco: un directorio gestionado en ~/.armada/logins/",
         "The CLI config directory on the host, in the host's form.": "El directorio de configuración de la CLI en el host, en el formato del host.",
         "Sent once to the login's host; Armada keeps only the last four characters.": "Se envía una vez al host del inicio de sesión; Armada solo guarda los últimos cuatro caracteres.",
         "Max Concurrent Missions": "Máximo de misiones simultáneas",
@@ -8809,7 +8808,13 @@
         "Cost on this page: {{total}}": "Costo en esta página: {{total}}",
         "API-equivalent cost": "Costo equivalente de API",
         "What this usage would cost at the provider's published API rates (from Weathertop). Captains on a subscription login such as Claude Max or ChatGPT Plus do not pay per token, so this is a comparison, not a bill. Where a harness reported its own USD cost, that cost is used instead.": "Lo que costaría este uso con las tarifas de API publicadas del proveedor (según Weathertop). Los capitanes con un inicio de sesión de suscripción, como Claude Max o ChatGPT Plus, no pagan por token, así que es una comparación, no una factura. Cuando un harness informó su propio costo en USD, se usa ese costo.",
-        "Ready": "Listo"
+        "Ready": "Listo",
+        "Already signed in on this host?": "¿Ya inició sesión en este host?",
+        "Find existing sign-ins": "Buscar sesiones existentes",
+        "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "Busca cuentas que ya tienen la sesión iniciada en el host. Las cuentas encontradas, con sus direcciones de correo, se muestran aquí.",
+        "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada solo busca cuando usted lo pide, porque la búsqueda muestra las cuentas propias del usuario del host.",
+        "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "El host de este inicio de sesión no puede abrir un terminal de inicio de sesión. Pulse i para ver el comando de inicio de sesión y ejecútelo en un terminal del host.",
+        "Blank: managed, under the host's Armada data directory": "Vacío: administrado, en el directorio de datos de Armada del host"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16312,7 +16317,6 @@
         "Sign in to an account in its own directory": "在独立目录中登录账户",
         "Use the host default login": "使用主机默认登录",
         "Config Directory": "配置目录",
-        "Blank: a managed directory under ~/.armada/logins/": "留空：使用 ~/.armada/logins/ 下的托管目录",
         "The CLI config directory on the host, in the host's form.": "主机上的 CLI 配置目录，使用主机的路径格式。",
         "Sent once to the login's host; Armada keeps only the last four characters.": "仅向登录所在主机发送一次；Armada 只保留最后四个字符。",
         "Max Concurrent Missions": "最大并发任务数",
@@ -16568,7 +16572,13 @@
         "Cost on this page: {{total}}": "本页成本：{{total}}",
         "API-equivalent cost": "API 等价成本",
         "What this usage would cost at the provider's published API rates (from Weathertop). Captains on a subscription login such as Claude Max or ChatGPT Plus do not pay per token, so this is a comparison, not a bill. Where a harness reported its own USD cost, that cost is used instead.": "此用量按服务商公布的 API 价格（来自 Weathertop）计算的成本。使用 Claude Max 或 ChatGPT Plus 等订阅登录的船长不按 token 付费，因此这只是比较，而不是账单。如果 harness 报告了自己的美元成本，则改用该成本。",
-        "Ready": "就绪"
+        "Ready": "就绪",
+        "Already signed in on this host?": "已在此主机上登录？",
+        "Find existing sign-ins": "查找现有登录",
+        "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "查找已在主机上登录的账户。找到的账户及其电子邮件地址会显示在这里。",
+        "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只会在你要求时查找，因为搜索会显示主机用户自己的账户。",
+        "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "此登录所在的主机无法打开登录终端。按 i 查看登录命令，并在该主机的终端中运行它。",
+        "Blank: managed, under the host's Armada data directory": "留空：托管目录，位于主机的 Armada 数据目录下"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -24034,7 +24044,6 @@
         "Sign in to an account in its own directory": "在獨立目錄中登入帳戶",
         "Use the host default login": "使用主機預設登入",
         "Config Directory": "設定目錄",
-        "Blank: a managed directory under ~/.armada/logins/": "留空：使用 ~/.armada/logins/ 下的受管目錄",
         "The CLI config directory on the host, in the host's form.": "主機上的 CLI 設定目錄，使用主機的路徑格式。",
         "Sent once to the login's host; Armada keeps only the last four characters.": "只向登入所在主機傳送一次；Armada 只保留最後四個字元。",
         "Max Concurrent Missions": "最大並行任務數",
@@ -24290,7 +24299,13 @@
         "Cost on this page: {{total}}": "本頁成本：{{total}}",
         "API-equivalent cost": "API 等價成本",
         "What this usage would cost at the provider's published API rates (from Weathertop). Captains on a subscription login such as Claude Max or ChatGPT Plus do not pay per token, so this is a comparison, not a bill. Where a harness reported its own USD cost, that cost is used instead.": "此用量按供應商公布的 API 價格（來自 Weathertop）計算的成本。使用 Claude Max 或 ChatGPT Plus 等訂閱登入的船長不按 token 付費，因此這只是比較，而不是帳單。若 harness 回報了自己的美元成本，則改用該成本。",
-        "Ready": "就緒"
+        "Ready": "就緒",
+        "Already signed in on this host?": "已在此主機上登入？",
+        "Find existing sign-ins": "尋找現有登入",
+        "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "尋找已在主機上登入的帳戶。找到的帳戶及其電子郵件地址會顯示在這裡。",
+        "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只會在你要求時尋找，因為搜尋會顯示主機使用者自己的帳戶。",
+        "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "此登入所在的主機無法開啟登入終端機。按 i 查看登入指令，並在該主機的終端機中執行它。",
+        "Blank: managed, under the host's Armada data directory": "留空：受管目錄，位於主機的 Armada 資料目錄下"
       },
       "sections": {}
     },
@@ -31718,7 +31733,6 @@
         "Sign in to an account in its own directory": "喺獨立目錄登入帳戶",
         "Use the host default login": "用主機預設登入",
         "Config Directory": "設定目錄",
-        "Blank: a managed directory under ~/.armada/logins/": "留空：用 ~/.armada/logins/ 下面嘅受管目錄",
         "The CLI config directory on the host, in the host's form.": "主機上面嘅 CLI 設定目錄，用主機嘅路徑格式。",
         "Sent once to the login's host; Armada keeps only the last four characters.": "只會傳一次去登入所在嘅主機；Armada 只保留最後四個字元。",
         "Max Concurrent Missions": "最大並行任務數",
@@ -31974,7 +31988,13 @@
         "Cost on this page: {{total}}": "呢頁嘅成本：{{total}}",
         "API-equivalent cost": "API 等價成本",
         "What this usage would cost at the provider's published API rates (from Weathertop). Captains on a subscription login such as Claude Max or ChatGPT Plus do not pay per token, so this is a comparison, not a bill. Where a harness reported its own USD cost, that cost is used instead.": "呢啲用量按供應商公佈嘅 API 價格（來自 Weathertop）計會幾錢。用 Claude Max 或 ChatGPT Plus 等訂閱登入嘅船長唔係按 token 俾錢，所以呢個只係比較，唔係帳單。如果 harness 報咗自己嘅美元成本，就改用嗰個成本。",
-        "Ready": "就緒"
+        "Ready": "就緒",
+        "Already signed in on this host?": "已經喺呢部主機登入咗？",
+        "Find existing sign-ins": "搵現有登入",
+        "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "搵已經喺主機登入咗嘅帳戶。搵到嘅帳戶同佢哋嘅電郵地址會喺度顯示。",
+        "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只會喺你要求嘅時候先搵，因為搜尋會顯示主機用戶自己嘅帳戶。",
+        "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "呢個登入所在嘅主機開唔到登入終端機。撳 i 睇登入指令，再喺主機嘅終端機度執行。",
+        "Blank: managed, under the host's Armada data directory": "留空：受管目錄，喺主機嘅 Armada 資料目錄下面"
       },
       "sections": {}
     },
@@ -39418,7 +39438,6 @@
         "Sign in to an account in its own directory": "専用ディレクトリでアカウントにサインイン",
         "Use the host default login": "ホストの既定ログインを使う",
         "Config Directory": "設定ディレクトリ",
-        "Blank: a managed directory under ~/.armada/logins/": "空欄: ~/.armada/logins/ の下の管理ディレクトリ",
         "The CLI config directory on the host, in the host's form.": "ホスト上の CLI 設定ディレクトリです。ホストのパス形式で指定します。",
         "Sent once to the login's host; Armada keeps only the last four characters.": "ログインのホストに一度だけ送ります。Armada は末尾 4 文字だけを保持します。",
         "Max Concurrent Missions": "最大同時ミッション数",
@@ -39674,7 +39693,13 @@
         "Cost on this page: {{total}}": "このページのコスト: {{total}}",
         "API-equivalent cost": "API 換算コスト",
         "What this usage would cost at the provider's published API rates (from Weathertop). Captains on a subscription login such as Claude Max or ChatGPT Plus do not pay per token, so this is a comparison, not a bill. Where a harness reported its own USD cost, that cost is used instead.": "この使用量をプロバイダーの公開 API 料金（Weathertop より）で計算した場合のコストです。Claude Max や ChatGPT Plus などのサブスクリプションでログインしているキャプテンはトークン単位で支払わないため、これは比較用であり請求額ではありません。ハーネスが独自に USD のコストを報告した場合は、そのコストを使用します。",
-        "Ready": "準備完了"
+        "Ready": "準備完了",
+        "Already signed in on this host?": "このホストで既にサインインしていますか？",
+        "Find existing sign-ins": "既存のサインインを探す",
+        "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "ホストで既にサインインしているアカウントを探します。見つかったアカウントとそのメールアドレスがここに表示されます。",
+        "Armada looks only when you ask, because the search shows the host user's own accounts.": "検索結果にはホストユーザー自身のアカウントが表示されるため、Armada は依頼されたときだけ検索します。",
+        "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "このログインのホストではサインイン用のターミナルを開けません。i を押してサインインコマンドを表示し、ホストのターミナルで実行してください。",
+        "Blank: managed, under the host's Armada data directory": "空欄: 管理ディレクトリ (ホストの Armada データディレクトリ内)"
       },
       "sections": {}
     },
@@ -47109,7 +47134,6 @@
         "Sign in to an account in its own directory": "Bei einem Konto in einem eigenen Verzeichnis anmelden",
         "Use the host default login": "Standardanmeldung des Hosts verwenden",
         "Config Directory": "Konfigurationsverzeichnis",
-        "Blank: a managed directory under ~/.armada/logins/": "Leer: ein verwaltetes Verzeichnis unter ~/.armada/logins/",
         "The CLI config directory on the host, in the host's form.": "Das CLI-Konfigurationsverzeichnis auf dem Host, in der Schreibweise des Hosts.",
         "Sent once to the login's host; Armada keeps only the last four characters.": "Wird einmal an den Host der Anmeldung gesendet; Armada behält nur die letzten vier Zeichen.",
         "Max Concurrent Missions": "Maximale gleichzeitige Missionen",
@@ -47365,7 +47389,13 @@
         "Cost on this page: {{total}}": "Kosten auf dieser Seite: {{total}}",
         "API-equivalent cost": "API-äquivalente Kosten",
         "What this usage would cost at the provider's published API rates (from Weathertop). Captains on a subscription login such as Claude Max or ChatGPT Plus do not pay per token, so this is a comparison, not a bill. Where a harness reported its own USD cost, that cost is used instead.": "Was diese Nutzung zu den veröffentlichten API-Preisen des Anbieters (von Weathertop) kosten würde. Captains mit einem Abo-Login wie Claude Max oder ChatGPT Plus zahlen nicht pro Token, daher ist dies ein Vergleich, keine Rechnung. Hat ein Harness eigene USD-Kosten gemeldet, werden stattdessen diese verwendet.",
-        "Ready": "Bereit"
+        "Ready": "Bereit",
+        "Already signed in on this host?": "Auf diesem Host bereits angemeldet?",
+        "Find existing sign-ins": "Vorhandene Anmeldungen suchen",
+        "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "Sucht nach Konten, die auf dem Host bereits angemeldet sind. Die gefundenen Konten werden hier mit ihren E-Mail-Adressen angezeigt.",
+        "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada sucht nur, wenn Sie es verlangen, weil die Suche die eigenen Konten des Host-Benutzers anzeigt.",
+        "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "Der Host dieser Anmeldung kann kein Anmeldeterminal öffnen. Drücken Sie i für den Anmeldebefehl und führen Sie ihn in einem Terminal auf dem Host aus.",
+        "Blank: managed, under the host's Armada data directory": "Leer: verwaltet, im Armada-Datenverzeichnis des Hosts"
       },
       "sections": {}
     },
@@ -54800,7 +54830,6 @@
         "Sign in to an account in its own directory": "Se connecter à un compte dans son propre répertoire",
         "Use the host default login": "Utiliser la connexion par défaut de l'hôte",
         "Config Directory": "Répertoire de configuration",
-        "Blank: a managed directory under ~/.armada/logins/": "Vide : un répertoire géré sous ~/.armada/logins/",
         "The CLI config directory on the host, in the host's form.": "Le répertoire de configuration de la CLI sur l'hôte, au format de l'hôte.",
         "Sent once to the login's host; Armada keeps only the last four characters.": "Envoyée une seule fois à l'hôte de la connexion ; Armada ne conserve que les quatre derniers caractères.",
         "Max Concurrent Missions": "Missions simultanées maximum",
@@ -55056,7 +55085,13 @@
         "Cost on this page: {{total}}": "Coût sur cette page : {{total}}",
         "API-equivalent cost": "Coût équivalent API",
         "What this usage would cost at the provider's published API rates (from Weathertop). Captains on a subscription login such as Claude Max or ChatGPT Plus do not pay per token, so this is a comparison, not a bill. Where a harness reported its own USD cost, that cost is used instead.": "Ce que coûterait cette utilisation aux tarifs API publiés du fournisseur (d'après Weathertop). Les capitaines sur une connexion par abonnement comme Claude Max ou ChatGPT Plus ne paient pas au token : c'est une comparaison, pas une facture. Lorsqu'un harness a indiqué son propre coût en USD, ce coût est utilisé à la place.",
-        "Ready": "Prêt"
+        "Ready": "Prêt",
+        "Already signed in on this host?": "Déjà connecté sur cet hôte ?",
+        "Find existing sign-ins": "Rechercher les connexions existantes",
+        "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "Recherche les comptes déjà connectés sur l'hôte. Les comptes trouvés s'affichent ici avec leur adresse e-mail.",
+        "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada ne recherche que sur demande, car la recherche affiche les comptes de l'utilisateur de l'hôte.",
+        "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "L'hôte de cette connexion ne peut pas ouvrir de terminal de connexion. Appuyez sur i pour afficher la commande de connexion et exécutez-la dans un terminal sur l'hôte.",
+        "Blank: managed, under the host's Armada data directory": "Vide : géré, dans le répertoire de données Armada de l'hôte"
       },
       "sections": {}
     },
@@ -62491,7 +62526,6 @@
         "Sign in to an account in its own directory": "Accedi a un account nella sua directory",
         "Use the host default login": "Usa l'accesso predefinito dell'host",
         "Config Directory": "Directory di configurazione",
-        "Blank: a managed directory under ~/.armada/logins/": "Vuoto: una directory gestita in ~/.armada/logins/",
         "The CLI config directory on the host, in the host's form.": "La directory di configurazione della CLI sull'host, nel formato dell'host.",
         "Sent once to the login's host; Armada keeps only the last four characters.": "Inviata una sola volta all'host dell'accesso; Armada conserva solo gli ultimi quattro caratteri.",
         "Max Concurrent Missions": "Missioni simultanee massime",
@@ -62747,7 +62781,13 @@
         "Cost on this page: {{total}}": "Costo in questa pagina: {{total}}",
         "API-equivalent cost": "Costo equivalente API",
         "What this usage would cost at the provider's published API rates (from Weathertop). Captains on a subscription login such as Claude Max or ChatGPT Plus do not pay per token, so this is a comparison, not a bill. Where a harness reported its own USD cost, that cost is used instead.": "Quanto costerebbe questo utilizzo ai prezzi API pubblicati dal fornitore (da Weathertop). I capitani con un accesso in abbonamento come Claude Max o ChatGPT Plus non pagano per token, quindi è un confronto, non una fattura. Quando un harness ha riportato il proprio costo in USD, si usa quel costo.",
-        "Ready": "Pronto"
+        "Ready": "Pronto",
+        "Already signed in on this host?": "Hai già effettuato l'accesso su questo host?",
+        "Find existing sign-ins": "Trova gli accessi esistenti",
+        "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "Cerca gli account che hanno già effettuato l'accesso sull'host. Gli account trovati, con i loro indirizzi email, vengono mostrati qui.",
+        "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada cerca solo quando lo chiedi, perché la ricerca mostra gli account dell'utente dell'host.",
+        "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "L'host di questo accesso non può aprire un terminale di accesso. Premi i per il comando di accesso ed eseguilo in un terminale sull'host.",
+        "Blank: managed, under the host's Armada data directory": "Vuoto: gestita, nella directory dati di Armada dell'host"
       },
       "sections": {}
     }

@@ -586,7 +586,7 @@ namespace Armada.Server.Ask
             }
             catch (ArgumentException ex)
             {
-                outcome = new AskExecutionOutcome { Ok = false, ErrorText = ex.Message };
+                outcome = new AskExecutionOutcome { Ok = false, ErrorText = UserFacingExceptionMessage.For(ex) };
             }
 
             return await RecordOutcomeAsync(thread, proposal, outcome, token).ConfigureAwait(false);

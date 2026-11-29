@@ -12,6 +12,7 @@ namespace Armada.Server.Mcp
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Server.Mcp.Tools;
+    using Armada.Server.Routes;
     using SyslogLogging;
 
     /// <summary>
@@ -311,7 +312,9 @@ namespace Armada.Server.Mcp
         /// <see cref="NotSupportedException"/> Unavailable, and <see cref="InvalidOperationException"/> Conflict. A
         /// <see cref="Armada.Core.Services.DuplicateEntityException"/>, or a provider unique-constraint violation that
         /// escaped the database layer, is Conflict with Code DuplicateEntity and never carries provider text.
-        /// Any other exception propagates unchanged, so the transport still reports it as a tool execution error.
+        /// A <see cref="JsonException"/> (an argument that did not bind) is InvalidArgument with a message that names the
+        /// argument and what it accepts (see <see cref="InvalidJsonArgument"/>). Any other exception propagates unchanged,
+        /// so the transport still reports it as a tool execution error.
         /// </summary>
         /// <param name="register">Inner registration delegate.</param>
         /// <returns>Wrapping delegate.</returns>
@@ -332,6 +335,10 @@ namespace Armada.Server.Mcp
                     {
                         return await handler(args).ConfigureAwait(false);
                     }
+                    catch (JsonException json)
+                    {
+                        return InvalidJsonArgument(json);
+                    }
                     catch (Exception ex) when (IsMappedToolException(ex))
                     {
                         return McpToolError.FromException(ex);
@@ -339,6 +346,29 @@ namespace Armada.Server.Mcp
                 };
                 register(name, description, inputSchema, mapped);
             };
+        }
+
+        /// <summary>
+        /// The typed InvalidArgument error for a tool argument that did not bind (for example an enum value that does not
+        /// exist): the message names the argument and the values it accepts, never a .NET type name. Code is
+        /// <see cref="JsonValueError.InvalidValueCode"/> or <see cref="JsonValueError.MalformedCode"/>.
+        /// </summary>
+        /// <param name="json">The binding failure.</param>
+        /// <returns>Error.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="json"/> is null.</exception>
+        public static McpToolError InvalidJsonArgument(JsonException json)
+        {
+            if (json == null) throw new ArgumentNullException(nameof(json));
+            JsonValueError described = JsonValueErrorTranslator.Describe(json);
+            if (described.Field == null)
+            {
+                string message = described.Code == JsonValueError.MalformedCode
+                    ? "The tool arguments are not valid JSON."
+                    : "The tool arguments do not have the expected shape.";
+                return McpToolError.InvalidArgument(message, described.Code);
+            }
+
+            return McpToolError.InvalidArgument(described.Message, described.Code);
         }
 
         /// <summary>

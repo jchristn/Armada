@@ -130,7 +130,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex)
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api
@@ -175,7 +175,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex)
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api
@@ -468,7 +468,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex)
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api
@@ -496,7 +496,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex)
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api
@@ -525,7 +525,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex)
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api
@@ -554,7 +554,7 @@ namespace Armada.Server.Routes
                 }
                 catch (ArgumentException ex)
                 {
-                    return Error(req, 400, ApiResultEnum.BadRequest, ex.Message);
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
             },
             api => api

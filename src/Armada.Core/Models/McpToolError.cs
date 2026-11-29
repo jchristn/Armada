@@ -167,7 +167,7 @@ namespace Armada.Core.Models
             else if (ex is UnauthorizedAccessException) category = McpToolErrorCodeEnum.Forbidden;
             else if (ex is NotSupportedException) category = McpToolErrorCodeEnum.Unavailable;
             else if (ex is InvalidOperationException) category = McpToolErrorCodeEnum.Conflict;
-            return new McpToolError(category, ex.Message, code);
+            return new McpToolError(category, UserFacingExceptionMessage.For(ex), code);
         }
 
         #endregion

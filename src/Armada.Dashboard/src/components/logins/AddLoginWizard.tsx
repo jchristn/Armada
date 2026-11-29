@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
-  adoptRuntimeLogin, apiErrorMessage, createRuntimeLogin, discoverRuntimeLogins, getDoctor, getInstalledRuntimes, getRuntimeLoginSignIn, importRuntimeLogin, listHarbors,
+  adoptRuntimeLogin, apiErrorMessage, createRuntimeLogin, getDoctor, getInstalledRuntimes, getRuntimeLoginSignIn, importRuntimeLogin, listHarbors,
 } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
-import type { DoctorCheck, Harbor, RuntimeLogin, RuntimeLoginCandidate, RuntimeLoginSignIn } from '../../types/models';
+import type { DoctorCheck, Harbor, RuntimeLogin, RuntimeLoginSignIn } from '../../types/models';
 import {
   ADD_LOGIN_METHODS, ADD_LOGIN_METHOD_HINT, ADD_LOGIN_METHOD_TEXT, API_KEY_RUNTIMES, LOGIN_STATUS_TEXT, addLoginFormError, buildAdoptRequest,
   buildCreateLoginRequest, emptyAddLoginForm, installedRuntimes, loginIdentity, runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText,
@@ -72,13 +72,11 @@ export default function AddLoginWizard({ open, onClose, onCreated, initialStep =
       return;
     }
     // The Admiral host reports its harnesses like a Harbor does (1.6.0); an older server falls back to the doctor
-    // checks and discovery, which leave some harnesses unchecked.
+    // checks, which leave some harnesses unchecked. Discovery is never run for this: it reads the host user's sign-ins.
     getInstalledRuntimes()
       .then((inventory) => { if (live) setInstall(installedRuntimes({ harbor: { capabilities: inventory.runtimes ?? [] } })); })
-      .catch(() => Promise.all([
-        getDoctor().catch((): DoctorCheck[] => []),
-        discoverRuntimeLogins(null).then((r) => r.candidates ?? []).catch((): RuntimeLoginCandidate[] => []),
-      ]).then(([doctor, candidates]) => { if (live) setInstall(installedRuntimes({ harbor: null, doctor, candidates })); }));
+      .catch(() => getDoctor().catch((): DoctorCheck[] => [])
+        .then((doctor) => { if (live) setInstall(installedRuntimes({ harbor: null, doctor, candidates: [] })); }));
     return () => { live = false; };
   }, [open, step, form.harborId, harbors]);
 
@@ -231,7 +229,7 @@ export default function AddLoginWizard({ open, onClose, onCreated, initialStep =
             })}
           </fieldset>
           <p className="text-dim">{t('Already signed in on this host? Adopt it below instead of signing in again.')}</p>
-          <DiscoveryCards harborId={form.harborId || null} runtime={form.runtime || undefined} onAdopted={(login) => { setCreated(login); onCreated(login); setStep('done'); }} />
+          <DiscoveryCards harborId={form.harborId || null} runtime={form.runtime || undefined} searchOnOpen={initialStep === 'harness'} onAdopted={(login) => { setCreated(login); onCreated(login); setStep('done'); }} />
         </>
       )}
 

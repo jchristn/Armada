@@ -123,6 +123,35 @@ namespace Test.Shared.Suites.Services
                 AssertContains("...[truncated]", record.Detail.ResponseBodyText ?? string.Empty);
             }));
 
+            cases.Add(Case("build_record_omits_discovery_responses", "UT-11: BuildRecord never stores a runtime login discovery response (it carries the host user's account emails)", TestTags.Positive, () =>
+            {
+                RequestHistoryCaptureService service = new RequestHistoryCaptureService(new ArmadaSettings());
+                RequestHistoryRecord record = service.BuildRecord(null, new RequestHistoryCaptureInput
+                {
+                    Method = "GET",
+                    Route = "/api/v1/runtime-logins/discover",
+                    RouteTemplate = "/api/v1/runtime-logins/discover",
+                    QueryString = "?harborId=hbr_1",
+                    StatusCode = 200,
+                    ResponseContentType = "application/json",
+                    ResponseBodyText = "{\"Candidates\":[{\"Runtime\":\"Gemini\",\"AccountEmail\":\"host-user@example.org\"}]}"
+                });
+
+                AssertEqual(RequestHistoryCaptureService.PrivateResponsePlaceholder, record.Detail!.ResponseBodyText, "discovery response omitted");
+                AssertFalse((record.Detail.ResponseBodyText ?? String.Empty).Contains("host-user@example.org"), "the account email appears nowhere");
+                AssertTrue(RequestHistoryCaptureService.IsPrivateResponseRoute("/api/v1/runtime-logins/discover?harborId=hbr_1"), "querystring ignored");
+                AssertFalse(RequestHistoryCaptureService.IsPrivateResponseRoute("/api/v1/runtime-logins/rlg_1"), "a login read is still recorded");
+
+                RequestHistoryRecord other = service.BuildRecord(null, new RequestHistoryCaptureInput
+                {
+                    Method = "GET",
+                    Route = "/api/v1/runtime-logins",
+                    ResponseContentType = "application/json",
+                    ResponseBodyText = "{\"ok\":true}"
+                });
+                AssertContains("ok", other.Detail!.ResponseBodyText ?? String.Empty, "other responses are kept");
+            }));
+
             cases.Add(Case("should_capture_respects_api_only_and_exclusion_rules", "ShouldCapture respects API-only and exclusion rules", TestTags.Positive, () =>
             {
                 ArmadaSettings settings = new ArmadaSettings();

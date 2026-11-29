@@ -337,6 +337,27 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   error. It is now refused with `400` (`InvalidArgument` on WebSocket) naming the missing fields and the
   read-modify-write to use, before any provider is touched. `REST_API.md` and `WEBSOCKET_API.md` describe the
   read-modify-write.
+- **MCP tool errors are flagged and readable (UT-12).** Every typed tool error (`ErrorCode` NotFound, InvalidArgument,
+  Conflict and the rest) is now a tool result with `isError: true`; the JSON body is unchanged. An argument value that
+  does not bind names the argument and the values it accepts instead of a .NET type name, error messages drop the
+  `(Parameter 'x')` suffix (REST messages too), and an argument no tool declares is refused with `Code`
+  `UnknownArgument` instead of being ignored (one only another tool declares is accepted and logged). See
+  [MCP_API.md](docs/MCP_API.md#unknown-arguments).
+- **Login discovery runs only when asked (UT-11).** The dashboard Add login wizard no longer searches the host for
+  existing sign-ins on its harness step (that showed the host user's own accounts, emails included); it offers "Find
+  existing sign-ins" instead, and "Discover existing logins" still searches at once. Request history stores
+  `[OMITTED: host account discovery]` instead of the `GET /api/v1/runtime-logins/discover` response body. Mobile has
+  no discovery, and VS Code discovers only from its explicit command.
+- **CAPTAIN_ROUTING.md describes the target pickers (UT-16).** The Strict section no longer says the pickers are still
+  being built; it lists the picker on the dashboard, mobile, TUI, VS Code and Helm and their Strict defaults.
+- **Internal names stay out of messages (UT-17).** Sign-in notes say "macOS" instead of "MacOs", REST, MCP, WebSocket
+  and login status messages drop the .NET `(Parameter 'x')` suffix, and login blockers, routing reasons and the
+  `captain.launched` message name a login as "name (id)" instead of by id alone.
+- **TUI login page (UT-18).** `t` (Open sign-in terminal) is offered for every login that signs in; when the host
+  cannot open a terminal it says so and points at the sign-in command instead of doing nothing. The add form's
+  directory hint no longer claims `~/.armada/logins` (the managed root follows `ARMADA_DATA_DIR`).
+- **`armada doctor` summary reflects warnings (UT-19).** A run with WARN rows and no failures ends with "No failures,
+  N warning(s)" instead of "All checks passed."; failures still set exit code 1 and warnings still exit 0.
 
 ### Deprecated
 

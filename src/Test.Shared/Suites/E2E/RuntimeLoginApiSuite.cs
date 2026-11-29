@@ -833,6 +833,7 @@ namespace Test.Shared.Suites.E2E
         {
             McpToolCallResult result = await client.CallToolResultAsync(tool, JsonHelper.Serialize(args)).ConfigureAwait(false);
             AssertTrue(result.Text.TrimStart().StartsWith("{", StringComparison.Ordinal), tool + " returned no McpToolError: " + result.Text);
+            AssertTrue(result.IsError, tool + " returned a typed error without isError: " + result.Text);
             McpToolError error = JsonHelper.Deserialize<McpToolError>(result.Text);
             AssertEqual(expected, error.ErrorCode, tool + ": " + result.Text);
         }

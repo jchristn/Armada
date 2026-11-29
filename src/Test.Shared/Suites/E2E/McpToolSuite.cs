@@ -516,8 +516,8 @@ namespace Test.Shared.Suites.E2E
                 }).ConfigureAwait(false);
                 AssertFalse(response.TryGetProperty("error", out JsonElement error), "String parameter values should not produce a protocol error: " + (error.ValueKind == JsonValueKind.Undefined ? "" : error.GetRawText()));
                 JsonElement result = response.GetProperty("result");
-                AssertFalse(result.TryGetProperty("isError", out JsonElement isError) && isError.GetBoolean(), "String parameter values should pass schema validation: " + GetToolResultText(result));
-                // Validation passed, so the handler ran and reported the missing runbook as a typed error.
+                // Validation passed, so the handler ran and reported the missing runbook as a typed error (a schema
+                // failure would be plain text, not a typed body).
                 AssertToolNotFound(GetToolResultText(result));
             }));
 
@@ -1176,9 +1176,9 @@ namespace Test.Shared.Suites.E2E
                     name = "stop_captain",
                     arguments = new { captainId = "cpt_nonexistent" }
                 }).ConfigureAwait(false);
-                // A missing captain is a typed tool error (ErrorCode NotFound), not an untyped isError result.
+                // A missing captain is a typed tool error (ErrorCode NotFound) sent with isError true (UT-12).
                 JsonElement result = response.GetProperty("result");
-                AssertFalse(result.TryGetProperty("isError", out JsonElement isError) && isError.GetBoolean(), "a missing captain should be a typed error, not isError");
+                AssertTrue(result.TryGetProperty("isError", out JsonElement isError) && isError.GetBoolean(), "a missing captain is a tool error with isError true");
                 AssertToolNotFound(GetToolResultText(result));
             }));
 
@@ -2999,7 +2999,55 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(created.Id, deleted.MemoryId, "memory id");
             }));
 
-            cases.Add(CaseAsync("service_not_found_tools_return_typed_not_found", "Tools whose services throw KeyNotFoundException return ErrorCode NotFound, not isError", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("tool_errors_are_flagged_and_clean", "UT-12: a typed tool error carries isError true, an unbound enum value names the field and its values, and an argument no tool declares is refused", TestTags.Negative, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                using Armada.Runtimes.Mcp.McpToolClient mcp = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["X-Api-Key"] = fx.ApiKey });
+                await mcp.InitializeAsync().ConfigureAwait(false);
+
+                Armada.Runtimes.Mcp.McpToolCallResult missing = await mcp.CallToolResultAsync("get_runtime_login", JsonHelper.Serialize(new { loginId = "rlg_nope" })).ConfigureAwait(false);
+                AssertTrue(missing.IsError, "a missing login is a tool error: " + missing.Text);
+                AssertEqual(McpToolErrorCodeEnum.NotFound, TypedToolError(missing).ErrorCode, "the typed body is kept: " + missing.Text);
+
+                Armada.Runtimes.Mcp.McpToolCallResult badEnum = await mcp.CallToolResultAsync("create_runtime_login", JsonHelper.Serialize(new { name = "ut12-bad", runtime = "Claude" })).ConfigureAwait(false);
+                AssertTrue(badEnum.IsError, "an unknown runtime is a tool error: " + badEnum.Text);
+                McpToolError badEnumError = TypedToolError(badEnum);
+                AssertEqual(McpToolErrorCodeEnum.InvalidArgument, badEnumError.ErrorCode, "InvalidArgument: " + badEnum.Text);
+                AssertFalse(badEnum.Text.Contains("System.", StringComparison.Ordinal), "no .NET type name: " + badEnum.Text);
+                AssertFalse(badEnum.Text.Contains("Nullable", StringComparison.Ordinal), "no Nullable`1: " + badEnum.Text);
+                AssertContains("runtime", badEnumError.Error, "names the argument");
+                AssertContains("ClaudeCode", badEnumError.Error, "lists the accepted values");
+
+                Armada.Runtimes.Mcp.McpToolCallResult extra = await mcp.CallToolResultAsync("create_runtime_login", JsonHelper.Serialize(new { name = "ut12-extra", runtime = "Codex", bogus = 1 })).ConfigureAwait(false);
+                AssertTrue(extra.IsError, "an undeclared argument is a tool error: " + extra.Text);
+                McpToolError extraError = TypedToolError(extra);
+                AssertEqual(McpToolErrorCodeEnum.InvalidArgument, extraError.ErrorCode, "InvalidArgument: " + extra.Text);
+                AssertEqual(Armada.Server.Mcp.McpToolCallAdapter.UnknownArgumentCode, extraError.Code, "UnknownArgument code");
+                AssertContains("bogus", extraError.Error, "names the argument");
+                Armada.Runtimes.Mcp.McpToolCallResult listed = await mcp.CallToolResultAsync("enumerate", JsonHelper.Serialize(new { entityType = "runtime_logins", name = "ut12-extra" })).ConfigureAwait(false);
+                AssertFalse(listed.Text.Contains("\"Name\":\"ut12-extra\"", StringComparison.Ordinal), "the refused call created nothing: " + listed.Text);
+
+                Armada.Runtimes.Mcp.McpToolCallResult otherToolsArgument = await mcp.CallToolResultAsync("get_runtime_login", JsonHelper.Serialize(new { loginId = "rlg_nope", section = "Status" })).ConfigureAwait(false);
+                AssertEqual(McpToolErrorCodeEnum.NotFound, TypedToolError(otherToolsArgument).ErrorCode, "an argument another tool declares is let through (and logged): " + otherToolsArgument.Text);
+
+                Armada.Runtimes.Mcp.McpToolCallResult caseInsensitive = await mcp.CallToolResultAsync("get_runtime_logins_summary", JsonHelper.Serialize(new { Runtime = "ClaudeCode" })).ConfigureAwait(false);
+                AssertFalse(caseInsensitive.IsError, "an optional argument still binds without case: " + caseInsensitive.Text);
+            }));
+
+            cases.Add(CaseAsync("argument_exception_suffix_is_not_shown", "UT-12/UT-17: the .NET (Parameter 'x') suffix never reaches an MCP or REST error message", TestTags.Positive, () =>
+            {
+                ArgumentException named = new ArgumentException("The login directory is not absolute.", "path");
+                AssertContains("(Parameter", named.Message, "precondition: .NET adds the suffix");
+                AssertEqual("The login directory is not absolute.", Armada.Core.Services.UserFacingExceptionMessage.For(named), "suffix removed");
+                AssertEqual("The login directory is not absolute.", McpToolError.FromException(named).Error, "McpToolError message");
+                AssertEqual("plain", Armada.Core.Services.UserFacingExceptionMessage.For(new InvalidOperationException("plain")), "other exceptions unchanged");
+                AssertEqual("No suffix here.", Armada.Core.Services.UserFacingExceptionMessage.For(new ArgumentException("No suffix here.")), "no parameter name");
+                AssertContains("(Parameter 'x')", Armada.Core.Services.UserFacingExceptionMessage.For(new ArgumentNullException("x")), "a null argument keeps its name");
+                AssertEqual("out of range", Armada.Core.Services.UserFacingExceptionMessage.For(new ArgumentOutOfRangeException("count", "out of range")), "out of range without a value");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(CaseAsync("service_not_found_tools_return_typed_not_found", "Tools whose services throw KeyNotFoundException return ErrorCode NotFound with isError true", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient mcpClient = fx.McpClient;
@@ -3031,7 +3079,7 @@ namespace Test.Shared.Suites.E2E
                         arguments = call.Value
                     }).ConfigureAwait(false);
                     JsonElement result = response.GetProperty("result");
-                    AssertFalse(result.TryGetProperty("isError", out JsonElement isError) && isError.GetBoolean(), call.Key + " returned an untyped isError result: " + GetToolResultText(result));
+                    AssertTrue(result.TryGetProperty("isError", out JsonElement isError) && isError.GetBoolean(), call.Key + " returned a typed error without isError: " + GetToolResultText(result));
                     AssertToolNotFound(GetToolResultText(result));
                 }
             }));
@@ -3254,6 +3302,12 @@ namespace Test.Shared.Suites.E2E
         /// </summary>
         /// <param name="result">Tool call result element.</param>
         /// <returns>The text content of the first result element.</returns>
+        private static McpToolError TypedToolError(Armada.Runtimes.Mcp.McpToolCallResult result)
+        {
+            AssertTrue(result.Text.TrimStart().StartsWith("{", StringComparison.Ordinal), "expected a typed McpToolError body: " + result.Text);
+            return JsonHelper.Deserialize<McpToolError>(result.Text);
+        }
+
         private static string GetToolResultText(JsonElement result)
         {
             return result.GetProperty("content")[0].GetProperty("text").GetString()!;

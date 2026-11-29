@@ -230,7 +230,7 @@ namespace Armada.Server.Mcp.Tools
             }
             catch (ArgumentException e)
             {
-                return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, e.Message) { StatusCode = 400 };
+                return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, UserFacingExceptionMessage.For(e)) { StatusCode = 400 };
             }
             catch (InvalidOperationException e)
             {

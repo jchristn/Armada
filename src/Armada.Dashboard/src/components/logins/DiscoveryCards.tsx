@@ -13,6 +13,11 @@ interface DiscoveryCardsProps {
   /** Only show candidates of this runtime (the wizard after a harness is picked). */
   runtime?: string;
   onAdopted: (login: RuntimeLogin) => void;
+  /**
+   * Search as soon as the cards show. Only the explicit "Discover existing logins" action sets it: discovery reads the
+   * host user's own sign-ins (account emails), so everywhere else it waits for "Find existing sign-ins".
+   */
+  searchOnOpen?: boolean;
 }
 
 function candidateKey(c: RuntimeLoginCandidate): string {
@@ -20,8 +25,11 @@ function candidateKey(c: RuntimeLoginCandidate): string {
 }
 
 /** Login locations on a host that Armada does not track yet, each a card with its account and a one-click Adopt. */
-export default function DiscoveryCards({ harborId, runtime, onAdopted }: DiscoveryCardsProps) {
+export default function DiscoveryCards({ harborId, runtime, onAdopted, searchOnOpen = false }: DiscoveryCardsProps) {
   const { t, formatRelativeTime } = useLocale();
+  // The host a search was asked for: a different host is a new question, read only when asked again.
+  const [askedFor, setAskedFor] = useState<string | null>(null);
+  const requested = searchOnOpen || askedFor === (harborId ?? '');
   const [candidates, setCandidates] = useState<RuntimeLoginCandidate[] | null>(null);
   const [error, setError] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
@@ -40,7 +48,11 @@ export default function DiscoveryCards({ harborId, runtime, onAdopted }: Discove
     }
   }, [harborId, t]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (requested) { void load(); return; }
+    setCandidates(null);
+    setError('');
+  }, [requested, load]);
 
   async function adopt(candidate: RuntimeLoginCandidate) {
     const key = candidateKey(candidate);
@@ -61,6 +73,18 @@ export default function DiscoveryCards({ harborId, runtime, onAdopted }: Discove
   }
 
   const shown = (candidates ?? []).filter((c) => !runtime || c.runtime === runtime);
+
+  if (!requested) {
+    return (
+      <section className="discovery" aria-label={t('Logins found on this host')}>
+        <div className="discovery-head">
+          <h4>{t('Already signed in on this host?')}</h4>
+          <button type="button" className="btn btn-sm" onClick={() => setAskedFor(harborId ?? '')} title={t('Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.')}>{t('Find existing sign-ins')}</button>
+        </div>
+        <p className="text-dim">{t('Armada looks only when you ask, because the search shows the host user\'s own accounts.')}</p>
+      </section>
+    );
+  }
 
   return (
     <section className="discovery" aria-label={t('Logins found on this host')}>

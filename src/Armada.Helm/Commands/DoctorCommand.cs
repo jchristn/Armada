@@ -17,6 +17,8 @@ namespace Armada.Helm.Commands
     [Description("Check system health and report issues with fixes")]
     public class DoctorCommand : BaseCommand<DoctorSettings>
     {
+        private int _Warnings = 0;
+
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, DoctorSettings settings, CancellationToken cancellationToken)
         {
@@ -55,7 +57,7 @@ namespace Armada.Helm.Commands
                 if (remoteIssues > 0)
                 {
                     AnsiConsole.WriteLine();
-                    AnsiConsole.MarkupLine($"[gold1]{issues} issue(s) found.[/] See suggestions above.");
+                    WriteSummary(issues);
                     return 1;
                 }
             }
@@ -69,18 +71,22 @@ namespace Armada.Helm.Commands
             // 8. Runtime logins
             issues += await CheckRuntimeLoginsAsync().ConfigureAwait(false);
 
-            // Summary
+            // Summary: warnings never read as "All checks passed" (UT-19), and only failures change the exit code.
             AnsiConsole.WriteLine();
-            if (issues == 0)
-            {
-                AnsiConsole.MarkupLine("[green]All checks passed.[/]");
-            }
-            else
-            {
-                AnsiConsole.MarkupLine($"[gold1]{issues} issue(s) found.[/] See suggestions above.");
-            }
-
+            WriteSummary(issues);
             return issues > 0 ? 1 : 0;
+        }
+
+        private void Warn(string markup)
+        {
+            _Warnings++;
+            AnsiConsole.MarkupLine("[gold1]WARN[/]  " + markup);
+        }
+
+        private void WriteSummary(int issues)
+        {
+            string color = DoctorSummary.Color(issues, _Warnings);
+            AnsiConsole.MarkupLine("[" + color + "]" + Markup.Escape(DoctorSummary.Text(issues, _Warnings)) + "[/]");
         }
 
         private int CheckSettings()
@@ -103,7 +109,7 @@ namespace Armada.Helm.Commands
             }
             else
             {
-                AnsiConsole.MarkupLine("[gold1]WARN[/]  No settings file (will be auto-created on first use)");
+                Warn("No settings file (will be auto-created on first use)");
                 return 0;
             }
         }
@@ -152,7 +158,7 @@ namespace Armada.Helm.Commands
             }
             else
             {
-                AnsiConsole.MarkupLine("[gold1]WARN[/]  Database not yet created (will be initialized on first use)");
+                Warn("Database not yet created (will be initialized on first use)");
                 return Task.FromResult(0);
             }
         }
@@ -170,7 +176,7 @@ namespace Armada.Helm.Commands
             }
             catch { }
 
-            AnsiConsole.MarkupLine("[gold1]WARN[/]  Admiral server is not running (will auto-start on first command)");
+            Warn("Admiral server is not running (will auto-start on first command)");
             return 0;
         }
 
@@ -186,7 +192,7 @@ namespace Armada.Helm.Commands
 
             AnsiConsole.MarkupLine("[green]PASS[/]  Admiral at " + Markup.Escape(target.BaseUrl) + " is reachable");
             if (target.SendsCredentialInsecurely)
-                AnsiConsole.MarkupLine("[gold1]WARN[/]  The credential travels over plain HTTP; use an https:// URL through a TLS-terminating proxy");
+                Warn("The credential travels over plain HTTP; use an https:// URL through a TLS-terminating proxy");
 
             try
             {
@@ -277,7 +283,7 @@ namespace Armada.Helm.Commands
                         HelmConsole.Error.MarkupLine("[red]FAIL[/]  " + indent + text);
                         break;
                     case RuntimeLoginDoctorLevelEnum.Warn:
-                        AnsiConsole.MarkupLine("[gold1]WARN[/]  " + indent + text);
+                        Warn(indent + text);
                         break;
                     case RuntimeLoginDoctorLevelEnum.Pass:
                         AnsiConsole.MarkupLine("[green]PASS[/]  " + indent + text);
@@ -299,7 +305,7 @@ namespace Armada.Helm.Commands
                 List<Mission>? missions = missionResult?.Objects;
                 if (missions != null && missions.Count > 0)
                 {
-                    AnsiConsole.MarkupLine($"[gold1]WARN[/]  {missions.Count} failed mission(s)");
+                    Warn($"{missions.Count} failed mission(s)");
                     foreach (Mission m in missions)
                     {
                         AnsiConsole.MarkupLine($"        - {Markup.Escape(m.Title)} ({Markup.Escape(m.Id)})");

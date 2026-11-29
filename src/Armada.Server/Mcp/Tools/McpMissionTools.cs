@@ -165,7 +165,7 @@ namespace Armada.Server.Mcp.Tools
                     if (request.CaptainTarget != null)
                     {
                         try { request.CaptainTarget.Validate(); }
-                        catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(ex.Message); }
+                        catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
                         string? targetReferenceError = await new CaptainReferenceValidator(database).CheckTargetAsync(caller.IsAdmin ? null : caller.TenantId, request.CaptainTarget, "captainTarget").ConfigureAwait(false);
                         if (targetReferenceError != null) return (object)McpToolError.InvalidArgument(targetReferenceError);
                         mission.CaptainTarget = request.CaptainTarget;
@@ -192,11 +192,11 @@ namespace Armada.Server.Mcp.Tools
                         }
                         catch (ArgumentException ex)
                         {
-                            return (object)McpToolError.InvalidArgument(ex.Message);
+                            return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
                         }
                     }
                     try { mission = await admiral.DispatchMissionAsync(mission).ConfigureAwait(false); }
-                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(ex.Message); }
+                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
                     if (mission.Status == Armada.Core.Enums.MissionStatusEnum.Pending)
                     {
                         return (object)new
@@ -262,7 +262,7 @@ namespace Armada.Server.Mcp.Tools
                     if (request.ParentMissionId != null)
                         mission.ParentMissionId = request.ParentMissionId.Length == 0 ? null : request.ParentMissionId;
                     try { await new MissionHierarchyValidator(database, settings ?? new ArmadaSettings()).NormalizeAsync(mission, true, previousParent).ConfigureAwait(false); }
-                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(ex.Message); }
+                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
                     if (request.Persona != null)
                         mission.Persona = request.Persona;
                     if (!String.IsNullOrWhiteSpace(request.Mode) && Enum.TryParse<MissionModeEnum>(request.Mode.Trim(), true, out MissionModeEnum updatedMode))
@@ -276,7 +276,7 @@ namespace Armada.Server.Mcp.Tools
                         }
                         catch (ArgumentException ex)
                         {
-                            return (object)McpToolError.InvalidArgument(ex.Message);
+                            return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
                         }
                         catch (InvalidOperationException ex)
                         {

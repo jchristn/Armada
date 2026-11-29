@@ -319,8 +319,9 @@ step when the login is signed out, expired, or unverified, the harness, host and
 preview, organization, plan, expiry, last verification and renewal, cap, and notes. Usage repeats the two bars and
 lists every window of the newest snapshots with their reset times. Captains lists the bound captains; `Enter` opens
 one. Sign-in lists one command per shell the host supports, the host's preferred shell first; `y` copies the command
-under the cursor. Actions: Verify (`v`), Sign-in commands (`i`), Open sign-in terminal (`t`, shown only when the
-login's host says it can open a terminal, which for an Admiral login needs `RuntimeLogins.AdmiralOpensSignInTerminal`),
+under the cursor. Actions: Verify (`v`), Sign-in commands (`i`), Open sign-in terminal (`t`, for every login that signs
+in; when the login's host cannot open a terminal, which for an Admiral login needs
+`RuntimeLogins.AdmiralOpensSignInTerminal`, it says so and points at the sign-in command),
 Edit (`e`), Set API key (`k`), Drain (`D`, which then says whether the login is idle or how many missions still run),
 View JSON (`j`), and Delete.
 
