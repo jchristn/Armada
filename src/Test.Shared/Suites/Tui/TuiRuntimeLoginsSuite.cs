@@ -338,7 +338,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(0, missing.Count, "untranslated: " + String.Join("\n", missing.Distinct().Take(40)));
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "detail_open_terminal_when_host_can", "The login page offers Open sign-in terminal only when the sign-in read says the host can, and posts open-terminal", () =>
+            cases.Add(TuiCase.Sync(Suite, "detail_open_terminal_when_host_can", "When the sign-in read says the host can, t on the login page posts open-terminal", () =>
             {
                 StubHttpHandler stub = RuntimeLoginFixtures.Stub();
                 string signIn = "{\"LoginId\":\"rlg_personal\",\"HostPlatform\":\"MacOs\",\"Commands\":[{\"Shell\":\"Posix\",\"Command\":\"claude\"}],\"Notes\":[],\"CanOpenTerminal\":true}";
@@ -350,6 +350,35 @@ namespace Test.Shared.Suites.Tui
                     host.Press("t");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/runtime-logins/rlg_personal/open-terminal") == 1), "open-terminal posted");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.Contains("A terminal opened"))), "toast");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "detail_open_terminal_says_why_not", "UT-18: when the host cannot open a terminal, t says so and points at the sign-in command instead of doing nothing", () =>
+            {
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                string signIn = "{\"LoginId\":\"rlg_personal\",\"HostPlatform\":\"MacOs\",\"Commands\":[{\"Shell\":\"Posix\",\"Command\":\"claude\"}],\"Notes\":[],\"CanOpenTerminal\":false}";
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_personal/sign-in", signIn);
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_personal", stub))
+                {
+                    AssertTrue(host.WaitForText("Open sign-in terminal"), "the action is offered\n" + host.Screen());
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("GET", "/api/v1/runtime-logins/rlg_personal/sign-in") >= 1), "sign-in read");
+                    host.Pump();
+                    host.Press("t");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.Contains("cannot open a sign-in terminal"))), "the reason is shown\n" + host.Screen());
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/runtime-logins/rlg_personal/open-terminal"), "nothing posted");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "add_form_directory_hint_follows_data_dir", "UT-18: the add form does not claim the managed directory is under ~/.armada/logins (it follows ARMADA_DATA_DIR)", () =>
+            {
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains?tab=logins", RuntimeLoginFixtures.Stub()))
+                {
+                    AssertTrue(host.WaitForText("personal@example.com"), "rows");
+                    host.Press("n");
+                    AssertTrue(host.WaitForText("Config Directory"), "form\n" + host.Screen());
+                    string frame = host.Screen();
+                    AssertFalse(frame.Contains("~/.armada/logins", StringComparison.Ordinal), "no fixed home path in the hint\n" + frame);
+                    TuiCase.Contains(frame, "data directory", "the hint names the data directory");
                 }
             }));
 

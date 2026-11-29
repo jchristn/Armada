@@ -130,12 +130,27 @@ namespace Armada.Tui.Screens.Build
         {
             AddAction("verify", "Verify", () => { if (Entity != null) RuntimeLoginForms.Verify(Context, Entity, l => Reload()); }, () => Entity != null && CanManage(), "v");
             AddAction("sign-in", "Sign-in commands", () => { if (Entity != null) ShowPanel("sign-in"); }, () => Entity != null && CanManage(), "i");
-            AddAction("open-terminal", "Open sign-in terminal", () => { if (Entity != null) RuntimeLoginForms.OpenTerminal(Context, Entity); }, () => Entity != null && CanManage() && _SignIn != null && _SignIn.CanOpenTerminal, "t");
+            // Offered for every login that signs in (UT-18): when the host cannot open a terminal, t says so and points at
+            // the sign-in command instead of doing nothing.
+            AddAction("open-terminal", "Open sign-in terminal", OpenTerminal, () => Entity != null && CanManage() && Entity.Mode != RuntimeLoginModeEnum.ApiKey, "t");
             AddAction("edit", "Edit", () => { if (Entity != null) RuntimeLoginForms.Open(Context, Entity, _Harbors, l => Reload()); }, () => Entity != null && CanManage(), "e");
             AddAction("api-key", "Set API key", () => { if (Entity != null) RuntimeLoginForms.SetApiKey(Context, Entity, Reload); }, () => Entity != null && CanManage() && Entity.Mode == RuntimeLoginModeEnum.ApiKey, "k");
             AddAction("drain", "Drain", () => { if (Entity != null) RuntimeLoginForms.Drain(Context, Entity, Reload); }, () => Entity != null && CanManage() && Entity.Active, "D");
             AddJsonAction();
             AddAction("delete", "Delete", RequestDelete, () => Entity != null && CanManage(), "delete");
+        }
+
+        private void OpenTerminal()
+        {
+            if (Entity == null) return;
+            if (_SignIn != null && !_SignIn.CanOpenTerminal)
+            {
+                EntityUi.Toast(Context, NotificationSeverityEnum.Warning, T("This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host."));
+                return;
+            }
+
+            // Sign-in details not read yet (or not readable): the server's answer says whether the host can open one.
+            RuntimeLoginForms.OpenTerminal(Context, Entity);
         }
 
         /// <inheritdoc />

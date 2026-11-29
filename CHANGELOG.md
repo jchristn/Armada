@@ -313,6 +313,9 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 - **Internal names stay out of messages (UT-17).** Sign-in notes say "macOS" instead of "MacOs", REST, MCP, WebSocket
   and login status messages drop the .NET `(Parameter 'x')` suffix, and login blockers, routing reasons and the
   `captain.launched` message name a login as "name (id)" instead of by id alone.
+- **TUI login page (UT-18).** `t` (Open sign-in terminal) is offered for every login that signs in; when the host
+  cannot open a terminal it says so and points at the sign-in command instead of doing nothing. The add form's
+  directory hint no longer claims `~/.armada/logins` (the managed root follows `ARMADA_DATA_DIR`).
 
 ### Deprecated
 
