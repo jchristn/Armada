@@ -40,8 +40,8 @@ const withoutPersonalTeamEntitlements: ConfigPlugin = (cfg) =>
 // Kept in step with the Armada release (no independent app versioning). The stores accept only numeric versions, so
 // STORE_VERSION is major.minor.patch and any pre-release label stays in RELEASE_VERSION (extra.releaseVersion). Build
 // numbers come from EAS remote versioning (eas.json appVersionSource remote, autoIncrement on store profiles).
-const RELEASE_VERSION = '1.5.0';
-const STORE_VERSION = '1.5.0';
+const RELEASE_VERSION = '1.6.0';
+const STORE_VERSION = '1.6.0';
 const SPLASH_BACKGROUND = '#111827';
 // One Face ID purpose string for the app lock (expo-local-authentication) and saved passwords (expo-secure-store).
 const FACE_ID_USAGE = 'Armada uses Face ID to unlock the app and to sign in with the password you saved on this device.';

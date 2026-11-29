@@ -122,9 +122,11 @@ namespace Test.Shared.Suites.Services
                 }
 
                 List<HarborMenuEntry> tray = HarborMenuLayout.TrayMenu();
-                AssertTrue(tray[0].IsStatusLine, "the tray starts with the link status");
-                AssertTrue(tray[1].IsWarningLine, "the login warning follows the link status");
-                AssertEqual(HarborMenuCommandEnum.Logins, tray[1].Command, "the login warning opens the Logins tab");
+                AssertTrue(tray[0].IsVersionLine, "the tray starts with the Harbor's name and version");
+                AssertEqual(1, tray.Count(e => e.IsVersionLine), "one version line in the tray");
+                AssertTrue(tray[1].IsStatusLine, "the link status follows the version");
+                AssertTrue(tray[2].IsWarningLine, "the login warning follows the link status");
+                AssertEqual(HarborMenuCommandEnum.Logins, tray[2].Command, "the login warning opens the Logins tab");
                 AssertEqual(1, tray.Count(e => e.IsWarningLine), "one login warning in the tray");
                 foreach (bool isMacOS in new bool[] { true, false })
                 {

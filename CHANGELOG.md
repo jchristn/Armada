@@ -4,7 +4,7 @@ All notable changes to Armada are documented in this file.
 
 ---
 
-## Unreleased
+## v1.6.0 (2026-11-28)
 
 This release lets one Armada run several vendor accounts per harness. Three Claude subscriptions on one machine used to
 be three Claude Code captains that all ran as whichever account the host was signed into, and a five-hour limit on one

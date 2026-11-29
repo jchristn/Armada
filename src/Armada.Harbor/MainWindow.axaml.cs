@@ -118,6 +118,9 @@ namespace Armada.Harbor
         {
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             InitializeComponent();
+            string version = HarborDiagnostics.Version();
+            VersionText.Text = "v" + version;
+            Title = "Armada Harbor " + version;
 
             _Logging = CreateLogging();
             _Host = new HarborLinkHost(_Settings, _Logging, _JobState, _LinkStatistics, _LogClassifier);

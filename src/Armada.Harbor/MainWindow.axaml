@@ -17,7 +17,10 @@
       <Image Grid.Column="0" Source="/Assets/logo-256.png" Width="30" Height="30" VerticalAlignment="Center"
              RenderOptions.BitmapInterpolationMode="HighQuality" />
       <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center" Spacing="0">
-        <TextBlock Text="Armada Harbor" FontSize="15" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="Armada Harbor" FontSize="15" FontWeight="SemiBold" />
+          <TextBlock x:Name="VersionText" Classes="dim" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,1" Text="" />
+        </StackPanel>
         <TextBlock x:Name="MachineText" Classes="dim" FontSize="12" Text="Runs Armada's agents on this computer"
                    TextTrimming="CharacterEllipsis" />
       </StackPanel>

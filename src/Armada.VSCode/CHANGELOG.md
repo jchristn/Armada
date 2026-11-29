@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 (2026-11-28)
 
 - **Runtime logins** (Admiral 1.6.0): a **Logins** record kind lists every vendor account captains can run as, with
   account, runtime, host and status, and acts on it: Verify, Show Sign-in Commands, Copy Sign-in Command, Import

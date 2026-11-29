@@ -52,6 +52,11 @@ namespace Armada.Core.Hosting
         public bool IsStatusLine { get; set; } = false;
 
         /// <summary>
+        /// True for the tray's disabled version line ("Armada Harbor 1.6.0"), whose version the host supplies.
+        /// </summary>
+        public bool IsVersionLine { get; set; } = false;
+
+        /// <summary>
         /// True for the tray's login warning: an item that runs <see cref="Command"/>, whose text the host supplies, shown only
         /// while the host has a warning (a login is signed out).
         /// </summary>
@@ -124,6 +129,15 @@ namespace Armada.Core.Hosting
         public static HarborMenuEntry StatusLine()
         {
             return new HarborMenuEntry { IsStatusLine = true };
+        }
+
+        /// <summary>
+        /// The tray's version line.
+        /// </summary>
+        /// <returns>The entry.</returns>
+        public static HarborMenuEntry VersionLine()
+        {
+            return new HarborMenuEntry { IsVersionLine = true };
         }
 
         /// <summary>

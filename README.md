@@ -7,7 +7,7 @@
 <p align="center">
   <strong>Run a fleet of AI coding agents across all of your repositories: in parallel, isolated, reviewed, and on the record.</strong>
   <br />
-  <em>v1.5.0</em>
+  <em>v1.6.0</em>
 </p>
 
 <p align="center">
@@ -148,6 +148,22 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 **When you do not need Armada:** a quick one-off edit in a single repository. Run the agent directly.
 
 ---
+
+## v1.6.0: several accounts per harness
+
+Most people who run Armada seriously have more than one subscription. Before 1.6.0, three Claude Code captains on one
+machine all ran as whichever account the host was signed into, and a five-hour limit on one stopped the other two. A
+**runtime login** now names one vendor account (a subscription sign-in or an API key) for one harness on one host,
+for Claude Code, Codex, Gemini and the new **Antigravity** runtime, and each captain can be bound to one. Every surface
+shows which account a captain runs as, how much of its five-hour and weekly limits is left, and when its sign-in
+expires; a limit on one login cools down only that login's captains.
+
+Dispatch, voyages, persona priorities and pipeline stages can ask for **this captain**, **any captain on a login**,
+**any captain of a runtime** or **the captain whose login has the most allowance left**, and every mission records
+why it ran where it did. Optional **usage cost** prices token usage from Weathertop rate cards. Armada now targets
+.NET 10 only. Start with [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md) and
+[docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md); upgrade notes are in
+[UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-160).
 
 ## v1.5.0: open and frontier models in one pipeline
 
@@ -909,7 +925,7 @@ Installing from source (above) is the path the project uses day to day. Release 
 | Windows | Harbor `.exe` (Inno Setup), the CLI `.msi` (`armada`, `armada tui`, and the embedded Admiral; adds `armada` to PATH), and the Admiral server `.msi` (WiX) |
 | macOS | `Armada Harbor.app` in a `.dmg`, the CLI `.pkg` (`/usr/local/bin/armada`, with `armada tui`), and the Admiral server `.pkg` |
 | Linux | `.deb` and `.rpm` packages for the CLI, Harbor, and the server |
-| Docker | Admiral, dashboard, and proxy images on Docker Hub (`jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy`; tags `v1.5.0` and `latest`). `docker/update.sh` or `docker/update.bat` pulls them and recreates the stack without touching its data |
+| Docker | Admiral, dashboard, and proxy images on Docker Hub (`jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy`; tags `v1.6.0` and `latest`). `docker/update.sh` or `docker/update.bat` pulls them and recreates the stack without touching its data |
 
 Each release carries a `SHA256SUMS` file. Installers are code-signed only when the release was built with signing credentials; an unsigned Windows installer shows a SmartScreen prompt ("More info", then "Run anyway"), and an unsigned macOS app or package must be allowed once in **System Settings > Privacy & Security** ("Open Anyway"), or cleared with `xattr -dr com.apple.quarantine "/Applications/Armada Harbor.app"`. See [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md).
 
@@ -956,7 +972,7 @@ Sign in as `admin@armada` with the password you set. The compose file requires `
 | `armada-dashboard` | 3000 | `http://localhost:3000/dashboard/` | Standalone React dashboard (nginx, proxies the API to `armada-server`) |
 | `prometheus` / `loki` / `grafana` / `tempo` | loopback 9090 / 3100 / 3001 / 3200 | `http://localhost:3001` | Observability stack (Grafana login `admin` / configured password) |
 
-Data persists under `docker/armada/` (`db/`, `logs/`), and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v1.5.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
+Data persists under `docker/armada/` (`db/`, `logs/`), and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v1.6.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
 
 ### Harbor: run agents on your machine
 
@@ -1015,7 +1031,7 @@ When Armada's own source is one of its vessels, set **Self Vessel ID** on the Se
 
 ### Upgrading / Migration
 
-Schema migrations run automatically at startup, and SQLite is backed up first. Upgrade any 0.9.x release directly to 1.0, any 1.0.x release directly to 1.1.0, any 1.1.x release directly to 1.2.0, and any 1.2.x release directly to 1.3.0, any 1.3.x release directly to 1.4.0, and any 1.4.x release directly to 1.5.0 (their migrations run automatically; update each Harbor along with the Admiral); downgrades are not supported. Backups, restores, supported paths, and the upgrade test are in [docs/UPGRADING.md](docs/UPGRADING.md), and the release-by-release notes (v0.1.0 through v1.5.0) are in [Version-by-version upgrade notes](docs/UPGRADING.md#version-by-version-upgrade-notes). Every change is in [CHANGELOG.md](CHANGELOG.md).
+Schema migrations run automatically at startup, and SQLite is backed up first. Upgrade any 0.9.x release directly to 1.0, any 1.0.x release directly to 1.1.0, any 1.1.x release directly to 1.2.0, and any 1.2.x release directly to 1.3.0, any 1.3.x release directly to 1.4.0, any 1.4.x release directly to 1.5.0, and any 1.5.x release directly to 1.6.0 (their migrations run automatically; update each Harbor along with the Admiral); downgrades are not supported. Backups, restores, supported paths, and the upgrade test are in [docs/UPGRADING.md](docs/UPGRADING.md), and the release-by-release notes (v0.1.0 through v1.6.0) are in [Version-by-version upgrade notes](docs/UPGRADING.md#version-by-version-upgrade-notes). Every change is in [CHANGELOG.md](CHANGELOG.md).
 
 **From 1.0.0 to 1.0.1: check your landing modes.** `LocalMerge` no longer pushes; the new `MergeAndPush` mode merges and then pushes (what `LocalMerge` did in 1.0.0) and is the global default. Nothing is migrated, so switch any vessel, voyage, or global `landingMode` that should keep pushing from `LocalMerge` to `MergeAndPush`. See [docs/MERGING.md](docs/MERGING.md#upgrading-from-100-landing-modes-fixed-in-101).
 

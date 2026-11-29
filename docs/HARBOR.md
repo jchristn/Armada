@@ -167,7 +167,7 @@ Overview:
 
 The menus are in the macOS menu bar while any Harbor window (including About and dialogs) is in front (the app menu is **Armada Harbor**); on Windows
 and Linux they are in a menu bar at the top of each Harbor window. The tray (menu bar) icon offers the windows and the
-connection too, with the link status at the top, so nothing needs a window open.
+connection too, with the Harbor's version and the link status at the top, so nothing needs a window open.
 
 | Menu | Items |
 |---|---|
@@ -177,7 +177,7 @@ connection too, with the link status at the top, so nothing needs a window open.
 | **View** | Status (Cmd/Ctrl+I), Activity, Logs (Cmd/Ctrl+L), Logins, Appearance (System, Light, or Dark; saved like the Settings color scheme), and on macOS Enter Full Screen |
 | **Window** (macOS) | Minimize (Cmd+M), Zoom, Armada Harbor, Bring All to Front |
 | **Help** | Armada Documentation, Report an Issue..., Copy Diagnostics (versions, paths, link state, recent activity; credentials are reported only as configured or not), and About on Windows and Linux |
-| Tray | Link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Settings..., Connect, Disconnect, Open Dashboard, Quit Armada Harbor |
+| Tray | Armada Harbor and its version (for example Armada Harbor 1.6.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Settings..., Connect, Disconnect, Open Dashboard, Quit Armada Harbor |
 
 The Status window:
 

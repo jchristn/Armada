@@ -132,6 +132,10 @@ namespace Armada.Harbor
                 {
                     menu.Items.Add(new NativeMenuItemSeparator());
                 }
+                else if (entry.IsVersionLine)
+                {
+                    menu.Items.Add(new NativeMenuItem { Header = "Armada Harbor " + HarborDiagnostics.Version(), IsEnabled = false });
+                }
                 else if (entry.IsStatusLine)
                 {
                     NativeMenuItem status = new NativeMenuItem { Header = _Host.StatusLine, IsEnabled = false };
