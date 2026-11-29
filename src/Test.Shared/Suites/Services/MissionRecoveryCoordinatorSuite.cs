@@ -4,9 +4,11 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -556,6 +558,64 @@ namespace Test.Shared.Suites.Services
                     AssertContains("Recovery stopped", incident.RecoveryNotes ?? String.Empty, "closure must not claim a successful fix");
                 }));
             }
+
+            cases.Add(CaseAsync("rescue_keeps_strict_target_and_voyage_without_a_slot", "UT-03: a rescue keeps the original's strict target and voyage, waits for a matching captain, and holds no slot in the halted voyage", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                Vessel vessel = new Vessel("recovery-vessel", "https://github.com/test/repo.git") { DefaultBranch = "main", MaxParallelVoyages = 1 };
+                vessel = await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
+                Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("halted voyage") { Status = VoyageStatusEnum.Cancelled }).ConfigureAwait(false);
+                Mission original = new Mission("J3 task 4", "Add file four.");
+                original.VesselId = vessel.Id;
+                original.VoyageId = voyage.Id;
+                original.Persona = PersonaCatalog.Worker;
+                original.Status = MissionStatusEnum.Failed;
+                original.FailureKind = MissionFailureKindEnum.Crash;
+                original.FailureReason = "Agent process exited with code 1 (provider error: Invalid API key)";
+                original.CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance, Strict = true };
+                original.CaptainTargetSource = CaptainTargetSourceEnum.Mission;
+                original = await testDb.Driver.Missions.CreateAsync(original).ConfigureAwait(false);
+
+                MissionRecoveryCoordinator coordinator = new MissionRecoveryCoordinator(CreateLogging(), testDb.Driver, new ArmadaSettings { MaxMissionRecoveryAttempts = 2 });
+                await coordinator.MaintainAsync().ConfigureAwait(false);
+                Mission rescue = (await testDb.Driver.Missions.EnumerateByVesselAsync(vessel.Id).ConfigureAwait(false)).Single(m => m.IsRescue);
+                AssertEqual(voyage.Id, rescue.VoyageId, "the rescue keeps the original's voyage");
+                AssertNotNull(rescue.CaptainTarget, "the rescue keeps the original's target");
+                AssertEqual(CaptainTargetKindEnum.Runtime, rescue.CaptainTarget!.Kind, "target kind");
+                AssertEqual(AgentRuntimeEnum.ClaudeCode, rescue.CaptainTarget.Runtime, "target runtime");
+                AssertTrue(rescue.CaptainTarget.Strict, "the target stays strict");
+                AssertEqual(CaptainSelectionStrategyEnum.MostRemainingAllowance, rescue.CaptainTarget.Strategy, "target strategy");
+                AssertEqual(CaptainTargetSourceEnum.Mission, rescue.CaptainTargetSource, "target source");
+
+                // Only a captain of another runtime is free: the strict rescue waits for Claude Code instead of running there,
+                // and the halted voyage does not cancel it.
+                ArmadaSettings settings = new ArmadaSettings();
+                settings.DocksDirectory = TestTemp.NewDirectory("rescue_docks");
+                settings.ReposDirectory = TestTemp.NewDirectory("rescue_repos");
+                settings.LogDirectory = TestTemp.NewDirectory("rescue_logs");
+                LoggingModule logging = CreateLogging();
+                StubGitService git = new StubGitService();
+                IDockService docks = new DockService(logging, testDb.Driver, settings, git);
+                CaptainService captains = new CaptainService(logging, testDb.Driver, settings, git, docks);
+                MissionService missions = new MissionService(logging, testDb.Driver, settings, docks, captains, git: git);
+                await CaptainAssignmentFixture.CreateAsync(testDb.Driver, new Captain("qwen-research") { Runtime = AgentRuntimeEnum.Codex }).ConfigureAwait(false);
+                AssertFalse(await missions.TryAssignAsync(rescue, vessel).ConfigureAwait(false), "no captain outside the strict target takes the rescue");
+                Mission waiting = (await testDb.Driver.Missions.ReadAsync(rescue.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Pending, waiting.Status, "the rescue waits; the settled voyage does not cancel it");
+                AssertNull(waiting.CaptainId, "no captain assigned");
+
+                // The rescue needs no voyage slot to start, and holds none while it waits, runs or sits unlanded.
+                Mission standalone = await testDb.Driver.Missions.CreateAsync(new Mission("other work", "x") { VesselId = vessel.Id, Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
+                List<MissionAdmissionSnapshot> snapshots = await testDb.Driver.Missions.EnumerateAdmissionSnapshotsAsync(vessel.Id).ConfigureAwait(false);
+                AssertNull(VesselAdmission.EvaluateSnapshots(waiting, vessel, snapshots), "the rescue is admitted while another voyage holds the only slot");
+                standalone.Status = MissionStatusEnum.Complete;
+                await testDb.Driver.Missions.UpdateAsync(standalone).ConfigureAwait(false);
+                waiting.Status = MissionStatusEnum.WorkProduced;
+                await testDb.Driver.Missions.UpdateAsync(waiting).ConfigureAwait(false);
+                Mission next = await testDb.Driver.Missions.CreateAsync(new Mission("next work", "y") { VesselId = vessel.Id, Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
+                snapshots = await testDb.Driver.Missions.EnumerateAdmissionSnapshotsAsync(vessel.Id).ConfigureAwait(false);
+                AssertNull(VesselAdmission.EvaluateSnapshots(next, vessel, snapshots), "an unlanded rescue does not hold the vessel's only voyage slot");
+            }));
 
             return new TestSuiteDescriptor(
                 suiteId: "Services.MissionRecoveryCoordinator",

@@ -297,6 +297,11 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   tracked directories. An API-key login that changes mode, moves its directory or host, or is deleted has its key file
   (and Codex's API-key `auth.json`) removed from the host. Shown cmd sign-in commands escape characters a quote in a
   login name would otherwise expose, and a symlinked Claude `.credentials.json` is not read (ML-13.7).
+- **A rescue keeps its original's target and voyage (UT-03).** An autonomous rescue copies the failed mission's
+  `CaptainTarget` (strict included) and `VoyageId`, so strict work waits for a matching captain instead of running on
+  another runtime, and a second rescue does not escalate outside a strict target. A rescue in a voyage that has
+  already settled runs there without re-opening it and holds no voyage slot, so an unlanded rescue no longer blocks
+  the vessel's other work with `VesselVoyageLimit`.
 
 ### Deprecated
 

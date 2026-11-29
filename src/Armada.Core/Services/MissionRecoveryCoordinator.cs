@@ -334,9 +334,11 @@ namespace Armada.Core.Services
 
         private async Task<Mission?> DispatchRescueAsync(Mission original, Incident incident, List<Mission> previousRescues, CancellationToken token)
         {
-            // The rescue is a fresh, standalone Worker mission (no voyage attachment, so it never re-opens a
-            // terminal voyage) linked back through RescueOfMissionId and the incident. The normal pending-dispatch
-            // sweep assigns it on the next health cycle.
+            // The rescue is a fresh Worker mission linked back through RescueOfMissionId and the incident. It keeps the
+            // original's voyage (so it shares that voyage's slot and assignments instead of taking a slot of its own) and
+            // its captain target, strict included (UT-03). A voyage that has already settled is never re-opened: the
+            // rescue runs inside it without holding a slot (MissionVoyageRunnability). The normal pending-dispatch sweep
+            // assigns it on the next health cycle.
             List<Mission> peers = await _Database.Missions.EnumerateByVesselAsync(original.VesselId!, token).ConfigureAwait(false);
 
             // A rescue of this mission that the incident does not reference yet (an Admiral that stopped between creating
@@ -371,6 +373,13 @@ namespace Armada.Core.Services
             rescue.TenantId = original.TenantId;
             rescue.UserId = original.UserId;
             rescue.VesselId = original.VesselId;
+            rescue.VoyageId = original.VoyageId;
+            if (original.CaptainTarget != null)
+            {
+                rescue.CaptainTarget = original.CaptainTarget.Copy();
+                rescue.CaptainTargetSource = original.CaptainTargetSource;
+                CaptainTargetResolver.Normalize(rescue);
+            }
             rescue.IsEvaluation = original.IsEvaluation;
             rescue.WorkerEnvelope = original.WorkerEnvelope;
             rescue.RescueOfMissionId = original.Id;
@@ -389,6 +398,12 @@ namespace Armada.Core.Services
             {
                 string? failedCaptainId = lastAttempt.CaptainId ?? original.CaptainId;
                 EscalationChoice? choice = await CaptainEscalationSelector.ChooseAsync(_Database, rescue, failedCaptainId, new List<Mission>(), token).ConfigureAwait(false);
+                // A strict target is a promise about who runs the work: an escalation outside it is not taken.
+                if (choice != null && rescue.CaptainTarget != null && rescue.CaptainTarget.Strict && !CaptainTargetResolver.Matches(rescue.CaptainTarget, choice.Captain))
+                {
+                    _Logging.Info(_Header + "rescue of " + original.Id + " keeps its strict target (" + rescue.CaptainTarget.Describe() + "); not escalating to " + choice.Captain.Name);
+                    choice = null;
+                }
                 if (choice != null)
                 {
                     rescue.RequestedCaptainId = choice.Captain.Id;

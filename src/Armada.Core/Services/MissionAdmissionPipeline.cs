@@ -299,7 +299,7 @@ namespace Armada.Core.Services
             if (!String.IsNullOrEmpty(mission.VoyageId))
             {
                 Voyage? voyage = await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
-                if (voyage?.Status == VoyageStatusEnum.Complete || voyage?.Status == VoyageStatusEnum.Cancelled || voyage?.Status == VoyageStatusEnum.Failed) return false;
+                if (MissionVoyageRunnability.StopsMission(mission, voyage)) return false;
             }
             TimeSpan timeout = TimeSpan.FromSeconds(_Settings.Concurrency.AdmissionLockTimeoutSeconds);
             using IDisposable? vesselLease = await _VesselAdmissionLocks.TryEnterAsync(vessel.Id, timeout, token).ConfigureAwait(false);

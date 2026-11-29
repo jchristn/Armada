@@ -282,7 +282,7 @@ namespace Armada.Core.Services
 
                 if (mission.Status == MissionStatusEnum.Verifying) return; // A queued/running check owns this captain.
 
-                bool voyageCancelled = voyage != null && voyage.Status == VoyageStatusEnum.Cancelled;
+                bool voyageCancelled = voyage != null && voyage.Status == VoyageStatusEnum.Cancelled && !mission.IsRescue;
                 bool missionRecoverable =
                     mission.Status == MissionStatusEnum.Assigned ||
                     mission.Status == MissionStatusEnum.InProgress ||
