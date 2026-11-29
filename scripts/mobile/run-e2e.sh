@@ -343,6 +343,12 @@ for runtime, devices in json.load(sys.stdin)['devices'].items():
     BOOTED_SIM="$udid"
   fi
   xcrun simctl bootstatus "$udid" -b >/dev/null
+  # Builds from before the bundle id rename (com.armada.mobile) also claim the armada:// scheme, and iOS may hand a
+  # deep link to that signed-out copy instead of $APP_ID, so the flows land on its sign-in screen.
+  if [ "$APP_ID" != "com.armada.mobile" ] && xcrun simctl get_app_container "$udid" com.armada.mobile >/dev/null 2>&1; then
+    log "removing the pre-rename app com.armada.mobile, which also handles armada:// links"
+    xcrun simctl uninstall "$udid" com.armada.mobile
+  fi
   if [ "$BUILD_APP" = "1" ]; then
     log "building the iOS app (Release, embedded bundle)"
     (cd "$MOBILE" && npx expo prebuild --platform ios --no-install >/dev/null && (cd ios && pod install >/dev/null) \

@@ -93,10 +93,12 @@ name: 07-build-captains
     visible:
       id: "fleet-actions-list"
     timeout: 15000
-- extendedWaitUntil:
-    visible:
+# The list is newest first and holds more built-in actions than fit on a phone, so Build can start below the fold.
+- scrollUntilVisible:
+    element:
       id: "fleet-action-row-Build"
-    timeout: 15000
+    direction: DOWN
+    timeout: 30000
 - takeScreenshot: fleet-actions
 - tapOn:
     id: "hub-tab-runs"

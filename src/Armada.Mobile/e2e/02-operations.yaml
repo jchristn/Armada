@@ -141,6 +141,14 @@ name: 02-operations
     visible:
       id: "dispatch-screen"
     timeout: 10000
+# The run approval fields sit above the vessel, so on a phone the vessel field starts under the Dispatch footer; a
+# tap there would hit Dispatch. Bring it to the middle first.
+- scrollUntilVisible:
+    element:
+      id: "dispatch-vessel"
+    direction: DOWN
+    visibilityPercentage: 100
+    centerElement: true
 - tapOn:
     id: "dispatch-vessel"
 - tapOn: "e2e-repo.*"

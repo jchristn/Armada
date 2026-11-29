@@ -102,11 +102,11 @@ name: 09-w4
 - takeScreenshot: w4-persona-edited
 - tapOn:
     id: "tab-more"
-# Activity: API requests and one request's detail.
-- tapOn:
-    id: "tab-more"
-- tapOn:
-    id: "nav-/activity"
+# Activity: API requests and one request's detail. Activity lives under the Work tab now, not More, so open it by link.
+- runFlow:
+    file: common/open-link.yaml
+    env:
+      LINK: "armada://activity"
 - extendedWaitUntil:
     visible:
       id: "activity-tab-requests"
@@ -223,6 +223,13 @@ name: 09-w4
       # The passcode sheet is system UI outside the app's view hierarchy: wait for it to settle, record it, close it.
       - waitForAnimationToEnd:
           timeout: 5000
+      # The sheet is not in the hierarchy and waitForAnimationToEnd can return before it starts to slide up (288 ms on
+      # an iPhone 18 Pro simulator, so the close tap below hit the Settings screen). Give it time: this text cannot
+      # appear until the sheet is closed, so the optional wait is a fixed pause.
+      - extendedWaitUntil:
+          visible: ".*Backup cancelled.*"
+          timeout: 5000
+          optional: true
       - takeScreenshot: w4-backup-reauth
       - tapOn:
           point: "9%,11%"

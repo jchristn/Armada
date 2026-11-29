@@ -25,8 +25,13 @@ name: 10-runtime-logins
     visible:
       id: "login-row-${output.loginId}"
     timeout: 15000
-- assertVisible: "personal@example.com"
-- assertVisible: "Not verified"
+# The row is one accessible element ("personal@example.com, Claude Code, ..., Signed out") and text matches the whole
+# label, so check the account and the status word on the row itself. Scheduled verification checks a login it has never
+# checked on its next tick, and on a host with the claude CLI the empty login directory reads as signed out, so the
+# status is either word depending on timing.
+- assertVisible:
+    id: "login-row-${output.loginId}"
+    text: "personal@example\\.com.*(Not verified|Signed out).*"
 - takeScreenshot: logins
 # The login page: Verify, the attention banner, and the sign-in command (open by default while it is not signed in).
 - tapOn:
