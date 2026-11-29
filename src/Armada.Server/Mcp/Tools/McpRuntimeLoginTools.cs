@@ -63,7 +63,7 @@ namespace Armada.Server.Mcp.Tools
                     (object)await service.SummaryAsync(caller, new RuntimeLoginEnumerateRequest { Runtime = request.Runtime, HarborId = request.HarborId, Name = request.Name, Active = request.Active }).ConfigureAwait(false)));
 
             register("create_runtime_login",
-                "Create a runtime login in the caller's tenant. runtime is " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() + " (not ApiEndpoint or Custom); mode is " + McpToolHelpers.EnumNames<RuntimeLoginModeEnum>() + " (default ConfigDirectory, with a managed directory when configDirectory is omitted). apiKey is write-only. The login starts Unverified: sign in on the host (get_runtime_login_sign_in), then verify_runtime_login.",
+                "Create a runtime login in the caller's tenant. runtime is required: " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() + " (not ApiEndpoint or Custom); mode is " + McpToolHelpers.EnumNames<RuntimeLoginModeEnum>() + " (default ConfigDirectory, with a managed directory when configDirectory is omitted). apiKey is write-only; an ApiKey login without configDirectory gets the managed directory on its host. A configDirectory on the Admiral host must be absolute, and a missing one must be under the host's home or managed root. The login starts Unverified: sign in on the host (get_runtime_login_sign_in), then verify_runtime_login.",
                 new
                 {
                     type = "object",
@@ -79,7 +79,7 @@ namespace Armada.Server.Mcp.Tools
                         notes = new { type = "string", description = "Operator notes" },
                         active = new { type = "boolean", description = "Whether the login accepts new missions (default true)" }
                     },
-                    required = new[] { "name" }
+                    required = new[] { "name", "runtime" }
                 },
                 args => RunAsync(logins, args, async (service, request, caller) =>
                     (object)await service.CreateAsync(caller, request.ToRequest()).ConfigureAwait(false)));

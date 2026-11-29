@@ -11964,10 +11964,10 @@
         {
           "name": "runtime",
           "type": "string",
-          "required": false
+          "required": true
         }
       ],
-      "description": "Create a runtime login in the caller's tenant. runtime is ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, ApiEndpoint, Custom, Pi, Antigravity (not ApiEndpoint or Custom); mode is HostDefault, ConfigDirectory, ApiKey (default ConfigDirectory, with a managed directory when configDirectory is omitted). apiKey is write-only. The login starts Unverified: sign in on the host (get_runtime_login_sign_in), then verify_runtime_login.",
+      "description": "Create a runtime login in the caller's tenant. runtime is required: ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, ApiEndpoint, Custom, Pi, Antigravity (not ApiEndpoint or Custom); mode is HostDefault, ConfigDirectory, ApiKey (default ConfigDirectory, with a managed directory when configDirectory is omitted). apiKey is write-only; an ApiKey login without configDirectory gets the managed directory on its host. A configDirectory on the Admiral host must be absolute, and a missing one must be under the host's home or managed root. The login starts Unverified: sign in on the host (get_runtime_login_sign_in), then verify_runtime_login.",
       "experimental": false
     },
     {
@@ -34187,7 +34187,7 @@
     {
       "key": "weathertop.enabled",
       "type": "bool",
-      "default": "false",
+      "default": "true",
       "experimental": false
     },
     {

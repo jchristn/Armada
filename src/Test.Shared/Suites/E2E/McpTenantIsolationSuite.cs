@@ -933,6 +933,7 @@ namespace Test.Shared.Suites.E2E
                 case "entityType": return "\"missions\"";
                 case "section": return "\"Status\"";
                 case "resolution": return "\"Resolved\"";
+                case "runtime": return "\"ClaudeCode\"";
             }
 
             switch (type)

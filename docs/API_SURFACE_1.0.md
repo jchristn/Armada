@@ -662,7 +662,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `create_playbook` | TenantAdmin | `active: boolean`, `content*: string`, `description: string`, `fileName*: string`, `scope: string` |  |
 | `create_prompt_template` | Authenticated | `active: boolean`, `category*: string`, `content*: string`, `description: string`, `name*: string`, `scope: string` |  |
 | `create_release` | TenantAdmin | `checkRunIds: array<string>`, `missionIds: array<string>`, `notes: string`, `status: string`, `summary: string`, `tagName: string`, `title: string`, `version: string`, `vesselId: string`, `voyageIds: array<string>`, `workflowProfileId: string` |  |
-| `create_runtime_login` | TenantAdmin | `active: boolean`, `apiKey: string`, `configDirectory: string`, `harborId: string`, `maxConcurrentMissions: integer`, `mode: string`, `name*: string`, `notes: string`, `runtime: string` |  |
+| `create_runtime_login` | TenantAdmin | `active: boolean`, `apiKey: string`, `configDirectory: string`, `harborId: string`, `maxConcurrentMissions: integer`, `mode: string`, `name*: string`, `notes: string`, `runtime*: string` |  |
 | `create_workflow_profile` | TenantAdmin | `abbreviatedUnitTestCommand: string`, `active: boolean`, `buildCommand: string`, `changelogGenerationCommand: string`, `deploymentVerificationCommand: string`, `description: string`, `e2eTestCommand: string`, `environments: array<object>`, `expectedArtifacts: array<string>`, `fleetId: string`, `integrationTestCommand: string`, `isDefault: boolean`, `languageHints: array<string>`, `lintCommand: string`, `migrationCommand: string`, `name*: string`, `ownershipScope: string`, `packageCommand: string`, `performanceCommand: string`, `publishArtifactCommand: string`, `releaseVersioningCommand: string`, `requiredInputs: array<object>`, `rollbackVerificationCommand: string`, `scope: string`, `securityScanCommand: string`, `tenantId: string`, `unitTestCommand: string`, `vesselId: string` |  |
 | `decide_cli_permission_request` | Authenticated | `decision*: string`, `message: string`, `requestId*: string`, `rulePattern: string`, `ruleScope: string` |  |
 | `delete_ask_thread` | Authenticated | `threadId*: string` |  |
@@ -1558,7 +1558,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `verifyAllStageRuntimes` | bool | `true` |  |
 | `weathertop` | object |  |  |
 | `weathertop.baseUrl` | string | `"https://weathertop.info"` |  |
-| `weathertop.enabled` | bool | `false` |  |
+| `weathertop.enabled` | bool | `true` |  |
 | `weathertop.refreshIntervalMinutes` | int | `60` |  |
 | `weathertop.requestTimeoutSeconds` | int | `15` |  |
 | `webSocketEnabled` | bool | `true` |  |

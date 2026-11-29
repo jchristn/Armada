@@ -125,6 +125,9 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 - **Captain and login mismatch carries its code on every REST route (UT-09).** `POST` and `PUT /api/v1/captains`
   with a `LoginId` of another runtime or host answer `400` with `Data.Code` `RuntimeLoginMismatch`, `LoginId` and
   `Reason`, the same shape as the login routes, instead of a message alone.
+- **Creating a login requires `Runtime` (UT-14).** `POST /api/v1/runtime-logins` and MCP `create_runtime_login`
+  without a runtime answer `400` ("Runtime is required") instead of silently making a Claude Code login. Every
+  first-party client (dashboard, mobile, VS Code, Helm, TUI, SDK, Postman) already sends it.
 
 ### Antigravity runtime
 

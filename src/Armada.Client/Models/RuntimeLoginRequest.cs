@@ -19,7 +19,8 @@ namespace Armada.Client.Models
         public string? Name { get; set; } = null;
 
         /// <summary>
-        /// Harness the login belongs to, or null for the default (create) or to keep (update).
+        /// Harness the login belongs to: required on create (the Admiral answers 400 without it), or null to keep it on
+        /// update.
         /// </summary>
         public AgentRuntimeEnum? Runtime { get; set; } = null;
 

@@ -1,9 +1,11 @@
 namespace Armada.Server
 {
     using System;
+    using System.Linq;
     using System.Text.Json.Serialization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Body of <c>POST /api/v1/runtime-logins</c> and <c>PUT /api/v1/runtime-logins/{id}</c>, the MCP create and update
@@ -20,7 +22,8 @@ namespace Armada.Server
         public string? Name { get; set; } = null;
 
         /// <summary>
-        /// Harness the login belongs to. Default ClaudeCode on create.
+        /// Harness the login belongs to. Required on create (UT-14): a login for the wrong harness cannot sign in, so there
+        /// is no default.
         /// </summary>
         public AgentRuntimeEnum? Runtime { get; set; } = null;
 
@@ -68,15 +71,17 @@ namespace Armada.Server
         /// <param name="tenantId">Owning tenant.</param>
         /// <param name="userId">Creating user.</param>
         /// <returns>The login to create.</returns>
-        /// <exception cref="ArgumentException">Thrown when the name is missing or a value is out of range.</exception>
+        /// <exception cref="ArgumentException">Thrown when the name or runtime is missing or a value is out of range.</exception>
         public RuntimeLogin ToLogin(string? tenantId, string? userId)
         {
             if (String.IsNullOrWhiteSpace(Name)) throw new ArgumentException("Name is required.", nameof(Name));
+            if (!Runtime.HasValue)
+                throw new ArgumentException("Runtime is required: one of " + String.Join(", ", Enum.GetValues<AgentRuntimeEnum>().Where(RuntimeLoginService.IsHarnessRuntime)) + ".", nameof(Runtime));
             RuntimeLogin login = new RuntimeLogin();
             login.TenantId = tenantId;
             login.UserId = userId;
             login.Name = Name;
-            login.Runtime = Runtime ?? AgentRuntimeEnum.ClaudeCode;
+            login.Runtime = Runtime.Value;
             login.HarborId = String.IsNullOrWhiteSpace(HarborId) ? null : HarborId;
             login.Mode = Mode ?? RuntimeLoginModeEnum.ConfigDirectory;
             login.ConfigDirectory = String.IsNullOrWhiteSpace(ConfigDirectory) ? null : ConfigDirectory;
