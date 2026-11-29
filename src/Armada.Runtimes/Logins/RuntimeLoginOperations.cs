@@ -469,7 +469,7 @@ namespace Armada.Runtimes.Logins
                 {
                     Status = other.Status,
                     StatusDetail = detail,
-                    ObservedUtc = other.LastVerifiedUtc ?? DateTime.UtcNow
+                    ObservedUtc = other.LastVerifiedUtc ?? other.LastUpdateUtc
                 };
                 await _Logins.RecordObservationAsync(other.TenantId, other.Id, flag, token).ConfigureAwait(false);
             }

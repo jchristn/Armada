@@ -120,6 +120,11 @@ records the email, organization, plan and expiry it reports. A good result is `S
 this login is named ...". If two logins on one host resolve to the same account, both get "Same account as ... on this
 host: quotas are shared." Neither warning blocks anything, but the second one means your three logins are really two.
 
+`LastVerifiedUtc` is the time of the last check that got an answer, whether that answer was `SignedIn`, `SignedOut` or
+`Expired`; a check that could not reach the host (`Unreachable`) or failed (`Error`) leaves it. A check that finds the
+login signed out also clears the old sign-in expiry, and keeps the account email so you know which account to sign
+back in.
+
 ### 4. Bind captains
 
 ```bash

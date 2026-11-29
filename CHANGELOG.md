@@ -113,6 +113,10 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   `ARMADA_HARBOR_HOME` when that is set. Adding a login or showing its sign-in commands no longer creates
   `~/.armada/logins/<id>`: the sign-in command creates the directory owner-only when it runs, and the terminal opener
   creates it before it starts (UX2-T20).
+- **A check that finds a login signed out records when it ran.** `LastVerifiedUtc` is now the time of the last check
+  that answered (`SignedIn`, `SignedOut` or `Expired`), so surfaces no longer show "never checked" or an older
+  sign-in's time after a verify finds the login signed out; `Unreachable` and `Error` leave it. A `SignedOut` result
+  also clears the stale sign-in expiry (UT-10).
 
 ### Antigravity runtime
 

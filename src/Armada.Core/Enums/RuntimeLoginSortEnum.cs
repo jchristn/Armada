@@ -13,7 +13,7 @@ namespace Armada.Core.Enums
         CreatedUtc,
         /// <summary>Display name.</summary>
         Name,
-        /// <summary>When the login was last verified.</summary>
+        /// <summary>When a check of the login last completed (signed in, signed out or expired).</summary>
         LastVerifiedUtc,
         /// <summary>
         /// When the sign-in expires (<c>LoginExpiresUtc</c>). Logins with no known expiry come last in both directions.
