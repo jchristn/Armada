@@ -53,9 +53,42 @@ machine. The seeder writes the first login's id to `perf-ids.json` as `runtimeLo
 also measures the runtime login list, captain enumerate filtered by `loginId`, and the login's own captain enumerate;
 without logins those two id-based endpoints are skipped.
 
-<!-- ML-11.2: login scale numbers pending -->
-Numbers for the login run are not recorded yet. They go here, in the same table shape as the 1x and 5x runs, once the
-run has been made on the reference machine.
+Login run, 2026-11-28 on 1.6.0 (`perf-baseline.sh -- --captains 500 --logins 50`, the 1x dataset with 500 captains
+bound across 50 logins and 2,000 recorded selection decisions). Same machine as below, load average 4.9 to 14 (other
+containers were running), so treat small differences as noise. Every endpoint is inside its budget; the new login
+endpoints answer in about a millisecond, and the full list of 500 captains (436 KB) takes 17 ms at p95.
+
+| Endpoint | Request | p50 (ms) | p95 (ms) | max (ms) | Response bytes | HTTP |
+|---|---|---:|---:|---:|---:|---:|
+| status | `GET /api/v1/status` | 3.9 | 6.1 | 9.6 | 759 | 200 |
+| missions first page | `GET /api/v1/missions?pageSize=25` | 2.1 | 2.6 | 3.6 | 23877 | 200 |
+| missions deep page (350) | `GET /api/v1/missions?pageSize=25&pageNumber=350` | 26.8 | 46.9 | 63.8 | 23758 | 200 |
+| missions filtered (status) | `GET /api/v1/missions?pageSize=25&status=WorkProduced` | 0.9 | 1.3 | 1.4 | 22224 | 200 |
+| mission summaries (dashboard) | `GET /api/v1/missions/summaries?pageSize=10` | 1.5 | 2.0 | 2.2 | 7049 | 200 |
+| voyages first page | `GET /api/v1/voyages?pageSize=25` | 0.5 | 0.9 | 1.4 | 7063 | 200 |
+| voyages deep page (35) | `GET /api/v1/voyages?pageSize=25&pageNumber=35` | 0.8 | 1.2 | 6.8 | 7055 | 200 |
+| vessels first page | `GET /api/v1/vessels?pageSize=25` | 0.5 | 1.2 | 1.6 | 24132 | 200 |
+| vessels deep page (18) | `GET /api/v1/vessels?pageSize=25&pageNumber=18` | 0.8 | 1.2 | 1.5 | 24133 | 200 |
+| vessels all (dashboard, 9999) | `GET /api/v1/vessels?pageSize=9999` | 7.1 | 14.4 | 18.3 | 480608 | 200 |
+| captains all (dashboard, 9999) | `GET /api/v1/captains?pageSize=9999` | 9.2 | 16.8 | 20.0 | 435888 | 200 |
+| vessel health first page | `POST /api/v1/vessel-health/enumerate` | 0.7 | 3.4 | 7.4 | 18624 | 200 |
+| vessel health deep page (18) | `POST /api/v1/vessel-health/enumerate` | 1.0 | 1.6 | 2.0 | 18668 | 200 |
+| vessel health summary | `GET /api/v1/vessel-health/summary` | 0.5 | 1.1 | 1.2 | 165 | 200 |
+| jobs (unpaged list) | `GET /api/v1/jobs` | 0.8 | 1.6 | 1.8 | 43071 | 200 |
+| jobs active (header poll) | `GET /api/v1/jobs?status=Queued,Running&pageSize=50` | 0.7 | 1.2 | 1.4 | 102 | 200 |
+| ask threads first page | `POST /api/v1/ask/threads/enumerate` | 1.6 | 2.5 | 3.0 | 8781 | 200 |
+| fleet action runs count | `POST /api/v1/fleet-action-runs/enumerate` | 0.4 | 0.8 | 1.4 | 104 | 200 |
+| latest account usage | `GET /api/v1/usage/latest?pageSize=25` | 0.4 | 1.0 | 1.2 | 105 | 200 |
+| selection summary | `GET /api/v1/missions/<mission>/captain-selection` | 0.7 | 1.5 | 1.9 | 718 | 200 |
+| selection history first page | `GET /api/v1/missions/<mission>/captain-selection/history?pageSize=25` | 1.1 | 1.9 | 2.1 | 11635 | 200 |
+| selection history deep page (8) | `GET /api/v1/missions/<mission>/captain-selection/history?pageSize=25&pageNumber=8` | 1.0 | 1.6 | 2.2 | 11509 | 200 |
+| selection history filtered | `POST /api/v1/missions/<mission>/captain-selection/history/enumerate` | 1.2 | 1.9 | 2.0 | 10753 | 200 |
+| selection decision detail | `GET /api/v1/captain-selection-decisions/<decision>` | 0.9 | 1.5 | 1.9 | 8222 | 200 |
+| selection candidates page | `GET /api/v1/captain-selection-decisions/<decision>/candidates?pageSize=25` | 0.7 | 1.2 | 1.5 | 7092 | 200 |
+| selection preview (read-only) | `POST /api/v1/missions/<mission>/captain-selection/preview` | 0.4 | 1.1 | 1.3 | 369 | 200 |
+| runtime logins first page | `GET /api/v1/runtime-logins?pageSize=25` | 0.5 | 1.2 | 1.8 | 16753 | 200 |
+| captains on one login | `GET /api/v1/captains?pageSize=25&loginId=<login>` | 0.5 | 1.1 | 1.2 | 8955 | 200 |
+| captains bound to a login | `POST /api/v1/runtime-logins/<login>/captains/enumerate` | 0.5 | 1.1 | 1.1 | 8952 | 200 |
 
 No mission is Pending, Assigned, or InProgress, so the server started on this data never dispatches work or launches
 an agent. Data expiry and the vessel health scheduler are off in the seeded settings so nothing changes underneath the
