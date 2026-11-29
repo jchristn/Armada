@@ -1939,11 +1939,15 @@ Update an existing vessel.
 |---|---|
 | `id` | Vessel ID (`vsl_` prefix) |
 
-**Request Body:** [Vessel](#vessel) (fields to update)
+**Request Body:** [Vessel](#vessel), the whole vessel. `PUT` replaces the stored vessel, so an omitted field takes its
+default: to change one setting (for example `MaxParallelVoyages`, which `EditVessel` blocker advice names), read the
+vessel with `GET /api/v1/vessels/{id}`, change the field, and send the whole body back. A body without `Name` or
+`RepoUrl`, or with `DefaultBranch` null, is refused with `400` naming the missing fields, and nothing is changed.
 
 `GitHubTokenOverride` is write-only. Omit it to preserve the current override, or send `""` / `null` to clear the stored per-vessel override and fall back to the global `GitHubToken`.
 
 **Response:** `200 OK` - [Vessel](#vessel)
+**Error:** `400` - The body is missing `Name`, `RepoUrl` or `DefaultBranch` (the message names them)
 **Error:** `404` - Vessel not found
 **Error:** `409 Conflict` - Another vessel already has that name (`Data`: [DuplicateEntityErrorDetail](#duplicateentityerrordetail) with `Code` `DuplicateEntity`, `EntityType` `Vessel`, `Field` `Name`)
 
@@ -13934,7 +13938,7 @@ Dependency readiness is checked before capacity, using the same path as dispatch
 
 New reasons: `RuntimeMissionLimit`, `EndpointMissionLimit` and `EndpointUnavailable`. A free captain does not imply dispatch readiness when its runtime or shared endpoint is full. Endpoint unavailability has no concurrency-increase recommendation.
 
-`Advice` is an optional/additive list of at most 25 items, each containing `Text`, nullable `Action`, `TargetType`, `TargetId`, `Setting`, nullable `CurrentValue` and nullable `SuggestedValue`. Actions are `EditVessel`, `EditCaptain`, `AddCaptain`, `EditSettings`, `EditEndpoint`, `OpenMission` or `OpenVoyage`. The client maps these known actions to local routes; the server never supplies an executable URL. Non-global-admin callers retain the text with `Action` omitted/null. Configuration writes retain their existing authorization checks.
+`Advice` is an optional/additive list of at most 25 items, each containing `Text`, nullable `Action`, `TargetType`, `TargetId`, `Setting`, nullable `CurrentValue` and nullable `SuggestedValue`. Actions are `EditVessel`, `EditCaptain`, `AddCaptain`, `EditSettings`, `EditEndpoint`, `OpenMission` or `OpenVoyage`. The client maps these known actions to local routes; the server never supplies an executable URL. Non-global-admin callers retain the text with `Action` omitted/null. Configuration writes retain their existing authorization checks. An API client applies `EditVessel` advice with a read-modify-write: `GET /api/v1/vessels/{TargetId}`, set `Setting` to `SuggestedValue`, and `PUT` the whole vessel back (a `PUT` carrying only the setting is refused with `400`).
 
 Suggestions are the smallest supported finite increase that admits another mission now (`running + 1` when full). When a limit is lowered below usage, existing work continues and new admissions wait; suggestions account for the actual running count. Advice never suggests increasing a CLI captain above its normal serial setting. File-only runtime/server-ceiling settings are explained as settings.json changes rather than linking to a nonexistent editor.
 

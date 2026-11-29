@@ -288,6 +288,10 @@ namespace Armada.Server.Routes
                 using (JsonDocument legacyCheck = JsonDocument.Parse(req.Http.Request.DataAsString))
                     if (RemovedConcurrencyFields.Contains(legacyCheck.RootElement))
                     { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = RemovedConcurrencyFields.Message }; }
+                string? missingFields = VesselReplacementFields.MissingFieldsMessage(
+                    JsonSerializer.Deserialize<VesselReplacementFields>(req.Http.Request.DataAsString, _jsonOptions), "PUT /api/v1/vessels/{id}");
+                if (missingFields != null)
+                { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = missingFields }; }
                 Vessel updated = JsonSerializer.Deserialize<Vessel>(req.Http.Request.DataAsString, _jsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as Vessel.");
                 updated = EntityUpdateMerger.MergeVessel(existing, updated);

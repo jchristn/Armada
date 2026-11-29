@@ -306,6 +306,12 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   `MergeAndPush` pushed the mission's commit without first integrating the current target, so when several missions
   of one voyage finished together every landing after the first failed with a non-fast-forward push. Landing now
   integrates the current target (under the vessel's landing lock) in every mode that publishes.
+- **A partial vessel update answers 400, not 500 (UT-15).** `PUT /api/v1/vessels/{id}` and WebSocket `update_vessel`
+  replace the whole vessel; a body without `Name` or `RepoUrl` (or with `DefaultBranch` null), such as
+  `{"MaxParallelVoyages":10}` sent after `EditVessel` blocker advice, used to fail with a raw database constraint
+  error. It is now refused with `400` (`InvalidArgument` on WebSocket) naming the missing fields and the
+  read-modify-write to use, before any provider is touched. `REST_API.md` and `WEBSOCKET_API.md` describe the
+  read-modify-write.
 
 ### Deprecated
 
