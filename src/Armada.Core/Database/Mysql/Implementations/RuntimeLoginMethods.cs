@@ -184,7 +184,7 @@ namespace Armada.Core.Database.Mysql.Implementations
             if (query == null) throw new ArgumentNullException(nameof(query));
             if (filter == null) throw new ArgumentNullException(nameof(filter));
             if (scope == null) throw new ArgumentNullException(nameof(scope));
-            ScopedEnumerationSqlQuery sql = RuntimeLoginQueryBuilder.Build(query, filter, scope);
+            ScopedEnumerationSqlQuery sql = RuntimeLoginQueryBuilder.Build(query, filter, scope, "BINARY id");
             using (MySqlConnection conn = new MySqlConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);

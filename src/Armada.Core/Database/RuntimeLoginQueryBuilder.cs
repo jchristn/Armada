@@ -48,8 +48,10 @@ namespace Armada.Core.Database
         /// <param name="query">Paging, order direction and created-time window.</param>
         /// <param name="filter">Filters and sort field.</param>
         /// <param name="scope">Caller visibility.</param>
+        /// <param name="idOrder">The id expression for tie breaks; MySQL passes <c>BINARY id</c> so ids compare by byte, as on
+        /// the other providers, instead of by its case-insensitive collation.</param>
         /// <returns>The fragments with their parameters.</returns>
-        internal static ScopedEnumerationSqlQuery Build(EnumerationQuery query, RuntimeLoginFilter filter, ScopedEnumerationFilter scope)
+        internal static ScopedEnumerationSqlQuery Build(EnumerationQuery query, RuntimeLoginFilter filter, ScopedEnumerationFilter scope, string idOrder = "id")
         {
             if (query == null) query = new EnumerationQuery();
             if (filter == null) filter = new RuntimeLoginFilter();
@@ -105,14 +107,14 @@ namespace Armada.Core.Database
             switch (filter.SortBy)
             {
                 case RuntimeLoginSortEnum.Name:
-                    result.OrderBy = " ORDER BY name " + direction + ", id " + direction;
+                    result.OrderBy = " ORDER BY name " + direction + ", " + idOrder + " " + direction;
                     break;
                 case RuntimeLoginSortEnum.LastVerifiedUtc:
-                    result.OrderBy = " ORDER BY CASE WHEN last_verified_utc IS NULL THEN 0 ELSE 1 END " + direction + ", last_verified_utc " + direction + ", id " + direction;
+                    result.OrderBy = " ORDER BY CASE WHEN last_verified_utc IS NULL THEN 0 ELSE 1 END " + direction + ", last_verified_utc " + direction + ", " + idOrder + " " + direction;
                     break;
                 case RuntimeLoginSortEnum.LoginExpiresUtc:
                     // Unknown expiry sorts last in both directions.
-                    result.OrderBy = " ORDER BY CASE WHEN login_expires_utc IS NULL THEN 1 ELSE 0 END ASC, login_expires_utc " + direction + ", id " + direction;
+                    result.OrderBy = " ORDER BY CASE WHEN login_expires_utc IS NULL THEN 1 ELSE 0 END ASC, login_expires_utc " + direction + ", " + idOrder + " " + direction;
                     break;
                 default:
                     // CreatedUtc, and Usage, which the Admiral orders in memory after reading every matching login.
