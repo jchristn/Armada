@@ -260,6 +260,7 @@ namespace Armada.PerfSeed
             settings.Rest.Hostname = "127.0.0.1";
             settings.DataRetentionDays = 0;
             settings.RepositoryHealth.IntervalMinutes = 0;
+            settings.Weathertop.Enabled = false;
             settings.SyslogServers = new List<SyslogServer>();
             await settings.SaveAsync(Path.Combine(options.DataDirectory, "settings.json")).ConfigureAwait(false);
         }

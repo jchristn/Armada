@@ -172,7 +172,8 @@ start_admiral() {
   "harbor": { "advertisedMcpBaseUrl": "http://127.0.0.1:${mcp}/mcp" },
   "syslogServers": [],
   "database": { "type": "Sqlite", "filename": "${dir}/data/armada.db" },
-  "telemetry": { "enabled": false, "prometheusEnabled": false }
+  "telemetry": { "enabled": false, "prometheusEnabled": false },
+  "weathertop": { "enabled": false }
 }
 JSON
     ( cd "${dir}" && exec env -i HOME="${dir}/home" USER="${USER:-e2e}" TMPDIR="${dir}/home" PATH="${dir}/fake:$(base_path)" \

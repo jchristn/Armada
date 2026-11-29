@@ -35,7 +35,7 @@
     "lokiEndpoint": null
   },
   "weathertop": {
-    "enabled": false,
+    "enabled": true,
     "baseUrl": "https://weathertop.info",
     "refreshIntervalMinutes": 60,
     "requestTimeoutSeconds": 15

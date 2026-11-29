@@ -6,8 +6,9 @@ namespace Armada.Core.Settings
     /// Optional Weathertop integration (ArmadaSettings.Weathertop). Weathertop (https://weathertop.info, MIT open source)
     /// publishes AI provider rate cards. When <see cref="Enabled"/> is true the Admiral downloads the rate cards with GET
     /// requests only, caches them in memory, and prices recorded token usage locally, so the usage views can show an
-    /// API-equivalent cost. Armada never sends usage, model names from usage, or token counts to Weathertop. Disabled by
-    /// default: no outbound request is made and the usage responses carry no cost fields. Every value applies live.
+    /// API-equivalent cost. Armada never sends usage, model names from usage, or token counts to Weathertop. Enabled by
+    /// default against the public instance; when disabled no outbound request is made and the usage responses carry no
+    /// cost fields. Every value applies live.
     /// </summary>
     public class WeathertopSettings
     {
@@ -39,9 +40,10 @@ namespace Armada.Core.Settings
         public const int MaximumRequestTimeoutSeconds = 120;
 
         /// <summary>
-        /// Whether rate cards are fetched and usage is priced. Default false.
+        /// Whether rate cards are fetched and usage is priced. Default true (the public instance at
+        /// <see cref="DefaultBaseUrl"/>); set false for an Admiral that must make no outbound request.
         /// </summary>
-        public bool Enabled { get; set; } = false;
+        public bool Enabled { get; set; } = true;
 
         /// <summary>
         /// Base URL of the Weathertop service, for example https://weathertop.info or http://weathertop:8000 for a local

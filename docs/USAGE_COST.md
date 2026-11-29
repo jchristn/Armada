@@ -2,8 +2,9 @@
 
 Armada can show what recorded token usage would cost at each provider's published API rates. The rates come from
 [Weathertop](https://weathertop.info), an MIT open source service that publishes AI provider rate cards. The
-integration is optional and **off by default**: while it is off, Armada makes no outbound request and the usage
-responses carry no cost (the new fields are null).
+integration is **on by default** against the public instance at `https://weathertop.info`. Turn it off
+(`Weathertop.Enabled` false) for an Admiral that must make no outbound request; while it is off, Armada makes no
+request to Weathertop and the usage responses carry no cost (the new fields are null).
 
 ## What is sent, and what is not
 
@@ -15,10 +16,12 @@ responses carry no cost (the new fields are null).
   cached rate cards.
 - The request carries a generic `User-Agent: Armada-Admiral` and nothing that identifies the installation.
 
-## Turning it on
+## Turning it off or pointing it elsewhere
 
-Dashboard: **Server** settings, section **Usage Cost (Weathertop)**: check **Show usage cost**, keep or change the
-URL, **Save Weathertop Settings**, then **Test connection**. The change applies immediately, without a restart.
+Dashboard: **Server** settings, section **Usage Cost (Weathertop)**: clear **Show usage cost** to turn it off, or keep
+it checked and change the URL (for example to a local Weathertop container), **Save Weathertop Settings**, then
+**Test connection**. The change applies immediately, without a restart. An Admiral upgraded from 1.5.0, or a settings
+file without a `weathertop` block, gets the default: on, against the public instance.
 
 Settings file (`settings.json`, or `docker/armada/armada.json` in Docker):
 
@@ -33,7 +36,7 @@ Settings file (`settings.json`, or `docker/armada/armada.json` in Docker):
 
 | Setting | Default | Rules |
 |---|---|---|
-| `Weathertop.Enabled` | `false` | Off makes no request and holds no rates. |
+| `Weathertop.Enabled` | `true` | Off makes no request and holds no rates. |
 | `Weathertop.BaseUrl` | `https://weathertop.info` | Absolute http or https URL without a query; a trailing slash is removed; blank restores the default. An invalid value is a 400 on `PUT /api/v1/settings`. |
 | `Weathertop.RefreshIntervalMinutes` | `60` | Clamped to 5..10080. |
 | `Weathertop.RequestTimeoutSeconds` | `15` | Clamped to 1..120. |

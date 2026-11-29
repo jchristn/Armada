@@ -288,9 +288,9 @@ Harbor on another machine. See [HARBOR.md](HARBOR.md).
 ## Optional: Weathertop rate cards
 
 The Admiral can show the API-equivalent cost of token usage, priced from [Weathertop](https://weathertop.info) rate
-cards ([USAGE_COST.md](USAGE_COST.md)). It is off by default (`weathertop.enabled: false` in `armada.json` and
-`armada.split.json`) and makes no outbound request while off. When on, it uses the public `https://weathertop.info`, so
-running Weathertop locally is optional.
+cards ([USAGE_COST.md](USAGE_COST.md)). It is on by default (`weathertop.enabled: true` in `armada.json` and
+`armada.split.json`) and uses the public `https://weathertop.info`, so running Weathertop locally is optional. Set
+`weathertop.enabled` to `false` for an Admiral that must make no outbound request.
 
 Both compose files define a `weathertop` service under the opt-in compose profile `weathertop`; a plain
 `docker compose up -d` does not start it. To run it locally:
@@ -300,8 +300,7 @@ cd docker/armada
 docker compose --profile weathertop up -d
 ```
 
-Then set `weathertop.baseUrl` to `http://weathertop:8000` and `weathertop.enabled` to `true` in `armada.json` (restart
-the Admiral), or do the same live in the dashboard (Server settings, Usage Cost (Weathertop), then Test connection).
+Then set `weathertop.baseUrl` to `http://weathertop:8000` in `armada.json` (restart the Admiral), or do the same live in the dashboard (Server settings, Usage Cost (Weathertop), then Test connection).
 The image name (`jchristn77/weathertop:latest`) and its port (8000) are marked `TODO(confirm image)` in the compose
 files until the published image is confirmed. The Admiral sends only GET requests for rate cards; usage is never sent.
 

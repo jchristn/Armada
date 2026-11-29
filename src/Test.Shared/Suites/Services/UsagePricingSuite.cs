@@ -41,10 +41,10 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(Case("settings_defaults_and_validation", "Weathertop settings: off by default, BaseUrl validated and trimmed, numbers clamped, persisted under Weathertop", TestTags.Positive, () =>
+            cases.Add(Case("settings_defaults_and_validation", "Weathertop settings: on by default against the public instance, BaseUrl validated and trimmed, numbers clamped, persisted under Weathertop", TestTags.Positive, () =>
             {
                 ArmadaSettings armada = new ArmadaSettings();
-                AssertFalse(armada.Weathertop.Enabled, "disabled by default");
+                AssertTrue(armada.Weathertop.Enabled, "enabled by default against the public instance");
                 AssertEqual("https://weathertop.info", armada.Weathertop.BaseUrl, "default base URL");
                 AssertEqual(60, armada.Weathertop.RefreshIntervalMinutes, "default interval");
                 AssertEqual(15, armada.Weathertop.RequestTimeoutSeconds, "default timeout");

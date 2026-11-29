@@ -65,6 +65,8 @@ namespace Test.Shared.Infrastructure
             settings.RuntimeLogins.ManagedRoot = Path.Combine(tempDirectory, "logins");
             settings.RuntimeLogins.VerificationEnabled = false;
             settings.RuntimeLogins.RenewalEnabled = false;
+            // Weathertop pricing is on by default against the public instance; a test server never reaches the internet.
+            settings.Weathertop.Enabled = false;
         }
     }
 }
