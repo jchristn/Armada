@@ -332,6 +332,18 @@ alone. `Unreachable` (a Harbor that is not connected) and `Error` quarantine not
 `RuntimeLogins.ExpiryWarningDays` (7 by default) raises a warning, and `/api/v1/health` reports signed-out and expiring
 logins as a warning rather than a failure.
 
+**A login that signs out between checks.** A launch does not wait for the schedule to notice. When a captain bound to a
+login exits with an authentication failure, or with a failure Armada cannot classify (Claude Code's "Please run /login"
+result carries no status or error type), the Admiral verifies that login at once, whether or not scheduled verification
+is enabled. If the login is now `SignedOut` or `Expired`, its captains are quarantined as above, the signed-out event
+and notification go out, and the mission goes back to `Pending` instead of being resumed on the same captain or failed.
+Routing then places it by its target: any other login the target allows (a runtime target such as "lowest usage Claude
+Code" picks another Claude login), or, for a strict login target, a wait with `LoginSignedOut`. The voyage is not halted
+and its queued missions are not cancelled. A mission re-routed this way counts one re-dispatch
+(`MaxNoOpRedispatchAttempts`, at least 3); once those are spent the failure is handled as before. If the probe finds the
+login still signed in, the ordinary recovery runs (one resume in place for an unclassified exit, a quarantine for an
+authentication failure).
+
 A missing directory is treated as signed out, not as a reason to fall back. If someone deletes
 `~/.armada/logins/rlg_abc123`, launches fail with `RuntimeLoginUnavailable` and Verify reports `SignedOut`. Armada will
 not quietly run that captain as the host default account instead.

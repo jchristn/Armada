@@ -196,6 +196,39 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Verify one login now, outside the schedule, as when a mission launched on it failed in a way that may mean it
+        /// signed out (UT-01). The probe records the observation and moves the login's captains through the sign-out
+        /// gate like a scheduled check; a login newly found signed out records the same event and notification. Runs
+        /// whether or not scheduled verification is enabled.
+        /// </summary>
+        /// <param name="loginId">Runtime login identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The login after the probe, or null when it does not exist or is not active.</returns>
+        /// <exception cref="ArgumentNullException">loginId is null or empty.</exception>
+        /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+        public async Task<RuntimeLogin?> VerifyNowAsync(string loginId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(loginId)) throw new ArgumentNullException(nameof(loginId));
+            RuntimeLogin? before = await _Database.RuntimeLogins.ReadAsync(loginId, token).ConfigureAwait(false);
+            if (before == null || !before.Active) return null;
+
+            DateTime now = _Time.GetUtcNow().UtcDateTime;
+            _LastAttemptUtc[loginId] = now;
+            RuntimeLogin after;
+            try
+            {
+                after = await _Operations.VerifyAsync(null, loginId, token).ConfigureAwait(false);
+            }
+            catch (KeyNotFoundException)
+            {
+                return null;
+            }
+
+            await ReportAsync(before.Status, after, now, token).ConfigureAwait(false);
+            return after;
+        }
+
+        /// <summary>
         /// Run one scheduled pass when <see cref="RuntimeLoginSettings.VerificationEnabled"/> is on: the same work as
         /// <see cref="RunOnceAsync"/>. With the schedule off nothing is probed and the method returns -1.
         /// </summary>

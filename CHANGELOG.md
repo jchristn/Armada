@@ -113,6 +113,13 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
   `ARMADA_HARBOR_HOME` when that is set. Adding a login or showing its sign-in commands no longer creates
   `~/.armada/logins/<id>`: the sign-in command creates the directory owner-only when it runs, and the terminal opener
   creates it before it starts (UX2-T20).
+- **A failed launch on a signed-out login re-routes the mission instead of halting the voyage.** A login that signed
+  out between scheduled checks (60 minutes by default) kept receiving missions: each failed with "Please run /login",
+  was resumed on the same captain, failed again, and halted the voyage, which cancelled its queued missions. Now an
+  authentication failure or unclassified exit of a captain bound to a login verifies that login at once; when it is
+  `SignedOut` or `Expired` its captains are quarantined, the signed-out event and notification go out, and the mission
+  returns to `Pending` to be routed under its target (another login for a runtime target, a `LoginSignedOut` wait for
+  a strict login target). The voyage keeps running. Re-routes count against `MaxNoOpRedispatchAttempts` (UT-01).
 - **A check that finds a login signed out records when it ran.** `LastVerifiedUtc` is now the time of the last check
   that answered (`SignedIn`, `SignedOut` or `Expired`), so surfaces no longer show "never checked" or an older
   sign-in's time after a verify finds the login signed out; `Unreachable` and `Error` leave it. A `SignedOut` result

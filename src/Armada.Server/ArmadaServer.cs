@@ -530,6 +530,11 @@ namespace Armada.Server
             };
             _RuntimeLoginOperations = loginOperations;
             _RuntimeLoginVerification = new RuntimeLoginVerificationService(loginOperations, _Database, _Settings.RuntimeLogins, _Logging);
+            // UT-01: a bound captain's failed launch re-checks its login at once instead of waiting for the next scheduled pass.
+            RuntimeLoginVerificationService launchVerifier = _RuntimeLoginVerification;
+            admiralService.OnVerifyCaptainLogin = (failedCaptain, verifyToken) => String.IsNullOrEmpty(failedCaptain.LoginId)
+                ? Task.FromResult<RuntimeLogin?>(null)
+                : launchVerifier.VerifyNowAsync(failedCaptain.LoginId, verifyToken);
             _RuntimeLoginVerification.OnNotification = (notifiedLogin, eventType) =>
             {
                 // Push RuntimeLogin: a sign-out reaches the owner's and the tenant admins' devices (expiry warnings stay
