@@ -227,6 +227,22 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, s.LocalLaunches, "did not fall back to the Admiral host");
             }));
 
+            cases.Add(CaseAsync("harbor_mux_error_event_is_the_reason", "A Mux turn on a Harbor that prints Mux's error event (endpoint_not_found) fails with that message and code, not only an exit code", TestTags.Negative, async () =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                using InProcessHarbor harbor = await s.ConnectHarborAsync("hbr_mux_error", Constants.DefaultTenantId, "usr_mux_error").ConfigureAwait(false);
+                Captain captain = await s.CreateCaptainAsync("mux-error", AgentRuntimeEnum.Mux).ConfigureAwait(false);
+
+                CaptainChatTurnResult result = await s.Chat.RunTurnAsync(s.TurnOptions(captain, "usr_mux_error")).ConfigureAwait(false);
+
+                AssertFalse(result.Response.Success, "the turn failed");
+                string error = result.Response.Error ?? String.Empty;
+                AssertContains("No endpoint named homedns-qwen was found in /home/u/.mux/endpoints.json.", error, "carries Mux's message");
+                AssertContains("endpoint_not_found", error, "carries Mux's code");
+                AssertEqual(1, harbor.Runner.LaunchSnapshot().Count, "it ran on the Harbor");
+            }));
+
             cases.Add(CaseAsync("ask_thread_pinned_harbor_runs_in_its_folder", "An Ask thread with a HarborId and WorkingDirectory runs every turn on that Harbor in that folder and tells the captain where it is", TestTags.Positive, async () =>
             {
                 using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
@@ -722,6 +738,8 @@ namespace Test.Shared.Suites.Services
                     string pi = StubAgentProcesses.WritePiStub(piDirectory);
                     File.WriteAllText(Path.Combine(piDirectory, "pi-replay.jsonl"), String.Join("\n", PiStreamFixtures.ToolCalls) + "\n");
                     harborRuntimes.Override(AgentRuntimeEnum.Pi, () => new PiRuntime(Logging) { ExecutablePath = missing ?? pi });
+                    string mux = ChatShimCli.WriteMuxEndpointNotFoundShim(Path.Combine(harborShims, "mux-stub"), HarborRecord);
+                    harborRuntimes.Override(AgentRuntimeEnum.Mux, () => new MuxRuntime(Logging) { ExecutablePath = missing ?? mux });
                 }
 
                 return await InProcessHarbor.ConnectAsync(
@@ -730,7 +748,7 @@ namespace Test.Shared.Suites.Services
                     tenantId,
                     userId,
                     harborRuntimes,
-                    new List<string> { "git", "ClaudeCode", "Codex", "Pi" },
+                    new List<string> { "git", "ClaudeCode", "Codex", "Pi", "Mux" },
                     Logging).ConfigureAwait(false);
             }
 

@@ -664,6 +664,11 @@ namespace Armada.Server
                 };
                 runtime.OnProcessExited += (pid, code) => exitSource.TrySetResult(code);
 
+                // Why a turn failed: the harness's own error (a Mux error event, a Codex error) or its last readable lines,
+                // so a failure says more than its exit code. Every stdout and stderr line arrives here, local or on a Harbor.
+                Armada.Core.Services.CaptainFailureReason failureReason = new Armada.Core.Services.CaptainFailureReason();
+                runtime.OnOutputReceived += (pid, line) => failureReason.Observe(line);
+
                 // Bind the captain's Armada MCP connection to the supplied session token. ApiEndpoint captains read the
                 // endpoint and token from the environment. Every CLI runtime (Claude Code, Codex, Gemini, Cursor, Mux,
                 // OpenCode, Pi) gets a per-launch override from CaptainThreadMcpPlanner that leaves the CLI's own login in
@@ -804,9 +809,12 @@ namespace Armada.Server
 
                 if (String.IsNullOrWhiteSpace(reply))
                 {
-                    return Failed(exitCode.HasValue && exitCode.Value != 0
+                    string noReply = exitCode.HasValue && exitCode.Value != 0
                         ? "The captain exited with code " + exitCode.Value + " before producing a response."
-                        : "The captain produced no response.");
+                        : "The captain produced no response.";
+                    string? why = failureReason.Reason;
+                    if (why != null) _Logging.Warn(_Header + "chat turn for captain " + captainId + " (" + captain.Runtime + ") failed: " + why);
+                    return Failed(Armada.Core.Services.CaptainFailureReason.Append(noReply, why));
                 }
 
                 // For non-Mux runtimes, lift the prompt-instructed <thinking> block out of the reply so it

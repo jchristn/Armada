@@ -95,7 +95,13 @@ namespace Armada.Core.Services
             bool expected = result.ExitCode != 0 && git.ExpectedExitCodes != null && git.ExpectedExitCodes.Contains(result.ExitCode);
             bool failed = result.TimedOut || (result.ExitCode != 0 && !expected);
 
-            HarborLogEntry entry = new HarborLogEntry(HarborLogDirection.Out, "Result: exit " + result.ExitCode + (result.TimedOut ? " (timed out)" : "") + " [req " + git.RequestId + "]");
+            // A failed command says why (its error output or the harness's own error), not only its exit code. A usage
+            // probe's output carries account details, so its log line keeps only the exit code.
+            string? reason = failed && !result.TimedOut && kind != HostCommandKindEnum.UsageProbe
+                ? CaptainFailureReason.Of(result.StandardError, result.StandardOutput)
+                : null;
+            string because = String.IsNullOrWhiteSpace(reason) ? "" : ": " + reason;
+            HarborLogEntry entry = new HarborLogEntry(HarborLogDirection.Out, "Result: exit " + result.ExitCode + (result.TimedOut ? " (timed out)" : "") + " [req " + git.RequestId + "]" + because);
             entry.Category = CategoryFor(kind);
             entry.Outcome = failed ? HarborLogOutcomeEnum.Failed : HarborLogOutcomeEnum.Ok;
             entry.Level = (kind == HostCommandKindEnum.Routine || kind == HostCommandKindEnum.UsageProbe) && !failed ? HarborLogLevelEnum.Detail : HarborLogLevelEnum.Summary;
@@ -109,7 +115,7 @@ namespace Armada.Core.Services
             else if (failed) outcome = "failed (exit " + result.ExitCode + ")";
             else if (expected) outcome = "exit " + result.ExitCode + " (expected)";
             else outcome = "exit 0";
-            entry.Summary = DescribeCommand(git, kind, entry) + " -> " + outcome;
+            entry.Summary = DescribeCommand(git, kind, entry) + " -> " + outcome + because;
             return entry;
         }
 
@@ -303,8 +309,9 @@ namespace Armada.Core.Services
         /// <param name="exitCode">Exit code.</param>
         /// <param name="durationMs">Runtime in milliseconds.</param>
         /// <param name="timeToFirstOutputMs">Time to first output in milliseconds, or null.</param>
+        /// <param name="reason">Why a failed job failed (the harness's error or last output lines), or null.</param>
         /// <returns>The entry.</returns>
-        public HarborLogEntry Exited(HarborLaunchRequest launch, int exitCode, long durationMs, long? timeToFirstOutputMs)
+        public HarborLogEntry Exited(HarborLaunchRequest launch, int exitCode, long durationMs, long? timeToFirstOutputMs, string? reason = null)
         {
             if (launch == null) throw new ArgumentNullException(nameof(launch));
             lock (_Lock)
@@ -319,12 +326,14 @@ namespace Armada.Core.Services
 
             HarborLogEntry entry = JobEntry(launch.JobId, "Exited job " + launch.JobId + " (code " + exitCode
                 + ", runtime " + HarborLogFormat.Duration(durationMs)
-                + (timeToFirstOutputMs.HasValue ? ", first output " + HarborLogFormat.Duration(timeToFirstOutputMs.Value) : "") + ")", false);
+                + (timeToFirstOutputMs.HasValue ? ", first output " + HarborLogFormat.Duration(timeToFirstOutputMs.Value) : "") + ")"
+                + (exitCode != 0 && !String.IsNullOrWhiteSpace(reason) ? ": " + reason : ""), false);
             entry.Outcome = exitCode == 0 ? HarborLogOutcomeEnum.Ok : HarborLogOutcomeEnum.Failed;
             entry.Summary = TitleOf(launch.JobId)
                 + (exitCode == 0 ? " exited ok" : " exited with code " + exitCode)
                 + " in " + HarborLogFormat.Duration(durationMs)
-                + (timeToFirstOutputMs.HasValue ? " (first output " + HarborLogFormat.Duration(timeToFirstOutputMs.Value) + ")" : "");
+                + (timeToFirstOutputMs.HasValue ? " (first output " + HarborLogFormat.Duration(timeToFirstOutputMs.Value) + ")" : "")
+                + (exitCode != 0 && !String.IsNullOrWhiteSpace(reason) ? ": " + reason : "");
             ForgetJob(launch.JobId);
             return entry;
         }

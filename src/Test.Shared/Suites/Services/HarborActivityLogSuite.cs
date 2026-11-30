@@ -211,6 +211,45 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("failed_job_and_command_say_why", "A failed job's exit line carries the harness's own error (a Mux error event) and a failed command's result carries its error output; a usage probe keeps only its exit code", TestTags.Positive, () =>
+            {
+                string muxError = "{\"contractVersion\":2,\"eventType\":\"error\",\"code\":\"endpoint_not_found\",\"message\":\"No endpoint named 'homedns-qwen3-8-27b' was found in /home/u/.mux/endpoints.json.\",\"failureCategory\":\"configuration\"}";
+                CaptainFailureReason reason = new CaptainFailureReason();
+                reason.Observe("{\"contractVersion\":2,\"eventType\":\"run_started\"}");
+                reason.Observe(muxError);
+                reason.Observe("trailing noise");
+                AssertEqual("No endpoint named 'homedns-qwen3-8-27b' was found in /home/u/.mux/endpoints.json. (endpoint_not_found)", reason.Reason);
+
+                Scenario s = new Scenario();
+                HarborLaunchRequest ask = new HarborLaunchRequest { JobId = "job-ask-2", Runtime = "Mux", JobKind = "AskTurn", ScratchWorkingDirectory = true };
+                s.Log.Add(s.Classifier.Launch(ask, "/tmp/armada-harbor/scratch/job-ask-2", DateTime.UtcNow));
+                s.Log.Add(s.Classifier.Started(ask, 4243));
+                HarborLogEntry exited = s.Classifier.Exited(ask, 1, 166, 163, reason.Reason);
+                AssertContains("Ask turn exited with code 1 in 166ms (first output 163ms): No endpoint named 'homedns-qwen3-8-27b'", exited.Summary);
+                AssertContains("(endpoint_not_found)", exited.Message);
+                AssertFalse(s.Classifier.Exited(ask, 0, 166, 163, "ignored").Summary.Contains("ignored", StringComparison.Ordinal), "a clean exit has no reason");
+
+                string probe = "{\"success\":false,\"errorCode\":\"endpoint_not_found\",\"failureCategory\":\"configuration\",\"errorMessage\":\"No endpoint named 'x' was found.\"}";
+                HarborGitRequest work = new HarborGitRequest { RequestId = "r-probe", Kind = HostCommandKindEnum.Command, Executable = "mux", Arguments = new List<string> { "probe", "--output-format", "json" } };
+                HarborLogEntry probed = s.Classifier.GitResult(work, new HostCommandResult { ExitCode = 1, StandardOutput = probe + "\n" });
+                AssertContains("Result: exit 1 [req r-probe]: No endpoint named 'x' was found. (endpoint_not_found)", probed.Message);
+                AssertContains("failed (exit 1): No endpoint named 'x' was found.", probed.Summary);
+
+                HarborGitRequest git = new HarborGitRequest { RequestId = "r-git", WorkingDirectory = "/repo", Arguments = new List<string> { "checkout", "nope" } };
+                HarborLogEntry gitFailed = s.Classifier.GitResult(git, new HostCommandResult { ExitCode = 1, StandardError = "error: pathspec 'nope' did not match any file(s) known to git\n" });
+                AssertContains("failed (exit 1): error: pathspec 'nope' did not match", gitFailed.Summary);
+                AssertFalse(s.Classifier.GitResult(git, new HostCommandResult { ExitCode = 0, StandardError = "warning: x" }).Summary.Contains("warning", StringComparison.Ordinal), "a success has no reason");
+
+                HarborGitRequest usage = new HarborGitRequest { RequestId = "r-usage", Kind = HostCommandKindEnum.UsageProbe, Executable = "claude", Arguments = new List<string> { "auth", "status" } };
+                HarborLogEntry usageFailed = s.Classifier.GitResult(usage, new HostCommandResult { ExitCode = 1, StandardOutput = "account person@example.com" });
+                AssertFalse(usageFailed.Message.Contains("example.com", StringComparison.Ordinal), "a usage probe's output stays out of the log");
+
+                AssertEqual("The captain exited with code 1 before producing a response: boom.", CaptainFailureReason.Append("The captain exited with code 1 before producing a response.", "boom"));
+                AssertEqual("No reply.", CaptainFailureReason.Append("No reply.", null));
+                AssertEqual("err two", CaptainFailureReason.Of("err two\n", "{\"eventType\":\"run_started\"}"));
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("paths_are_shortened", "The summary shows a dock as vessel/short mission, a scratch directory as scratch, a checkout as its vessel, and the home folder as ~", TestTags.Positive, () =>
             {
                 string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

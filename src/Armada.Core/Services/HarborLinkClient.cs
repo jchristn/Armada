@@ -992,6 +992,9 @@ namespace Armada.Core.Services
             // Every callback below outlives this session: they report through the shared job state and outbox, never
             // through this session's link, so a job that keeps running through a link drop still reports to the Admiral.
             HarborJobState jobs = _JobState;
+
+            // Why the job failed, when it does: the harness's own error or its last readable lines, for the exit log line.
+            CaptainFailureReason failureReason = new CaptainFailureReason();
             jobs.SetActivityHandler(jobId, activity =>
             {
                 // Structured output counts as output for the time to first output: a captain that streams its work has
@@ -1018,6 +1021,7 @@ namespace Armada.Core.Services
                         System.Threading.Interlocked.CompareExchange(ref firstOutputElapsedTicks, _Time.GetElapsedTime(started).Ticks, -1);
                         bool readable = stream == HarborOutputStreamEnum.Stderr || (stream == HarborOutputStreamEnum.Stdout && !stdoutIsProtocol);
                         if (readable) jobs.UpdateLiveJob(jobId, job => job.AddRecentLine(data));
+                        if (stream == HarborOutputStreamEnum.Stdout || stream == HarborOutputStreamEnum.Stderr) failureReason.Observe(data);
                         jobs.Outbox.Add(new HarborOutput { JobId = launch.JobId, Stream = stream, Data = data });
                     },
                     exitCode =>
@@ -1043,7 +1047,7 @@ namespace Armada.Core.Services
                             DiscoveredContextSource = discovered ? inference!.DiscoveredContextSource : null
                         });
                         jobs.RemoveLiveJob(launch.JobId);
-                        LogEntry(_LogClassifier.Exited(launch, exitCode, durationMs, ttftMs));
+                        LogEntry(_LogClassifier.Exited(launch, exitCode, durationMs, ttftMs, exitCode == 0 ? null : failureReason.Reason));
                     },
                     token).ConfigureAwait(false);
             }

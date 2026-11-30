@@ -11,6 +11,13 @@ on 2026-11-30; the 1.6.0 installers and release page (tag on `f541a857e`) do not
 
 ### Fixed
 
+- **A failed Ask turn said only "The captain exited with code 1 before producing a response."** The turn now carries the
+  harness's own error: a Mux `error` event (for example `No endpoint named 'homedns-qwen3-8-27b' was found in
+  ~/.mux/endpoints.json. (endpoint_not_found)`), a Codex `error` event, or else the captain's last few readable output
+  lines. The Ask page, the REST turn result and the Admiral log show it. On a Harbor, the job's exit line ("Ask turn
+  exited with code 1 in 166ms: ...") and a failed command's result line (for example `mux probe` -> `failed (exit 1):
+  ...`) carry the same reason. Usage probe output stays out of the Harbor log because it holds account details. The
+  Harbor part needs a new Harbor build.
 - **"Sign-in expires soon" on every renewed Claude Code login, with nothing to do about it.** After each usage pass (every
   15 minutes for a login with a bound captain) the host reported the access token's expiry, a few hours away, as the
   login's expiry, so every renewed Claude login sat inside the 7-day warning. The usage probe and idle renewal now

@@ -71,6 +71,22 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// A Mux stand-in whose endpoint does not exist: it prints Mux's error event (endpoint_not_found) on stdout and
+        /// nothing else, as 'mux print --output-format jsonl' does before it contacts a model.
+        /// </summary>
+        /// <param name="directory">Directory to write the shim into.</param>
+        /// <param name="recordDirectory">Directory the shim records into.</param>
+        /// <returns>Path of the shim executable.</returns>
+        public static string WriteMuxEndpointNotFoundShim(string directory, string recordDirectory)
+        {
+            List<string> events = new List<string>
+            {
+                "{\"contractVersion\":2,\"eventType\":\"error\",\"code\":\"endpoint_not_found\",\"errorCode\":\"endpoint_not_found\",\"message\":\"No endpoint named homedns-qwen was found in /home/u/.mux/endpoints.json.\",\"failureCategory\":\"configuration\"}"
+            };
+            return WriteShim(directory, "mux", recordDirectory, events, null, null, false);
+        }
+
+        /// <summary>
         /// A stand-in that records its launch and then keeps running (about two minutes) until it is killed.
         /// </summary>
         /// <param name="directory">Directory to write the shim into.</param>
