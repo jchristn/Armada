@@ -108,8 +108,10 @@ export default function RuntimeLoginDetail() {
   useEffect(() => { listHarbors().then(setHarbors).catch(() => setHarbors([])); }, []);
   useLiveRefresh(['login.', 'captain.'], () => { void load(); void loadCaptains(); });
 
-  // A login that cannot run shows its sign-in command right on the page, for admins who can run it.
-  const needsSignIn = !!login && canWrite && login.mode !== 'ApiKey' && login.mode !== 'HostDefault' && (login.status === 'SignedOut' || login.status === 'Expired' || login.status === 'Unverified');
+  // A login that cannot run, or whose sign-in ends soon (renewal cannot extend it), shows its sign-in command right on
+  // the page, for admins who can run it.
+  const needsSignIn = !!login && canWrite && login.mode !== 'ApiKey' && login.mode !== 'HostDefault'
+    && (login.status === 'SignedOut' || login.status === 'Expired' || login.status === 'Unverified' || loginAttention(login) === 'expiring');
   useEffect(() => {
     if (!needsSignIn || !login) { setSignIn(null); return; }
     let live = true;
@@ -193,6 +195,7 @@ export default function RuntimeLoginDetail() {
           <strong>{login.status === 'Unverified' && !attention ? t('Never verified: Armada has not confirmed this login yet.') : t(LOGIN_ATTENTION_TEXT[attention!])}</strong>
           {login.statusDetail && <span>{login.statusDetail}</span>}
           {attention === 'expiring' && login.loginExpiresUtc && <span>{t('Expires {{time}}.', { time: formatDateTime(login.loginExpiresUtc) })}</span>}
+          {attention === 'expiring' && <span>{t('Renewing the access token does not extend it. Sign in again before then to keep its captains running.')}</span>}
           {signIn && (
             <div className="login-detail-recovery">
               <SignInCommands signIn={signIn} runtime={login.runtime} canManage={canWrite} />

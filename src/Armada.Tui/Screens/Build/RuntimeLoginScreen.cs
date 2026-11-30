@@ -200,6 +200,11 @@ namespace Armada.Tui.Screens.Build
                 if (login.Status != RuntimeLoginStatusEnum.Unverified && _Captains.Count > 0)
                     Overview.Row("Waiting", EntityUi.T(Context, "{{count}} captain(s) wait for this sign-in: {{names}}", "count", _CaptainTotal, "names", String.Join(", ", _Captains.Select(c => c.Name))), t => t.Warning);
             }
+            else if (RuntimeLoginText.ExpiresSoon(login, DateTime.UtcNow) && login.Mode == RuntimeLoginModeEnum.ConfigDirectory)
+            {
+                Overview.Row("Needs attention", T("Sign-in expires soon") + ". " + T("Renewing the access token does not extend it. Sign in again before then to keep its captains running."), t => t.Warning);
+                Overview.Row("Next step", T("Run the sign-in command on the login's host (Sign-in tab), then press v to verify."), t => t.Warning);
+            }
             Overview.Row("Harness", CaptainForm.RuntimeLabel(login.Runtime));
             string platform = RuntimeLoginText.PlatformWords(login.HostPlatform);
             Overview.Row("Host", RuntimeLoginText.HostOf(login, _HarborNames) + (platform.Length == 0 ? "" : " (" + platform + ")"));

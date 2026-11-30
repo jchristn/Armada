@@ -79,6 +79,14 @@ describe('Login detail page', () => {
     expect(await screen.findByText('CLAUDE_CONFIG_DIR=~/.armada/logins/rlg_1 claude')).toBeInTheDocument();
   });
 
+  it('shows the sign-in command while a sign-in expires soon and says renewal cannot extend it', async () => {
+    vi.mocked(getRuntimeLogin).mockResolvedValue(login({ loginExpiresUtc: new Date(Date.now() + 2 * 86400000).toISOString() }));
+    renderAt();
+    expect(await screen.findByText('Sign-in expires soon')).toBeInTheDocument();
+    expect(screen.getByText('Renewing the access token does not extend it. Sign in again before then to keep its captains running.')).toBeInTheDocument();
+    expect(await screen.findByText('CLAUDE_CONFIG_DIR=~/.armada/logins/rlg_1 claude')).toBeInTheDocument();
+  });
+
   it('marks a never verified login and an expired one', async () => {
     vi.mocked(getRuntimeLogin).mockResolvedValue(login({ status: 'Unverified', accountEmail: null, lastVerifiedUtc: null }));
     renderAt();

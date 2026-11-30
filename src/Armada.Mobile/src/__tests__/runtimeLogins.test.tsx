@@ -227,6 +227,15 @@ describe('Login detail', () => {
     expect(screen.getByText('• Sign in as work@example.net.')).toBeTruthy();
   });
 
+  it('opens the sign-in command while a sign-in expires soon and says renewal cannot extend it', async () => {
+    api.getRuntimeLogin.mockResolvedValue({ ...PERSONAL, loginExpiresUtc: new Date(Date.now() + 2 * 86400000).toISOString() });
+    api.getRuntimeLoginSignIn.mockResolvedValue(SIGN_IN);
+    await renderScreen(<RuntimeLoginDetailScreen id="rlg_personal" />);
+    expect(await screen.findByTestId('login-detail-attention')).toBeTruthy();
+    expect(screen.getByText(/Renewing the access token does not extend it\./)).toBeTruthy();
+    expect(await screen.findByTestId('login-signin-command')).toBeTruthy();
+  });
+
   it('sets an API key through a secure field and shows only the preview', async () => {
     api.getRuntimeLogin.mockResolvedValue(CODEX);
     api.setRuntimeLoginApiKey.mockResolvedValue({ loginId: 'rlg_codex', hasApiKey: true, apiKeyPreview: 'wxyz', apiKeyUpdatedUtc: NOW });

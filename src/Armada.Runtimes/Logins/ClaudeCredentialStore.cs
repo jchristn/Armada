@@ -111,6 +111,21 @@ namespace Armada.Runtimes.Logins
         }
 
         /// <summary>
+        /// When a parsed login's sign-in ends for good: the end of its refresh chain (<c>refreshTokenExpiresAt</c>), which
+        /// Claude Code reports as <c>loginExpiresAt</c> and which renewing the access token does not move. Null when the
+        /// login records no such date. Never the access token's expiry, which is hours away and renewed in the background.
+        /// </summary>
+        /// <param name="document">Parsed document, or null.</param>
+        /// <returns>The end of the sign-in in UTC, or null.</returns>
+        public static DateTime? SignInEndOf(ClaudeCredentialDocument? document)
+        {
+            long? end = document?.ClaudeAiOauth?.RefreshTokenExpiresAt;
+            if (!end.HasValue || end.Value <= 0) return null;
+            try { return DateTimeOffset.FromUnixTimeMilliseconds(end.Value).UtcDateTime; }
+            catch (ArgumentOutOfRangeException) { return null; }
+        }
+
+        /// <summary>
         /// Read the saved login file of a directory, trimmed, or null when it does not exist, is a symbolic link or reparse
         /// point (ML-13.7: a link could hand this login another account's refresh token), or is larger than
         /// <see cref="MaximumCredentialBytes"/>.

@@ -373,6 +373,16 @@ alone. `Unreachable` (a Harbor that is not connected) and `Error` quarantine not
 `RuntimeLogins.ExpiryWarningDays` (7 by default) raises a warning, and `/api/v1/health` reports signed-out and expiring
 logins as a warning rather than a failure.
 
+**Sign-in expires soon.** A login's Expires date is when the sign-in itself ends: for Claude Code, the end of the
+refresh chain that `claude auth status` reports as `loginExpiresAt`, usually about 30 days after you signed in (and up to
+3 days earlier than shown). Idle renewal refreshes the access token every few hours but cannot move this date. So when
+a login shows "Sign-in expires soon", sign it in again on its host before that date: the Logins list offers "Sign in
+again" on the row, and the login's page (dashboard, mobile and `armada tui`) shows the sign-in command, then Verify.
+Signing in again starts a new chain, and the captains keep running throughout. Before the fix that ships after 1.6.0,
+Armada stored the access token's expiry here after each usage pass, so every renewed Claude login read "expires soon"
+within hours; after upgrading, Verify (or the next scheduled check) replaces that value with the real date. A login on
+a Harbor reports the real date once that Harbor runs the fixed version.
+
 **A login that signs out between checks.** A launch does not wait for the schedule to notice. When a captain bound to a
 login exits with an authentication failure, or with a failure Armada cannot classify (Claude Code's "Please run /login"
 result carries no status or error type), the Admiral verifies that login at once, whether or not scheduled verification

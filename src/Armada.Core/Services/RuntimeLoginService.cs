@@ -295,7 +295,10 @@ namespace Armada.Core.Services
             if (observation.AccountEmail != null) existing.AccountEmail = observation.AccountEmail;
             if (observation.AccountOrganization != null) existing.AccountOrganization = observation.AccountOrganization;
             if (observation.AccountPlan != null) existing.AccountPlan = observation.AccountPlan;
-            if (observation.LoginExpiresUtc.HasValue) existing.LoginExpiresUtc = observation.LoginExpiresUtc;
+            // A signed-in answer states the expiry outright, so take it even when it is null: an older Armada stored the
+            // access token's expiry (hours away) here, and only a fresh check can clear it. Other answers keep what was known.
+            if (observation.Status == RuntimeLoginStatusEnum.SignedIn) existing.LoginExpiresUtc = observation.LoginExpiresUtc;
+            else if (observation.LoginExpiresUtc.HasValue) existing.LoginExpiresUtc = observation.LoginExpiresUtc;
             if (observation.HostPlatform != HostPlatformEnum.Unknown) existing.HostPlatform = observation.HostPlatform;
             if (IsCompletedCheck(observation.Status)) existing.LastVerifiedUtc = observation.ObservedUtc;
             if (observation.Status == RuntimeLoginStatusEnum.SignedOut) existing.LoginExpiresUtc = null;

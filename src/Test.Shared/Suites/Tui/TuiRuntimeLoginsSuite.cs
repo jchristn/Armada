@@ -258,6 +258,23 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "expiring_sign_in_next_step", "A signed-in login whose sign-in ends soon says renewal cannot extend it and gives the sign-in next step; one ending later does not", () =>
+            {
+                DateTime now = DateTime.UtcNow;
+                RuntimeLogin soon = new RuntimeLogin { Name = "soon", Status = RuntimeLoginStatusEnum.SignedIn, LoginExpiresUtc = now.AddDays(2) };
+                AssertTrue(RuntimeLoginText.ExpiresSoon(soon, now), "two days out is soon");
+                AssertFalse(RuntimeLoginText.ExpiresSoon(new RuntimeLogin { Name = "later", Status = RuntimeLoginStatusEnum.SignedIn, LoginExpiresUtc = now.AddDays(25) }, now), "25 days out is not");
+                AssertFalse(RuntimeLoginText.ExpiresSoon(new RuntimeLogin { Name = "out", Status = RuntimeLoginStatusEnum.SignedOut, LoginExpiresUtc = now.AddDays(2) }, now), "a signed-out login has its own next step");
+                StubHttpHandler stub = RuntimeLoginFixtures.Stub();
+                string json = RuntimeLoginFixtures.Login("rlg_personal", "personal", "ClaudeCode", "personal@example.com", "SignedIn");
+                stub.Json("GET", "/api/v1/runtime-logins/rlg_personal", "{\"LoginExpiresUtc\":\"" + now.AddDays(2).ToString("o") + "\"," + json.Substring(1));
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/captains/logins/rlg_personal", stub))
+                {
+                    AssertTrue(host.WaitForText("Renewing the access token does not extend it."), "attention row\n" + host.Screen());
+                    AssertTrue(host.Screen().Contains("Run the sign-in command on the login's host", StringComparison.Ordinal), "next step\n" + host.Screen());
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "text_helpers", "Usage bars, status words, host labels, and window selection", () =>
             {
                 AssertEqual("####-  19%", RuntimeLoginText.LeftBar(81), "left bar fills with what is used, says what is left");

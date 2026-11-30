@@ -506,6 +506,24 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(Math.Abs((unreachable!.LastVerifiedUtc!.Value - checkedOut).TotalSeconds) < 1, "a probe that could not reach the host did not check the login");
             }));
 
+            cases.Add(CaseAsync("signed_in_check_replaces_stale_expiry", "A signed-in check states the expiry outright: a stale value (an access token's, hours away) is replaced, and cleared when the check reports none; other checks keep it", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RuntimeLoginService service = NewService(testDb.Driver);
+                RuntimeLogin login = await service.CreateAsync(NewLogin("ten_svc_exp", "personal@example.com", AgentRuntimeEnum.ClaudeCode, null)).ConfigureAwait(false);
+                DateTime seen = new DateTime(2026, 11, 30, 8, 0, 0, DateTimeKind.Utc);
+                await service.RecordObservationAsync("ten_svc_exp", login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.SignedIn, LoginExpiresUtc = seen.AddHours(8), ObservedUtc = seen }).ConfigureAwait(false);
+
+                await service.RecordObservationAsync("ten_svc_exp", login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.SignedIn, LoginExpiresUtc = seen.AddDays(28), ObservedUtc = seen.AddMinutes(5) }).ConfigureAwait(false);
+                AssertEqual(seen.AddDays(28), (await service.ReadAsync("ten_svc_exp", login.Id).ConfigureAwait(false))!.LoginExpiresUtc, "the reported sign-in end replaces the stale value");
+
+                await service.RecordObservationAsync("ten_svc_exp", login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.Unreachable, ObservedUtc = seen.AddMinutes(10) }).ConfigureAwait(false);
+                AssertEqual(seen.AddDays(28), (await service.ReadAsync("ten_svc_exp", login.Id).ConfigureAwait(false))!.LoginExpiresUtc, "a check that did not reach the host keeps it");
+
+                await service.RecordObservationAsync("ten_svc_exp", login.Id, new RuntimeLoginObservation { Status = RuntimeLoginStatusEnum.SignedIn, ObservedUtc = seen.AddMinutes(15) }).ConfigureAwait(false);
+                AssertNull((await service.ReadAsync("ten_svc_exp", login.Id).ConfigureAwait(false))!.LoginExpiresUtc, "a signed-in check that reports no expiry clears it");
+            }));
+
             cases.Add(CaseAsync("harbor_delete_marks_logins_unreachable", "Deleting a Harbor keeps its logins and marks them Unreachable", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

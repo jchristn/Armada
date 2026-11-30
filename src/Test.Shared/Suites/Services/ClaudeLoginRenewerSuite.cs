@@ -57,7 +57,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(saved.ExpiresAt >= before + 28800L * 1000 && saved.ExpiresAt <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 28800L * 1000, "expiresAt is now plus expires_in");
                 AssertEqual("max", saved.SubscriptionType, "fields the renewer does not change are kept");
                 AssertEqual(LoginTestDirectory.ReadFile(directory), keychain.Items[ClaudeCredentialStore.ServiceName(directory)], "the scoped Keychain item matches the file");
-                AssertNotNull(report.LoginExpiresUtc, "the new expiry is reported");
+                AssertNull(report.LoginExpiresUtc, "no refresh chain end is stored, so no sign-in end is reported (never the access token's expiry)");
                 AssertFalse(JsonSerializer.Serialize(report).Contains("synthetic", StringComparison.Ordinal), "the report carries no token material");
             });
 
@@ -71,6 +71,31 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(RuntimeLoginRenewalOutcomeEnum.NotNeeded, report.Outcome);
                 AssertEqual(0, handler.Requests.Count);
                 AssertFalse(report.Attempted, "a fresh check is not a renewal attempt");
+            });
+
+            Add(cases, "report_carries_sign_in_end_not_token_expiry", "A renewal and a fresh check report when the sign-in ends (refreshTokenExpiresAt), kept through a refresh unless the server sends a new one, never the access token's expiry", async token =>
+            {
+                using LoginTestDirectory root = new LoginTestDirectory();
+                string directory = root.Login("chain");
+                long chainEnd = DateTimeOffset.UtcNow.AddDays(25).ToUnixTimeMilliseconds();
+                DateTime chainEndUtc = DateTimeOffset.FromUnixTimeMilliseconds(chainEnd).UtcDateTime;
+                LoginTestDirectory.WriteFile(directory, WithChainEnd(LoginTestDirectory.Claude("chain", InMinutes(120)), chainEnd));
+                RuntimeLoginRenewalReport fresh = await Renewer(new RuntimeLoginLeases(), null, Grant("synthetic-x", null, 100)).RenewIfDueAsync(LoginId, directory, 30, null, token).ConfigureAwait(false);
+                AssertEqual(RuntimeLoginRenewalOutcomeEnum.NotNeeded, fresh.Outcome);
+                AssertEqual(chainEndUtc, fresh.LoginExpiresUtc, "a fresh check reports the sign-in end");
+
+                LoginTestDirectory.WriteFile(directory, WithChainEnd(LoginTestDirectory.Claude("chain", InMinutes(10)), chainEnd));
+                RuntimeLoginRenewalReport kept = await Renewer(new RuntimeLoginLeases(), null, Grant("synthetic-new", "synthetic-new-refresh", 28800)).RenewIfDueAsync(LoginId, directory, 30, null, token).ConfigureAwait(false);
+                AssertEqual(RuntimeLoginRenewalOutcomeEnum.Renewed, kept.Outcome);
+                AssertEqual(chainEndUtc, kept.LoginExpiresUtc, "renewing the access token does not move the sign-in end");
+                AssertTrue(kept.LoginExpiresUtc!.Value > DateTime.UtcNow.AddDays(7), "not the new access token's expiry, eight hours out");
+
+                LoginTestDirectory.WriteFile(directory, WithChainEnd(LoginTestDirectory.Claude("chain", InMinutes(10)), chainEnd));
+                FakeOAuthHandler extended = new FakeOAuthHandler { Respond = (uri, body) => FakeOAuthHandler.Json(HttpStatusCode.OK, "{\"access_token\":\"synthetic-ext\",\"refresh_token\":\"synthetic-ext-refresh\",\"expires_in\":28800,\"refresh_token_expires_in\":2592000,\"token_type\":\"Bearer\"}") };
+                DateTime before = DateTime.UtcNow;
+                RuntimeLoginRenewalReport moved = await Renewer(new RuntimeLoginLeases(), null, extended).RenewIfDueAsync(LoginId, directory, 30, null, token).ConfigureAwait(false);
+                AssertEqual(RuntimeLoginRenewalOutcomeEnum.Renewed, moved.Outcome);
+                AssertTrue(moved.LoginExpiresUtc >= before.AddDays(30).AddSeconds(-1) && moved.LoginExpiresUtc <= DateTime.UtcNow.AddDays(30).AddSeconds(1), "a chain end the server sends is reported");
             });
 
             Add(cases, "rejected_by_usage_renews_before_expiry", "A 401 from the usage endpoint renews a sign-in that has not reached its lead time", async token =>
@@ -256,6 +281,11 @@ namespace Test.Shared.Suites.Services
         private static long InMinutes(int minutes)
         {
             return DateTimeOffset.UtcNow.AddMinutes(minutes).ToUnixTimeMilliseconds();
+        }
+
+        private static string WithChainEnd(string credential, long refreshTokenExpiresAt)
+        {
+            return credential.Replace("\"scopes\":", "\"refreshTokenExpiresAt\":" + refreshTokenExpiresAt.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"scopes\":", StringComparison.Ordinal);
         }
 
         private static FakeOAuthHandler Grant(string accessToken, string? refreshToken, long expiresIn)

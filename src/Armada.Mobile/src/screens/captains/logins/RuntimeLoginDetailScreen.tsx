@@ -87,7 +87,8 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
   useLiveRefresh(['login.', 'captain.', 'usage.'], () => { void query.reload(); void usage.reload(); void captains.reload(); });
 
   const login = query.data?.login ?? null;
-  const needsSignIn = !!login && loginNeedsSignIn(login);
+  // A sign-in that ends soon needs the same fix before it ends: renewal refreshes the access token, not the sign-in.
+  const needsSignIn = !!login && (loginNeedsSignIn(login) || (login.mode === 'ConfigDirectory' && loginAttention(login) === 'expiring'));
   const showSignIn = canWrite && !!login && login.mode !== 'ApiKey';
   // Open by default while the login needs signing in; the operator can still fold it away.
   const signInWanted = showSignIn && (signInOpen ?? needsSignIn);
@@ -211,6 +212,7 @@ export function RuntimeLoginDetailScreen({ id, embedded }: RuntimeLoginDetailScr
           message={[
             login.statusDetail,
             attention === 'expiring' && login.loginExpiresUtc ? t('Expires {{time}}.', { time: formatDateTime(login.loginExpiresUtc) }) : null,
+            attention === 'expiring' ? t('Renewing the access token does not extend it. Sign in again before then to keep its captains running.') : null,
             canWrite ? null : t('Ask a tenant administrator to sign it in again.'),
           ].filter(Boolean).join(' ') || undefined}
           testID="login-detail-attention"

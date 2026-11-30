@@ -230,6 +230,22 @@ describe('Logins tab', () => {
     expect(within(table).getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/captains/logins/rlg_2');
   });
 
+  it('offers Sign in again next to a sign-in that expires soon, not only after it has ended', async () => {
+    const soon = new Date(Date.now() + 2 * 86400000).toISOString();
+    const later = new Date(Date.now() + 25 * 86400000).toISOString();
+    vi.mocked(listRuntimeLogins).mockResolvedValue(page([
+      login({ id: 'rlg_soon', name: 'Soon', accountEmail: 'soon@example.com', loginExpiresUtc: soon }),
+      login({ id: 'rlg_later', name: 'Later', accountEmail: 'later@example.com', loginExpiresUtc: later }),
+    ]));
+    renderTab();
+    const table = await screen.findByRole('table', { name: 'Logins' });
+    await within(table).findByText('soon@example.com');
+    expect(within(table).getByText('Sign-in expires soon')).toBeInTheDocument();
+    const links = within(table).getAllByRole('link', { name: 'Sign in again' });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', '/captains/logins/rlg_soon');
+  });
+
   it('opens already filtered by the status in the URL', async () => {
     vi.mocked(listRuntimeLogins).mockResolvedValue(page([login()]));
     render(

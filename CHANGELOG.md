@@ -6,6 +6,19 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- **"Sign-in expires soon" on every renewed Claude Code login, with nothing to do about it.** After each usage pass (every
+  15 minutes for a login with a bound captain) the host reported the access token's expiry, a few hours away, as the
+  login's expiry, so every renewed Claude login sat inside the 7-day warning. The usage probe and idle renewal now
+  report when the sign-in itself ends (the refresh chain, `refreshTokenExpiresAt`, which Claude Code reports as
+  `loginExpiresAt` and renewal does not move), and a signed-in check now replaces a stored expiry even when it reports
+  none, so Verify clears the stale value. When a sign-in really does end soon, the dashboard Logins list offers "Sign in
+  again" on the row, the login page on the dashboard and mobile opens the sign-in command, and the TUI login page gives
+  the next step, each saying that renewal cannot extend it. Tests: Services.ClaudeLoginRenewer
+  `report_carries_sign_in_end_not_token_expiry`, Services.RuntimeLoginService `signed_in_check_replaces_stale_expiry`,
+  Tui.RuntimeLogins `expiring_sign_in_next_step`, and the dashboard and mobile login page tests.
+
 ### Dashboard
 
 - **Captain Usage names accounts and captains** (`cdbc43ad0`). The Limit utilization legend used to read

@@ -142,7 +142,8 @@ namespace Armada.Runtimes.Usage
                 if (renewal == null)
                 {
                     ClaudeStoredLogin? after = await UsageCredentialReader.ClaudeAsync(directory, _Keychain, token).ConfigureAwait(false);
-                    DateTime? expires = after?.Freshness > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(after.Freshness!.Value).UtcDateTime : null;
+                    // The sign-in's end, not the access token's: that one is hours away and renewed in the background.
+                    DateTime? expires = ClaudeCredentialStore.SignInEndOf(after?.Document);
                     renewal = RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.NotNeeded, DateTime.UtcNow, expires);
                 }
 

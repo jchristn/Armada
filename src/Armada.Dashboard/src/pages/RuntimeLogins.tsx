@@ -232,7 +232,8 @@ export default function RuntimeLogins() {
       clearFilter: () => set({ status: '' }),
       render: (l) => {
         const attention = loginAttention(l);
-        const needsSignIn = canWrite && (attention === 'signedOut' || attention === 'expired');
+        // An expiring sign-in needs the same fix before it ends: renewal refreshes the access token, not the sign-in.
+        const needsSignIn = canWrite && (attention === 'signedOut' || attention === 'expired' || attention === 'expiring');
         return (
           <>
             <LoginStatusBadge status={l.status} active={l.active} title={l.statusDetail} />

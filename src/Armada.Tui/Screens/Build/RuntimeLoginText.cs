@@ -47,6 +47,21 @@ namespace Armada.Tui.Screens.Build
         #region Public-Methods
 
         /// <summary>
+        /// Whether a signed-in login's sign-in ends within <paramref name="days"/> (the dashboard's "Sign-in expires soon").
+        /// Renewal refreshes the access token, not the sign-in, so only signing in again moves this date.
+        /// </summary>
+        /// <param name="login">Login.</param>
+        /// <param name="nowUtc">Current time.</param>
+        /// <param name="days">Warning window in days (RuntimeLogins.ExpiryWarningDays, 7 by default).</param>
+        /// <returns>True when the sign-in ends soon.</returns>
+        /// <exception cref="ArgumentNullException">login is null.</exception>
+        public static bool ExpiresSoon(RuntimeLogin login, DateTime nowUtc, int days = 7)
+        {
+            if (login == null) throw new ArgumentNullException(nameof(login));
+            return login.Status == RuntimeLoginStatusEnum.SignedIn && login.LoginExpiresUtc.HasValue && login.LoginExpiresUtc.Value - nowUtc <= TimeSpan.FromDays(days);
+        }
+
+        /// <summary>
         /// Severity of a login status.
         /// </summary>
         /// <param name="status">Status.</param>

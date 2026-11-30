@@ -8822,7 +8822,8 @@
         "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "Busca cuentas que ya tienen la sesión iniciada en el host. Las cuentas encontradas, con sus direcciones de correo, se muestran aquí.",
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada solo busca cuando usted lo pide, porque la búsqueda muestra las cuentas propias del usuario del host.",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "El host de este inicio de sesión no puede abrir un terminal de inicio de sesión. Pulse i para ver el comando de inicio de sesión y ejecútelo en un terminal del host.",
-        "Blank: managed, under the host's Armada data directory": "Vacío: administrado, en el directorio de datos de Armada del host"
+        "Blank: managed, under the host's Armada data directory": "Vacío: administrado, en el directorio de datos de Armada del host",
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Renovar el token de acceso no la prolonga. Vuelve a iniciar sesión antes para que sus capitanes sigan funcionando."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16594,7 +16595,8 @@
         "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "查找已在主机上登录的账户。找到的账户及其电子邮件地址会显示在这里。",
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只会在你要求时查找，因为搜索会显示主机用户自己的账户。",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "此登录所在的主机无法打开登录终端。按 i 查看登录命令，并在该主机的终端中运行它。",
-        "Blank: managed, under the host's Armada data directory": "留空：托管目录，位于主机的 Armada 数据目录下"
+        "Blank: managed, under the host's Armada data directory": "留空：托管目录，位于主机的 Armada 数据目录下",
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "续订访问令牌不会延长登录期限。请在此之前重新登录，以保持其船长继续运行。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -24329,7 +24331,8 @@
         "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "尋找已在主機上登入的帳戶。找到的帳戶及其電子郵件地址會顯示在這裡。",
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只會在你要求時尋找，因為搜尋會顯示主機使用者自己的帳戶。",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "此登入所在的主機無法開啟登入終端機。按 i 查看登入指令，並在該主機的終端機中執行它。",
-        "Blank: managed, under the host's Armada data directory": "留空：受管目錄，位於主機的 Armada 資料目錄下"
+        "Blank: managed, under the host's Armada data directory": "留空：受管目錄，位於主機的 Armada 資料目錄下",
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "續訂存取權杖不會延長登入期限。請在此之前重新登入，以保持其船長繼續運作。"
       },
       "sections": {}
     },
@@ -32026,7 +32029,8 @@
         "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "搵已經喺主機登入咗嘅帳戶。搵到嘅帳戶同佢哋嘅電郵地址會喺度顯示。",
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只會喺你要求嘅時候先搵，因為搜尋會顯示主機用戶自己嘅帳戶。",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "呢個登入所在嘅主機開唔到登入終端機。撳 i 睇登入指令，再喺主機嘅終端機度執行。",
-        "Blank: managed, under the host's Armada data directory": "留空：受管目錄，喺主機嘅 Armada 資料目錄下面"
+        "Blank: managed, under the host's Armada data directory": "留空：受管目錄，喺主機嘅 Armada 資料目錄下面",
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "續期存取權杖唔會延長登入期限。請喺之前重新登入，等佢嘅船長可以繼續運作。"
       },
       "sections": {}
     },
@@ -39739,7 +39743,8 @@
         "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "ホストで既にサインインしているアカウントを探します。見つかったアカウントとそのメールアドレスがここに表示されます。",
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "検索結果にはホストユーザー自身のアカウントが表示されるため、Armada は依頼されたときだけ検索します。",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "このログインのホストではサインイン用のターミナルを開けません。i を押してサインインコマンドを表示し、ホストのターミナルで実行してください。",
-        "Blank: managed, under the host's Armada data directory": "空欄: 管理ディレクトリ (ホストの Armada データディレクトリ内)"
+        "Blank: managed, under the host's Armada data directory": "空欄: 管理ディレクトリ (ホストの Armada データディレクトリ内)",
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "アクセストークンを更新してもサインインの期限は延びません。キャプテンを動かし続けるには、それまでにもう一度サインインしてください。"
       },
       "sections": {}
     },
@@ -47443,7 +47448,8 @@
         "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "Sucht nach Konten, die auf dem Host bereits angemeldet sind. Die gefundenen Konten werden hier mit ihren E-Mail-Adressen angezeigt.",
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada sucht nur, wenn Sie es verlangen, weil die Suche die eigenen Konten des Host-Benutzers anzeigt.",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "Der Host dieser Anmeldung kann kein Anmeldeterminal öffnen. Drücken Sie i für den Anmeldebefehl und führen Sie ihn in einem Terminal auf dem Host aus.",
-        "Blank: managed, under the host's Armada data directory": "Leer: verwaltet, im Armada-Datenverzeichnis des Hosts"
+        "Blank: managed, under the host's Armada data directory": "Leer: verwaltet, im Armada-Datenverzeichnis des Hosts",
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Das Erneuern des Zugriffstokens verlängert die Anmeldung nicht. Melde dich vorher erneut an, damit ihre Kapitäne weiterlaufen."
       },
       "sections": {}
     },
@@ -55147,7 +55153,8 @@
         "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "Recherche les comptes déjà connectés sur l'hôte. Les comptes trouvés s'affichent ici avec leur adresse e-mail.",
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada ne recherche que sur demande, car la recherche affiche les comptes de l'utilisateur de l'hôte.",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "L'hôte de cette connexion ne peut pas ouvrir de terminal de connexion. Appuyez sur i pour afficher la commande de connexion et exécutez-la dans un terminal sur l'hôte.",
-        "Blank: managed, under the host's Armada data directory": "Vide : géré, dans le répertoire de données Armada de l'hôte"
+        "Blank: managed, under the host's Armada data directory": "Vide : géré, dans le répertoire de données Armada de l'hôte",
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Renouveler le jeton d’accès ne la prolonge pas. Reconnectez-vous avant cette date pour que ses capitaines continuent de fonctionner."
       },
       "sections": {}
     },
@@ -62851,7 +62858,8 @@
         "Look for accounts already signed in on the host. The accounts found, with their email addresses, are shown here.": "Cerca gli account che hanno già effettuato l'accesso sull'host. Gli account trovati, con i loro indirizzi email, vengono mostrati qui.",
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada cerca solo quando lo chiedi, perché la ricerca mostra gli account dell'utente dell'host.",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "L'host di questo accesso non può aprire un terminale di accesso. Premi i per il comando di accesso ed eseguilo in un terminale sull'host.",
-        "Blank: managed, under the host's Armada data directory": "Vuoto: gestita, nella directory dati di Armada dell'host"
+        "Blank: managed, under the host's Armada data directory": "Vuoto: gestita, nella directory dati di Armada dell'host",
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Rinnovare il token di accesso non la prolunga. Accedi di nuovo prima di allora per mantenere attivi i suoi capitani."
       },
       "sections": {}
     }

@@ -166,7 +166,9 @@ namespace Armada.Runtimes.Logins
                 return RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.Rejected, attempted, null);
 
             long freshness = current.Freshness.Value;
-            DateTime? expires = Expiry(freshness);
+            // What the report carries is when the sign-in ends (the refresh chain), never the access token's expiry: a
+            // renewed token is always hours from expiring, which read as "Sign-in expires soon" on every renewed login.
+            DateTime? expires = ClaudeCredentialStore.SignInEndOf(current.Document);
             bool rejected = rejectedFreshness.HasValue && freshness <= rejectedFreshness.Value;
             if (!rejected && !IsDue(current, leadMinutes))
                 return RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.NotNeeded, attempted, expires);
@@ -243,14 +245,7 @@ namespace Armada.Runtimes.Logins
                 catch (Exception e) when (e is InvalidOperationException || e is IOException) { }
             }
 
-            return RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.Renewed, attempted, Expiry(oauth.ExpiresAt.Value));
-        }
-
-        private static DateTime? Expiry(long freshness)
-        {
-            if (freshness <= 0) return null;
-            try { return DateTimeOffset.FromUnixTimeMilliseconds(freshness).UtcDateTime; }
-            catch (ArgumentOutOfRangeException) { return null; }
+            return RuntimeLoginRenewalReport.Create(RuntimeLoginRenewalOutcomeEnum.Renewed, attempted, ClaudeCredentialStore.SignInEndOf(current.Document));
         }
 
         private static ClaudeTokenResponse? Parse(string text)
