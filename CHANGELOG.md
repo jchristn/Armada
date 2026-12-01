@@ -4,6 +4,45 @@ All notable changes to Armada are documented in this file.
 
 ---
 
+## 1.7.0 (in progress on `feature/v1.7.0`)
+
+### Removed
+
+- **MySQL and SQL Server.** Armada now runs on SQLite or PostgreSQL only. The two removed providers were about 64k lines,
+  and every schema change had to be written, migrated and parity-tested four ways. An Admiral on MySQL or SQL Server must
+  move to SQLite or PostgreSQL (export and re-import) or stay on 1.6.x; see `docs/UPGRADING.md`. The frozen 0.x scripts
+  in `migrations/` are kept as history.
+
+### Fixed
+
+- **A mission could flap between Assigned and Pending forever when its dock could not be created.** Found by running the
+  battery on an Admiral with a connected Harbor: every fixture vessel's repository is a folder on the Admiral
+  (`/app/data/battery/...`), the Harbor offered to clone it, every clone failed, and the mission retried every dispatch
+  cycle with a blocker that said "a captain is free". Now:
+  - placement skips a Harbor that would only clone a repository that is a path on the Admiral host (one with a mapped or
+    discovered checkout is still used), and a Harbor refuses a path URL that does not exist on its machine (needs a new
+    Harbor build);
+  - a provisioning failure backs off like a failed launch (30s, 60s, 2m, 4m, then every 5 minutes) with a
+    `LaunchFailing` blocker that names the cause;
+  - once the same cause repeats `MaxIdenticalProvisionFailures` times (default 8; 0 retries forever) the mission fails
+    as `Infra` with that reason, so its voyage ends instead of staying open.
+- **Battery runs that started together on a new Admiral failed with "remote origin already exists".** Fixture repository
+  and fixture vessel creation are serialized per pack and idempotent.
+- **Every Architect plan paid for an integration slice, even for a one-line change.** A plan with one slice no longer
+  needs one, and fan-out drops an integration slice that follows a single slice and owns no files. Before, a task that
+  fit one change ran a second Worker, Test Engineer and Judge round that changed nothing.
+
+### Added
+
+- **Doctor: Persona Routing.** Warns when a persona captain priority matches no active captain, for example a Mux
+  endpoint name no Mux captain uses or a runtime with no captain. Dispatch skips such a priority without a word.
+- **Gate (`src/Armada.Gate`).** A preset role can name an existing captain (`"captain": "<id or name>"`), so the gate
+  measures the captains an Admiral already runs, including Claude Code on a Harbor login. `--email` with
+  `--password-env` signs in when the default bearer token is off. SIGTERM cancels the run on the Admiral, and polling
+  survives an Admiral restart.
+
+---
+
 ## Unreleased
 
 Everything below is in the `v1.6.0` and `latest` Docker Hub images (server, dashboard, proxy), rebuilt from `7adb4a6ee`
