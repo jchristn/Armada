@@ -21,6 +21,7 @@ namespace Armada.Core.Services
         private readonly Dictionary<string, HarborLogSubject> _Places = new Dictionary<string, HarborLogSubject>(StringComparer.Ordinal);
         private readonly Dictionary<string, HarborJobInfo> _Jobs = new Dictionary<string, HarborJobInfo>(StringComparer.Ordinal);
         private readonly Dictionary<string, HarborLogSubject> _JobPlaces = new Dictionary<string, HarborLogSubject>(StringComparer.Ordinal);
+        private readonly HashSet<string> _StoppedJobs = new HashSet<string>(StringComparer.Ordinal);
 
         #endregion
 
@@ -303,7 +304,8 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// A job exited: ok on exit code 0, failed otherwise. Marks its mission dock as finishing and forgets the job.
+        /// A job exited: ok on exit code 0, failed otherwise. Marks its mission dock as finishing and forgets the job. A job
+        /// that exited after a stop request says "(stopped)" instead of a reason: what it printed last did not end it.
         /// </summary>
         /// <param name="launch">The launch.</param>
         /// <param name="exitCode">Exit code.</param>
@@ -314,8 +316,10 @@ namespace Armada.Core.Services
         public HarborLogEntry Exited(HarborLaunchRequest launch, int exitCode, long durationMs, long? timeToFirstOutputMs, string? reason = null)
         {
             if (launch == null) throw new ArgumentNullException(nameof(launch));
+            bool stopped;
             lock (_Lock)
             {
+                stopped = _StoppedJobs.Remove(launch.JobId);
                 if (_JobPlaces.TryGetValue(launch.JobId, out HarborLogSubject? where))
                 {
                     where.Stage = where.PathKind == HarborLogPathKindEnum.Dock ? HarborLogStageEnum.Finishing : where.Stage;
@@ -327,13 +331,13 @@ namespace Armada.Core.Services
             HarborLogEntry entry = JobEntry(launch.JobId, "Exited job " + launch.JobId + " (code " + exitCode
                 + ", runtime " + HarborLogFormat.Duration(durationMs)
                 + (timeToFirstOutputMs.HasValue ? ", first output " + HarborLogFormat.Duration(timeToFirstOutputMs.Value) : "") + ")"
-                + (exitCode != 0 && !String.IsNullOrWhiteSpace(reason) ? ": " + reason : ""), false);
+                + Because(exitCode, stopped, reason), false);
             entry.Outcome = exitCode == 0 ? HarborLogOutcomeEnum.Ok : HarborLogOutcomeEnum.Failed;
             entry.Summary = TitleOf(launch.JobId)
                 + (exitCode == 0 ? " exited ok" : " exited with code " + exitCode)
                 + " in " + HarborLogFormat.Duration(durationMs)
                 + (timeToFirstOutputMs.HasValue ? " (first output " + HarborLogFormat.Duration(timeToFirstOutputMs.Value) + ")" : "")
-                + (exitCode != 0 && !String.IsNullOrWhiteSpace(reason) ? ": " + reason : "");
+                + Because(exitCode, stopped, reason);
             ForgetJob(launch.JobId);
             return entry;
         }
@@ -363,6 +367,7 @@ namespace Armada.Core.Services
         /// <returns>The entry.</returns>
         public HarborLogEntry Stop(string jobId)
         {
+            lock (_Lock) _StoppedJobs.Add(jobId);
             HarborLogEntry entry = JobEntry(jobId, "Stop job " + jobId, false);
             entry.Direction = HarborLogDirection.In;
             entry.Summary = "Stop requested for " + TitleOf(jobId);
@@ -483,7 +488,15 @@ namespace Armada.Core.Services
             {
                 _Jobs.Remove(jobId);
                 _JobPlaces.Remove(jobId);
+                _StoppedJobs.Remove(jobId);
             }
+        }
+
+        private static string Because(int exitCode, bool stopped, string? reason)
+        {
+            if (exitCode == 0) return "";
+            if (stopped) return " (stopped)";
+            return String.IsNullOrWhiteSpace(reason) ? "" : ": " + reason;
         }
 
         /// <summary>

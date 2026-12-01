@@ -6,8 +6,8 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
-Everything below is in the `v1.6.0` and `latest` Docker Hub images (server, dashboard, proxy), rebuilt from `2a764f8c0`
-on 2026-11-30; the 1.6.0 installers and release page (tag on `f541a857e`) do not have it. The Harbor part of the first Fixed entry needs a Harbor built from `2a764f8c0` or later.
+Everything below is in the `v1.6.0` and `latest` Docker Hub images (server, dashboard, proxy), rebuilt from `HEADSHA`
+on 2026-11-30; the 1.6.0 installers and release page (tag on `f541a857e`) do not have it. The Harbor part of the first Fixed entry needs a Harbor built from `HEADSHA` or later.
 
 ### Fixed
 
@@ -16,8 +16,9 @@ on 2026-11-30; the 1.6.0 installers and release page (tag on `f541a857e`) do not
   ~/.mux/endpoints.json. (endpoint_not_found)`), a Codex `error` event, or else the captain's last few readable output
   lines. The Ask page, the REST turn result and the Admiral log show it. On a Harbor, the job's exit line ("Ask turn
   exited with code 1 in 166ms: ...") and a failed command's result line (for example `mux probe` -> `failed (exit 1):
-  ...`) carry the same reason. Usage probe output stays out of the Harbor log because it holds account details. The
-  Harbor part needs a new Harbor build.
+  ...`) carry the same reason. Usage probe output stays out of the Harbor log because it holds account details. A
+  reason never carries terminal color or escape codes, and a job that exits after a stop request (Stop in Ask, or the
+  turn's time limit) reads "(stopped)" instead of its last output line. The Harbor part needs a new Harbor build.
 - **"Sign-in expires soon" on every renewed Claude Code login, with nothing to do about it.** After each usage pass (every
   15 minutes for a login with a bound captain) the host reported the access token's expiry, a few hours away, as the
   login's expiry, so every renewed Claude login sat inside the 7-day warning. The usage probe and idle renewal now

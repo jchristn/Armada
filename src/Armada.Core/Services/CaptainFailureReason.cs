@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Text;
     using Armada.Core.Protocol;
 
     /// <summary>
@@ -59,7 +60,8 @@ namespace Armada.Core.Services
         public void Observe(string? line)
         {
             if (String.IsNullOrWhiteSpace(line)) return;
-            string trimmed = line!.Trim();
+            string trimmed = Readable(line!).Trim();
+            if (trimmed.Length == 0) return;
 
             string? error = RuntimeErrorLine.Describe(trimmed);
             lock (_Lock)
@@ -125,6 +127,73 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        /// <summary>
+        /// A line without terminal escape sequences (colors, cursor movement, window titles) or other control characters,
+        /// which a log or a page would show as stray symbols. Tabs become spaces.
+        /// </summary>
+        /// <param name="line">The line.</param>
+        /// <returns>The readable text.</returns>
+        internal static string Readable(string line)
+        {
+            StringBuilder text = new StringBuilder(line.Length);
+            int i = 0;
+            while (i < line.Length)
+            {
+                char c = line[i];
+                if (c == '\u001b')
+                {
+                    i = SkipEscape(line, i);
+                    continue;
+                }
+
+                if (c == '\u009b')
+                {
+                    // The one-character form of ESC [.
+                    i = SkipControlSequence(line, i + 1);
+                    continue;
+                }
+
+                if (c == '\t') text.Append(' ');
+                else if (!Char.IsControl(c)) text.Append(c);
+                i++;
+            }
+
+            return text.ToString();
+        }
+
+        private static int SkipEscape(string line, int start)
+        {
+            int i = start + 1;
+            if (i >= line.Length) return i;
+            char kind = line[i];
+            if (kind == '[') return SkipControlSequence(line, i + 1);
+            if (kind == ']' || kind == 'P' || kind == '_' || kind == '^')
+            {
+                // An operating system command or string: up to BEL or ESC \.
+                i++;
+                while (i < line.Length)
+                {
+                    if (line[i] == '\u0007') return i + 1;
+                    if (line[i] == '\u001b' && i + 1 < line.Length && line[i + 1] == '\\') return i + 2;
+                    i++;
+                }
+
+                return i;
+            }
+
+            // A two-character escape (for example ESC 7, ESC =, or a character set selection ESC ( B).
+            if (kind == '(' || kind == ')' || kind == '*' || kind == '+') return Math.Min(i + 2, line.Length);
+            return i + 1;
+        }
+
+        private static int SkipControlSequence(string line, int start)
+        {
+            // Parameters and intermediates, then one final byte in @ through ~.
+            int i = start;
+            while (i < line.Length && (line[i] < '@' || line[i] > '~')) i++;
+            return Math.Min(i + 1, line.Length);
+        }
 
         private static string Bound(string text)
         {

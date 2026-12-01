@@ -250,6 +250,31 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("stopped_job_and_colored_output_read_cleanly", "A reason never carries terminal escape codes, and a job that exits after a stop request says (stopped) instead of its last output line", TestTags.Negative, () =>
+            {
+                CaptainFailureReason colored = new CaptainFailureReason();
+                colored.Observe("\u001b[90mLeft as typed: @2x: not found\u001b[0m");
+                colored.Observe("\u001b]0;mux\u0007\u001b[1;31mfatal:\u001b[0m\tboom\u0007");
+                AssertEqual("Left as typed: @2x: not found | fatal: boom", colored.Reason);
+                CaptainFailureReason onlyCodes = new CaptainFailureReason();
+                onlyCodes.Observe("\u001b[2K\u001b[1G");
+                AssertNull(onlyCodes.Reason, "a line of escape codes alone is not a reason");
+
+                Scenario s = new Scenario();
+                HarborLaunchRequest ask = new HarborLaunchRequest { JobId = "job-ask-stop", Runtime = "Mux", JobKind = "AskTurn", ScratchWorkingDirectory = true };
+                s.Log.Add(s.Classifier.Launch(ask, "/tmp/armada-harbor/scratch/job-ask-stop", DateTime.UtcNow));
+                s.Log.Add(s.Classifier.Started(ask, 4244));
+                s.Log.Add(s.Classifier.Stop(ask.JobId));
+                HarborLogEntry exited = s.Classifier.Exited(ask, 143, 177000, 417, colored.Reason);
+                AssertEnds("Ask turn exited with code 143 in 2m57s (first output 417ms) (stopped)", exited.Summary);
+                AssertFalse(exited.Message.Contains("Left as typed", StringComparison.Ordinal), "the last output line is not the reason for a stop");
+
+                HarborLaunchRequest next = new HarborLaunchRequest { JobId = "job-ask-next", Runtime = "Mux", JobKind = "AskTurn", ScratchWorkingDirectory = true };
+                s.Log.Add(s.Classifier.Launch(next, "/tmp/armada-harbor/scratch/job-ask-next", DateTime.UtcNow));
+                AssertContains(": boom", s.Classifier.Exited(next, 1, 1000, null, "boom").Summary, "a job nobody stopped still says why");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("paths_are_shortened", "The summary shows a dock as vessel/short mission, a scratch directory as scratch, a checkout as its vessel, and the home folder as ~", TestTags.Positive, () =>
             {
                 string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
