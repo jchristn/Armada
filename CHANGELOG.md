@@ -6,7 +6,7 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
-Everything below is in the `v1.6.0` and `latest` Docker Hub images (server, dashboard, proxy), rebuilt from `71c790809`
+Everything below is in the `v1.6.0` and `latest` Docker Hub images (server, dashboard, proxy), rebuilt from `7adb4a6ee`
 on 2026-11-30; the 1.6.0 installers and release page (tag on `f541a857e`) do not have it. The Harbor part of the first Fixed entry needs a Harbor built from `71c790809` or later.
 
 ### Fixed
