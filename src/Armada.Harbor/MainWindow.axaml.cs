@@ -169,6 +169,15 @@ namespace Armada.Harbor
         #region Public-Methods
 
         /// <summary>
+        /// Write a line to the Harbor log file.
+        /// </summary>
+        /// <param name="message">The message.</param>
+        public void LogInfo(string message)
+        {
+            _Logging.Info("[Harbor] " + message);
+        }
+
+        /// <summary>
         /// Start the link loop without showing the window (used when Harbor starts minimized at login). Calling it when
         /// the loop is already running does nothing.
         /// </summary>

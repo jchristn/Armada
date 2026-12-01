@@ -129,6 +129,20 @@ namespace Armada.Harbor
 
                 ApplyDockIcon();
                 InstallTray();
+
+                // macOS asks a running app to reopen when it is opened again (Finder, Spotlight, Launchpad, `open -a`)
+                // or its Dock icon is clicked. The app allows one copy, so without this a Harbor started minimized by the
+                // login item (or with its window closed) would look as though it did not start.
+                if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
+                {
+                    activatable.Activated += (sender, args) =>
+                    {
+                        if (args.Kind != ActivationKind.Reopen) return;
+                        _Window?.LogInfo("Opened again; showing the window");
+                        ShowWindow();
+                    };
+                }
+
                 _ = _Session.ResolveAdmiralAsync();
                 _Session.Logins.Start();
             }

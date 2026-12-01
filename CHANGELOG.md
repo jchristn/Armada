@@ -19,6 +19,12 @@ on 2026-11-30; the 1.6.0 installers and release page (tag on `f541a857e`) do not
   ...`) carry the same reason. Usage probe output stays out of the Harbor log because it holds account details. A
   reason never carries terminal color or escape codes, and a job that exits after a stop request (Stop in Ask, or the
   turn's time limit) reads "(stopped)" instead of its last output line. The Harbor part needs a new Harbor build.
+- **Harbor looked as though it had not started.** Started while the Mac was locked with its display asleep (the login
+  item, or a restart), Harbor's window and menu-bar icon could not start (Avalonia render timer error -6661), so it ran
+  headless: linked and running work, with nothing to click, until someone restarted it. It now checks for a display
+  every 30 seconds and, once one has been active for two checks and no job is running, restarts itself with its window
+  and menu-bar icon. Opening Harbor again while it runs (Finder, Spotlight, `open -a`, or its Dock icon) now shows its
+  window; before, a Harbor started minimized or with its window closed did nothing. Needs a new Harbor build.
 - **"Sign-in expires soon" on every renewed Claude Code login, with nothing to do about it.** After each usage pass (every
   15 minutes for a login with a bound captain) the host reported the access token's expiry, a few hours away, as the
   login's expiry, so every renewed Claude login sat inside the 7-day warning. The usage probe and idle renewal now

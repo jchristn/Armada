@@ -67,8 +67,9 @@ namespace Armada.Harbor
             {
                 ReportMissingNativeLibrary(ex);
                 // The desktop UI could not start (a sleeping display fails the render timer). Keep this computer
-                // linked to the Admiral without a window rather than exiting and leaving its work unserved.
-                return HarborHeadlessRunner.Run("the desktop UI could not start (" + ex.GetType().Name + ": " + ex.Message + ")");
+                // linked to the Admiral without a window rather than exiting and leaving its work unserved, and bring the
+                // window back once a display is active.
+                return HarborHeadlessRunner.Run("the desktop UI could not start (" + ex.GetType().Name + ": " + ex.Message + ")", args);
             }
 
             return 0;
