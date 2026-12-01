@@ -119,19 +119,36 @@ namespace Armada.Core.Services
             string origin = OriginPathFor(pack.Id);
             string work = WorkPathFor(pack.Id);
             string branch = BranchOf(pack);
-            if (!Directory.Exists(origin))
-            {
-                Directory.CreateDirectory(origin);
-                await GitAsync(origin, token, "init", "--bare", "--initial-branch=" + branch).ConfigureAwait(false);
-                _Logging.Info(_Header + "created fixture repository " + origin);
-            }
 
-            if (!Directory.Exists(Path.Combine(work, ".git")))
+            // Several battery runs can start at once on a new Admiral; without this lock each saw no repository and they
+            // raced through init and "remote add origin" (the losers failed with "remote origin already exists"). This
+            // is a separate lock from LockAsync, which ResetAsync's callers already hold when they get here.
+            SemaphoreSlim gate = _Locks.GetOrAdd(_Root + "|ensure|" + pack.Id, _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync(token).ConfigureAwait(false);
+            try
             {
-                if (Directory.Exists(work)) Directory.Delete(work, true);
-                Directory.CreateDirectory(work);
-                await GitAsync(work, token, "init", "--initial-branch=" + branch).ConfigureAwait(false);
-                await GitAsync(work, token, "remote", "add", "origin", origin).ConfigureAwait(false);
+                if (!File.Exists(Path.Combine(origin, "HEAD")))
+                {
+                    Directory.CreateDirectory(origin);
+                    await GitAsync(origin, token, "init", "--bare", "--initial-branch=" + branch).ConfigureAwait(false);
+                    _Logging.Info(_Header + "created fixture repository " + origin);
+                }
+
+                if (!Directory.Exists(Path.Combine(work, ".git")))
+                {
+                    if (Directory.Exists(work)) Directory.Delete(work, true);
+                    Directory.CreateDirectory(work);
+                    await GitAsync(work, token, "init", "--initial-branch=" + branch).ConfigureAwait(false);
+                }
+
+                // Idempotent: a work tree left by an interrupted run may already have the remote.
+                HostCommandResult existing = await RunGitAsync(work, token, "remote", "get-url", "origin").ConfigureAwait(false);
+                if (!existing.Success) await GitAsync(work, token, "remote", "add", "origin", origin).ConfigureAwait(false);
+                else if (!String.Equals(existing.StandardOutput?.Trim(), origin, StringComparison.Ordinal)) await GitAsync(work, token, "remote", "set-url", "origin", origin).ConfigureAwait(false);
+            }
+            finally
+            {
+                gate.Release();
             }
 
             return origin;
@@ -217,6 +234,22 @@ namespace Armada.Core.Services
             if (!create)
                 throw new ArgumentException("Pack " + pack.Id + " has no fixture vessel (" + VesselNameFor(pack.Id, tenantId) + ") yet; pass createFixtureVessel to create it.");
 
+            // Two runs that start together must not both create the vessel (its name is unique) or reset the fixture
+            // under each other: create under the pack's fixture lease and look again once it is held.
+            using (await LockAsync(pack.Id, token).ConfigureAwait(false))
+            {
+                existing = await FindVesselAsync(pack, tenantId, token).ConfigureAwait(false);
+                if (existing != null) return existing;
+                return await CreateVesselAsync(pack, tenantId, userId, token).ConfigureAwait(false);
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task<Vessel> CreateVesselAsync(BatteryPack pack, string? tenantId, string? userId, CancellationToken token)
+        {
             Pipeline pipeline = await _Database.Pipelines.ReadByNameAsync(PipelineName, token).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("The built-in " + PipelineName + " pipeline is missing.");
             string origin = await EnsureRepositoryAsync(pack, token).ConfigureAwait(false);
@@ -242,10 +275,6 @@ namespace Armada.Core.Services
             _Logging.Info(_Header + "created fixture vessel " + vessel.Id + " for pack " + pack.Id);
             return vessel;
         }
-
-        #endregion
-
-        #region Private-Methods
 
         private string WorkPathFor(string packId)
         {

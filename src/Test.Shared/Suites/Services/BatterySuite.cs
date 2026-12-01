@@ -561,6 +561,25 @@ namespace Test.Shared.Suites.Services
 
             // ---- Fixture reset ----
 
+            cases.Add(CaseAsync("concurrent_runs_create_one_fixture", "Runs that start together on a new Admiral create one fixture repository and one fixture vessel, with no git race", TestTags.Reliability, async () =>
+            {
+                using TempDir dir = new TempDir();
+                WriteSyntheticPack(dir, "syn");
+                BatteryPack pack = BatteryPackLoader.Load(Path.Combine(dir.Path, "syn"));
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedPipelineAsync(testDb.Driver).ConfigureAwait(false);
+                BatteryFixtureService fixtures = new BatteryFixtureService(testDb.Driver, Logging(), Path.Combine(dir.Path, "data"));
+
+                List<Task<Vessel>> starts = new List<Task<Vessel>>();
+                for (int i = 0; i < 6; i++) starts.Add(Task.Run(() => fixtures.EnsureVesselAsync(pack, Constants.DefaultTenantId, null, true)));
+                Vessel[] vessels = await Task.WhenAll(starts).ConfigureAwait(false);
+
+                AssertEqual(1, vessels.Select(v => v.Id).Distinct().Count(), "one vessel for every run");
+                string remote = CannedBatteryTaskDispatcher.Git(Path.Combine(dir.Path, "data", "syn", "work"), "remote", "get-url", "origin").Trim();
+                AssertEqual(fixtures.OriginPathFor("syn"), remote, "the work tree's origin is the fixture repository");
+                await fixtures.EnsureRepositoryAsync(pack).ConfigureAwait(false);
+            }));
+
             cases.Add(CaseAsync("fixture_reset_restores_and_applies_setup", "Reset commits the exact fixture plus task setup as a fast-forward, undoing changes pushed since", TestTags.Positive, async () =>
             {
                 using TempDir dir = new TempDir();
