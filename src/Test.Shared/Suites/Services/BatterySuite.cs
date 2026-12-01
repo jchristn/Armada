@@ -760,6 +760,20 @@ namespace Test.Shared.Suites.Services
 
             // ---- Real dispatch (AdmiralBatteryTaskDispatcher) ----
 
+            cases.Add(Case("held_for_review_only_when_nothing_can_move", "A battery voyage counts as held for review only with a mission in Review, nothing running, and no change for the grace period", TestTags.Reliability, () =>
+            {
+                DateTime now = new DateTime(2026, 12, 1, 20, 50, 0, DateTimeKind.Utc);
+                DateTime old = now - AdmiralBatteryTaskDispatcher.ReviewHoldGrace - TimeSpan.FromSeconds(1);
+                Mission M(MissionStatusEnum status, DateTime updated) => new Mission("m") { Status = status, LastUpdateUtc = updated };
+
+                AssertTrue(AdmiralBatteryTaskDispatcher.HeldForReview(new List<Mission> { M(MissionStatusEnum.WorkProduced, old), M(MissionStatusEnum.Review, old), M(MissionStatusEnum.Pending, old) }, now),
+                    "a SPEC_CONFLICT Judge with an integration slice waiting behind it");
+                AssertFalse(AdmiralBatteryTaskDispatcher.HeldForReview(new List<Mission> { M(MissionStatusEnum.Review, old), M(MissionStatusEnum.InProgress, old) }, now), "something is still running");
+                AssertFalse(AdmiralBatteryTaskDispatcher.HeldForReview(new List<Mission> { M(MissionStatusEnum.Review, now), M(MissionStatusEnum.Pending, now) }, now), "inside the grace period");
+                AssertFalse(AdmiralBatteryTaskDispatcher.HeldForReview(new List<Mission> { M(MissionStatusEnum.Complete, old), M(MissionStatusEnum.Pending, old) }, now), "no review hold");
+                AssertFalse(AdmiralBatteryTaskDispatcher.HeldForReview(new List<Mission>(), now), "empty voyage");
+            }));
+
             cases.Add(CaseAsync("restart_cancels_orphaned_battery_missions", "After an Admiral restart the open missions of battery voyages are cancelled, not left running for a run that was marked Failed; other evaluation and production work is untouched", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

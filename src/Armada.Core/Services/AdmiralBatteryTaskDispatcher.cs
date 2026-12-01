@@ -60,6 +60,27 @@ namespace Armada.Core.Services
 
         #region Constructors-and-Factories
 
+        /// <summary>
+        /// Whether a battery voyage can only move on if a person acts: a mission is held in Review, none is running, and
+        /// nothing in the voyage changed for <see cref="ReviewHoldGrace"/>. Public for tests.
+        /// </summary>
+        /// <param name="missions">The voyage's missions.</param>
+        /// <param name="nowUtc">Current time.</param>
+        /// <returns>True when the voyage is held for review.</returns>
+        public static bool HeldForReview(IReadOnlyList<Mission> missions, DateTime nowUtc)
+        {
+            if (missions == null || missions.Count == 0) return false;
+            if (!missions.Any(m => m.Status == MissionStatusEnum.Review)) return false;
+            if (missions.Any(m => !FinishedStatuses.Contains(m.Status) && m.Status != MissionStatusEnum.Pending)) return false;
+            DateTime lastChange = missions.Max(m => m.LastUpdateUtc);
+            return nowUtc - lastChange >= ReviewHoldGrace;
+        }
+
+        /// <summary>
+        /// How long a battery voyage must sit unchanged behind a review before the task is graded as it stands.
+        /// </summary>
+        public static readonly TimeSpan ReviewHoldGrace = TimeSpan.FromMinutes(2);
+
         /// <inheritdoc />
         public async Task<int> CancelOrphanedAsync(CancellationToken token = default)
         {
@@ -164,6 +185,24 @@ namespace Armada.Core.Services
                 List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, CancellationToken.None).ConfigureAwait(false);
                 current = missions.OrderBy(m => m.CreatedUtc).LastOrDefault();
                 if (current != null && missions.All(m => FinishedStatuses.Contains(m.Status))) break;
+                if (HeldForReview(missions, DateTime.UtcNow))
+                {
+                    // A stage went to a person (a Judge's SPEC_CONFLICT, a review gate) and everything else waits behind it.
+                    // An evaluation run has no person to answer, so waiting only burns the task's whole time limit: stop the
+                    // waiting stages and grade the work that exists.
+                    _Logging.Info(_Header + "battery voyage " + voyage.Id + " is held for review with nothing running; grading what it produced");
+                    foreach (Mission open in missions.Where(m => !FinishedStatuses.Contains(m.Status)))
+                    {
+                        try { await _Admiral.CancelMissionAsync(open, CancellationToken.None).ConfigureAwait(false); }
+                        catch (Exception ex) { _Logging.Warn(_Header + "could not cancel mission " + open.Id + " waiting behind a review: " + ex.Message); }
+                    }
+
+                    List<Mission> settled = await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, CancellationToken.None).ConfigureAwait(false);
+                    current = settled.Where(m => !String.IsNullOrEmpty(m.DockId) && m.Status != MissionStatusEnum.Cancelled).OrderBy(m => m.CreatedUtc).LastOrDefault()
+                        ?? settled.OrderBy(m => m.CreatedUtc).LastOrDefault();
+                    break;
+                }
+
                 bool cancelled = token.IsCancellationRequested;
                 if (cancelled || DateTime.UtcNow >= deadline)
                 {
