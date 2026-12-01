@@ -981,7 +981,7 @@ namespace Armada.Core.Services
         // instead of looping between Assigned and Pending forever with its voyage open.
         private async Task HandleProvisionFailureAsync(Mission mission, Captain captain, string? harborId, Exception? exception, bool preserveExistingBranch)
         {
-            ProvisionFailureRecord record = await _Context.MissionFailureCapture.RecordProvisionFailureAsync(mission, captain, harborId, exception, CancellationToken.None).ConfigureAwait(false);
+            ProvisionFailureRecord record = _Context.MissionFailureCapture.TrackProvisionFailure(mission, harborId, exception);
             int limit = _Settings.MaxIdenticalProvisionFailures;
             if (limit > 0 && record.ConsecutiveIdentical >= limit)
             {
@@ -992,6 +992,7 @@ namespace Armada.Core.Services
             }
 
             await RollbackAssignmentAsync(mission, captain, null, preserveExistingBranch).ConfigureAwait(false);
+            await _Context.MissionFailureCapture.CaptureProvisionFailureAsync(mission, captain, record, CancellationToken.None).ConfigureAwait(false);
 
             // Back off like a failed launch (30s, 60s, 2m, 4m, then every 5 minutes), so the mission does not flap between
             // Assigned and Pending every dispatch cycle and its blocker names the failure instead of "a captain is free".

@@ -72,14 +72,10 @@ namespace Armada.Core.Services
             }, token, callerMember, callerFile, callerLine);
         }
 
-        // Returns how many consecutive provisioning failures of this mission had this same cause, this one included.
-        internal async Task<ProvisionFailureRecord> RecordProvisionFailureAsync(Mission mission, Captain captain, string? harborId, Exception? exception, CancellationToken token,
-            [CallerMemberName] string callerMember = "",
-            [CallerFilePath] string callerFile = "",
-            [CallerLineNumber] int callerLine = 0)
+        // Count a provisioning failure: how many consecutive failures of this mission had this same cause, this one
+        // included. Called before the rollback; the black box capture follows it (CaptureProvisionFailureAsync).
+        internal ProvisionFailureRecord TrackProvisionFailure(Mission mission, string? harborId, Exception? exception)
         {
-            // Provisioning failures send the mission back to Pending and are retried every dispatch cycle: record one entry
-            // per mission and distinct cause, not one per retry.
             DockProvisionFailure? failure = _Docks.TakeProvisionFailure(mission.Id);
             Exception? cause = exception ?? failure?.Exception;
             BlackBoxStepEnum step = failure?.Step ?? BlackBoxStepEnum.DockProvision;
@@ -89,7 +85,7 @@ namespace Armada.Core.Services
             if (_ProvisionFailureCaptures.TryGetValue(mission.Id, out string? previous) && String.Equals(previous, signature, StringComparison.Ordinal))
             {
                 int repeated = _ProvisionFailureStreaks.AddOrUpdate(mission.Id, 2, (key, count) => count + 1);
-                return new ProvisionFailureRecord(repeated, reason, step, cause);
+                return new ProvisionFailureRecord(repeated, reason, step, cause, failure);
             }
 
             _ProvisionFailureCaptures[mission.Id] = signature;
@@ -100,20 +96,31 @@ namespace Armada.Core.Services
                 _ProvisionFailureStreaks.Clear();
             }
 
-            await _Service.BlackBox.RecordMissionFailureAsync(mission, MissionStatusEnum.Assigned, step, context =>
+            return new ProvisionFailureRecord(1, reason, step, cause, failure);
+        }
+
+        // Provisioning failures send the mission back to Pending and are retried: record one black box entry per mission
+        // and distinct cause (the first of a streak), not one per retry. Called after the rollback to Pending.
+        internal async Task CaptureProvisionFailureAsync(Mission mission, Captain captain, ProvisionFailureRecord record, CancellationToken token,
+            [CallerMemberName] string callerMember = "",
+            [CallerFilePath] string callerFile = "",
+            [CallerLineNumber] int callerLine = 0)
+        {
+            if (record.ConsecutiveIdentical != 1) return;
+            DockProvisionFailure? failure = record.Failure;
+            await _Service.BlackBox.RecordMissionFailureAsync(mission, MissionStatusEnum.Assigned, record.Step, context =>
             {
                 context.Captain = captain;
-                BlackBoxSiteFacts.ApplyException(context, cause);
+                BlackBoxSiteFacts.ApplyException(context, record.Cause);
                 if (failure != null)
                 {
                     context.GitFacts ??= new BlackBoxGitFacts();
                     context.GitFacts.CheckoutPath ??= failure.WorktreePath;
                     context.GitFacts.WorktreeExisted ??= failure.WorktreeExisted;
                 }
-                context.Reason = reason;
+                context.Reason = record.Reason;
                 context.Note = "Non-terminal: the mission went back to Pending and is retried on the next dispatch cycle.";
             }, token, callerMember, callerFile, callerLine).ConfigureAwait(false);
-            return new ProvisionFailureRecord(1, reason, step, cause);
         }
 
         #endregion

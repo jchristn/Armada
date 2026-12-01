@@ -21,8 +21,12 @@ namespace Armada.Core.Services
         /// <summary>The exception, when one was thrown.</summary>
         internal Exception? Cause { get; }
 
-        internal ProvisionFailureRecord(int consecutiveIdentical, string reason, BlackBoxStepEnum step, Exception? cause)
+        /// <summary>The dock service's failure details, when it recorded them.</summary>
+        internal DockProvisionFailure? Failure { get; }
+
+        internal ProvisionFailureRecord(int consecutiveIdentical, string reason, BlackBoxStepEnum step, Exception? cause, DockProvisionFailure? failure)
         {
+            Failure = failure;
             ConsecutiveIdentical = consecutiveIdentical;
             Reason = reason ?? throw new ArgumentNullException(nameof(reason));
             Step = step;

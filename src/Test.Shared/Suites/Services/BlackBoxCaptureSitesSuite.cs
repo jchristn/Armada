@@ -143,7 +143,9 @@ namespace Test.Shared.Suites.Services
                 StubGitService git = new StubGitService { ShouldThrowOnWorktree = true };
                 Services s = Services.Create(t.Driver, settings, bb.Capture, git);
                 Vessel vessel = await VesselAsync(t.Driver).ConfigureAwait(false);
-                await CaptainAssignmentFixture.CreateAsync(t.Driver, new Captain("bb-provision-" + Short())).ConfigureAwait(false);
+                // Three captains: a failed provisioning backs off like a failed launch, and only an untried idle captain may
+                // retry before the backoff ends, so each retry below needs one.
+                for (int i = 0; i < 3; i++) await CaptainAssignmentFixture.CreateAsync(t.Driver, new Captain("bb-provision-" + i + "-" + Short())).ConfigureAwait(false);
                 Mission mission = await t.Driver.Missions.CreateAsync(new Mission("provision failure") { VesselId = vessel.Id, Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
 
                 AssertFalse(await s.Missions.TryAssignAsync(mission, vessel).ConfigureAwait(false), "not assigned");
