@@ -7,7 +7,9 @@ All notable changes to Armada are documented in this file.
 ## Unreleased
 
 Everything below is in the `v1.6.0` and `latest` Docker Hub images (server, dashboard, proxy), rebuilt from `7adb4a6ee`
-on 2026-11-30; the 1.6.0 installers and release page (tag on `f541a857e`) do not have it. The Harbor part of the first Fixed entry needs a Harbor built from `71c790809` or later.
+on 2026-11-30. The 1.6.0 installers on the GitHub release page were rebuilt on 2026-12-01 from the commit the `v1.6.0`
+tag now points to (moved from `f541a857e`), so they have all of it. The `Armada.Helm` 1.6.0 NuGet package is the
+original 2026-11-29 build (NuGet does not replace a published version).
 
 ### Fixed
 
