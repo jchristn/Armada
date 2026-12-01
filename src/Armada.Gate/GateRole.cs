@@ -31,5 +31,12 @@ namespace Armada.Gate
         /// <summary>For ApiEndpoint roles: the key of the model in the local endpoint file.</summary>
         [JsonPropertyName("modelKey")]
         public string? ModelKey { get; set; }
+
+        /// <summary>
+        /// An existing captain to staff this role with, by id or exact name. When set, the gate creates no captain or
+        /// endpoint for the role, so it can measure the captains an Admiral already runs (Harbor logins included).
+        /// </summary>
+        [JsonPropertyName("captain")]
+        public string? Captain { get; set; }
     }
 }

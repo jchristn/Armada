@@ -71,6 +71,16 @@ namespace Armada.Gate
             {
                 token.ThrowIfCancellationRequested();
                 GateRole role = _Preset.Roles.FirstOrDefault(r => r.Name == roleName) ?? throw new InvalidOperationException("Role " + roleName + " is not defined in the preset file.");
+                if (!String.IsNullOrWhiteSpace(role.Captain))
+                {
+                    Captain named = captains.FirstOrDefault(c => c.Id == role.Captain)
+                        ?? captains.FirstOrDefault(c => String.Equals(c.Name, role.Captain, StringComparison.Ordinal))
+                        ?? throw new InvalidOperationException("Role " + role.Name + " names captain " + role.Captain + ", which this Admiral does not have.");
+                    captainByRole[role.Name] = named.Id;
+                    _Log("role " + role.Name + " uses existing captain " + named.Name + " (" + named.Id + ")");
+                    continue;
+                }
+
                 string captainName = NamePrefix + role.Name;
                 Captain? existing = captains.FirstOrDefault(c => c.Name == captainName);
                 if (existing != null)

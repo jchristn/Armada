@@ -4,6 +4,7 @@ namespace Armada.Gate
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Runtime.InteropServices;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
@@ -12,7 +13,8 @@ namespace Armada.Gate
     using Armada.Core.Models;
 
     /// <summary>
-    /// Entry point: <c>Armada.Gate [--url http://127.0.0.1:25160] [--token default] [--pipelines Gate-A,Gate-D]
+    /// Entry point: <c>Armada.Gate [--url http://127.0.0.1:25160] [--token default | --email user --password-env NAME
+    /// [--tenant default]] [--pipelines Gate-A,Gate-D]
     /// [--packs csharp,python] [--runs N] [--setup-only] [--no-upload] [--preset path] [--endpoints path] [--out dir]</c>.
     /// Ctrl+C cancels the running battery run on the Admiral; the finished report is uploaded unless --no-upload.
     /// </summary>
@@ -48,11 +50,36 @@ namespace Armada.Gate
             List<string> packs = Option(options, "packs", String.Join(",", preset.Packs)).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
             int? runs = options.TryGetValue("runs", out string? runsText) ? Int32.Parse(runsText) : null;
 
-            ArmadaClientOptions clientOptions = new ArmadaClientOptions(Option(options, "url", "http://127.0.0.1:25160")) { BearerToken = Option(options, "token", "default") };
+            ArmadaClientOptions clientOptions = new ArmadaClientOptions(Option(options, "url", "http://127.0.0.1:25160"));
+            if (!options.ContainsKey("email")) clientOptions.BearerToken = Option(options, "token", "default");
             using ArmadaClient client = new ArmadaClient(clientOptions);
+            if (options.TryGetValue("email", out string? email))
+            {
+                // A password login gives a session token (X-Token); the password is read from an environment variable so
+                // it never appears in the process list or shell history.
+                string passwordVariable = Option(options, "password-env", "ARMADA_PASSWORD");
+                string? password = Environment.GetEnvironmentVariable(passwordVariable);
+                if (String.IsNullOrEmpty(password))
+                {
+                    Console.Error.WriteLine("[gate] --email needs the password in the " + passwordVariable + " environment variable.");
+                    return 2;
+                }
+
+                AuthenticateResult? login = await client.Auth.AuthenticateAsync(new AuthenticateRequest { TenantId = Option(options, "tenant", "default"), Email = email, Password = password }).ConfigureAwait(false);
+                if (login == null || !login.Success || String.IsNullOrEmpty(login.Token))
+                {
+                    Console.Error.WriteLine("[gate] the login for " + email + " was refused.");
+                    return 2;
+                }
+
+                client.SetToken(login.Token);
+            }
             GateRunner runner = new GateRunner(client, preset, endpoints, message => Console.WriteLine("[gate] " + message));
             using CancellationTokenSource stop = new CancellationTokenSource();
             Console.CancelKeyPress += (sender, e) => { e.Cancel = true; stop.Cancel(); };
+            // A gate started in the background ignores Ctrl+C (SIGINT), and kill sends SIGTERM: either way, stop the run
+            // on the Admiral too instead of leaving its missions executing with no client.
+            using PosixSignalRegistration terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => { context.Cancel = true; stop.Cancel(); });
 
             Dictionary<string, string> captains = await runner.SetupAsync(selected, stop.Token).ConfigureAwait(false);
             if (options.ContainsKey("setup-only"))
@@ -104,7 +131,7 @@ namespace Armada.Gate
         private static string RepositoryRoot()
         {
             DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
-            while (directory != null && !File.Exists(Path.Combine(directory.FullName, "RELIABILITY_SIMPLICITY_PLAN.md"))) directory = directory.Parent;
+            while (directory != null && !File.Exists(Path.Combine(directory.FullName, "src", "Armada.sln"))) directory = directory.Parent;
             return directory?.FullName ?? Directory.GetCurrentDirectory();
         }
     }
