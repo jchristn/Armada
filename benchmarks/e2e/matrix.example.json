@@ -1,0 +1,23 @@
+{
+  "_comment": "Copy to matrix.local.json (git-ignored) and set roles to the captain names on your Admiral.",
+  "roles": {
+    "claude": "Claude Code",
+    "deepseek": "gate-deepseek",
+    "glm": "gate-glm",
+    "kimi": "gate-kimi",
+    "qwen": "gate-qwen"
+  },
+  "staffings": [
+    { "name": "H-Claude", "kind": "homogeneous", "roles": { "Architect": "claude", "Worker": "claude", "TestEngineer": "claude", "Judge": "claude" } },
+    { "name": "H-DeepSeek", "kind": "homogeneous", "roles": { "Architect": "deepseek", "Worker": "deepseek", "TestEngineer": "deepseek", "Judge": "deepseek" } },
+    { "name": "H-GLM", "kind": "homogeneous", "roles": { "Architect": "glm", "Worker": "glm", "TestEngineer": "glm", "Judge": "glm" } },
+    { "name": "H-Kimi", "kind": "homogeneous", "roles": { "Architect": "kimi", "Worker": "kimi", "TestEngineer": "kimi", "Judge": "kimi" } },
+    { "name": "H-Qwen", "kind": "homogeneous", "roles": { "Architect": "qwen", "Worker": "qwen", "TestEngineer": "qwen", "Judge": "qwen" } },
+    { "name": "X-Cloud", "kind": "heterogeneous", "roles": { "Architect": "deepseek", "Worker": "glm", "TestEngineer": "kimi", "Judge": "deepseek" } },
+    { "name": "X-ClaudeArchitect", "kind": "heterogeneous", "roles": { "Architect": "claude", "Worker": "deepseek", "TestEngineer": "qwen", "Judge": "kimi" } },
+    { "name": "X-ClaudeWorker", "kind": "heterogeneous", "roles": { "Architect": "glm", "Worker": "claude", "TestEngineer": "kimi", "Judge": "deepseek" } },
+    { "name": "X-ClaudeJudge", "kind": "heterogeneous", "roles": { "Architect": "kimi", "Worker": "qwen", "TestEngineer": "glm", "Judge": "claude" } }
+  ],
+  "tasks": ["fresh-textkit", "fresh-ttlcache", "existing-discounts", "existing-cancel-bug", "existing-low-stock"],
+  "runs": 1
+}

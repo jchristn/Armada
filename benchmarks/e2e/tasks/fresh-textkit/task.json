@@ -1,0 +1,6 @@
+{
+  "scenario": "fresh",
+  "title": "Create the textkit word-frequency package",
+  "kind": "greenfield package and CLI",
+  "prompt": "This repository is empty. Create a Python 3 package named `textkit` (standard library only):\n\n1. textkit/words.py\n   - tokenize(text): return a list of lower-case words in order. A word is a maximal run of letters, digits and apostrophes; leading and trailing apostrophes are stripped from each word, and a run that is only apostrophes is not a word. Example: tokenize(\"Don't stop -- 'quoted' 42x!\") == [\"don't\", \"stop\", \"quoted\", \"42x\"].\n   - top_words(text, n): return a list of (word, count) tuples for the n most frequent words, sorted by count descending, then word ascending. n must be at least 1, otherwise raise ValueError.\n2. A command line: `python3 -m textkit top FILE [--n N]` (N defaults to 10) prints `word<TAB>count`, one per line, in top_words order. A FILE that does not exist prints an error to stderr and exits 1.\n3. Tests in tests/ that run with python3 -m unittest discover -s tests -t .\n4. Replace README.md with a short description and usage."
+}

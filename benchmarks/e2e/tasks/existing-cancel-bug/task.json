@@ -1,0 +1,6 @@
+{
+  "scenario": "existing",
+  "title": "Fix: cancelled orders keep stock reserved",
+  "kind": "bug fix from a symptom",
+  "prompt": "Bug report from a store operator: \"When I cancel an order that has more than one product, only one of the products comes back into stock. The rest stay reserved forever, so we can't sell them.\"\n\nFind the cause and fix it. Cancelling an order must release the stock of every line. Cancelling an order that is already cancelled must keep raising ValueError and must not change stock. Add a regression test. Keep every existing test passing. Run tests with python3 -m unittest discover -s tests -t ."
+}

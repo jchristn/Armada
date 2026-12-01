@@ -1,0 +1,6 @@
+{
+  "scenario": "existing",
+  "title": "Add a low-stock report command",
+  "kind": "CLI feature",
+  "prompt": "Add a `low-stock` command to the tally CLI:\n\n    python3 -m tally --data FILE low-stock [--threshold N]\n\n- Lists every catalog product whose available stock (on hand minus reserved) is below N. N defaults to 5 and must be at least 1; a smaller N prints an error to stderr and exits 2.\n- One line per product: `SKU<TAB>available`, sorted by available stock ascending, then by SKU.\n- When nothing is below the threshold, print exactly `no low stock` and exit 0.\n- The command only reads the store file; it never writes it.\n\nKeep every existing test passing and add tests for the command. Run tests with python3 -m unittest discover -s tests -t ."
+}

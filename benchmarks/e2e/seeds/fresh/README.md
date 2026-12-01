@@ -1,0 +1,3 @@
+# scratch
+
+An empty project.
