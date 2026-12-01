@@ -1310,12 +1310,13 @@ Runs a set of system health diagnostics and returns the results as a JSON array.
   { "Name": "Admiral Server", "Status": "Pass", "Message": "Server is healthy" },
   { "Name": "Stalled Captains", "Status": "Pass", "Message": "No stalled captains" },
   { "Name": "Failed Missions", "Status": "Warn", "Message": "2 mission(s) have failed" },
+  { "Name": "Persona Routing", "Status": "Warn", "Message": "1 persona captain priority matches no captain and is skipped at dispatch: Worker priority 3 (Runtime Mux, Endpoint homedns-qwen-3-8-27b)" },
   { "Name": "Claude Code", "Status": "Pass", "Message": "Claude Code found at /usr/local/bin/claude" },
   { "Name": "Black Box Storage", "Status": "Pass", "Message": "Database target healthy (0 ms): Database store reachable." }
 ]
 ```
 
-Each result has a `Status` of `Pass`, `Warn`, or `Fail`. Stalled-captain and failed-mission counts are scoped to the caller's tenant for non-admin callers. The `Black Box Storage` check passes when the configured storage target (`blackBox.storage.target`) is valid and reachable, warns when the black box is disabled or not running, and fails otherwise; the message names the target and the reason (never a secret) and says whether writes fall back to the database.
+Each result has a `Status` of `Pass`, `Warn`, or `Fail`. Stalled-captain and failed-mission counts are scoped to the caller's tenant for non-admin callers. The `Persona Routing` check warns when a persona captain priority matches no active captain in its tenant (a misspelled Mux endpoint, a deleted captain or login, a runtime with no captain); dispatch skips such a priority silently, so a fallback the operator configured never runs. The `Black Box Storage` check passes when the configured storage target (`blackBox.storage.target`) is valid and reachable, warns when the black box is disabled or not running, and fails otherwise; the message names the target and the reason (never a secret) and says whether writes fall back to the database.
 
 ---
 

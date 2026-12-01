@@ -303,6 +303,27 @@ namespace Armada.Server.Routes
                     results.Add(new { Name = "Failed Missions", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking missions: " + ex.Message });
                 }
 
+                // 6b. Persona routing: a priority no captain can match is skipped silently at dispatch.
+                try
+                {
+                    List<Persona> personas = await _database.Personas.EnumerateAsync().ConfigureAwait(false);
+                    List<Captain> routingCaptains = await _database.Captains.EnumerateAsync().ConfigureAwait(false);
+                    if (!ctx.IsAdmin)
+                    {
+                        personas = personas.Where(p => String.IsNullOrEmpty(p.TenantId) || p.TenantId == ctx.TenantId).ToList();
+                        routingCaptains = routingCaptains.Where(c => c.TenantId == ctx.TenantId).ToList();
+                    }
+                    List<string> unmatched = PersonaRoutingAudit.FindUnmatchedPriorities(personas, routingCaptains);
+                    if (unmatched.Count == 0)
+                        results.Add(new { Name = "Persona Routing", Status = DoctorCheckStatusEnum.Pass, Message = "Every persona captain priority matches at least one captain" });
+                    else
+                        results.Add(new { Name = "Persona Routing", Status = DoctorCheckStatusEnum.Warn, Message = unmatched.Count + " persona captain priorit" + (unmatched.Count == 1 ? "y matches no captain and is" : "ies match no captain and are") + " skipped at dispatch: " + String.Join("; ", unmatched.Take(20)) });
+                }
+                catch (Exception ex)
+                {
+                    results.Add(new { Name = "Persona Routing", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking persona routing: " + ex.Message });
+                }
+
                 // 7. Agent Runtimes
                 string[] runtimeCommands = new string[] { "claude", "codex", "gemini", "cursor-agent", "mux", "opencode", "pi", "agy" };
                 string[] runtimeNames = new string[] { "Claude Code", "Codex", "Gemini CLI", "Cursor", "Mux", "OpenCode", "Pi", "Antigravity" };
