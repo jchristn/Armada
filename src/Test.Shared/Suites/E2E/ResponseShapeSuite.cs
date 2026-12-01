@@ -45,7 +45,7 @@ namespace Test.Shared.Suites.E2E
         {
             ["GET /api/v1/ask/quick-actions"] = 10,
             ["MCP list_ask_quick_actions"] = 10,
-            ["GET /api/v1/doctor"] = 16,
+            ["GET /api/v1/doctor"] = 17,
         };
 
         // Bare-list responses capped in code (newest first), with their cap. Arrays inside their items are still checked.
