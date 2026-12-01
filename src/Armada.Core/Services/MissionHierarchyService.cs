@@ -106,6 +106,38 @@ namespace Armada.Core.Services
             else mission.BaseBranchName = parentTerminal.BranchName;
         }
 
+        // Git checks a branch out in one worktree only. A child that continues its parent's branch cannot get a worktree
+        // while the parent's finished last stage still keeps its dock on that branch (landing mode None keeps it for
+        // inspection or grading). Its commits are on the branch the child continues, so that worktree is released.
+        // Returns the number of docks released.
+        internal async Task<int> ReleaseContinuedBranchAsync(Mission mission, CancellationToken token)
+        {
+            if (mission.BranchStrategy != MissionBranchStrategyEnum.ContinueParent || String.IsNullOrEmpty(mission.ParentMissionId)
+                || !String.IsNullOrEmpty(mission.DependsOnMissionId) || String.IsNullOrEmpty(mission.BranchName)) return 0;
+            List<Mission> scope = !String.IsNullOrEmpty(mission.VoyageId)
+                ? await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false)
+                : await _Database.Missions.EnumerateByVesselAsync(mission.VesselId!, token).ConfigureAwait(false);
+            // WorkProduced work may still be landing from its worktree; only with landing mode None is nothing waiting on it.
+            Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId!, token).ConfigureAwait(false);
+            Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId!, token).ConfigureAwait(false);
+            bool noLanding = (voyage?.LandingMode ?? vessel?.LandingMode ?? _Context.Settings.LandingMode ?? LandingModeEnum.MergeAndPush) == LandingModeEnum.None;
+            int released = 0;
+            foreach (Mission holder in scope.Where(m => m.Id != mission.Id && !String.IsNullOrEmpty(m.DockId)
+                && String.Equals(m.BranchName, mission.BranchName, StringComparison.Ordinal)
+                && (m.Status == MissionStatusEnum.Complete || (noLanding && m.Status == MissionStatusEnum.WorkProduced))))
+            {
+                Dock? dock = await _Database.Docks.ReadAsync(holder.DockId!, token).ConfigureAwait(false);
+                if (dock == null || !dock.Active) continue;
+                if (await _Context.Docks.ReclaimAsync(dock.Id, token: token, forceReason: "child mission " + mission.Id + " continues branch " + mission.BranchName).ConfigureAwait(false))
+                {
+                    released++;
+                    _Logging.Info(_Header + "released dock " + dock.Id + " of finished mission " + holder.Id + " so child mission " + mission.Id + " can continue branch " + mission.BranchName);
+                }
+            }
+
+            return released;
+        }
+
         // D18: a failed, cancelled or unlanded parent cancels every Pending descendant with ParentFailed, breadth-first.
         internal async Task CancelDescendantsForFailedParentAsync(Mission child, Mission failedTerminal, CancellationToken token)
         {

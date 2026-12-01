@@ -511,6 +511,10 @@ namespace Armada.Core.Services
                 if (hierarchy.ParentTerminal != null) await _Context.MissionHierarchyService.ApplyHierarchyBranchAsync(mission, hierarchy.ParentTerminal, token).ConfigureAwait(false);
             }
 
+            // A child continuing its parent's branch needs it free of the parent's retained worktree (checked on every
+            // attempt: the branch was already set on a retry).
+            await _Context.MissionHierarchyService.ReleaseContinuedBranchAsync(mission, token).ConfigureAwait(false);
+
             // Missions with an existing branch continue work on that branch. This covers
             // downstream pipeline stages, review rework loops, and resumed missions.
             bool preserveExistingBranch = !String.IsNullOrEmpty(mission.BranchName);

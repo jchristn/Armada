@@ -35,6 +35,7 @@ namespace Test.Shared.Suites.Services
                 Case("child_waits_for_terminal_stage", "A child waits while its parent's pipeline is still at a later stage", TerminalStageAsync),
                 Case("failure_cancels_descendants_and_restart_restores_them", "A failed parent cancels its descendants with ParentFailed; restarting it restores them but not a hand-cancelled one", PropagationAsync),
                 Case("validation_rules", "Cross-voyage parents, cycles, excess depth and a reparent with started descendants are rejected; a stage parent becomes its root", ValidationAsync),
+                Case("continue_releases_parent_dock_without_landing", "With landing mode None a child that continues its parent's branch releases the parent's retained dock (git allows one worktree per branch); with landing, unlanded work keeps its dock", ContinueReleasesParentDockAsync),
                 Case("dispatch_builds_tree_by_key", "Dispatch with Key and ParentKey builds the tree in one call; an unknown ParentKey creates nothing", DispatchTreeAsync)
             };
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Mission hierarchy", cases: cases);
@@ -63,6 +64,33 @@ namespace Test.Shared.Suites.Services
             AssertTrue(await h.Missions.TryAssignAsync(await h.ReadAsync(c), h.Vessel));
             AssertEqual(aBranch, (await h.ReadAsync(c)).BranchName, "the whole chain is one branch");
             AssertTrue((await h.ReadAsync(d)).BranchName != aBranch, "D has its own branch");
+        }
+
+        private static async Task ContinueReleasesParentDockAsync(CancellationToken token)
+        {
+            foreach (bool noLanding in new[] { true, false })
+            {
+                using Harness h = await Harness.CreateAsync(captains: 2).ConfigureAwait(false);
+                if (noLanding)
+                {
+                    h.Voyage.LandingMode = LandingModeEnum.None;
+                    await h.Db.Voyages.UpdateAsync(h.Voyage).ConfigureAwait(false);
+                }
+
+                Mission p = await h.MissionAsync("P");
+                Mission child = await h.MissionAsync("child", p);
+                AssertTrue(await h.Missions.TryAssignAsync(p, h.Vessel));
+                string parentDockId = (await h.ReadAsync(p)).DockId!;
+                await h.FinishAsync(p, MissionStatusEnum.WorkProduced);
+                AssertTrue((await h.Db.Docks.ReadAsync(parentDockId).ConfigureAwait(false))!.Active, "the finished parent keeps its dock");
+
+                AssertTrue(await h.Missions.TryAssignAsync(await h.ReadAsync(child), h.Vessel), "the child starts");
+                Mission running = await h.ReadAsync(child);
+                AssertEqual(MissionBranchStrategyEnum.ContinueParent, running.BranchStrategy);
+                bool parentDockActive = (await h.Db.Docks.ReadAsync(parentDockId).ConfigureAwait(false))!.Active;
+                if (noLanding) AssertFalse(parentDockActive, "landing mode None: the parent's worktree is released so the child can check out the branch");
+                else AssertTrue(parentDockActive, "work still to land keeps its worktree");
+            }
         }
 
         private static async Task SiblingsAsync(CancellationToken token)

@@ -39,6 +39,11 @@ All notable changes to Armada are documented in this file.
   WorkProduced kept the voyage open, so it held the fixture vessel's only voyage slot and the next task waited until it
   timed out too. The runner now cancels whatever still holds the slot once a task is graded, and the startup sweep of
   orphaned battery voyages does the same.
+- **A child slice that continues its parent's branch could never start under landing mode None.** Landing mode None
+  keeps the parent's last stage's worktree, git lets a branch be checked out in only one worktree, and the child's
+  dock provisioning failed the same way until the mission failed. The child now releases the finished parent's
+  retained worktree first (its commits are on the branch the child continues). With any other landing mode, work
+  that has not landed keeps its worktree as before.
 - **Every Architect plan paid for an integration slice, even for a one-line change.** A plan with one slice no longer
   needs one, and fan-out drops an integration slice that follows a single slice and owns no files. Before, a task that
   fit one change ran a second Worker, Test Engineer and Judge round that changed nothing.
