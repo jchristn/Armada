@@ -28,6 +28,8 @@ All notable changes to Armada are documented in this file.
     as `Infra` with that reason, so its voyage ends instead of staying open.
 - **Battery runs that started together on a new Admiral failed with "remote origin already exists".** Fixture repository
   and fixture vessel creation are serialized per pack and idempotent.
+- **An Admiral restart left battery missions running for runs it had marked Failed.** At startup the open missions of
+  battery voyages are now cancelled, so no stage keeps spending tokens on work nothing will grade.
 - **Every Architect plan paid for an integration slice, even for a one-line change.** A plan with one slice no longer
   needs one, and fan-out drops an integration slice that follows a single slice and owns no files. Before, a task that
   fit one change ran a second Worker, Test Engineer and Judge round that changed nothing.

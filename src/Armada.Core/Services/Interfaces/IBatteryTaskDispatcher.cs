@@ -17,5 +17,14 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>What happened. Dispatch failures are reported in the result, not thrown.</returns>
         Task<BatteryDispatchResult> RunAsync(BatteryDispatchRequest request, CancellationToken token = default);
+
+        /// <summary>
+        /// Cancel the open missions of battery voyages that no run is waiting for any more (called at startup, when no run
+        /// can be executing). Without this, a restart marked its runs Failed while their missions kept running, spending
+        /// tokens on work nothing would grade.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The number of missions cancelled.</returns>
+        Task<int> CancelOrphanedAsync(CancellationToken token = default) => Task.FromResult(0);
     }
 }

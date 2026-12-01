@@ -760,6 +760,34 @@ namespace Test.Shared.Suites.Services
 
             // ---- Real dispatch (AdmiralBatteryTaskDispatcher) ----
 
+            cases.Add(CaseAsync("restart_cancels_orphaned_battery_missions", "After an Admiral restart the open missions of battery voyages are cancelled, not left running for a run that was marked Failed; other evaluation and production work is untouched", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-orphans", "file:///tmp/x.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                Voyage battery = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "[csharp/add-member #1]") { IsEvaluation = true, Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Voyage production = await db.Voyages.CreateAsync(new Voyage("Ship the feature") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission running = await db.Missions.CreateAsync(new Mission("[Test Engineer] task") { VoyageId = battery.Id, VesselId = vessel.Id, Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission pending = await db.Missions.CreateAsync(new Mission("[Judge] task") { VoyageId = battery.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
+                Mission done = await db.Missions.CreateAsync(new Mission("[Architect] task") { VoyageId = battery.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
+                Mission work = await db.Missions.CreateAsync(new Mission("real work") { VoyageId = production.Id, VesselId = vessel.Id, Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
+                BatteryRun interrupted = await db.BatteryRuns.CreateAsync(new BatteryRun { TenantId = Constants.DefaultTenantId, CaptainId = "cpt_x", Status = BatteryRunStatusEnum.Running }).ConfigureAwait(false);
+
+                IAdmiralService admiral = RecordingBatteryAdmiral.Create(db);
+                RecordingBatteryAdmiral recorder = (RecordingBatteryAdmiral)(object)admiral;
+                AdmiralBatteryTaskDispatcher dispatcher = new AdmiralBatteryTaskDispatcher(admiral, db, Logging(), TimeSpan.FromMilliseconds(50));
+                using TempDir dir = new TempDir();
+                EvaluationSettings settings = new EvaluationSettings();
+                BatteryRunService service = new BatteryRunService(db, Logging(), new BatteryPackCatalog(() => dir.Path), new BatteryFixtureService(db, Logging(), Path.Combine(dir.Path, "data")), dispatcher, () => settings);
+
+                AssertEqual(1, await service.RecoverInterruptedAsync().ConfigureAwait(false), "the interrupted run is marked");
+                AssertEqual(BatteryRunStatusEnum.Failed, (await db.BatteryRuns.ReadAsync(interrupted.Id).ConfigureAwait(false))!.Status);
+                AssertEqual(2, recorder.Cancelled.Count, "both open battery missions are cancelled: " + String.Join(",", recorder.Cancelled));
+                AssertTrue(recorder.Cancelled.Contains(running.Id) && recorder.Cancelled.Contains(pending.Id));
+                AssertFalse(recorder.Cancelled.Contains(done.Id), "a finished mission is left alone");
+                AssertFalse(recorder.Cancelled.Contains(work.Id), "production work is never touched");
+            }));
+
             cases.Add(CaseAsync("dispatcher_dispatches_and_waits", "Dispatch: one voyage under ModelEvaluation, persona set, strictly pinned to the captain, no landing; waits for the mission and grades its dock", TestTags.Positive, async () =>
             {
                 using TempDir dir = new TempDir();

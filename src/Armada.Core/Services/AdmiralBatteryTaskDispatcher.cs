@@ -41,6 +41,11 @@ namespace Armada.Core.Services
         /// </summary>
         public Func<IBatteryTaskDispatcher?>? OverrideSource { get; set; } = null;
 
+        /// <summary>
+        /// Title prefix of every voyage a battery task creates.
+        /// </summary>
+        public const string VoyageTitlePrefix = "Battery: ";
+
         #endregion
 
         #region Private-Members
@@ -54,6 +59,36 @@ namespace Armada.Core.Services
         #endregion
 
         #region Constructors-and-Factories
+
+        /// <inheritdoc />
+        public async Task<int> CancelOrphanedAsync(CancellationToken token = default)
+        {
+            IBatteryTaskDispatcher? replacement = OverrideSource?.Invoke();
+            if (replacement != null) return await replacement.CancelOrphanedAsync(token).ConfigureAwait(false);
+            int cancelled = 0;
+            foreach (VoyageStatusEnum status in new[] { VoyageStatusEnum.Open, VoyageStatusEnum.InProgress })
+            {
+                foreach (Voyage voyage in await _Database.Voyages.EnumerateByStatusAsync(status, token).ConfigureAwait(false))
+                {
+                    if (!voyage.IsEvaluation || voyage.Title == null || !voyage.Title.StartsWith(VoyageTitlePrefix, StringComparison.Ordinal)) continue;
+                    foreach (Mission open in (await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false)).Where(m => !FinishedStatuses.Contains(m.Status)))
+                    {
+                        try
+                        {
+                            await _Admiral.CancelMissionAsync(open, token).ConfigureAwait(false);
+                            cancelled++;
+                        }
+                        catch (Exception ex) when (!(ex is OperationCanceledException))
+                        {
+                            _Logging.Warn(_Header + "could not cancel orphaned battery mission " + open.Id + ": " + ex.Message);
+                        }
+                    }
+                }
+            }
+
+            if (cancelled > 0) _Logging.Info(_Header + "cancelled " + cancelled + " mission(s) of battery voyages left by an earlier Admiral process");
+            return cancelled;
+        }
 
         /// <summary>
         /// Instantiate.
@@ -105,7 +140,7 @@ namespace Armada.Core.Services
             {
                 voyage = await _Admiral.CreateVoyageAsync(null, new VoyageCreationRequest
                 {
-                    Title = "Battery: " + request.Title,
+                    Title = VoyageTitlePrefix + request.Title,
                     Description = request.Description,
                     VesselId = request.Vessel.Id,
                     Missions = new List<MissionDescription> { mission },

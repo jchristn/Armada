@@ -480,7 +480,8 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Mark runs left Queued or Running by an earlier Admiral process as Failed (call once at startup).
+        /// Mark runs left Queued or Running by an earlier Admiral process as Failed, and cancel the open missions of their
+        /// battery voyages (call once at startup).
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The number of runs marked.</returns>
@@ -506,6 +507,9 @@ namespace Armada.Core.Services
                 }
             }
 
+            // No run executes yet in this process, so every open battery voyage belongs to a run that just ended: stop its
+            // missions instead of letting them keep spending tokens on work nothing will grade.
+            await _Dispatcher.CancelOrphanedAsync(token).ConfigureAwait(false);
             return marked;
         }
 
