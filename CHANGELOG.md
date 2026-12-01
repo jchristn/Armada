@@ -30,6 +30,8 @@ All notable changes to Armada are documented in this file.
   and fixture vessel creation are serialized per pack and idempotent.
 - **An Admiral restart left battery missions running for runs it had marked Failed.** At startup the open missions of
   battery voyages are now cancelled, so no stage keeps spending tokens on work nothing will grade.
+- **Battery runs froze on their second task.** The overlap advisor chained a task's first stage after the previous
+  task's Judge, which never leaves WorkProduced on a fixture vessel. Evaluation work is no longer chained.
 - **Every Architect plan paid for an integration slice, even for a one-line change.** A plan with one slice no longer
   needs one, and fan-out drops an integration slice that follows a single slice and owns no files. Before, a task that
   fit one change ran a second Worker, Test Engineer and Judge round that changed nothing.
