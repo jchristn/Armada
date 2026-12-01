@@ -24,7 +24,7 @@ import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 export default function Voyages() {
   const navigate = useNavigate();
-  const { t } = useLocale();
+  const { t, formatRelativeTime, formatDateTime } = useLocale();
   const deletion = useDeleteProgress();
   const landingModes = getVoyageLandingModes(t);
   const { pushToast } = useNotifications();
@@ -56,6 +56,8 @@ export default function Voyages() {
       title: (v) => v.title.toLowerCase(),
       status: (v) => (v.status ?? '').toLowerCase(),
       createdUtc: (v) => v.createdUtc,
+      completedUtc: (v) => v.completedUtc ?? '',
+      lastUpdateUtc: (v) => v.lastUpdateUtc,
     },
     initialSortField: 'createdUtc',
     initialSortDir: 'desc',
@@ -225,6 +227,21 @@ export default function Voyages() {
         const info = findLandingMode(landingModes, v.landingMode);
         return <span className="cell-one-line" title={`${info.short}. ${info.description}`}>{v.landingMode || t('Default')}</span>;
       },
+    },
+    {
+      key: 'created', label: t('Created'), sortKey: 'createdUtc', headerTitle: t('When the voyage was created. Hover a cell for the exact time. Click to sort.'),
+      cellClassName: 'text-dim cell-nowrap', cellTitle: (v) => formatDateTime(v.createdUtc),
+      render: (v) => formatRelativeTime(v.createdUtc),
+    },
+    {
+      key: 'completed', label: t('Completed'), sortKey: 'completedUtc', headerTitle: t('When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.'),
+      cellClassName: 'text-dim cell-nowrap', cellTitle: (v) => (v.completedUtc ? formatDateTime(v.completedUtc) : ''),
+      render: (v) => (v.completedUtc ? formatRelativeTime(v.completedUtc) : '-'),
+    },
+    {
+      key: 'updated', label: t('Last Updated'), sortKey: 'lastUpdateUtc', defaultHidden: true, headerTitle: t('When the voyage record last changed. Hover a cell for the exact time. Click to sort.'),
+      cellClassName: 'text-dim cell-nowrap', cellTitle: (v) => formatDateTime(v.lastUpdateUtc),
+      render: (v) => formatRelativeTime(v.lastUpdateUtc),
     },
     {
       key: 'actions', label: t('Actions'), headerTitle: t('Open, view status or JSON, cancel or delete a voyage.'), fixed: true, interactive: true, className: 'text-right',

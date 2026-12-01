@@ -32,6 +32,9 @@ on 2026-11-30; the 1.6.0 installers and release page (tag on `f541a857e`) do not
 
 ### Dashboard
 
+- **Missions and Voyages tables show when.** Missions gains Created, Started and Completed columns and Voyages gains
+  Created and Completed, each sortable, with the exact time on hover and - until a mission starts or finishes. Last
+  Updated is in each table's column chooser, hidden by default.
 - **Captain Usage names accounts and captains** (`cdbc43ad0`). The Limit utilization legend used to read
   "anthropic #1, #2, #3", and the Account filter listed pseudonymous keys. Each usage series now carries the runtime
   login of the account's latest observation (`LoginId`, plus `LoginName` and `AccountEmail` from the API, masked per

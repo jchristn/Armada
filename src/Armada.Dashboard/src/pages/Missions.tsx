@@ -36,7 +36,7 @@ import DispatchPreview, { DispatchWarningsBanner } from '../components/blackbox/
 import { dispatchWarningsFrom, type DispatchWarnings } from '../lib/dispatchPreview';
 
 type SortDir = 'asc' | 'desc';
-type SortField = 'title' | 'status' | 'priority' | 'createdUtc';
+type SortField = 'title' | 'status' | 'priority' | 'createdUtc' | 'startedUtc' | 'completedUtc' | 'lastUpdateUtc';
 
 const MISSION_STATUSES = MISSION_LIST_STATUSES;
 
@@ -44,7 +44,7 @@ const MISSION_PERSONA_TIP = 'Persona (role) the mission runs as, which decides i
 
 export default function Missions() {
   const navigate = useNavigate();
-  const { t } = useLocale();
+  const { t, formatRelativeTime, formatDateTime } = useLocale();
   const [missions, setMissions] = useState<MissionSummary[]>([]);
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [captains, setCaptains] = useState<Captain[]>([]);
@@ -166,6 +166,10 @@ export default function Missions() {
         case 'status': va = (a.status ?? '').toLowerCase(); vb = (b.status ?? '').toLowerCase(); break;
         case 'priority': va = a.priority; vb = b.priority; break;
         case 'createdUtc': va = a.createdUtc; vb = b.createdUtc; break;
+        // A mission that has not started or finished sorts before every time (ascending).
+        case 'startedUtc': va = a.startedUtc ?? ''; vb = b.startedUtc ?? ''; break;
+        case 'completedUtc': va = a.completedUtc ?? ''; vb = b.completedUtc ?? ''; break;
+        case 'lastUpdateUtc': va = a.lastUpdateUtc; vb = b.lastUpdateUtc; break;
       }
       if (va < vb) return sortDir === 'asc' ? -1 : 1;
       if (va > vb) return sortDir === 'asc' ? 1 : -1;
@@ -399,6 +403,26 @@ export default function Missions() {
           <CopyButton text={m.branchName} onClick={e => e.stopPropagation()} title="Copy the branch name to the clipboard" />
         </span>
       ) : '-',
+    },
+    {
+      key: 'created', label: t('Created'), sortKey: 'createdUtc', headerTitle: t('When the mission was created. Hover a cell for the exact time. Click to sort.'),
+      cellClassName: 'text-dim cell-nowrap', cellTitle: (m) => formatDateTime(m.createdUtc),
+      render: (m) => formatRelativeTime(m.createdUtc),
+    },
+    {
+      key: 'started', label: t('Started'), sortKey: 'startedUtc', headerTitle: t('When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.'),
+      cellClassName: 'text-dim cell-nowrap', cellTitle: (m) => (m.startedUtc ? formatDateTime(m.startedUtc) : ''),
+      render: (m) => (m.startedUtc ? formatRelativeTime(m.startedUtc) : '-'),
+    },
+    {
+      key: 'completed', label: t('Completed'), sortKey: 'completedUtc', headerTitle: t('When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.'),
+      cellClassName: 'text-dim cell-nowrap', cellTitle: (m) => (m.completedUtc ? formatDateTime(m.completedUtc) : ''),
+      render: (m) => (m.completedUtc ? formatRelativeTime(m.completedUtc) : '-'),
+    },
+    {
+      key: 'updated', label: t('Last Updated'), sortKey: 'lastUpdateUtc', defaultHidden: true, headerTitle: t('When the mission record last changed. Hover a cell for the exact time. Click to sort.'),
+      cellClassName: 'text-dim cell-nowrap', cellTitle: (m) => formatDateTime(m.lastUpdateUtc),
+      render: (m) => formatRelativeTime(m.lastUpdateUtc),
     },
     {
       key: 'actions', label: t('Actions'), headerTitle: t('Open, restart, retry landing, view the diff or log, change status, cancel or purge a mission.'), fixed: true, interactive: true, className: 'text-right',

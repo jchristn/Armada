@@ -78,6 +78,19 @@ describe('Missions table', () => {
     expect(screen.queryByText(BRANCH)).not.toBeInTheDocument();
   });
 
+  it('shows when each mission was created, started and completed, with - until it starts or finishes', async () => {
+    vi.mocked(listMissionSummaries).mockResolvedValue(page([
+      { ...mission, startedUtc: '2026-10-01T00:05:00Z', completedUtc: null, lastUpdateUtc: '2026-10-01T00:06:00Z' },
+    ]));
+    render(<MemoryRouter><Missions /></MemoryRouter>);
+    const row = (await screen.findByText('Fix the login flow')).closest('tr')!;
+    for (const name of ['Created', 'Started', 'Completed']) expect(screen.getByRole('columnheader', { name: new RegExp('^' + name) })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /^Last Updated/ })).toBeNull();
+    expect(within(row).getByText('2026-10-01T00:00:00Z')).toBeInTheDocument();
+    expect(within(row).getByText('2026-10-01T00:05:00Z').closest('td')).toHaveAttribute('title', '2026-10-01T00:05:00Z');
+    expect(within(row).getAllByText('-').length).toBeGreaterThan(0);
+  });
+
   it('keeps the branch on one line with the full name in the tooltip', async () => {
     render(<MemoryRouter><Missions /></MemoryRouter>);
     const branch = await screen.findByText(BRANCH);

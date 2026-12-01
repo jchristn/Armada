@@ -8823,7 +8823,15 @@
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada solo busca cuando usted lo pide, porque la búsqueda muestra las cuentas propias del usuario del host.",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "El host de este inicio de sesión no puede abrir un terminal de inicio de sesión. Pulse i para ver el comando de inicio de sesión y ejecútelo en un terminal del host.",
         "Blank: managed, under the host's Armada data directory": "Vacío: administrado, en el directorio de datos de Armada del host",
-        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Renovar el token de acceso no la prolonga. Vuelve a iniciar sesión antes para que sus capitanes sigan funcionando."
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Renovar el token de acceso no la prolonga. Vuelve a iniciar sesión antes para que sus capitanes sigan funcionando.",
+        "When the mission was created. Hover a cell for the exact time. Click to sort.": "Cuándo se creó la misión. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
+        "When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.": "Cuándo un capitán inició la misión. Muestra - hasta que se inicia. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
+        "When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Cuándo terminó la misión (Complete, Failed o Cancelled). Muestra - hasta que termina. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
+        "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "Cuándo cambió por última vez el registro de la misión. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
+        "When the voyage was created. Hover a cell for the exact time. Click to sort.": "Cuándo se creó el viaje. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
+        "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Cuándo terminó el viaje (Complete, Failed o Cancelled). Muestra - hasta que termina. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Cuándo cambió por última vez el registro del viaje. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
+        "Completed": "Completado"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16596,7 +16604,15 @@
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只会在你要求时查找，因为搜索会显示主机用户自己的账户。",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "此登录所在的主机无法打开登录终端。按 i 查看登录命令，并在该主机的终端中运行它。",
         "Blank: managed, under the host's Armada data directory": "留空：托管目录，位于主机的 Armada 数据目录下",
-        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "续订访问令牌不会延长登录期限。请在此之前重新登录，以保持其船长继续运行。"
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "续订访问令牌不会延长登录期限。请在此之前重新登录，以保持其船长继续运行。",
+        "When the mission was created. Hover a cell for the exact time. Click to sort.": "任务创建的时间。悬停单元格可查看确切时间。点击可排序。",
+        "When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.": "船长开始执行任务的时间。开始前显示 -。悬停单元格可查看确切时间。点击可排序。",
+        "When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "任务结束的时间（Complete、Failed 或 Cancelled）。结束前显示 -。悬停单元格可查看确切时间。点击可排序。",
+        "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "任务记录最后一次更改的时间。悬停单元格可查看确切时间。点击可排序。",
+        "When the voyage was created. Hover a cell for the exact time. Click to sort.": "航程创建的时间。悬停单元格可查看确切时间。点击可排序。",
+        "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "航程结束的时间（Complete、Failed 或 Cancelled）。结束前显示 -。悬停单元格可查看确切时间。点击可排序。",
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航程记录最后一次更改的时间。悬停单元格可查看确切时间。点击可排序。",
+        "Completed": "已完成"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -24332,7 +24348,15 @@
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只會在你要求時尋找，因為搜尋會顯示主機使用者自己的帳戶。",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "此登入所在的主機無法開啟登入終端機。按 i 查看登入指令，並在該主機的終端機中執行它。",
         "Blank: managed, under the host's Armada data directory": "留空：受管目錄，位於主機的 Armada 資料目錄下",
-        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "續訂存取權杖不會延長登入期限。請在此之前重新登入，以保持其船長繼續運作。"
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "續訂存取權杖不會延長登入期限。請在此之前重新登入，以保持其船長繼續運作。",
+        "When the mission was created. Hover a cell for the exact time. Click to sort.": "任務建立的時間。將游標移到儲存格上可查看確切時間。按一下可排序。",
+        "When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.": "船長開始執行任務的時間。開始前顯示 -。將游標移到儲存格上可查看確切時間。按一下可排序。",
+        "When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "任務結束的時間（Complete、Failed 或 Cancelled）。結束前顯示 -。將游標移到儲存格上可查看確切時間。按一下可排序。",
+        "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "任務記錄最後一次變更的時間。將游標移到儲存格上可查看確切時間。按一下可排序。",
+        "When the voyage was created. Hover a cell for the exact time. Click to sort.": "航程建立的時間。將游標移到儲存格上可查看確切時間。按一下可排序。",
+        "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "航程結束的時間（Complete、Failed 或 Cancelled）。結束前顯示 -。將游標移到儲存格上可查看確切時間。按一下可排序。",
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航程記錄最後一次變更的時間。將游標移到儲存格上可查看確切時間。按一下可排序。",
+        "Completed": "已完成"
       },
       "sections": {}
     },
@@ -32030,7 +32054,14 @@
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada 只會喺你要求嘅時候先搵，因為搜尋會顯示主機用戶自己嘅帳戶。",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "呢個登入所在嘅主機開唔到登入終端機。撳 i 睇登入指令，再喺主機嘅終端機度執行。",
         "Blank: managed, under the host's Armada data directory": "留空：受管目錄，喺主機嘅 Armada 資料目錄下面",
-        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "續期存取權杖唔會延長登入期限。請喺之前重新登入，等佢嘅船長可以繼續運作。"
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "續期存取權杖唔會延長登入期限。請喺之前重新登入，等佢嘅船長可以繼續運作。",
+        "When the mission was created. Hover a cell for the exact time. Click to sort.": "任務建立嘅時間。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
+        "When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.": "船長開始做任務嘅時間。未開始前顯示 -。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
+        "When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "任務完結嘅時間（Complete、Failed 或 Cancelled）。未完結前顯示 -。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
+        "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "任務記錄最後一次改動嘅時間。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
+        "When the voyage was created. Hover a cell for the exact time. Click to sort.": "航程建立嘅時間。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
+        "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "航程完結嘅時間（Complete、Failed 或 Cancelled）。未完結前顯示 -。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航程記錄最後一次改動嘅時間。將滑鼠移到格上面睇準確時間。撳一下可以排序。"
       },
       "sections": {}
     },
@@ -39744,7 +39775,15 @@
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "検索結果にはホストユーザー自身のアカウントが表示されるため、Armada は依頼されたときだけ検索します。",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "このログインのホストではサインイン用のターミナルを開けません。i を押してサインインコマンドを表示し、ホストのターミナルで実行してください。",
         "Blank: managed, under the host's Armada data directory": "空欄: 管理ディレクトリ (ホストの Armada データディレクトリ内)",
-        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "アクセストークンを更新してもサインインの期限は延びません。キャプテンを動かし続けるには、それまでにもう一度サインインしてください。"
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "アクセストークンを更新してもサインインの期限は延びません。キャプテンを動かし続けるには、それまでにもう一度サインインしてください。",
+        "When the mission was created. Hover a cell for the exact time. Click to sort.": "ミッションが作成された日時です。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
+        "When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.": "キャプテンがミッションを開始した日時です。開始するまでは - と表示されます。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
+        "When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "ミッションが終了した日時です（Complete、Failed、Cancelled）。終了するまでは - と表示されます。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
+        "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "ミッションのレコードが最後に変更された日時です。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
+        "When the voyage was created. Hover a cell for the exact time. Click to sort.": "航海が作成された日時です。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
+        "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "航海が終了した日時です（Complete、Failed、Cancelled）。終了するまでは - と表示されます。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航海のレコードが最後に変更された日時です。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
+        "Completed": "完了日時"
       },
       "sections": {}
     },
@@ -47449,7 +47488,14 @@
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada sucht nur, wenn Sie es verlangen, weil die Suche die eigenen Konten des Host-Benutzers anzeigt.",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "Der Host dieser Anmeldung kann kein Anmeldeterminal öffnen. Drücken Sie i für den Anmeldebefehl und führen Sie ihn in einem Terminal auf dem Host aus.",
         "Blank: managed, under the host's Armada data directory": "Leer: verwaltet, im Armada-Datenverzeichnis des Hosts",
-        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Das Erneuern des Zugriffstokens verlängert die Anmeldung nicht. Melde dich vorher erneut an, damit ihre Kapitäne weiterlaufen."
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Das Erneuern des Zugriffstokens verlängert die Anmeldung nicht. Melde dich vorher erneut an, damit ihre Kapitäne weiterlaufen.",
+        "When the mission was created. Hover a cell for the exact time. Click to sort.": "Wann die Mission erstellt wurde. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
+        "When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.": "Wann ein Captain die Mission gestartet hat. Zeigt - bis zum Start. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
+        "When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Wann die Mission beendet wurde (Complete, Failed oder Cancelled). Zeigt - bis zum Ende. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
+        "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "Wann der Missionsdatensatz zuletzt geändert wurde. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
+        "When the voyage was created. Hover a cell for the exact time. Click to sort.": "Wann die Voyage erstellt wurde. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
+        "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Wann die Voyage beendet wurde (Complete, Failed oder Cancelled). Zeigt - bis zum Ende. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Wann der Voyage-Datensatz zuletzt geändert wurde. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken."
       },
       "sections": {}
     },
@@ -55154,7 +55200,14 @@
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada ne recherche que sur demande, car la recherche affiche les comptes de l'utilisateur de l'hôte.",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "L'hôte de cette connexion ne peut pas ouvrir de terminal de connexion. Appuyez sur i pour afficher la commande de connexion et exécutez-la dans un terminal sur l'hôte.",
         "Blank: managed, under the host's Armada data directory": "Vide : géré, dans le répertoire de données Armada de l'hôte",
-        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Renouveler le jeton d’accès ne la prolonge pas. Reconnectez-vous avant cette date pour que ses capitaines continuent de fonctionner."
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Renouveler le jeton d’accès ne la prolonge pas. Reconnectez-vous avant cette date pour que ses capitaines continuent de fonctionner.",
+        "When the mission was created. Hover a cell for the exact time. Click to sort.": "Date de création de la mission. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
+        "When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.": "Date à laquelle un capitaine a démarré la mission. Affiche - tant qu'elle n'a pas démarré. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
+        "When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Date de fin de la mission (Complete, Failed ou Cancelled). Affiche - tant qu'elle n'est pas terminée. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
+        "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "Date de la dernière modification de l'enregistrement de la mission. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
+        "When the voyage was created. Hover a cell for the exact time. Click to sort.": "Date de création du voyage. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
+        "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Date de fin du voyage (Complete, Failed ou Cancelled). Affiche - tant qu'il n'est pas terminé. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Date de la dernière modification de l'enregistrement du voyage. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier."
       },
       "sections": {}
     },
@@ -62859,7 +62912,14 @@
         "Armada looks only when you ask, because the search shows the host user's own accounts.": "Armada cerca solo quando lo chiedi, perché la ricerca mostra gli account dell'utente dell'host.",
         "This login's host cannot open a sign-in terminal. Press i for the sign-in command and run it in a terminal on the host.": "L'host di questo accesso non può aprire un terminale di accesso. Premi i per il comando di accesso ed eseguilo in un terminale sull'host.",
         "Blank: managed, under the host's Armada data directory": "Vuoto: gestita, nella directory dati di Armada dell'host",
-        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Rinnovare il token di accesso non la prolunga. Accedi di nuovo prima di allora per mantenere attivi i suoi capitani."
+        "Renewing the access token does not extend it. Sign in again before then to keep its captains running.": "Rinnovare il token di accesso non la prolunga. Accedi di nuovo prima di allora per mantenere attivi i suoi capitani.",
+        "When the mission was created. Hover a cell for the exact time. Click to sort.": "Quando è stata creata la missione. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
+        "When a captain started the mission. Shows - until it starts. Hover a cell for the exact time. Click to sort.": "Quando un capitano ha avviato la missione. Mostra - finché non viene avviata. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
+        "When the mission finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Quando è terminata la missione (Complete, Failed o Cancelled). Mostra - finché non termina. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
+        "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "Quando è stato modificato l'ultima volta il record della missione. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
+        "When the voyage was created. Hover a cell for the exact time. Click to sort.": "Quando è stato creato il viaggio. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
+        "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Quando è terminato il viaggio (Complete, Failed o Cancelled). Mostra - finché non termina. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Quando è stato modificato l'ultima volta il record del viaggio. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare."
       },
       "sections": {}
     }
