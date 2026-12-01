@@ -694,8 +694,20 @@ namespace Armada.Core.Services
                     result.MissionStatus = dispatched.Mission?.Status.ToString();
                     result.Output = Cap(dispatched.Mission?.AgentOutput);
 
-                    BatteryGrade grade = await GradeAsync(pack, task, dispatched, timeoutMinutes, missingToolchain).ConfigureAwait(false);
-                    Apply(result, grade);
+                    try
+                    {
+                        BatteryGrade grade = await GradeAsync(pack, task, dispatched, timeoutMinutes, missingToolchain).ConfigureAwait(false);
+                        Apply(result, grade);
+                    }
+                    finally
+                    {
+                        // Graded (or grading threw): close the voyage so the pack's next task gets the vessel's slot.
+                        if (!String.IsNullOrEmpty(dispatched.VoyageId))
+                        {
+                            try { await _Dispatcher.ReleaseAsync(dispatched.VoyageId!).ConfigureAwait(false); }
+                            catch (Exception ex) { _Logging.Warn(_Header + run.Id + " could not release voyage " + dispatched.VoyageId + ": " + ex.Message); }
+                        }
+                    }
                 }
             }
             catch (OperationCanceledException) when (options.Cancellation.IsCancellationRequested)

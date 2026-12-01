@@ -92,7 +92,7 @@ namespace Armada.Core.Services
                 foreach (Voyage voyage in await _Database.Voyages.EnumerateByStatusAsync(status, token).ConfigureAwait(false))
                 {
                     if (!voyage.IsEvaluation || voyage.Title == null || !voyage.Title.StartsWith(VoyageTitlePrefix, StringComparison.Ordinal)) continue;
-                    foreach (Mission open in (await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false)).Where(m => !FinishedStatuses.Contains(m.Status)))
+                    foreach (Mission open in (await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false)).Where(m => VoyageSlotPolicy.HoldsVoyage(m.Status)))
                     {
                         try
                         {
@@ -108,6 +108,30 @@ namespace Armada.Core.Services
             }
 
             if (cancelled > 0) _Logging.Info(_Header + "cancelled " + cancelled + " mission(s) of battery voyages left by an earlier Admiral process");
+            return cancelled;
+        }
+
+        /// <inheritdoc />
+        public async Task<int> ReleaseAsync(string voyageId, CancellationToken token = default)
+        {
+            IBatteryTaskDispatcher? replacement = OverrideSource?.Invoke();
+            if (replacement != null) return await replacement.ReleaseAsync(voyageId, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(voyageId)) return 0;
+            int cancelled = 0;
+            foreach (Mission open in (await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false)).Where(m => VoyageSlotPolicy.HoldsVoyage(m.Status)))
+            {
+                try
+                {
+                    await _Admiral.CancelMissionAsync(open, token).ConfigureAwait(false);
+                    cancelled++;
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    _Logging.Warn(_Header + "could not release graded battery mission " + open.Id + ": " + ex.Message);
+                }
+            }
+
+            if (cancelled > 0) _Logging.Info(_Header + "released battery voyage " + voyageId + ": cancelled " + cancelled + " mission(s) still holding its slot");
             return cancelled;
         }
 

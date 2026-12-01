@@ -26,5 +26,16 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The number of missions cancelled.</returns>
         Task<int> CancelOrphanedAsync(CancellationToken token = default) => Task.FromResult(0);
+
+        /// <summary>
+        /// Close a graded task's voyage: cancel every mission that still holds the fixture vessel's voyage slot (a stage
+        /// left in WorkProduced or Review, one still Pending). Called once the task is graded. Without this, a task that
+        /// timed out or was graded behind a review kept its voyage open, and the next task on the same pack waited for a
+        /// slot until it timed out as well.
+        /// </summary>
+        /// <param name="voyageId">The task's voyage.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The number of missions cancelled.</returns>
+        Task<int> ReleaseAsync(string voyageId, CancellationToken token = default) => Task.FromResult(0);
     }
 }

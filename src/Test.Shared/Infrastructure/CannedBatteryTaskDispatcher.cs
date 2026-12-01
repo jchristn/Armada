@@ -28,6 +28,11 @@ namespace Test.Shared.Infrastructure
         public List<BatteryDispatchRequest> Requests { get; } = new List<BatteryDispatchRequest>();
 
         /// <summary>
+        /// Voyages the runner released after grading, in order.
+        /// </summary>
+        public List<string> Released { get; } = new List<string>();
+
+        /// <summary>
         /// Scripted captain: edits the worktree for a request and returns the agent output. Null returns no output.
         /// </summary>
         public Func<BatteryDispatchRequest, string, string?>? Captain { get; set; } = null;
@@ -127,6 +132,13 @@ namespace Test.Shared.Infrastructure
                 Workspace = new DockBatteryWorkspace(new DockHostResolver(new GitService(_Logging), _Logging, null).Local, worktree)
             };
             return Task.FromResult(result);
+        }
+
+        /// <inheritdoc />
+        public Task<int> ReleaseAsync(string voyageId, CancellationToken token = default)
+        {
+            lock (_Lock) Released.Add(voyageId);
+            return Task.FromResult(0);
         }
 
         /// <summary>

@@ -388,6 +388,44 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(run.Results.Where(r => r.TaskId == "review").All(r => r.Outcome == BatteryTaskOutcomeEnum.Passed), "tasks without the tool still run");
             }));
 
+            cases.Add(CaseAsync("runner_releases_each_graded_voyage", "Runner: every task's voyage is released after it is graded, so a stage left in Review or WorkProduced cannot hold the fixture vessel's slot from the pack's next task", TestTags.Reliability, async () =>
+            {
+                using TempDir dir = new TempDir();
+                WriteSyntheticPack(dir, "syn", missingTool: false);
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedPipelineAsync(testDb.Driver).ConfigureAwait(false);
+                using CannedBatteryTaskDispatcher dispatcher = new CannedBatteryTaskDispatcher { Captain = ScriptedCaptain(true) };
+                BatteryRunService service = NewService(testDb.Driver, dir, dispatcher);
+                BatteryRun started = await service.StartAsync(TestCaptain(), null, new List<string> { "syn" }, 1, 5, true, Constants.DefaultTenantId, null).ConfigureAwait(false);
+                BatteryRun run = (await service.WaitAsync(started.Id).ConfigureAwait(false))!;
+
+                AssertEqual(BatteryRunStatusEnum.Completed, run.Status, run.FailureReason);
+                List<string> graded = run.Results.Where(r => !String.IsNullOrEmpty(r.VoyageId)).Select(r => r.VoyageId!).OrderBy(v => v, StringComparer.Ordinal).ToList();
+                AssertTrue(graded.Count > 0, "tasks were dispatched");
+                AssertEqual(String.Join(",", graded), String.Join(",", dispatcher.Released.OrderBy(v => v, StringComparer.Ordinal)), "each graded voyage released once");
+            }));
+
+            cases.Add(CaseAsync("dispatcher_release_cancels_slot_holders", "Release cancels a graded voyage's missions that still hold its slot (Review, WorkProduced, Pending) and leaves finished ones alone", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-release", "file:///tmp/x.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                Voyage voyage = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "[javascript/fix-bug #1]") { IsEvaluation = true, Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission judge = await db.Missions.CreateAsync(new Mission("[Judge] task") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Review }).ConfigureAwait(false);
+                Mission worker = await db.Missions.CreateAsync(new Mission("[Worker] task") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                Mission waiting = await db.Missions.CreateAsync(new Mission("[Judge] retry") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
+                Mission done = await db.Missions.CreateAsync(new Mission("[Architect] task") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
+                Mission failed = await db.Missions.CreateAsync(new Mission("[Test Engineer] task") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Failed }).ConfigureAwait(false);
+
+                IAdmiralService admiral = RecordingBatteryAdmiral.Create(db);
+                RecordingBatteryAdmiral recorder = (RecordingBatteryAdmiral)(object)admiral;
+                AdmiralBatteryTaskDispatcher dispatcher = new AdmiralBatteryTaskDispatcher(admiral, db, Logging(), TimeSpan.FromMilliseconds(50));
+
+                AssertEqual(3, await dispatcher.ReleaseAsync(voyage.Id).ConfigureAwait(false), "three missions held the slot");
+                AssertTrue(recorder.Cancelled.Contains(judge.Id) && recorder.Cancelled.Contains(worker.Id) && recorder.Cancelled.Contains(waiting.Id), String.Join(",", recorder.Cancelled));
+                AssertFalse(recorder.Cancelled.Contains(done.Id) || recorder.Cancelled.Contains(failed.Id), "finished missions are left alone");
+            }));
+
             cases.Add(CaseAsync("runner_cancel_stops_executing_run", "Runner: CancelAsync stops an executing run; it ends Cancelled with the reason and no further task is dispatched", TestTags.Reliability, async () =>
             {
                 using TempDir dir = new TempDir();
@@ -784,6 +822,7 @@ namespace Test.Shared.Suites.Services
                 Mission running = await db.Missions.CreateAsync(new Mission("[Test Engineer] task") { VoyageId = battery.Id, VesselId = vessel.Id, Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
                 Mission pending = await db.Missions.CreateAsync(new Mission("[Judge] task") { VoyageId = battery.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
                 Mission done = await db.Missions.CreateAsync(new Mission("[Architect] task") { VoyageId = battery.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
+                Mission held = await db.Missions.CreateAsync(new Mission("[Worker] task") { VoyageId = battery.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Review }).ConfigureAwait(false);
                 Mission work = await db.Missions.CreateAsync(new Mission("real work") { VoyageId = production.Id, VesselId = vessel.Id, Status = MissionStatusEnum.InProgress }).ConfigureAwait(false);
                 BatteryRun interrupted = await db.BatteryRuns.CreateAsync(new BatteryRun { TenantId = Constants.DefaultTenantId, CaptainId = "cpt_x", Status = BatteryRunStatusEnum.Running }).ConfigureAwait(false);
 
@@ -796,8 +835,8 @@ namespace Test.Shared.Suites.Services
 
                 AssertEqual(1, await service.RecoverInterruptedAsync().ConfigureAwait(false), "the interrupted run is marked");
                 AssertEqual(BatteryRunStatusEnum.Failed, (await db.BatteryRuns.ReadAsync(interrupted.Id).ConfigureAwait(false))!.Status);
-                AssertEqual(2, recorder.Cancelled.Count, "both open battery missions are cancelled: " + String.Join(",", recorder.Cancelled));
-                AssertTrue(recorder.Cancelled.Contains(running.Id) && recorder.Cancelled.Contains(pending.Id));
+                AssertEqual(3, recorder.Cancelled.Count, "every battery mission holding the voyage slot is cancelled: " + String.Join(",", recorder.Cancelled));
+                AssertTrue(recorder.Cancelled.Contains(running.Id) && recorder.Cancelled.Contains(pending.Id) && recorder.Cancelled.Contains(held.Id));
                 AssertFalse(recorder.Cancelled.Contains(done.Id), "a finished mission is left alone");
                 AssertFalse(recorder.Cancelled.Contains(work.Id), "production work is never touched");
             }));
