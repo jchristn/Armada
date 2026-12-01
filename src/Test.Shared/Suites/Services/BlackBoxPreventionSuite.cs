@@ -239,6 +239,13 @@ namespace Test.Shared.Suites.Services
                 Mission unrelated = await admiral.DispatchMissionAsync(NewMission(vessel, "Fifth", "Touch only src/b.cs")).ConfigureAwait(false);
                 AssertNull(unrelated.DependsOnMissionId, "no overlap, no chain");
 
+                // Battery tasks isolate themselves (fixture lock and reset). Chaining one after the previous task's stage
+                // deadlocked the run: a fixture vessel never lands, so that stage stays WorkProduced.
+                Mission evaluation = NewMission(vessel, "Evaluation", "Touch only src/a.cs");
+                evaluation.IsEvaluation = true;
+                evaluation = await admiral.DispatchMissionAsync(evaluation).ConfigureAwait(false);
+                AssertNull(evaluation.DependsOnMissionId, "evaluation work is never chained after an overlapping mission");
+
                 Voyage voyage = await admiral.DispatchVoyageAsync("Voyage", "v", vessel.Id, new List<MissionDescription>
                 {
                     new MissionDescription("V1", "Touch only src/b.cs"),

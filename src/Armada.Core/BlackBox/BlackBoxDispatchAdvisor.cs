@@ -88,7 +88,10 @@ namespace Armada.Core.BlackBox
             MissionDispatchAdvice advice = new MissionDispatchAdvice();
             advice.OverlapWarnings = preview.Warnings;
             advice.BriefLintWarnings = lint.Findings;
-            if (vessel.SerializeOverlappingMissions && String.IsNullOrWhiteSpace(mission.DependsOnMissionId) && preview.SuggestedDependsOnMissionId != null)
+            // Evaluation work (the battery) isolates its tasks itself: one task per pack at a time on a fixture reset for
+            // it. Chaining a task after the previous task's stage deadlocked it, because a fixture vessel never lands, so
+            // that stage stays WorkProduced and the dependency never completes.
+            if (vessel.SerializeOverlappingMissions && !mission.IsEvaluation && String.IsNullOrWhiteSpace(mission.DependsOnMissionId) && preview.SuggestedDependsOnMissionId != null)
             {
                 mission.DependsOnMissionId = preview.SuggestedDependsOnMissionId;
                 advice.SerializedAfterMissionId = preview.SuggestedDependsOnMissionId;
