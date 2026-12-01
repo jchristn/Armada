@@ -61,6 +61,20 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(GitRemoteUrl.SameRepository("/srv/git/app.git", "/srv/git/other.git"), "another path");
             }));
 
+            cases.Add(Case("local_path_detection", "Plain paths and file:// URLs are local; network remotes, including scp-like ssh, are not", TestTags.Positive, () =>
+            {
+                AssertTrue(GitRemoteUrl.TryGetLocalPath("/app/data/battery/csharp/origin.git", out string unix), "absolute path");
+                AssertEqual("/app/data/battery/csharp/origin.git", unix);
+                AssertTrue(GitRemoteUrl.TryGetLocalPath("file:///srv/git/app.git", out string file), "file URL");
+                AssertEqual("/srv/git/app.git", file);
+                AssertTrue(GitRemoteUrl.TryGetLocalPath("C:\\git\\app.git", out string _), "Windows drive path");
+                AssertFalse(GitRemoteUrl.TryGetLocalPath("https://github.com/owner/repo.git", out string _), "https");
+                AssertFalse(GitRemoteUrl.TryGetLocalPath("ssh://git@github.com/owner/repo", out string _), "ssh URL");
+                AssertFalse(GitRemoteUrl.TryGetLocalPath("git@github.com:owner/repo.git", out string _), "scp-like ssh");
+                AssertFalse(GitRemoteUrl.TryGetLocalPath("  ", out string _), "blank");
+                AssertFalse(GitRemoteUrl.TryGetLocalPath(null, out string _), "null");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Git Remote URL Matching", cases: cases);
         }
 

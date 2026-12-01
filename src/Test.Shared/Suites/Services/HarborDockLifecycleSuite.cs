@@ -66,6 +66,39 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("hbr_b_with", placement.HarborId, "the Harbor with a checkout of the vessel");
             }));
 
+            cases.Add(CaseAsync("admiral_local_repository_is_not_cloned_on_harbor", "A vessel whose repository is a folder on the Admiral host keeps its dock on the Admiral; a Harbor that would only clone it is skipped, one with a mapped checkout is still used", TestTags.Negative, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                using InProcessHarbor cloneOnly = await s.ConnectAsync("hbr_clone_only", new HarborDockSettings { DocksDirectory = git.HarborDocks, ReposDirectory = git.HarborRepos }).ConfigureAwait(false);
+                Vessel vessel = await s.CreateVesselAsync(git.Origin, LandingModeEnum.LocalMerge).ConfigureAwait(false);
+                Captain captain = await s.CreateCaptainAsync().ConfigureAwait(false);
+
+                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), captain, vessel).ConfigureAwait(false);
+                AssertFalse(placement.Wait, placement.Reason);
+                AssertNull(placement.HarborId, "a battery fixture or local-path vessel stays on the Admiral host");
+                AssertContains("is a path on the Admiral host", placement.Reason, "the reason says why the Harbor was skipped");
+
+                HarborDockSettings mapped = git.Settings.Clone();
+                mapped.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                using InProcessHarbor withCheckout = await s.ConnectAsync("hbr_mapped", mapped).ConfigureAwait(false);
+                DockPlacement mappedPlacement = await s.Handler.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), captain, vessel).ConfigureAwait(false);
+                AssertEqual("hbr_mapped", mappedPlacement.HarborId, "a Harbor with its own checkout of the vessel still serves it");
+            }));
+
+            cases.Add(CaseAsync("harbor_refuses_path_that_does_not_exist_here", "A Harbor asked to serve a vessel whose repository is a path that does not exist on its machine says so instead of offering a clone that cannot work", TestTags.Negative, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                using InProcessHarbor harbor = await s.ConnectAsync("hbr_remote_path", new HarborDockSettings { DocksDirectory = git.HarborDocks, ReposDirectory = git.HarborRepos }).ConfigureAwait(false);
+                string missing = Path.Combine(git.Root, "only-on-another-host", "origin.git");
+                Vessel vessel = await s.CreateVesselAsync(missing, LandingModeEnum.LocalMerge).ConfigureAwait(false);
+
+                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), await s.CreateCaptainAsync().ConfigureAwait(false), vessel).ConfigureAwait(false);
+                AssertNull(placement.HarborId, "the Harbor cannot serve it");
+                AssertContains("does not exist here", placement.Reason, "the Harbor's refusal is in the reason");
+            }));
+
             cases.Add(CaseAsync("branch_on_admiral_keeps_dock_on_admiral", "A later stage whose branch an earlier stage built on the Admiral host stays on the Admiral even when a capable Harbor is connected", TestTags.Positive, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);

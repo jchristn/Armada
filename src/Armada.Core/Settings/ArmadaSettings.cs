@@ -383,6 +383,24 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Number of consecutive dock provisioning failures with the same cause (same step, host and error) after which a
+        /// mission is failed instead of being retried on the next dispatch cycle. A cause that repeats this often is not
+        /// transient (a repository that does not exist on the chosen host, a bad credential), and retrying it forever
+        /// leaves the mission and its voyage open with no terminal state. A failure with a different cause starts a new
+        /// count. Set to 0 to retry forever. Values outside [0, 100] are clamped.
+        /// </summary>
+        public int MaxIdenticalProvisionFailures
+        {
+            get => _MaxIdenticalProvisionFailures;
+            set
+            {
+                if (value < 0) value = 0;
+                if (value > 100) value = 100;
+                _MaxIdenticalProvisionFailures = value;
+            }
+        }
+
+        /// <summary>
         /// Captain that runs the format-only repair turn (RS-6.4): a tool-less call that restates a stage's own output in
         /// its contract's format when the work is done but the report broke the contract. Null (the default) uses the
         /// captain that wrote the output. An unknown captain id falls back to that captain.
@@ -1308,6 +1326,7 @@ namespace Armada.Core.Settings
         private int _PlanningSessionAbandonmentTimeoutMinutes = Constants.DefaultPlanningSessionAbandonmentTimeoutMinutes;
         private int _MaxLandingRetries = 3;
         private int _MaxNoOpRedispatchAttempts = 1;
+        private int _MaxIdenticalProvisionFailures = 8;
         private int _MaxOutputRepairAttempts = 1;
         private int _MaxMissionRecoveryAttempts = 2;
         private int _TransientResumeDelaySeconds = 5;

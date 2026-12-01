@@ -24,6 +24,7 @@ namespace Armada.Core.Services
         private readonly IDockService _Docks;
 
         private readonly ConcurrentDictionary<string, string> _ProvisionFailureCaptures = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, int> _ProvisionFailureStreaks = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
 
         #endregion
 
@@ -47,7 +48,11 @@ namespace Armada.Core.Services
         #region Internal-Methods
 
         // A provisioned dock ends the failure streak, so the next provision failure is captured again.
-        internal void ForgetProvisionFailureCapture(string missionId) => _ProvisionFailureCaptures.TryRemove(missionId, out string? _);
+        internal void ForgetProvisionFailureCapture(string missionId)
+        {
+            _ProvisionFailureCaptures.TryRemove(missionId, out string? _);
+            _ProvisionFailureStreaks.TryRemove(missionId, out int _);
+        }
 
         internal Task<string?> RecordFailureAsync(
             Mission mission,
@@ -67,7 +72,8 @@ namespace Armada.Core.Services
             }, token, callerMember, callerFile, callerLine);
         }
 
-        internal async Task RecordProvisionFailureAsync(Mission mission, Captain captain, string? harborId, Exception? exception, CancellationToken token,
+        // Returns how many consecutive provisioning failures of this mission had this same cause, this one included.
+        internal async Task<ProvisionFailureRecord> RecordProvisionFailureAsync(Mission mission, Captain captain, string? harborId, Exception? exception, CancellationToken token,
             [CallerMemberName] string callerMember = "",
             [CallerFilePath] string callerFile = "",
             [CallerLineNumber] int callerLine = 0)
@@ -78,9 +84,21 @@ namespace Armada.Core.Services
             Exception? cause = exception ?? failure?.Exception;
             BlackBoxStepEnum step = failure?.Step ?? BlackBoxStepEnum.DockProvision;
             string signature = step + "|" + (harborId ?? "") + "|" + (cause?.GetType().Name ?? "") + "|" + (cause?.Message ?? "");
-            if (_ProvisionFailureCaptures.TryGetValue(mission.Id, out string? previous) && String.Equals(previous, signature, StringComparison.Ordinal)) return;
+            string reason = "Dock provisioning failed" + (harborId != null ? " on Harbor " + harborId : "") + " at " + step
+                + (cause != null ? ": " + cause.Message : ".");
+            if (_ProvisionFailureCaptures.TryGetValue(mission.Id, out string? previous) && String.Equals(previous, signature, StringComparison.Ordinal))
+            {
+                int repeated = _ProvisionFailureStreaks.AddOrUpdate(mission.Id, 2, (key, count) => count + 1);
+                return new ProvisionFailureRecord(repeated, reason, step, cause);
+            }
+
             _ProvisionFailureCaptures[mission.Id] = signature;
-            if (_ProvisionFailureCaptures.Count > 10000) _ProvisionFailureCaptures.Clear();
+            _ProvisionFailureStreaks[mission.Id] = 1;
+            if (_ProvisionFailureCaptures.Count > 10000)
+            {
+                _ProvisionFailureCaptures.Clear();
+                _ProvisionFailureStreaks.Clear();
+            }
 
             await _Service.BlackBox.RecordMissionFailureAsync(mission, MissionStatusEnum.Assigned, step, context =>
             {
@@ -92,10 +110,10 @@ namespace Armada.Core.Services
                     context.GitFacts.CheckoutPath ??= failure.WorktreePath;
                     context.GitFacts.WorktreeExisted ??= failure.WorktreeExisted;
                 }
-                context.Reason = "Dock provisioning failed" + (harborId != null ? " on Harbor " + harborId : "") + " at " + step
-                    + (cause != null ? ": " + cause.Message : ".");
+                context.Reason = reason;
                 context.Note = "Non-terminal: the mission went back to Pending and is retried on the next dispatch cycle.";
             }, token, callerMember, callerFile, callerLine).ConfigureAwait(false);
+            return new ProvisionFailureRecord(1, reason, step, cause);
         }
 
         #endregion

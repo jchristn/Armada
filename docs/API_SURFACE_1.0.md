@@ -33,7 +33,7 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
 | CLI commands | 126 | 0 |
-| Settings keys | 393 | 12 |
+| Settings keys | 394 | 12 |
 
 ## REST API
 
@@ -1292,7 +1292,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `database.requireBackupConfirmationForMigrations` | bool | `false` |  |
 | `database.requireEncryption` | bool | `false` |  |
 | `database.schema` | string | `"public"` |  |
-| `database.type` | enum DatabaseTypeEnum (Sqlite\|Postgresql\|SqlServer\|Mysql) | `"Sqlite"` |  |
+| `database.type` | enum DatabaseTypeEnum (Sqlite\|Postgresql) | `"Sqlite"` |  |
 | `database.username` | string | `""` |  |
 | `databasePath` | string | `"~/.armada/armada.db"` |  |
 | `defaultRuntime` | string | `null` |  |
@@ -1358,6 +1358,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `maxCaptains` | int | `0` |  |
 | `maxConcurrentMissions` | int | `0` |  |
 | `maxEscalations` | int | `2` |  |
+| `maxIdenticalProvisionFailures` | int | `8` |  |
 | `maxLandingRetries` | int | `3` |  |
 | `maxLogFileCount` | int | `5` |  |
 | `maxLogFileSizeBytes` | long | `10485760` |  |

@@ -673,16 +673,14 @@ namespace Armada.Core.Services
                 {
                     _Logging.Warn(_Header + "dock provisioning threw for mission " + mission.Id + " vessel " + vessel.Id + " captain " + captain.Id + ": "
                         + (ex is DockProvisioningException ? ex.Message : ex.ToString()));
-                    await RollbackAssignmentAsync(mission, captain, null, preserveExistingBranch).ConfigureAwait(false);
-                    await _Context.MissionFailureCapture.RecordProvisionFailureAsync(mission, captain, placement.HarborId, ex, CancellationToken.None).ConfigureAwait(false);
+                    await HandleProvisionFailureAsync(mission, captain, placement.HarborId, ex, preserveExistingBranch).ConfigureAwait(false);
                     return false;
                 }
 
                 if (dock == null)
                 {
                     _Logging.Warn(_Header + "dock provisioning failed for captain " + captain.Id + " vessel " + vessel.Id + " mission " + mission.Id + " -- reverting to Pending");
-                    await RollbackAssignmentAsync(mission, captain, null, preserveExistingBranch).ConfigureAwait(false);
-                    await _Context.MissionFailureCapture.RecordProvisionFailureAsync(mission, captain, placement.HarborId, null, CancellationToken.None).ConfigureAwait(false);
+                    await HandleProvisionFailureAsync(mission, captain, placement.HarborId, null, preserveExistingBranch).ConfigureAwait(false);
                     return false;
                 }
 
@@ -978,7 +976,31 @@ namespace Armada.Core.Services
             await ReclaimAssignmentDockAsync(mission, dock).ConfigureAwait(false);
         }
 
-        private async Task FailAssignmentAsync(Mission mission, Captain captain, Dock dock, string reason, BlackBoxStepEnum step, Exception? exception = null)
+        // A provisioning failure normally sends the mission back to Pending for the next dispatch cycle. When the same cause
+        // repeats MaxIdenticalProvisionFailures times in a row it is not transient, so the mission fails with that cause
+        // instead of looping between Assigned and Pending forever with its voyage open.
+        private async Task HandleProvisionFailureAsync(Mission mission, Captain captain, string? harborId, Exception? exception, bool preserveExistingBranch)
+        {
+            ProvisionFailureRecord record = await _Context.MissionFailureCapture.RecordProvisionFailureAsync(mission, captain, harborId, exception, CancellationToken.None).ConfigureAwait(false);
+            int limit = _Settings.MaxIdenticalProvisionFailures;
+            if (limit > 0 && record.ConsecutiveIdentical >= limit)
+            {
+                _Logging.Warn(_Header + "mission " + mission.Id + " failed: the same dock provisioning failure repeated " + record.ConsecutiveIdentical + " times: " + record.Reason);
+                _Context.MissionFailureCapture.ForgetProvisionFailureCapture(mission.Id);
+                await FailAssignmentAsync(mission, captain, null, record.Reason + " (it failed the same way " + record.ConsecutiveIdentical + " time(s) in a row)", record.Step, record.Cause).ConfigureAwait(false);
+                return;
+            }
+
+            await RollbackAssignmentAsync(mission, captain, null, preserveExistingBranch).ConfigureAwait(false);
+
+            // Back off like a failed launch (30s, 60s, 2m, 4m, then every 5 minutes), so the mission does not flap between
+            // Assigned and Pending every dispatch cycle and its blocker names the failure instead of "a captain is free".
+            MissionLaunchFailure backoff = _LaunchBackoff.Record(mission.Id, captain.Id, record.Reason, out double seconds);
+            await SaveLaunchFailureAsync(mission.Id, backoff).ConfigureAwait(false);
+            _Logging.Warn(_Header + "mission " + mission.Id + ": dock provisioning failed " + record.ConsecutiveIdentical + " time(s) in a row; next attempt in " + seconds.ToString("0") + "s");
+        }
+
+        private async Task FailAssignmentAsync(Mission mission, Captain captain, Dock? dock, string reason, BlackBoxStepEnum step, Exception? exception = null)
         {
             if (!await _Context.MissionUsageSelector.OwnsSelectionCleanupAsync(mission).ConfigureAwait(false)) return;
             bool failed = false;

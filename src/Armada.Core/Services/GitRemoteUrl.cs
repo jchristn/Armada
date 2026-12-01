@@ -51,6 +51,32 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Whether a repository URL is a path on the local file system (a plain path or a file:// URL) rather than a
+        /// remote another machine can reach. Such a repository exists only on the host that configured it, so a
+        /// different host (a Harbor, for a vessel the Admiral created) cannot clone it.
+        /// </summary>
+        /// <param name="url">Repository URL.</param>
+        /// <param name="path">The local path, when the URL is one.</param>
+        /// <returns>True for a local path or file:// URL.</returns>
+        public static bool TryGetLocalPath(string? url, out string path)
+        {
+            path = String.Empty;
+            if (String.IsNullOrWhiteSpace(url)) return false;
+            string value = url.Trim();
+            int schemeEnd = value.IndexOf("://", StringComparison.Ordinal);
+            if (schemeEnd > 0)
+            {
+                if (!String.Equals(value.Substring(0, schemeEnd), "file", StringComparison.OrdinalIgnoreCase)) return false;
+                path = Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) ? uri.LocalPath : value.Substring(schemeEnd + 3);
+                return path.Length > 0;
+            }
+
+            if (TrySplitScpLike(value, out string _, out string _)) return false;
+            path = value;
+            return true;
+        }
+
+        /// <summary>
         /// Whether two remote URLs name the same repository.
         /// </summary>
         /// <param name="a">First URL.</param>

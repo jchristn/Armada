@@ -201,7 +201,7 @@ preferred within a rung; past the top rung there is no escalation. With an empty
 with a strictly higher effective tier (the voyage planner, Worker priorities, the reviewer, then any eligible Worker, in
 that order). Every hop counts toward `MaxEscalations`; strict captain assignments, and Product Manager, Architect, Judge
 and Recorder stages, never escalate. Standalone missions escalate too. Migration 136 adds the ordered
-`persona_escalation_rungs` child table on all four providers; the dashboard, mobile and terminal persona editors edit it
+`persona_escalation_rungs` child table on both providers; the dashboard, mobile and terminal persona editors edit it
 with the same rung controls as the priorities.
 
 The escalated captain also gets the previous attempt's memory (RS-5.7) in the mission's escalation note: the failure
@@ -228,6 +228,7 @@ example, no stronger captain is free). The decisions:
 
 | Where | Order of actions |
 |---|---|
+| Dock provisioning failure | Back to Pending with the launch backoff (30s, 60s, 2m, 4m, then every 5 minutes) and a `LaunchFailing` blocker naming the cause; fail once the same cause repeats `MaxIdenticalProvisionFailures` times (default 8, 0 retries forever) |
 | Agent exit, interrupted (negative exit code) | Redispatch while `MaxNoOpRedispatchAttempts` (at least 3) lasts, then fail |
 | Agent exit, transient or task failure | Escalate first if the endpoint breaker is open (opt-in), two tool calls in a row were unparsable, or the captain stopped at its iteration limit twice in a row; resume in place within `MaxResumes` (a task failure stops resuming at `EscalateAfterResumes`; a transient outage also resumes within its grace); escalate; fail |
 | Agent exit, Unclassified | Resume within `UnclassifiedResumes`, escalate, fail |
@@ -497,7 +498,7 @@ Persona create accepts all routing fields. Partial REST/MCP updates preserve omi
 
 A Pending mission's assignmentBlocker uses the hierarchy to decide whether any captain is eligible. Successful hierarchy assignment logs the persona, chosen captain ID, and matched priority number. No matches stay Pending rather than failing the pipeline. See [SCHEDULING.md](SCHEDULING.md) for other blockers.
 
-Startup migration 83 adds priority_availability and priority_exhaustion columns to personas and an ordered persona_captain_priorities child table across SQLite, PostgreSQL, MySQL, and SQL Server. Parent and child writes are atomic; deleting a persona cascades to its priorities. Existing personas receive an empty hierarchy and retain their routing behavior.
+Startup migration 83 adds priority_availability and priority_exhaustion columns to personas and an ordered persona_captain_priorities child table across SQLite and PostgreSQL. Parent and child writes are atomic; deleting a persona cascades to its priorities. Existing personas receive an empty hierarchy and retain their routing behavior.
 
 API captains reject empty terminal replies and require the standalone completion marker when the bootstrap prompt requires it. They request continuation up to twice within the endpoint's existing iteration budget; repeated incomplete replies become a recoverable task failure, not a successful stage or a captain crash. The final-result file is replaced even when the terminal text is empty. Ordinary Ask Armada replies do not require a mission marker. Each inference turn logs its iteration, finish reason, token usage when supplied, text length, and tool-call count without logging credentials or private reasoning. Update the Harbor as well as the Admiral to receive the runtime fixes.
 

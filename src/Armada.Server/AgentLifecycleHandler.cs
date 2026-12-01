@@ -419,6 +419,15 @@ namespace Armada.Server
                     continue;
                 }
 
+                if (resolved.Success && resolved.Source == Armada.Core.Harbor.HarborRepositorySourceEnum.Clone && IsAdmiralLocalRepository(vessel))
+                {
+                    // The vessel's repository is a folder on the Admiral host (a battery fixture, or a vessel created from
+                    // a local path). A Harbor that offers to clone it would fail on every attempt; one with a mapped or
+                    // discovered checkout of it is still used.
+                    refusals.Add("Harbor " + harbor + " cannot clone vessel " + vessel.Name + ": its repository " + vessel.RepoUrl + " is a path on the Admiral host");
+                    continue;
+                }
+
                 if (resolved.Success)
                 {
                     string source = resolved.Source == Armada.Core.Harbor.HarborRepositorySourceEnum.Clone
@@ -453,6 +462,11 @@ namespace Armada.Server
             if (refusals.Count > 0)
                 _Logging.Warn(_Header + request.Purpose + " dock goes on the Admiral host because no connected Harbor can serve vessel " + vessel.Name + ": " + why);
             return DockPlacement.OnAdmiral(why);
+        }
+
+        private static bool IsAdmiralLocalRepository(Vessel vessel)
+        {
+            return GitRemoteUrl.TryGetLocalPath(vessel.RepoUrl, out string path) && Directory.Exists(path);
         }
 
         /// <summary>

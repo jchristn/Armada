@@ -32518,15 +32518,13 @@
     },
     {
       "key": "database.type",
-      "type": "enum DatabaseTypeEnum (Sqlite|Postgresql|SqlServer|Mysql)",
+      "type": "enum DatabaseTypeEnum (Sqlite|Postgresql)",
       "default": "\"Sqlite\"",
       "experimental": false,
       "enumName": "DatabaseTypeEnum",
       "enumValues": [
         "Sqlite",
-        "Postgresql",
-        "SqlServer",
-        "Mysql"
+        "Postgresql"
       ]
     },
     {
@@ -32943,6 +32941,12 @@
       "key": "maxEscalations",
       "type": "int",
       "default": "2",
+      "experimental": false
+    },
+    {
+      "key": "maxIdenticalProvisionFailures",
+      "type": "int",
+      "default": "8",
       "experimental": false
     },
     {

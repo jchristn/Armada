@@ -89,6 +89,17 @@ namespace Armada.Core.Services
                 if (discovered != null)
                     return new HarborRepositoryLocation { Source = HarborRepositorySourceEnum.Discovered, RepositoryPath = discovered, CheckoutPath = discovered };
 
+                // A path URL names a repository on the machine that configured the vessel (often the Admiral's data
+                // directory). Offering to clone it here when it does not exist makes every dock on this Harbor fail.
+                if (GitRemoteUrl.TryGetLocalPath(repoUrl, out string localPath) && !Directory.Exists(localPath))
+                {
+                    return new HarborRepositoryLocation
+                    {
+                        Message = "vessel " + vesselLabel + " points at " + localPath + ", a path on another machine that does not exist here;"
+                            + " map the vessel to a checkout in Harbor > Settings > Repositories"
+                    };
+                }
+
                 return new HarborRepositoryLocation
                 {
                     Source = HarborRepositorySourceEnum.Clone,
