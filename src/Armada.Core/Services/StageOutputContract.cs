@@ -83,7 +83,7 @@ namespace Armada.Core.Services
             ["contractVersion"] = "Always 4.",
             ["requirements"] = "Objective requirement IDs only (for example REQ-1), never \"REQ-1: text\". Keep every ID the objective or Product Manager assigned; otherwise assign one per independent requirement.",
             ["decisions"] = "Atomic resolved rules (compatibility, defaults versus overrides, failure handling). Split compound decisions.",
-            ["missions"] = "The slices, in order. The last one is the integration slice with waitForOtherMissions true.",
+            ["missions"] = "The slices, in order. A change that fits one slice is one implementation slice and nothing else. With two or more slices, the last one is the integration slice with waitForOtherMissions true.",
             ["missions[].kind"] = "implementation, investigation or integration.",
             ["missions[].acceptanceCriteria"] = "Named checks. Every requirement ID and decision needs one in the slice that implements it.",
             ["missions[].acceptanceCriteria[].id"] = "Unique across the plan, for example AC-1.",

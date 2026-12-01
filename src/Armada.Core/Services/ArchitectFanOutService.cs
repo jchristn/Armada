@@ -196,7 +196,18 @@ namespace Armada.Core.Services
             {
                 foreach (string warning in plan.Warnings)
                     _Logging.Warn(_Header + "architect plan of " + architectMission.Id + ": " + warning);
-                foreach (ArchitectPlanMission planned in plan.Missions)
+                List<ArchitectPlanMission> planMissions = plan.Missions.ToList();
+                if (IsEmptyIntegrationOfOneSlice(planMissions))
+                {
+                    // One slice plus an integration slice that owns nothing: integration would only rerun the slice's own
+                    // checks through a whole extra pipeline. Plans written to the old contract still have it.
+                    _Logging.Info(_Header + "architect plan of " + architectMission.Id + ": dropped integration slice \"" + planMissions[1].Title
+                        + "\"; with one slice there is nothing to integrate");
+                    planMissions.RemoveAt(1);
+                    planMissions[0].WaitForOtherMissions = false;
+                }
+
+                foreach (ArchitectPlanMission planned in planMissions)
                 {
                     ParsedArchitectMission parsed = new ParsedArchitectMission();
                     parsed.Title = planned.Title ?? String.Empty;
@@ -217,6 +228,14 @@ namespace Armada.Core.Services
             // markers were removed (D-027), and numbered narration is never inferred into missions: a plan without a
             // structured block gets a repair turn instead.
             return results;
+        }
+
+        internal static bool IsEmptyIntegrationOfOneSlice(List<ArchitectPlanMission> missions)
+        {
+            if (missions.Count != 2) return false;
+            ArchitectPlanMission integration = missions[1];
+            return String.Equals(integration.Kind, "integration", StringComparison.Ordinal)
+                && (integration.OwnedPaths == null || integration.OwnedPaths.All(String.IsNullOrWhiteSpace));
         }
 
         // RS-4.4: the parsed plan, in any format, through the one hierarchy and ownership validator. Null when valid.

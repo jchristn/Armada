@@ -53,6 +53,42 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, plan.Warnings.Count, "no warnings: " + String.Join("; ", plan.Warnings));
             }));
 
+            cases.Add(Case("single_slice_plan_needs_no_integration", "A one-slice plan is valid without an integration slice; a lone integration slice, or two slices ending in another kind, is rejected", TestTags.Negative, () =>
+            {
+                AssertTrue(ArchitectPlanParser.TryParse(StageOutputContract.For(PersonaCatalog.Architect), out ArchitectPlan? example, out string? _));
+                ArchitectPlan single = Reparse(example!);
+                single.Missions.RemoveAt(1);
+                AssertTrue(ArchitectPlanParser.TryParse(Fence(single), out ArchitectPlan? parsed, out string? singleError), "one implementation slice is a complete plan: " + singleError);
+                AssertEqual(1, parsed!.Missions.Count);
+
+                ArchitectPlan loneIntegration = Reparse(example!);
+                loneIntegration.Missions.RemoveAt(0);
+                loneIntegration.Missions[0].AcceptanceCriteria = Reparse(example!).Missions[0].AcceptanceCriteria;
+                loneIntegration.Missions[0].DecisionIndexes = new List<int> { 1 };
+                AssertFalse(ArchitectPlanParser.TryParse(Fence(loneIntegration), out ArchitectPlan? _, out string? loneError), "a lone integration slice has nothing to integrate");
+                AssertContains("nothing to integrate", loneError ?? "");
+
+                ArchitectPlan twoImplementations = Reparse(example!);
+                twoImplementations.Missions[1].Kind = "implementation";
+                twoImplementations.Missions[1].WaitForOtherMissions = false;
+                AssertFalse(ArchitectPlanParser.TryParse(Fence(twoImplementations), out ArchitectPlan? _, out string? twoError), "two slices still need a final integration slice");
+                AssertContains("last mission must be integration", twoError ?? "");
+            }));
+
+            cases.Add(Case("empty_integration_of_one_slice_is_dropped", "Fan-out drops an integration slice that follows a single slice and owns no files, and keeps one that owns files or follows two slices", TestTags.Positive, () =>
+            {
+                AssertTrue(ArchitectPlanParser.TryParse(StageOutputContract.For(PersonaCatalog.Architect), out ArchitectPlan? example, out string? _));
+                ArchitectPlan owning = Reparse(example!);
+                AssertFalse(ArchitectFanOutService.IsEmptyIntegrationOfOneSlice(owning.Missions), "the example's integration slice owns CHANGELOG.md and does real work");
+                ArchitectPlan empty = Reparse(example!);
+                empty.Missions[1].OwnedPaths = new List<string>();
+                AssertTrue(ArchitectFanOutService.IsEmptyIntegrationOfOneSlice(empty.Missions), "one slice plus an integration slice that changes nothing");
+                ArchitectPlan three = Reparse(example!);
+                three.Missions.Insert(0, Reparse(example!).Missions[0]);
+                three.Missions[2].OwnedPaths = new List<string>();
+                AssertFalse(ArchitectFanOutService.IsEmptyIntegrationOfOneSlice(three.Missions), "with two slices there is something to integrate");
+            }));
+
             cases.Add(Case("architect_field_table_covers_the_model", "The field table lists every prompted model field, and the example writes every one except the optional branch strategy", TestTags.Positive, () =>
             {
                 string contract = StageOutputContract.For(PersonaCatalog.Architect);
@@ -166,6 +202,22 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        private static ArchitectPlan Reparse(ArchitectPlan plan)
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<ArchitectPlan>(System.Text.Json.JsonSerializer.Serialize(plan, _PlanJson), _PlanJson)!;
+        }
+
+        private static string Fence(ArchitectPlan plan)
+        {
+            return "```armada-plan\n" + System.Text.Json.JsonSerializer.Serialize(plan, _PlanJson) + "\n```";
+        }
+
+        private static readonly System.Text.Json.JsonSerializerOptions _PlanJson = new System.Text.Json.JsonSerializerOptions
+        {
+            PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+            PropertyNameCaseInsensitive = true
+        };
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)
         {

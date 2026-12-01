@@ -294,8 +294,13 @@ namespace Armada.Core.Services
                 }
             }
             ValidateHierarchy(plan, maxHierarchyDepth, errors);
+            // Integration brings two or more slices together. A single change has nothing to integrate, and requiring an
+            // integration slice there cost a full extra Worker, Test Engineer and Judge round that changed nothing.
             ArchitectPlanMission? final = plan.Missions[plan.Missions.Count - 1];
-            if (final?.Kind != "integration" || !final.WaitForOtherMissions) errors.Add("last mission must be integration with waitForOtherMissions=true");
+            if (plan.Missions.Count >= 2 && (final?.Kind != "integration" || !final.WaitForOtherMissions))
+                errors.Add("with two or more missions, the last mission must be integration with waitForOtherMissions=true");
+            if (plan.Missions.Count == 1 && final != null && (final.Kind == "integration" || final.WaitForOtherMissions))
+                errors.Add("a single-mission plan has nothing to integrate: make it an implementation or investigation mission with waitForOtherMissions=false");
             foreach (string requirement in requirements.Where(r => !covered.Contains(r))) errors.Add("uncovered objective requirement " + requirement);
             if (plan.ContractVersion >= 3)
                 for (int index = 1; index <= (plan.Decisions?.Count ?? 0); index++)
