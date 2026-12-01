@@ -4,6 +4,7 @@ namespace Armada.Gate
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
@@ -168,10 +169,23 @@ namespace Armada.Gate
                 if (run == null) throw new InvalidOperationException("The battery run for " + pipeline.Name + " was not created.");
                 try
                 {
+                    DateTime? unreachableSince = null;
                     while (run.Status == BatteryRunStatusEnum.Queued || run.Status == BatteryRunStatusEnum.Running)
                     {
                         await Task.Delay(poll, token).ConfigureAwait(false);
-                        run = await _Client.Battery.GetRunAsync(run.Id, token).ConfigureAwait(false) ?? run;
+                        try
+                        {
+                            run = await _Client.Battery.GetRunAsync(run.Id, token).ConfigureAwait(false) ?? run;
+                            unreachableSince = null;
+                        }
+                        catch (Exception ex) when (!(ex is OperationCanceledException) && (ex is HttpRequestException || ex is ArmadaApiException))
+                        {
+                            // An Admiral restart (deploy, crash-consistency drill) must not end the measurement: keep polling
+                            // for up to ten minutes, then give up and report what is known.
+                            unreachableSince ??= DateTime.UtcNow;
+                            if (DateTime.UtcNow - unreachableSince.Value > TimeSpan.FromMinutes(10)) throw;
+                            _Log("could not read " + run.Id + " (" + ex.Message + "); retrying");
+                        }
                     }
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
