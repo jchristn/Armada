@@ -564,7 +564,7 @@ The index rows always live in the database. The objects go to the configured tar
 
 | Target | `target` value | Backing | Notes |
 |---|---|---|---|
-| Database (default) | `Database` | `blackbox_objects.data` (SQLite BLOB, PostgreSQL bytea, SQL Server varbinary(max), MySQL LONGBLOB) | No configuration. Included in Armada backups. |
+| Database (default) | `Database` | `blackbox_objects.data` (SQLite BLOB, PostgreSQL bytea) | No configuration. Included in Armada backups. |
 | Disk | `Disk` | A directory on the Admiral host, default `{DataDirectory}/blackbox` | Refuses paths outside the root and symbolic links below it. |
 | S3 and S3-compatible | `S3` | AWS S3, Less3, MinIO, View and other S3 APIs | Custom endpoints use path-style requests. |
 | Azure Blob | `AzureBlob` | Azure Storage (or Azurite) | Account name and key, or a connection string. |
@@ -1265,8 +1265,8 @@ IAsyncEnumerable<BlackBoxStoredKey> EnumerateAsync(string prefix, CancellationTo
 Task<BlackBoxStoreHealth> CheckHealthAsync(CancellationToken token = default);
 ```
 
-- `DatabaseBlackBoxStore` (default): bytes in `blackbox_objects.data` (SQLite BLOB, PostgreSQL bytea, SQL Server
-  varbinary(max), MySQL LONGBLOB); ranged reads are cut in SQL; the metadata row must exist before its bytes are written.
+- `DatabaseBlackBoxStore` (default): bytes in `blackbox_objects.data` (SQLite BLOB, PostgreSQL bytea);
+  ranged reads are cut in SQL; the metadata row must exist before its bytes are written.
 - `BlobjectBlackBoxStore(target, BlobClientBase client, diskRoot)` (`IDisposable`): every external target over its
   Blobject 6.1.2 client (`Blobject.Disk`, `Blobject.AmazonS3` for S3 and S3-compatible stores such as MinIO and Less3,
   `Blobject.AzureBlob`, `Blobject.GoogleCloud`, `Blobject.CIFS`, `Blobject.NFS`). Objects live at their `StorageKey`.
@@ -1453,20 +1453,20 @@ Task<EnumerationResult<BlackBoxStorageMigrationJob>> EnumerateAsync(EnumerationQ
 
 Implementation: the SQL is shared in `Armada.Core.Database.BlackBox` (`BlackBoxEntryMethodsBase`,
 `BlackBoxObjectMethodsBase`, `BlackBoxFileMethodsBase`, `BlackBoxLinkMethodsBase`, `BlackBoxNoteMethodsBase`,
-`BlackBoxSqlPaging`) over a per-provider `BlackBoxSqlDialect` (`SqliteBlackBoxSqlDialect`, `PostgresqlBlackBoxSqlDialect`,
-`SqlServerBlackBoxSqlDialect`, `MysqlBlackBoxSqlDialect`: connection, transactional write under the provider's write
+`BlackBoxSqlPaging`) over a per-provider `BlackBoxSqlDialect` (`SqliteBlackBoxSqlDialect`, `PostgresqlBlackBoxSqlDialect`:
+connection, transactional write under the provider's write
 gate, timestamps, BLOB binding, boolean literals, paging, BLOB slicing). Each provider has thin `BlackBox*Methods`
 classes in its `Implementations` folder. Every list pages in SQL with a COUNT over the same filter, ordered with the
 id as the tie-break. A null `tenantId` means any tenant. Entries in the Deleting state are hidden unless
 `includeDeleting` or `State = Deleting` is asked for. A full-row mission or voyage update never clears
 `last_blackbox_entry_id` (COALESCE); `DeleteCascadeAsync` clears it.
 
-Migration 104 (all four providers) adds `blackbox_migrations` (id `bbm_...`, state, from_target, to_target,
+Migration 104 (both providers) adds `blackbox_migrations` (id `bbm_...`, state, from_target, to_target,
 delete_source, batch_size, total_entries, migrated_entries, failed_entries, bytes_copied, last_entry_id, last_error,
 created_utc, started_utc, finished_utc, last_update_utc; index on state and created_utc), shared SQL in
 `BlackBoxMigrationMethodsBase`. Active jobs are Pending or Running, oldest first.
 
-Schema (migration 103, all four providers): `blackbox_entries`, `blackbox_objects` (unique `entry_id, name`; `data`
+Schema (migration 103, both providers): `blackbox_entries`, `blackbox_objects` (unique `entry_id, name`; `data`
 BLOB), `blackbox_files`, `blackbox_links`, `blackbox_notes`; indexes from the plan (tenant and mission and current,
 voyage, vessel and created, fingerprint and created, expires, resolution and triage, files by tenant, vessel and
 directory); new columns `missions.last_blackbox_entry_id`, `missions.start_commit`, `voyages.last_blackbox_entry_id`,
@@ -1574,8 +1574,8 @@ values. Redaction runs on the record, every text evidence object and every rende
 
 ### 13.12 Tests
 
-`Database.BlackBoxEntries`, `Database.BlackBoxObjects`, `Database.BlackBoxFiles`, `Database.BlackBoxLinksNotes` (all
-four providers through `scripts/common/run-db-parity-tests.sh`), `Services.BlackBoxCapture`, `Services.BlackBoxSweeper`,
+`Database.BlackBoxEntries`, `Database.BlackBoxObjects`, `Database.BlackBoxFiles`, `Database.BlackBoxLinksNotes` (both
+providers through `scripts/common/run-db-parity-tests.sh`), `Services.BlackBoxCapture`, `Services.BlackBoxSweeper`,
 `Services.BlackBoxGarbageCollector`, `Services.BlackBoxStore`, `Services.BlackBoxService`, `Services.BlackBoxRedactor`,
 `Services.BlackBoxFingerprint`, `Services.BlackBoxBriefRenderer`, `Services.BlackBoxAdvisor` (a golden case per rule,
 coverage, ties, placeholders, empty record, ranking, re-analysis, the brief), `Services.BlackBoxRecovery`,
@@ -1819,7 +1819,7 @@ every cut is a `truncation.fields` entry; the writer then redacts every text obj
 `maxEvidenceObjectBytes`. Suites: `Services.BlackBoxEnrichment`, `Services.GitForensics`.
 
 Storage and retention suites: `Database.BlackBoxStorageQueries` and `Database.BlackBoxStoreContract` (the shared
-contract on the Database target, all four providers, migrating to Disk), `Services.BlackBoxStoreContract.Disk`,
+contract on the Database target, both providers, migrating to Disk), `Services.BlackBoxStoreContract.Disk`,
 `.S3` (a throwaway MinIO container), `.AzureBlob` (Azurite), `.GoogleCloud` (fake-gcs-server), `.Cifs` (in-process
 OpenCIFS.Server 0.1.1) and `.Nfs` (in-process OpenNFS.Server 0.2.1, NFSv3), all built from
 `BlackBoxStoreContractSuiteBase`; `Services.BlackBoxStorageTargets` (validation, masking, Disk guards, unreachable and
@@ -2073,7 +2073,7 @@ EnumerateByEntryAsync, EnumeratePendingAsync, SettleAsync (Pending only), Enumer
 DeleteCreatedBeforeAsync), shared SQL in `BlackBoxSuccessMethodsBase` and `BlackBoxRecoveryOutcomeMethodsBase`.
 
 Tests: `Services.BlackBoxPrevention`, `Services.BlackBoxForensicsExtensions`, `Services.BlackBoxOperations`,
-`Database.BlackBoxInsights` (all four providers), `E2E.BlackBoxInsightsApi`, `Client.Contract.BlackBoxInsights`, and the
+`Database.BlackBoxInsights` (both providers), `E2E.BlackBoxInsightsApi`, `Client.Contract.BlackBoxInsights`, and the
 new tools in `E2E.McpTenantIsolation`.
 
 ### 13.22 Ask Armada

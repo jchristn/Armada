@@ -53,10 +53,9 @@ namespace Armada.Core.Database
         /// <param name="tenantId">Only this tenant, or null for every tenant.</param>
         /// <param name="userId">Only this user, or null for every user.</param>
         /// <param name="query">Filters.</param>
-        /// <param name="escapeBrackets">True for SQL Server, whose LIKE treats '[' as a wildcard.</param>
         /// <returns>The filter.</returns>
         /// <exception cref="ArgumentNullException">Thrown when query is null.</exception>
-        internal static ObjectiveSqlFilter Build(string? tenantId, string? userId, ObjectiveQuery query, bool escapeBrackets)
+        internal static ObjectiveSqlFilter Build(string? tenantId, string? userId, ObjectiveQuery query)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
             ObjectiveSqlFilter filter = new ObjectiveSqlFilter();
@@ -66,24 +65,24 @@ namespace Armada.Core.Database
             if (!String.IsNullOrEmpty(userId)) conditions.Add("user_id = " + filter.Add("@user_id", userId!));
 
             if (!String.IsNullOrWhiteSpace(query.Owner))
-                conditions.Add("LOWER(owner) LIKE " + filter.Add("@owner", Contains(query.Owner!.Trim(), escapeBrackets)) + " ESCAPE '!'");
+                conditions.Add("LOWER(owner) LIKE " + filter.Add("@owner", Contains(query.Owner!.Trim())) + " ESCAPE '!'");
             if (!String.IsNullOrWhiteSpace(query.Category))
-                conditions.Add("LOWER(category) LIKE " + filter.Add("@category", Contains(query.Category!.Trim(), escapeBrackets)) + " ESCAPE '!'");
+                conditions.Add("LOWER(category) LIKE " + filter.Add("@category", Contains(query.Category!.Trim())) + " ESCAPE '!'");
             if (!String.IsNullOrWhiteSpace(query.ParentObjectiveId))
                 conditions.Add("LOWER(parent_objective_id) = " + filter.Add("@parent_objective_id", query.ParentObjectiveId!.Trim().ToLowerInvariant()));
             if (!String.IsNullOrWhiteSpace(query.TargetVersion))
                 conditions.Add("LOWER(target_version) = " + filter.Add("@target_version", query.TargetVersion!.Trim().ToLowerInvariant()));
 
-            filter.AddElement(conditions, "vessel_ids_json", "@vessel_id", query.VesselId, escapeBrackets);
-            filter.AddElement(conditions, "fleet_ids_json", "@fleet_id", query.FleetId, escapeBrackets);
-            filter.AddElement(conditions, "planning_session_ids_json", "@planning_session_id", query.PlanningSessionId, escapeBrackets);
-            filter.AddElement(conditions, "voyage_ids_json", "@voyage_id", query.VoyageId, escapeBrackets);
-            filter.AddElement(conditions, "mission_ids_json", "@mission_id", query.MissionId, escapeBrackets);
-            filter.AddElement(conditions, "check_run_ids_json", "@check_run_id", query.CheckRunId, escapeBrackets);
-            filter.AddElement(conditions, "release_ids_json", "@release_id", query.ReleaseId, escapeBrackets);
-            filter.AddElement(conditions, "deployment_ids_json", "@deployment_id", query.DeploymentId, escapeBrackets);
-            filter.AddElement(conditions, "incident_ids_json", "@incident_id", query.IncidentId, escapeBrackets);
-            filter.AddElement(conditions, "tags_json", "@tag", query.Tag, escapeBrackets);
+            filter.AddElement(conditions, "vessel_ids_json", "@vessel_id", query.VesselId);
+            filter.AddElement(conditions, "fleet_ids_json", "@fleet_id", query.FleetId);
+            filter.AddElement(conditions, "planning_session_ids_json", "@planning_session_id", query.PlanningSessionId);
+            filter.AddElement(conditions, "voyage_ids_json", "@voyage_id", query.VoyageId);
+            filter.AddElement(conditions, "mission_ids_json", "@mission_id", query.MissionId);
+            filter.AddElement(conditions, "check_run_ids_json", "@check_run_id", query.CheckRunId);
+            filter.AddElement(conditions, "release_ids_json", "@release_id", query.ReleaseId);
+            filter.AddElement(conditions, "deployment_ids_json", "@deployment_id", query.DeploymentId);
+            filter.AddElement(conditions, "incident_ids_json", "@incident_id", query.IncidentId);
+            filter.AddElement(conditions, "tags_json", "@tag", query.Tag);
 
             if (query.Status.HasValue) conditions.Add("status = " + filter.Add("@status", query.Status.Value.ToString()));
             if (query.BacklogState.HasValue) conditions.Add("backlog_state = " + filter.Add("@backlog_state", query.BacklogState.Value.ToString()));
@@ -97,13 +96,13 @@ namespace Armada.Core.Database
             if (search != null)
             {
                 List<string> any = new List<string>();
-                string textName = filter.Add("@search", Contains(search, escapeBrackets));
+                string textName = filter.Add("@search", Contains(search));
                 foreach (string column in _SearchTextColumns) any.Add("LOWER(" + column + ") LIKE " + textName + " ESCAPE '!'");
 
                 // A term made only of JSON array punctuation would match the array syntax itself, not an element.
                 if (search.Any(c => c != '[' && c != ']' && c != ','))
                 {
-                    string jsonName = filter.Add("@search_json", Contains(EncodeInner(search), escapeBrackets));
+                    string jsonName = filter.Add("@search_json", Contains(EncodeInner(search)));
                     foreach (string column in _SearchJsonColumns) any.Add("LOWER(" + column + ") LIKE " + jsonName + " ESCAPE '!'");
                 }
 
@@ -130,16 +129,16 @@ namespace Armada.Core.Database
             return name;
         }
 
-        private void AddElement(List<string> conditions, string column, string name, string? value, bool escapeBrackets)
+        private void AddElement(List<string> conditions, string column, string name, string? value)
         {
             if (String.IsNullOrWhiteSpace(value)) return;
             string element = ObjectivePersistenceHelper.Serialize(value.Trim()).ToLowerInvariant();
-            conditions.Add("LOWER(" + column + ") LIKE " + Add(name, "%" + Escape(element, escapeBrackets) + "%") + " ESCAPE '!'");
+            conditions.Add("LOWER(" + column + ") LIKE " + Add(name, "%" + Escape(element) + "%") + " ESCAPE '!'");
         }
 
-        private static string Contains(string value, bool escapeBrackets)
+        private static string Contains(string value)
         {
-            return "%" + Escape(value.ToLowerInvariant(), escapeBrackets) + "%";
+            return "%" + Escape(value.ToLowerInvariant()) + "%";
         }
 
         private static string EncodeInner(string value)
@@ -148,12 +147,12 @@ namespace Armada.Core.Database
             return encoded.Length >= 2 ? encoded.Substring(1, encoded.Length - 2) : encoded;
         }
 
-        private static string Escape(string value, bool escapeBrackets)
+        private static string Escape(string value)
         {
             StringBuilder sb = new StringBuilder(value.Length + 8);
             foreach (char c in value)
             {
-                if (c == '!' || c == '%' || c == '_' || (escapeBrackets && c == '[')) sb.Append('!');
+                if (c == '!' || c == '%' || c == '_') sb.Append('!');
                 sb.Append(c);
             }
 

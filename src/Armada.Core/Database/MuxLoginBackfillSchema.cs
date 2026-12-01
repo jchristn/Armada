@@ -44,18 +44,6 @@ namespace Armada.Core.Database
                     falseValue = "FALSE";
                     trueValue = "TRUE";
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    directory = "LTRIM(RTRIM(COALESCE(CASE WHEN ISJSON(c.runtime_options_json) = 1 THEN JSON_VALUE(c.runtime_options_json, '$.configDirectory') END, CASE WHEN ISJSON(c.runtime_options_json) = 1 THEN JSON_VALUE(c.runtime_options_json, '$.ConfigDirectory') END, '')))";
-                    id = "'rlg_' + LOWER(LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 24))";
-                    name = "'Mux ' + RIGHT(d.dir, 51) + ' ' + LOWER(LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 8))";
-                    now = "SYSUTCDATETIME()";
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    directory = "TRIM(COALESCE(CASE WHEN JSON_VALID(c.runtime_options_json) THEN JSON_UNQUOTE(JSON_EXTRACT(c.runtime_options_json, '$.configDirectory')) END, CASE WHEN JSON_VALID(c.runtime_options_json) THEN JSON_UNQUOTE(JSON_EXTRACT(c.runtime_options_json, '$.ConfigDirectory')) END, ''))";
-                    id = "CONCAT('rlg_', LEFT(REPLACE(UUID(), '-', ''), 24))";
-                    name = "CONCAT('Mux ', RIGHT(d.dir, 51), ' ', LEFT(MD5(CONCAT(RAND(), d.dir)), 8))";
-                    now = "UTC_TIMESTAMP(6)";
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }
@@ -75,7 +63,7 @@ namespace Armada.Core.Database
                 + "FROM (" + distinct + ") d "
                 + "WHERE d.dir <> '' AND LENGTH_FN(d.dir) <= 1024 "
                 + "AND NOT EXISTS (SELECT 1 FROM runtime_logins r WHERE r.runtime = 'Mux' AND " + sameTenant + " AND " + sameHost + " AND r.config_directory = d.dir);";
-            insert = insert.Replace("LENGTH_FN", provider == DatabaseTypeEnum.SqlServer ? "LEN" : (provider == DatabaseTypeEnum.Mysql ? "CHAR_LENGTH" : "LENGTH"));
+            insert = insert.Replace("LENGTH_FN", "LENGTH");
 
             // Bind each unbound Mux captain to the login of its tenant, host and directory.
             string captainDirectory = directory.Replace("c.runtime_options_json", "captains.runtime_options_json");
@@ -87,15 +75,6 @@ namespace Armada.Core.Database
                 + "AND ((r.tenant_id IS NULL AND captains.tenant_id IS NULL) OR r.tenant_id = captains.tenant_id) "
                 + "AND r.host_key = COALESCE(captains.usage_capture_harbor_id, '') AND r.config_directory = " + captainDirectory + ");";
 
-            if (provider == DatabaseTypeEnum.Mysql)
-            {
-                // MySQL cannot read the table it updates in a subquery: join through a derived copy of the logins instead.
-                bind = "UPDATE captains c JOIN (SELECT r.tenant_id, r.host_key, r.config_directory, MIN(r.id) AS id FROM runtime_logins r "
-                    + "WHERE r.runtime = 'Mux' AND r.mode = 'ConfigDirectory' GROUP BY r.tenant_id, r.host_key, r.config_directory) l "
-                    + "ON ((l.tenant_id IS NULL AND c.tenant_id IS NULL) OR l.tenant_id = c.tenant_id) AND l.host_key = COALESCE(c.usage_capture_harbor_id, '') "
-                    + "AND l.config_directory = " + directory + " "
-                    + "SET c.login_id = l.id WHERE c.runtime = 'Mux' AND c.login_id IS NULL AND c.runtime_options_json IS NOT NULL;";
-            }
 
             return new SchemaMigration(Version, description, insert, bind);
         }

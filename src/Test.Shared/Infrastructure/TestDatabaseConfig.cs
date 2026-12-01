@@ -7,8 +7,8 @@ namespace Test.Shared.Infrastructure
     /// <summary>
     /// Target database configuration for the test harness, read once from environment variables so the
     /// console runner, xUnit adapter, and NUnit adapter all honor the same selection. Defaults to SQLite so
-    /// existing runs are unchanged. Set <c>ARMADA_TEST_DB_TYPE</c> to <c>postgresql</c>, <c>mysql</c>, or
-    /// <c>sqlserver</c> (with the matching <c>ARMADA_TEST_DB_HOST</c> / <c>_PORT</c> / <c>_USER</c> /
+    /// existing runs are unchanged. Set <c>ARMADA_TEST_DB_TYPE</c> to <c>postgresql</c>
+    /// (with the matching <c>ARMADA_TEST_DB_HOST</c> / <c>_PORT</c> / <c>_USER</c> /
     /// <c>_PASS</c> / <c>_NAME</c>) to run every DB-backed test against a real server. The Test.Automated CLI
     /// maps <c>--db-*</c> arguments onto these variables.
     /// </summary>
@@ -80,7 +80,7 @@ namespace Test.Shared.Infrastructure
 
         /// <summary>
         /// The always-present maintenance database used to run CREATE/DROP DATABASE for the configured
-        /// provider (postgres, mysql, or master). Empty for SQLite, which needs no maintenance database.
+        /// provider (postgres). Empty for SQLite, which needs no maintenance database.
         /// </summary>
         /// <returns>The maintenance database name.</returns>
         public static string MaintenanceDatabaseName()
@@ -88,8 +88,6 @@ namespace Test.Shared.Infrastructure
             switch (Type)
             {
                 case DatabaseTypeEnum.Postgresql: return "postgres";
-                case DatabaseTypeEnum.Mysql: return "mysql";
-                case DatabaseTypeEnum.SqlServer: return "master";
                 default: return String.Empty;
             }
         }
@@ -116,14 +114,10 @@ namespace Test.Shared.Infrastructure
             {
                 case "postgres":
                 case "postgresql": return DatabaseTypeEnum.Postgresql;
-                case "mysql":
-                case "mariadb": return DatabaseTypeEnum.Mysql;
-                case "sqlserver":
-                case "mssql": return DatabaseTypeEnum.SqlServer;
                 case "sqlite": return DatabaseTypeEnum.Sqlite;
                 // An unrecognized value used to run the suites on SQLite silently, so a mistyped provider passed
                 // without ever reaching the intended server.
-                default: throw new InvalidOperationException("ARMADA_TEST_DB_TYPE '" + value + "' is not postgresql, mysql, sqlserver or sqlite.");
+                default: throw new InvalidOperationException("ARMADA_TEST_DB_TYPE '" + value + "' is not postgresql or sqlite.");
             }
         }
 

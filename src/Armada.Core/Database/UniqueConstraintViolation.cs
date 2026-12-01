@@ -3,20 +3,17 @@ namespace Armada.Core.Database
     using System;
     using System.Collections.Generic;
     using System.Text;
-    using Microsoft.Data.SqlClient;
     using Microsoft.Data.Sqlite;
-    using MySqlConnector;
     using Npgsql;
     using Armada.Core.Services;
 
     /// <summary>
-    /// Recognizes a unique-constraint (or primary-key) violation reported by any of the four database providers, by
+    /// Recognizes a unique-constraint (or primary-key) violation reported by either database provider, by
     /// the provider's error code and never by its message text, and translates it into a
     /// <see cref="DuplicateEntityException"/> whose message is Armada's own, so raw provider text never reaches API
     /// clients. Codes: SQLite <c>SqliteErrorCode</c> 19 (SQLITE_CONSTRAINT) with extended code 2067
     /// (SQLITE_CONSTRAINT_UNIQUE) or 1555 (SQLITE_CONSTRAINT_PRIMARYKEY); PostgreSQL <c>SqlState</c> 23505
-    /// (unique_violation); MySQL <c>Number</c> 1062 (ER_DUP_ENTRY); SQL Server <c>Number</c> 2627 (unique or
-    /// primary key constraint) or 2601 (unique index).
+    /// (unique_violation).
     /// </summary>
     public static class UniqueConstraintViolation
     {
@@ -41,21 +38,6 @@ namespace Armada.Core.Database
         /// PostgreSQL SQLSTATE for unique_violation.
         /// </summary>
         public const string PostgresUniqueViolation = "23505";
-
-        /// <summary>
-        /// MySQL error number ER_DUP_ENTRY.
-        /// </summary>
-        public const int MysqlDuplicateEntry = 1062;
-
-        /// <summary>
-        /// SQL Server error number for a violated UNIQUE or PRIMARY KEY constraint.
-        /// </summary>
-        public const int SqlServerUniqueConstraint = 2627;
-
-        /// <summary>
-        /// SQL Server error number for a duplicate key row in a unique index.
-        /// </summary>
-        public const int SqlServerUniqueIndex = 2601;
 
         #endregion
 
@@ -96,16 +78,6 @@ namespace Armada.Core.Database
             if (ex is PostgresException postgres)
             {
                 return String.Equals(postgres.SqlState, PostgresUniqueViolation, StringComparison.Ordinal);
-            }
-
-            if (ex is MySqlException mysql)
-            {
-                return mysql.Number == MysqlDuplicateEntry;
-            }
-
-            if (ex is SqlException sqlServer)
-            {
-                return sqlServer.Number == SqlServerUniqueConstraint || sqlServer.Number == SqlServerUniqueIndex;
             }
 
             return false;

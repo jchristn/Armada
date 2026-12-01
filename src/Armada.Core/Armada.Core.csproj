@@ -33,19 +33,12 @@
     <PackageReference Include="Blobject.Disk" Version="6.1.2" />
     <PackageReference Include="Blobject.GoogleCloud" Version="6.1.2" />
     <PackageReference Include="Blobject.NFS" Version="6.1.2" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.13" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
-    <PackageReference Include="MySqlConnector" Version="2.6.2" />
     <PackageReference Include="Npgsql" Version="10.0.3" />
     <PackageReference Include="PolyPrompt" Version="5.0.1" />
     <PackageReference Include="PrettyId" Version="2.0.2" />
     <PackageReference Include="SyslogLogging" Version="2.4.1" />
-  </ItemGroup>
-
-  <!-- Keep SqlClient's PKCS dependency on the latest patched release. -->
-  <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
 
 </Project>

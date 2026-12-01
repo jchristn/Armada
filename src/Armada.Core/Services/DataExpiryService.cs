@@ -13,8 +13,8 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Background service that purges old finished data on every database provider (SQLite, PostgreSQL, MySQL and SQL
-    /// Server): terminal missions and finished voyages, finished merge entries, read signals, events (keeping the newest
+    /// Background service that purges old finished data on every database provider (SQLite and
+    /// PostgreSQL): terminal missions and finished voyages, finished merge entries, read signals, events (keeping the newest
     /// objective snapshot of each objective) and inactive docks older than the retention period, with the stage outcomes,
     /// handoff artifacts, wait intervals and playbook snapshots of the missions it removes.
     /// <para>
@@ -28,7 +28,7 @@ namespace Armada.Core.Services
     /// </para>
     /// <para>
     /// Rows are removed in an order that satisfies every foreign key (links and child rows before the missions, missions
-    /// before their voyages), so the same sweep works where SQL Server declares no ON DELETE action. On SQLite each
+    /// before their voyages), so the sweep does not depend on ON DELETE actions. On SQLite each
     /// statement enters the database's write gate on its own, so other writers interleave between statements. Not
     /// designed for concurrent calls.
     /// </para>
@@ -192,7 +192,7 @@ namespace Armada.Core.Services
             foreach (string?[] row in await QueryAsync(conn, "SELECT mission_id FROM mission_wait_intervals WHERE ended_utc IS NULL;", null, token).ConfigureAwait(false))
                 DataExpiryReferences.AddId(keep.MissionIds, row[0]);
 
-            // Deployments and incidents are never expired here (SQL Server declares no ON DELETE action for deployments).
+            // Deployments and incidents are never expired here (deployments declare no ON DELETE action).
             foreach (string?[] row in await QueryAsync(conn, "SELECT mission_id, voyage_id FROM deployments WHERE mission_id IS NOT NULL OR voyage_id IS NOT NULL;", null, token).ConfigureAwait(false))
             {
                 DataExpiryReferences.AddId(keep.MissionIds, row[0]);
@@ -326,7 +326,7 @@ namespace Armada.Core.Services
             List<string> ordered = deletable.OrderBy(id => id, StringComparer.Ordinal).ToList();
             foreach (List<string> batch in Batches(ordered))
             {
-                // Links first: SQL Server declares no ON DELETE action for parent_mission_id, and rescue and dependency
+                // Links first: parent_mission_id declares no ON DELETE action, and rescue and dependency
                 // links have no foreign key. Only missions in this sweep can still point at the batch.
                 await ExecuteIdsAsync(conn, "UPDATE missions SET parent_mission_id = NULL WHERE parent_mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 await ExecuteIdsAsync(conn, "UPDATE missions SET rescue_of_mission_id = NULL WHERE rescue_of_mission_id IN ({ids});", batch, token).ConfigureAwait(false);

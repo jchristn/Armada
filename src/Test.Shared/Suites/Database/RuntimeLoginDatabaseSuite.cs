@@ -15,7 +15,7 @@ namespace Test.Shared.Suites.Database
 
     /// <summary>
     /// Descriptors for runtime login persistence (migration 144) on the configured provider, so the parity run covers
-    /// SQLite, PostgreSQL, MySQL and SQL Server: every column round-trips, reads and deletes are tenant scoped, the unique
+    /// SQLite and PostgreSQL: every column round-trips, reads and deletes are tenant scoped, the unique
     /// (tenant, host, runtime, name) index holds for the Admiral host, paged enumeration filters and sorts, and
     /// captains.login_id is written, read, counted, reassigned and cleared.
     /// </summary>

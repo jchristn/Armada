@@ -48,8 +48,7 @@ namespace Armada.Core.Database
         /// <param name="query">Paging, order direction and created-time window.</param>
         /// <param name="filter">Filters and sort field.</param>
         /// <param name="scope">Caller visibility.</param>
-        /// <param name="idOrder">The id expression for tie breaks; MySQL passes <c>BINARY id</c> so ids compare by byte, as on
-        /// the other providers, instead of by its case-insensitive collation.</param>
+        /// <param name="idOrder">The id expression for tie breaks.</param>
         /// <returns>The fragments with their parameters.</returns>
         internal static ScopedEnumerationSqlQuery Build(EnumerationQuery query, RuntimeLoginFilter filter, ScopedEnumerationFilter scope, string idOrder = "id")
         {

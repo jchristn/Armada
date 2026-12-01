@@ -18,7 +18,7 @@ section of [CHANGELOG.md](../CHANGELOG.md) against the commits since the last ta
 every migration, and every breaking change belongs under its release heading. A release with an incomplete
 CHANGELOG is not ready, however green the tests are.
 
-If the release changes the database schema, confirm that the migration is registered for all four providers and that
+If the release changes the database schema, confirm that the migration is registered for both providers (SQLite and PostgreSQL) and that
 [UPGRADING.md](UPGRADING.md) describes anything an operator must do by hand.
 
 ## 2. Continuous integration is green
@@ -49,18 +49,17 @@ tracked under W4.2 in [archive/V1_READINESS.md](../archive/V1_READINESS.md); not
 
 ## 3. Provider parity is green
 
-`.github/workflows/db-parity.yml` runs `scripts/common/run-db-parity-tests.sh` against SQLite, PostgreSQL, MySQL, and
-SQL Server on an Ubuntu runner. It is manual (Actions > db-parity > Run workflow); a run against the release commit
+`.github/workflows/db-parity.yml` runs `scripts/common/run-db-parity-tests.sh` against SQLite and PostgreSQL
+on an Ubuntu runner. It is manual (Actions > db-parity > Run workflow); a run against the release commit
 must report `RESULT: PARITY OK`. To run it locally:
 
 ```bash
-scripts/common/run-db-parity-tests.sh                                # all four providers
+scripts/common/run-db-parity-tests.sh                                # both providers
 scripts/common/run-db-parity-tests.sh --providers sqlite,postgresql   # a subset
 ```
 
-The script also takes `--framework` (default `net10.0`) and `--no-build`. Docker must be running for the server
-providers. On Apple Silicon, SQL Server runs under emulation and can time out; trust the CI run on
-native amd64 over a local one.
+The script also takes `--framework` (default `net10.0`) and `--no-build`. Docker must be running for
+PostgreSQL.
 
 ## 3a. The reliability gate passes
 
@@ -86,7 +85,7 @@ models a few runs, open models on a metered service sparingly. The endpoint file
 Bash) builds the previous release (default the `v0.9.0` tag), seeds it with representative data (fleets, vessels, a
 captain, missions in every status, voyages, merge queue entries, edited personas, pipelines, and prompt templates,
 signals, a backlog objective, and a second tenant), upgrades the database with the candidate, and runs the
-`Upgrade.FromBaseline` suite on SQLite, PostgreSQL, MySQL, and SQL Server. It must pass on every provider. Use
+`Upgrade.FromBaseline` suite on SQLite and PostgreSQL. It must pass on every provider. Use
 `--from-ref <ref>` for another baseline. Details are in [UPGRADING.md](UPGRADING.md#testing-an-upgrade) (W3.1).
 
 ## 5. Simulated user testing

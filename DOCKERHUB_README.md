@@ -88,8 +88,8 @@ Every image that serves HTTP includes `curl`, and the compose files define healt
   <img src="https://raw.githubusercontent.com/jchristn/armada/main/assets/screenshot-dashboard-1.png" alt="Armada dashboard" width="800" />
 </p>
 
-The Admiral is a single .NET process. It stores everything in SQLite by default (PostgreSQL, MySQL, and SQL Server
-are also supported), serves the REST API and dashboard on port 7890, and serves MCP on port 7891 so agents can call
+The Admiral is a single .NET process. It stores everything in SQLite by default (PostgreSQL is also
+supported), serves the REST API and dashboard on port 7890, and serves MCP on port 7891 so agents can call
 home. Captains run as CLI processes in their own worktrees.
 
 The server image includes `git` but no agent CLIs, so in the default compose stack the Admiral can run missions on

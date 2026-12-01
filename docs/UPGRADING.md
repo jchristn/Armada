@@ -6,7 +6,7 @@ This guide covers how an Armada Admiral moves its database forward between relea
 
 Upgrade any 0.9.x release directly to 1.0. You do not need to step through intermediate builds: the Admiral applies every pending schema migration, in order, the first time the new version starts.
 
-The 0.9.x line shipped over several weeks and the schema moved a lot inside it, so the upgrade test runs against two 0.9.0 builds: the `release(v0.9.0)` commit `e456b008` (schema v44 on SQLite) and `574a8a1a`, the commit the published v0.9.0 container images were built from (schema v69). Both upgrade cleanly on SQLite, PostgreSQL, MySQL, and SQL Server. See [Testing an upgrade](#testing-an-upgrade).
+The 0.9.x line shipped over several weeks and the schema moved a lot inside it, so the upgrade test runs against two 0.9.0 builds: the `release(v0.9.0)` commit `e456b008` (schema v44 on SQLite) and `574a8a1a`, the commit the published v0.9.0 container images were built from (schema v69). Both upgrade cleanly on SQLite and PostgreSQL. See [Testing an upgrade](#testing-an-upgrade).
 
 Releases before 0.9.0 are not covered by the test. Their schemas are older versions of the same migration history, so a direct upgrade normally works, but if you are on 0.8.x or earlier, upgrade to 0.9.x first, confirm it starts, and then move to 1.0.
 
@@ -27,6 +27,14 @@ then replace the binaries the way you installed them. The new Admiral migrates t
 Use the update script that matches how you installed; they are not interchangeable (for example `update.bat`
 updates the global-tool install and does not touch the `ArmadaAdmiral` startup entry).
 
+### Changes to act on when coming to 1.7.0
+
+1.7.0 removes MySQL and SQL Server support. The supported database providers are SQLite (the default) and
+PostgreSQL, and a `database.type` of `Mysql` or `SqlServer` no longer loads. If your Admiral runs on MySQL or SQL
+Server, move it to SQLite or PostgreSQL before you upgrade: export the data from your 1.6.x Admiral and import it into
+a SQLite or PostgreSQL database, then point `database` at the new one and start 1.7.0. If you cannot move yet, stay on
+1.6.x. SQLite and PostgreSQL installs need no action for this change.
+
 ### Changes to act on when coming to 1.6.0
 
 The release adds runtime logins: several vendor accounts per harness on one host, each captain bound to the account
@@ -40,7 +48,7 @@ only, so install the .NET 10 SDK (or runtime) before upgrading, and move any app
 `Armada.Client` on `net8.0` to `net10.0`. The source scripts reject `net8.0` with an error; drop any `net8.0` or
 `--framework net8.0` argument from your own install or update commands.
 
-Seven schema migrations run on the first start, on all four providers:
+Seven schema migrations run on the first start, on every provider:
 
 | Migration | Adds |
 |---|---|
@@ -117,7 +125,7 @@ change. A client that counted these events, or treated each one as a failure, sh
 [SDK_MIGRATION_1.5.md](SDK_MIGRATION_1.5.md) lists every old method with its new call. The REST API itself is
 unchanged.
 
-Eleven schema migrations run on the first start of 1.5.0, on all four providers. None needs a step from you, but
+Eleven schema migrations run on the first start of 1.5.0, on every provider. None needs a step from you, but
 knowing what they add helps when you read a 1.5.0 database by hand or plan a backup window on a large install:
 
 | Migration | Adds |
@@ -211,11 +219,11 @@ The schema version lives in the `schema_migrations` table: one row per applied m
 | Provider | What happens before migrating |
 |----------|-------------------------------|
 | SQLite | The database file and its `-wal` and `-shm` files are copied to `{DataDirectory}/backups/pre-migration-<UTC timestamp>-v<from>-to-v<to>/`. The log line names the folder and the rollback steps. |
-| PostgreSQL, MySQL, SQL Server | Armada cannot copy a server database itself. It logs a prominent `DATABASE UPGRADE` warning with the dump command for your provider and, if you asked it to, refuses to migrate until you confirm a backup exists. |
+| PostgreSQL | Armada cannot copy a server database itself. It logs a prominent `DATABASE UPGRADE` warning with the dump command for your provider and, if you asked it to, refuses to migrate until you confirm a backup exists. |
 
 Nothing happens on a brand-new database (there is nothing to protect) or on one that is already current.
 
-Each migration then runs in a transaction and records its version in the same transaction. SQLite, PostgreSQL, and SQL Server roll back DDL with the transaction; MySQL does not, so a crash in the middle of a MySQL migration can leave part of it applied. That case is safe because every migration is re-runnable (see [Migration guarantees](#migration-guarantees)): the next start applies the migration again and finishes it.
+Each migration then runs in a transaction and records its version in the same transaction. SQLite and PostgreSQL roll back DDL with the transaction, so a crash in the middle of a migration leaves none of it applied. Every migration is also re-runnable (see [Migration guarantees](#migration-guarantees)): the next start applies it again and finishes it.
 
 After migrating, startup seeds anything the new version ships that your database lacks: built-in prompt templates, personas, pipelines, fleet actions. Built-in records you never changed pick up the new defaults (for example the Recorder stage on the built-in `FullPipeline`, and the memory-recall section on working persona templates). Records you edited keep your version. The one exception is the built-in `FullPipeline`: its stage list is reset to the shipped definition whenever it differs, so copy it to a custom pipeline if you want different stages.
 
@@ -229,19 +237,13 @@ The SQLite copy is a plain file copy taken while nothing has the database open, 
 
 If the copy fails (a full disk, for example), startup stops with the error instead of migrating without a backup.
 
-### Server providers: dump first
+### PostgreSQL: dump first
 
-For PostgreSQL, MySQL, and SQL Server, take a backup with your provider's tools before you start the new version. The startup warning prints a command filled in with your host, port, user, and database; the general forms are:
+For PostgreSQL, take a backup with `pg_dump` before you start the new version. The startup warning prints a command filled in with your host, port, user, and database; the general form is:
 
 ```bash
 # PostgreSQL (custom format, restore with pg_restore)
 pg_dump -h <host> -p <port> -U <user> -Fc -f armada-before-schema-v<N>.dump <database>
-
-# MySQL
-mysqldump -h <host> -P <port> -u <user> -p --single-transaction --routines --triggers <database> > armada-before-schema-v<N>.sql
-
-# SQL Server (the path is on the database server)
-sqlcmd -S <host>,<port> -U <user> -C -Q "BACKUP DATABASE [<database>] TO DISK = N'armada-before-schema-v<N>.bak' WITH INIT, CHECKSUM"
 ```
 
 By default the Admiral warns and migrates. Operators who want a hard stop can make startup wait for an explicit confirmation:
@@ -287,20 +289,7 @@ createdb -h <host> -p <port> -U <user> <database>
 pg_restore -h <host> -p <port> -U <user> -d <database> --no-owner armada-before-schema-v<N>.dump
 ```
 
-### MySQL
-
-```bash
-mysql -h <host> -P <port> -u <user> -p -e "DROP DATABASE <database>; CREATE DATABASE <database>;"
-mysql -h <host> -P <port> -u <user> -p <database> < armada-before-schema-v<N>.sql
-```
-
-### SQL Server
-
-```bash
-sqlcmd -S <host>,<port> -U <user> -C -Q "ALTER DATABASE [<database>] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; RESTORE DATABASE [<database>] FROM DISK = N'armada-before-schema-v<N>.bak' WITH REPLACE; ALTER DATABASE [<database>] SET MULTI_USER;"
-```
-
-For every server provider, start the Admiral once the restore finishes. If the restored schema is older than the build you start, it migrates again (with the warning, and the confirmation if you require one).
+Start the Admiral once the restore finishes. If the restored schema is older than the build you start, it migrates again (with the warning, and the confirmation if you require one).
 
 ## Password hashes
 
@@ -312,9 +301,9 @@ pre-upgrade backup if you need to roll back.
 
 ## Migration guarantees
 
-Every migration on every provider is held to two rules, and `Database.MigrationHygiene` checks both on each test run (the database parity script runs it on all four providers):
+Every migration on every provider is held to two rules, and `Database.MigrationHygiene` checks both on each test run (the database parity script runs it on SQLite and PostgreSQL):
 
-- **Re-runnable.** Applying the full migration list a second time on a migrated, populated database succeeds and changes neither the schema nor the data. Statements use `IF NOT EXISTS`-style guards, and the few that cannot (the SQLite v15 table rebuild, the SQL Server v1 initial schema) declare a check that skips them once the schema already contains their change.
+- **Re-runnable.** Applying the full migration list a second time on a migrated, populated database succeeds and changes neither the schema nor the data. Statements use `IF NOT EXISTS`-style guards, and the few that cannot (such as the SQLite v15 table rebuild) declare a check that skips them once the schema already contains their change.
 - **Additive.** Migrations add tables, columns, and indexes and backfill values that are still empty. They do not drop, rename, or delete. The only destructive statements are two reviewed SQLite migrations from before the rule existed (the v8 removal of an unused `captains.max_parallelism` column and the v15 multi-tenant table rebuild, which copies every row); the check fails on anything new until it is reviewed.
 
 Migration version numbers increase but are not contiguous, and they differ per provider; each provider's `schema_migrations` table is the source of truth for that database.
@@ -340,7 +329,7 @@ Other data has its own controls. Fleet action runs (and their captured output) f
 
 ```bash
 scripts/common/run-upgrade-test.sh                          # SQLite, baseline v0.9.0
-scripts/common/run-upgrade-test.sh --providers all          # plus PostgreSQL, MySQL, SQL Server in Docker
+scripts/common/run-upgrade-test.sh --providers all          # plus PostgreSQL in Docker
 scripts/common/run-upgrade-test.sh --from-ref 574a8a1a      # any other baseline commit or tag
 ```
 
@@ -354,7 +343,7 @@ What changed in `settings.json`, the database schema, and behavior at each relea
 
 **Breaking change:** The `settings.json` format changed. Armada v0.2.0 will fail to start with a v0.1.0 `settings.json`.
 
-The `databasePath` string property was replaced with a `database` object supporting multiple backends (SQLite, PostgreSQL, SQL Server, MySQL).
+The `databasePath` string property was replaced with a `database` object supporting multiple backends. SQLite and PostgreSQL are supported today; MySQL and SQL Server were removed in 1.7.0.
 
 #### Before (v0.1.0)
 
@@ -416,46 +405,12 @@ No other changes are required -- all other settings remain the same.
 }
 ```
 
-#### Switching to SQL Server
-
-```json
-"database": {
-  "type": "SqlServer",
-  "hostname": "localhost",
-  "port": 1433,
-  "username": "armada",
-  "password": "your-password",
-  "databaseName": "armada",
-  "minPoolSize": 1,
-  "maxPoolSize": 25,
-  "connectionLifetimeSeconds": 300,
-  "connectionIdleTimeoutSeconds": 60
-}
-```
-
-#### Switching to MySQL
-
-```json
-"database": {
-  "type": "Mysql",
-  "hostname": "localhost",
-  "port": 3306,
-  "username": "armada",
-  "password": "your-password",
-  "databaseName": "armada",
-  "minPoolSize": 1,
-  "maxPoolSize": 25,
-  "connectionLifetimeSeconds": 300,
-  "connectionIdleTimeoutSeconds": 60
-}
-```
-
 #### Additional notes
 
-- **Port auto-detection:** Setting `port` to `0` (or omitting it) auto-detects the default port for each database type (PostgreSQL: 5432, SQL Server: 1433, MySQL: 3306).
-- **Connection pooling:** All non-SQLite backends support connection pooling via `minPoolSize` (0-100), `maxPoolSize` (1-200), `connectionLifetimeSeconds` (minimum 30), and `connectionIdleTimeoutSeconds` (minimum 10).
-- **Encryption:** Set `requireEncryption` to `true` to require encrypted connections for PostgreSQL, SQL Server, or MySQL.
-- **Backup/restore:** The `backup` and `restore` MCP tools are only available when using SQLite. If you switch to PostgreSQL, SQL Server, or MySQL, use your database's native backup tools instead.
+- **Port auto-detection:** Setting `port` to `0` (or omitting it) auto-detects the default PostgreSQL port (5432).
+- **Connection pooling:** PostgreSQL supports connection pooling via `minPoolSize` (0-100), `maxPoolSize` (1-200), `connectionLifetimeSeconds` (minimum 30), and `connectionIdleTimeoutSeconds` (minimum 10).
+- **Encryption:** Set `requireEncryption` to `true` to require encrypted connections for PostgreSQL.
+- **Backup/restore:** The `backup` and `restore` MCP tools are only available when using SQLite. If you switch to PostgreSQL, use its native backup tools (`pg_dump`) instead.
 
 #### Automated migration script
 
@@ -514,7 +469,7 @@ v0.4.0 adds personas, pipelines, and prompt templates. The database schema is au
 v0.5.0 is focused on dispatch and pipeline stability. It adds captain model selection, startup model validation, mission runtime tracking, and a broad set of handoff, landing, cleanup, and workflow reliability improvements. The database schema is automatically migrated on first startup (migrations 24-27). Key changes:
 
 - New columns: `captains.model`, `missions.total_runtime_ms`
-- Captain model overrides are persisted across SQLite, MySQL, PostgreSQL, and SQL Server
+- Captain model overrides are persisted across every database provider
 - REST and MCP captain create/update operations validate configured models before saving
 - React dashboard captain detail now exposes the captain model field and shows validation errors in a modal
 - Mission detail now shows total runtime, and dispatch cleanup removes the redundant parsed-task UI
@@ -539,11 +494,11 @@ Key changes:
 
 ### v0.7.0 to v0.8.0
 
-v0.8.0 is focused on backlog-first delivery management. This release adds normalized objective storage, explicit backlog refinement sessions with captain selection, ranked backlog management, and end-to-end linkage from backlog items into release, deployment, and incident records. The Armada server applies the required schema migration (startup migration 43) automatically on first startup across SQLite, PostgreSQL, MySQL, and SQL Server.
+v0.8.0 is focused on backlog-first delivery management. This release adds normalized objective storage, explicit backlog refinement sessions with captain selection, ranked backlog management, and end-to-end linkage from backlog items into release, deployment, and incident records. The Armada server applies the required schema migration (startup migration 43) automatically on first startup across every database provider.
 
 Key changes:
 
-- New normalized `objectives`, `objective_refinement_sessions`, and `objective_refinement_messages` persistence across SQLite, MySQL, PostgreSQL, and SQL Server
+- New normalized `objectives`, `objective_refinement_sessions`, and `objective_refinement_messages` persistence across every database provider
 - Objective/backlog CRUD, filtering, ranking, reorder, and backlog alias routes under `/api/v1/backlog`
 - Backlog refinement sessions with explicit captain selection, transcript persistence, summary generation, and objective apply-back support
 - MCP backlog CRUD and reorder coverage, plus backlog-named aliases for first-class backlog operations
@@ -553,7 +508,7 @@ Key changes:
 
 ### v0.8.0 to v0.9.0
 
-v0.9.0 is focused on reliability: it eliminates the stuck-dock and dangling-handoff failure modes and hardens the orchestrator for multi-instance operation. The Armada server applies startup migration 44 automatically on first startup across SQLite, PostgreSQL, MySQL, and SQL Server.
+v0.9.0 is focused on reliability: it eliminates the stuck-dock and dangling-handoff failure modes and hardens the orchestrator for multi-instance operation. The Armada server applies startup migration 44 automatically on first startup across every database provider.
 
 Key changes:
 
@@ -573,7 +528,7 @@ v1.0.0 is the first stable release: security hardening, a frozen and documented 
 
 **Database**
 
-- The Admiral applies every pending migration on first start, through migration 77, on SQLite, PostgreSQL, MySQL, and SQL Server (Harbors, agent memory, vessel import, fleet actions, vessel health, Ask threads, per-vessel auto-approve, and mission failure kinds, among others). Every migration is safe to re-run.
+- The Admiral applies every pending migration on first start, through migration 77, on every provider (Harbors, agent memory, vessel import, fleet actions, vessel health, Ask threads, per-vessel auto-approve, and mission failure kinds, among others). Every migration is safe to re-run.
 - SQLite is backed up automatically before migrating, to `{DataDirectory}/backups/pre-migration-*` (newest 5 kept, `database.migrationBackupRetentionCount`). On a server provider take a dump first: the Admiral logs the command, and `database.requireBackupConfirmationForMigrations` makes it refuse to migrate until you confirm a backup.
 - Passwords are re-hashed as salted PBKDF2-SHA256 on first start; an upgraded database cannot be used for password login by an older Admiral.
 
@@ -632,13 +587,13 @@ v1.0.0 is the first stable release: security hardening, a frozen and documented 
 
 ### v1.3.0 to v1.4.0
 
-Schema migrations 131 and 132 run automatically at startup on SQLite, PostgreSQL, MySQL and SQL Server through the normal [upgrade procedure](#how-an-upgrade-runs); SQLite is backed up first. Migration 131 records the start time of each local agent process with its mission (`missions.process_started_pid`, `missions.process_started_utc`). Migration 132 adds `ask_threads.harbor_id` and `ask_threads.working_directory`, so an Ask Armada conversation can run on a Harbor in a chosen folder. Existing conversations keep running on the Admiral host in a scratch folder until you set either one.
+Schema migrations 131 and 132 run automatically at startup on every provider through the normal [upgrade procedure](#how-an-upgrade-runs); SQLite is backed up first. Migration 131 records the start time of each local agent process with its mission (`missions.process_started_pid`, `missions.process_started_utc`). Migration 132 adds `ask_threads.harbor_id` and `ask_threads.working_directory`, so an Ask Armada conversation can run on a Harbor in a chosen folder. Existing conversations keep running on the Admiral host in a scratch folder until you set either one.
 
 Update each Harbor along with the Admiral: a Harbor older than 1.4.0 runs an Ask conversation's folder as given and does not expand a leading `~`. No settings change is required.
 
 ### v1.2.0 to v1.3.0
 
-v1.3.0 adds concurrency limits and the mission hierarchy, usage-based captain selection, and fleet action modes. Schema migrations 117 through 130 run automatically at startup on SQLite, PostgreSQL, MySQL and SQL Server through the normal [upgrade procedure](#how-an-upgrade-runs). Fresh installs and populated v1.2 upgrades run the same ordered migrations.
+v1.3.0 adds concurrency limits and the mission hierarchy, usage-based captain selection, and fleet action modes. Schema migrations 117 through 130 run automatically at startup on every provider through the normal [upgrade procedure](#how-an-upgrade-runs). Fresh installs and populated v1.2 upgrades run the same ordered migrations.
 
 **Before you upgrade.** Back up the database (and, for captain selection, the protected settings and usage identity). Downgrading in place is not supported: migration 121 removes columns v1.2.0 reads. To return to v1.2.0, restore the pre-upgrade backup; do not point a v1.2.0 binary at an upgraded database.
 
@@ -746,9 +701,9 @@ where, how and why it failed, the FIX THIS brief, and ranked recovery paths. It 
 are no breaking changes: every new table, column, field and setting is additive. What it is and how to use it are in
 [BLACKBOX.md](BLACKBOX.md).
 
-**Database.** Four schema migrations run at startup on SQLite, PostgreSQL, MySQL and SQL Server, through the normal
+**Database.** Four schema migrations run at startup on every provider, through the normal
 [upgrade procedure](#how-an-upgrade-runs). SQLite is copied to `backups/pre-migration-*` first. On a server provider,
-take a dump first ([Server providers: dump first](#server-providers-dump-first)); with
+take a dump first ([PostgreSQL: dump first](#postgresql-dump-first)); with
 `database.requireBackupConfirmationForMigrations` on, the Admiral refuses to migrate until
 `database.confirmedBackupForSchemaVersion` (or `ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION`) is at least the target
 version it prints (116 for the complete v1.2.0 release).

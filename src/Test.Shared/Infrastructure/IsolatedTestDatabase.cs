@@ -7,14 +7,12 @@ namespace Test.Shared.Infrastructure
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Settings;
-    using Microsoft.Data.SqlClient;
     using Microsoft.Data.Sqlite;
-    using MySqlConnector;
     using Npgsql;
 
     /// <summary>
     /// A brand-new, empty, uninitialized database on the configured test provider (a temp SQLite file, or a
-    /// uniquely named database on the PostgreSQL / MySQL / SQL Server test server). Unlike
+    /// uniquely named database on the PostgreSQL test server). Unlike
     /// <see cref="TestDatabaseHelper"/>, which hands out pre-migrated databases, this is for tests that must
     /// control migration themselves (idempotence, upgrade, backup-before-migrate). Disposing drops the database
     /// (or deletes the file and its -wal/-shm siblings).
@@ -130,34 +128,6 @@ namespace Test.Shared.Infrastructure
                         }
                     }
                     break;
-                case DatabaseTypeEnum.Mysql:
-                    using (MySqlConnection my = new MySqlConnection(ConnectionString))
-                    {
-                        await my.OpenAsync(token).ConfigureAwait(false);
-                        using (MySqlCommand cmd = my.CreateCommand())
-                        {
-                            cmd.CommandText = sql;
-                            using (MySqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
-                            {
-                                while (await reader.ReadAsync(token).ConfigureAwait(false)) results.Add(Convert.ToString(reader.GetValue(0)) ?? "");
-                            }
-                        }
-                    }
-                    break;
-                case DatabaseTypeEnum.SqlServer:
-                    using (SqlConnection ss = new SqlConnection(ConnectionString))
-                    {
-                        await ss.OpenAsync(token).ConfigureAwait(false);
-                        using (SqlCommand cmd = ss.CreateCommand())
-                        {
-                            cmd.CommandText = sql;
-                            using (SqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
-                            {
-                                while (await reader.ReadAsync(token).ConfigureAwait(false)) results.Add(Convert.ToString(reader.GetValue(0)) ?? "");
-                            }
-                        }
-                    }
-                    break;
                 default:
                     using (SqliteConnection lite = new SqliteConnection("Data Source=" + SqlitePath + ";Pooling=False"))
                     {
@@ -191,14 +161,6 @@ namespace Test.Shared.Infrastructure
                 case DatabaseTypeEnum.Postgresql:
                     rows.AddRange(await QueryStringsAsync("SELECT table_name || '.' || column_name || ':' || data_type FROM information_schema.columns WHERE table_schema = 'public';", token).ConfigureAwait(false));
                     rows.AddRange(await QueryStringsAsync("SELECT 'index:' || tablename || '.' || indexname FROM pg_indexes WHERE schemaname = 'public';", token).ConfigureAwait(false));
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    rows.AddRange(await QueryStringsAsync("SELECT CONCAT(table_name, '.', column_name, ':', column_type) FROM information_schema.columns WHERE table_schema = DATABASE();", token).ConfigureAwait(false));
-                    rows.AddRange(await QueryStringsAsync("SELECT DISTINCT CONCAT('index:', table_name, '.', index_name) FROM information_schema.statistics WHERE table_schema = DATABASE();", token).ConfigureAwait(false));
-                    break;
-                case DatabaseTypeEnum.SqlServer:
-                    rows.AddRange(await QueryStringsAsync("SELECT t.name + '.' + c.name + ':' + ty.name FROM sys.columns c JOIN sys.tables t ON c.object_id = t.object_id JOIN sys.types ty ON c.user_type_id = ty.user_type_id;", token).ConfigureAwait(false));
-                    rows.AddRange(await QueryStringsAsync("SELECT 'index:' + t.name + '.' + i.name FROM sys.indexes i JOIN sys.tables t ON i.object_id = t.object_id WHERE i.name IS NOT NULL;", token).ConfigureAwait(false));
                     break;
                 default:
                     rows.AddRange(await QueryStringsAsync("SELECT m.name || '.' || p.name || ':' || p.type FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%';", token).ConfigureAwait(false));

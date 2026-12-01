@@ -18,7 +18,7 @@ Automatic, persona, tier, envelope and recovery selection excludes disabled
 captains. Explicit dispatch assignments are rejected before creating the voyage;
 a queued mission whose requested captain is later disabled waits instead of
 silently choosing another captain. Both database claim/reservation overloads
-check Active atomically on all four providers. Ask turns, summaries, planning,
+check Active atomically on both providers. Ask turns, summaries, planning,
 refinement, evaluation, categorization and runtime launch boundaries also check
 eligibility. Errors direct the operator to enable Active.
 

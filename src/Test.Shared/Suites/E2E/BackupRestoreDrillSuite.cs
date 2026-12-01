@@ -189,7 +189,7 @@ namespace Test.Shared.Suites.E2E
             string? reason = null;
             if (skip) reason = sqliteOnly
                 ? "Built-in backup and restore are SQLite only; server providers use their own dump tools (docs/UPGRADING.md)."
-                : "Runs only against a server provider (PostgreSQL, MySQL, SQL Server).";
+                : "Runs only against a server provider (PostgreSQL).";
 
             return new TestCaseDescriptor(
                 suiteId: SuiteId,

@@ -49,20 +49,6 @@ namespace Armada.Core.Database
                             + ", ADD COLUMN IF NOT EXISTS speed_measured_utc TIMESTAMP NULL;"
                     };
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    statements = new string[]
-                    {
-                        "ALTER TABLE model_profiles ADD " + Join(String.Empty, " INT NULL")
-                            + ", speed_tokens_per_second FLOAT NULL, speed_first_output_ms BIGINT NULL, speed_measured_utc DATETIME2 NULL;"
-                    };
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    statements = new string[]
-                    {
-                        "ALTER TABLE model_profiles " + Join("ADD COLUMN ", " INT NULL")
-                            + ", ADD COLUMN speed_tokens_per_second DOUBLE NULL, ADD COLUMN speed_first_output_ms BIGINT NULL, ADD COLUMN speed_measured_utc DATETIME(6) NULL;"
-                    };
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }
@@ -85,10 +71,8 @@ namespace Armada.Core.Database
         {
             if (provider == DatabaseTypeEnum.Sqlite)
                 return "SELECT COUNT(*) FROM pragma_table_info('model_profiles') WHERE name = 'speed_measured_utc'";
-            if (provider == DatabaseTypeEnum.SqlServer)
-                return "SELECT CASE WHEN COL_LENGTH('model_profiles', 'speed_measured_utc') IS NOT NULL THEN 1 ELSE 0 END";
             return "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'model_profiles' AND column_name = 'speed_measured_utc' AND "
-                + (provider == DatabaseTypeEnum.Mysql ? "table_schema = DATABASE()" : "table_schema = current_schema()");
+                + "table_schema = current_schema()";
         }
 
         #endregion

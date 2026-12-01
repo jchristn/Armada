@@ -17,9 +17,9 @@ namespace Test.Shared.Infrastructure
     /// The provider is selected by <see cref="TestDatabaseConfig"/>. To keep the identical suite fast on every
     /// backend, the expensive migrate-and-seed is paid once and reused: for SQLite the migrated-and-seeded
     /// schema is built once into a template file and each database is a fast file copy (~5-10ms); for a server
-    /// provider (PostgreSQL, MySQL, SQL Server) one shared database is migrated and seeded once per run, and
+    /// provider (PostgreSQL) one shared database is migrated and seeded once per run, and
     /// each call resets it to a clean state (every table truncated, default data re-seeded) instead of
-    /// re-migrating -- turning a ~30s-per-case cost on MySQL into a sub-second reset. The same suite still
+    /// re-migrating -- turning a slow per-case cost into a sub-second reset. The same suite still
     /// validates every provider's schema and DB-method implementations.
     /// </summary>
     public static class TestDatabaseHelper
@@ -43,7 +43,7 @@ namespace Test.Shared.Infrastructure
         /// For SQLite each call is an isolated temp-file copy of the migrated template. For a server provider
         /// the harness migrates one shared database per run and returns a reset-to-clean view of it: every
         /// table is emptied and default data re-seeded, so the case sees the same clean state a fresh database
-        /// would have -- without paying the (30s on MySQL) migrate-and-seed tax per case. The returned wrapper
+        /// would have -- without paying the slow migrate-and-seed tax per case. The returned wrapper
         /// is disposed by the case; for the shared server database dispose is a no-op on the reused driver.
         /// </summary>
         /// <returns>An initialized, disposable <see cref="TestDatabase"/>.</returns>

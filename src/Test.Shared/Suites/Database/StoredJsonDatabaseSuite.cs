@@ -5,9 +5,7 @@ namespace Test.Shared.Suites.Database
     using System.Data.Common;
     using System.Threading;
     using System.Threading.Tasks;
-    using Microsoft.Data.SqlClient;
     using Microsoft.Data.Sqlite;
-    using MySqlConnector;
     using Npgsql;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -211,10 +209,6 @@ namespace Test.Shared.Suites.Database
                     return new SqliteConnection(testDb.ConnectionString);
                 case DatabaseTypeEnum.Postgresql:
                     return new NpgsqlConnection(testDb.ConnectionString);
-                case DatabaseTypeEnum.Mysql:
-                    return new MySqlConnection(testDb.ConnectionString);
-                case DatabaseTypeEnum.SqlServer:
-                    return new SqlConnection(testDb.ConnectionString);
                 default:
                     throw new NotSupportedException("The configured database provider is not supported by this suite.");
             }

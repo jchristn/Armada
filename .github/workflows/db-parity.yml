@@ -1,17 +1,16 @@
 name: db-parity
 
-# Runs the Database suite against SQLite, PostgreSQL, MySQL, and SQL Server. Manual only (Actions > db-parity >
+# Runs the Database suite against SQLite and PostgreSQL. Manual only (Actions > db-parity >
 # Run workflow); nothing in this repository runs on a schedule.
-# ubuntu-latest runs the SQL Server image natively on amd64, which avoids the query timeouts seen
-# under emulation on Apple Silicon. Each server provider runs in a throwaway container started by
-# scripts/common/run-db-parity-tests.sh and removed afterward.
+# PostgreSQL runs in a throwaway container started by scripts/common/run-db-parity-tests.sh and
+# removed afterward.
 on:
   workflow_dispatch:
     inputs:
       providers:
-        description: "Comma-separated providers (sqlite,postgresql,mysql,sqlserver)"
+        description: "Comma-separated providers (sqlite,postgresql)"
         required: false
-        default: "sqlite,postgresql,mysql,sqlserver"
+        default: "sqlite,postgresql"
         type: string
       framework:
         description: "Target framework (net10.0; .NET 8 is no longer supported)"
@@ -41,17 +40,15 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Pre-pull database images
+      - name: Pre-pull database image
         shell: bash
         run: |
           docker pull "${ARMADA_POSTGRES_IMAGE:-postgres:17-alpine}"
-          docker pull "${ARMADA_MYSQL_IMAGE:-mysql:8.4}"
-          docker pull "${ARMADA_SQLSERVER_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}"
 
       - name: Run provider parity
         shell: bash
         env:
-          PROVIDERS: ${{ inputs.providers || 'sqlite,postgresql,mysql,sqlserver' }}
+          PROVIDERS: ${{ inputs.providers || 'sqlite,postgresql' }}
           FRAMEWORK: ${{ inputs.framework || 'net10.0' }}
         run: |
           set -o pipefail

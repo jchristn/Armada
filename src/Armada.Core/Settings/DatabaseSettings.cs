@@ -44,7 +44,7 @@ namespace Armada.Core.Settings
         /// <summary>
         /// Database server port.
         /// Port 0 enables auto-detection based on database type:
-        /// PostgreSQL = 5432, SQL Server = 1433, MySQL = 3306.
+        /// PostgreSQL = 5432.
         /// </summary>
         public int Port
         {
@@ -57,8 +57,8 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Effective server port: the configured port, or the provider default (PostgreSQL 5432, SQL Server 1433,
-        /// MySQL 3306) when none is set. Returns zero for SQLite, which does not use a server port. Derived, so it is
+        /// Effective server port: the configured port, or the provider default (PostgreSQL 5432)
+        /// when none is set. Returns zero for SQLite, which does not use a server port. Derived, so it is
         /// not written to the settings file.
         /// </summary>
         /// <exception cref="ArgumentException">Thrown when the database type is unknown.</exception>
@@ -72,8 +72,6 @@ namespace Armada.Core.Settings
                 {
                     case DatabaseTypeEnum.Sqlite: return 0;
                     case DatabaseTypeEnum.Postgresql: return 5432;
-                    case DatabaseTypeEnum.SqlServer: return 1433;
-                    case DatabaseTypeEnum.Mysql: return 3306;
                     default: throw new ArgumentException("Unknown database type: " + Type.ToString());
                 }
             }
@@ -193,7 +191,7 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Server providers (PostgreSQL, MySQL, SQL Server) only: when true, startup refuses to apply pending
+        /// Server providers (PostgreSQL) only: when true, startup refuses to apply pending
         /// migrations until the operator confirms a backup was taken, either by setting
         /// <see cref="ConfirmedBackupForSchemaVersion"/> to the target schema version or by setting the
         /// ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION environment variable to it. When false (the default), startup
@@ -273,30 +271,7 @@ namespace Armada.Core.Settings
                         "Connection Idle Lifetime=" + _ConnectionIdleTimeoutSeconds + ";" +
                         "Connection Lifetime=" + _ConnectionLifetimeSeconds;
 
-                case DatabaseTypeEnum.SqlServer:
-                    int sqlPort = EffectivePort;
-                    return
-                        "Server=" + _Hostname + "," + sqlPort + ";" +
-                        "Database=" + _DatabaseName + ";" +
-                        "User Id=" + _Username + ";" +
-                        "Password=" + _Password + ";" +
-                        "Encrypt=" + RequireEncryption.ToString() + ";" +
-                        "Min Pool Size=" + _MinPoolSize + ";" +
-                        "Max Pool Size=" + _MaxPoolSize + ";" +
-                        "Connection Lifetime=" + _ConnectionLifetimeSeconds;
 
-                case DatabaseTypeEnum.Mysql:
-                    int myPort = EffectivePort;
-                    return
-                        "Server=" + _Hostname + ";" +
-                        "Port=" + myPort + ";" +
-                        "Database=" + _DatabaseName + ";" +
-                        "Uid=" + _Username + ";" +
-                        "Pwd=" + _Password + ";" +
-                        "SslMode=" + (RequireEncryption ? "Required" : "Preferred") + ";" +
-                        "Minimum Pool Size=" + _MinPoolSize + ";" +
-                        "Maximum Pool Size=" + _MaxPoolSize + ";" +
-                        "Connection Lifetime=" + _ConnectionLifetimeSeconds;
 
                 default:
                     throw new ArgumentException("Unknown database type: " + Type.ToString());

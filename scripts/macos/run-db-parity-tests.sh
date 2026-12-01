@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the Database suite against SQLite, PostgreSQL, MySQL and SQL Server. macOS entry point for the shared implementation in scripts/common/run-db-parity-tests.sh, which
+# Run the Database suite against SQLite and PostgreSQL. macOS entry point for the shared implementation in scripts/common/run-db-parity-tests.sh, which
 # macOS and Linux both use; run with -h for usage.
 set -euo pipefail
 

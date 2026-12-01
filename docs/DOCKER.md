@@ -214,18 +214,22 @@ Edit `docker/armada/armada.json` to customize (this is the file as shipped):
 }
 ```
 
-To use MySQL, PostgreSQL, or SQL Server instead of SQLite, change the `database` section:
+To use PostgreSQL instead of SQLite, change the `database` section:
 
 ```json
 {
   "database": {
-    "type": "Mysql",
-    "connectionString": "Server=db-host;Database=armada;User=root;Password=secret;"
+    "type": "Postgresql",
+    "hostname": "db-host",
+    "port": 5432,
+    "username": "armada",
+    "password": "secret",
+    "databaseName": "armada"
   }
 }
 ```
 
-Valid `type` values: `Sqlite`, `Mysql`, `Postgresql`, `SqlServer`.
+Valid `type` values: `Sqlite`, `Postgresql`. MySQL and SQL Server were removed in 1.7.0.
 
 Stopping, restarting, rebuilding, and rolling back the server always require an admin (the old
 `requireAuthForShutdown` setting is deprecated and ignored).
@@ -354,7 +358,7 @@ cd docker/armada/factory
 ./reset.sh
 ```
 
-Both scripts prompt for confirmation, stop containers, and delete local SQLite database and log files. The `armada.json` configuration file is preserved. If the Docker config points at MySQL, PostgreSQL, or SQL Server instead of the mounted SQLite file, the external database is not modified by the reset scripts.
+Both scripts prompt for confirmation, stop containers, and delete local SQLite database and log files. The `armada.json` configuration file is preserved. If the Docker config points at PostgreSQL instead of the mounted SQLite file, the external database is not modified by the reset scripts.
 
 ---
 

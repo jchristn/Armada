@@ -5,8 +5,8 @@ if /I "%~1"=="--help" goto :armada_usage
 if "%~1"=="/?" goto :armada_usage
 goto :armada_main
 :armada_usage
-echo(Run the Database suite against SQLite, PostgreSQL, MySQL and SQL Server (needs Git Bash and Docker).
-echo(Usage: scripts\windows\run-db-parity-tests.bat [--providers sqlite,postgresql,mysql,sqlserver] [--framework net10.0] [--no-build] [--suites Database]
+echo(Run the Database suite against SQLite and PostgreSQL (needs Git Bash and Docker).
+echo(Usage: scripts\windows\run-db-parity-tests.bat [--providers sqlite,postgresql] [--framework net10.0] [--no-build] [--suites Database]
 exit /b 0
 :armada_main
 REM Delegates to the common bash script (requires Git Bash / WSL bash on PATH),

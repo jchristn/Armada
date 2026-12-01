@@ -24,13 +24,6 @@ namespace Armada.Core.Database
                 case DatabaseTypeEnum.Postgresql:
                     statement = "CREATE INDEX IF NOT EXISTS " + _IndexName + " ON missions(status, last_update_utc);";
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    statement = "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='" + _IndexName + "' AND object_id=OBJECT_ID('missions')) "
-                        + "CREATE INDEX " + _IndexName + " ON missions(status, last_update_utc);";
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    statement = "CREATE INDEX " + _IndexName + " ON missions(status, last_update_utc);";
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }
@@ -42,10 +35,6 @@ namespace Armada.Core.Database
         {
             if (provider == DatabaseTypeEnum.Sqlite)
                 return "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = '" + _IndexName + "'";
-            if (provider == DatabaseTypeEnum.SqlServer)
-                return "SELECT COUNT(*) FROM sys.indexes WHERE name = '" + _IndexName + "' AND object_id = OBJECT_ID('missions')";
-            if (provider == DatabaseTypeEnum.Mysql)
-                return "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'missions' AND index_name = '" + _IndexName + "'";
             return "SELECT COUNT(*) FROM pg_indexes WHERE schemaname = current_schema() AND indexname = '" + _IndexName + "'";
         }
     }

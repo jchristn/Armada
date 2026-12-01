@@ -13,7 +13,7 @@ namespace Armada.Core.BlackBox.Storage
 
     /// <summary>
     /// The default black box store: object bytes in the blackbox_objects.data BLOB column of the Armada database (SQLite
-    /// BLOB, PostgreSQL bytea, SQL Server varbinary(max), MySQL LONGBLOB). Works on every provider and is included in
+    /// BLOB, PostgreSQL bytea). Works on every provider and is included in
     /// backups. The object's metadata row must exist before its bytes are written (BlackBoxObjectRepository does that).
     /// Ranged reads are cut in SQL. Thread-safe.
     /// </summary>

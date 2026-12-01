@@ -461,7 +461,7 @@ namespace Armada.Server.Mcp.Tools
             if (settings.Database.Type != DatabaseTypeEnum.Sqlite)
             {
                 throw new NotSupportedException("Built-in backup and restore support SQLite only. Back up " + settings.Database.Type +
-                    " with its own tools (pg_dump, mysqldump, or BACKUP DATABASE); see docs/UPGRADING.md.");
+                    " with its own tools (pg_dump); see docs/UPGRADING.md.");
             }
         }
     }

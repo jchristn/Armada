@@ -9,22 +9,22 @@
 #      add scripts/common/upgrade-baseline-host to it, and build the host.
 #   2. Build src/Test.Automated from this checkout.
 #   3. For each provider, run the "Upgrade" suite (Test.Shared
-#      UpgradeFromBaselineSuite). SQLite runs against a temp file; PostgreSQL,
-#      MySQL, and SQL Server each get a throwaway Docker container.
+#      UpgradeFromBaselineSuite). SQLite runs against a temp file; PostgreSQL
+#      gets a throwaway Docker container.
 #
 # The baseline never reads or writes ~/.armada: it gets explicit settings,
 # and its HOME / USERPROFILE / ARMADA_DATA_DIR point into the temp dir.
 #
 # Usage:
-#   run-upgrade-test.sh [--from-ref <git ref>] [--providers sqlite,postgresql,mysql,sqlserver|all]
+#   run-upgrade-test.sh [--from-ref <git ref>] [--providers sqlite,postgresql|all]
 #                       [--framework net10.0] [--keep]
 #
 # Defaults: --from-ref is the v0.9.0 tag when it exists, otherwise the
 # "release(v0.9.0)" commit e456b0080e5a834d5469cd615d73b3d542b00431;
 # --providers sqlite. Set ARMADA_UPGRADE_DB_PORT_BASE to pin the container
-# host ports (base+0..2) instead of random ones.
+# host port (base+0) instead of a random one.
 #
-# Requirements: git, dotnet, and docker for the server providers. Exits
+# Requirements: git, dotnet, and docker for postgresql. Exits
 # non-zero if any provider fails.
 # =====================================================================
 set -uo pipefail
@@ -57,7 +57,7 @@ done
 . "${REPO_ROOT}/scripts/common/resolve-framework.sh"
 armada_require_supported_framework "$FRAMEWORK"
 
-if [ "$PROVIDERS" = "all" ]; then PROVIDERS="sqlite,postgresql,mysql,sqlserver"; fi
+if [ "$PROVIDERS" = "all" ]; then PROVIDERS="sqlite,postgresql"; fi
 
 command -v git >/dev/null 2>&1 || { echo "git was not found on PATH. Install git." >&2; exit 1; }
 command -v dotnet >/dev/null 2>&1 || { echo "dotnet was not found on PATH. Install the .NET SDK: https://dotnet.microsoft.com/download" >&2; exit 1; }
@@ -66,7 +66,7 @@ command -v dotnet >/dev/null 2>&1 || { echo "dotnet was not found on PATH. Insta
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/native-libs.sh"
 native_check_icu
 if [ "$(echo "$PROVIDERS" | tr '[:upper:]' '[:lower:]' | tr -d ' ')" != "sqlite" ]; then
-  command -v docker >/dev/null 2>&1 || { echo "docker was not found on PATH; it runs the server providers. Install Docker or pass --providers sqlite." >&2; exit 1; }
+  command -v docker >/dev/null 2>&1 || { echo "docker was not found on PATH; it runs PostgreSQL. Install Docker or pass --providers sqlite." >&2; exit 1; }
   docker info >/dev/null 2>&1 || { echo "The Docker engine is not reachable. Start Docker or pass --providers sqlite." >&2; exit 1; }
 fi
 
@@ -81,10 +81,7 @@ fi
 RESOLVED="$(git -C "$REPO_ROOT" rev-parse --verify "${FROM_REF}^{commit}" 2>/dev/null)" || { echo "Unknown git ref: $FROM_REF" >&2; exit 2; }
 SHORT="$(git -C "$REPO_ROOT" rev-parse --short "$RESOLVED")"
 
-MYSQL_IMAGE="${ARMADA_MYSQL_IMAGE:-mysql:8.4}"
 POSTGRES_IMAGE="${ARMADA_POSTGRES_IMAGE:-postgres:17-alpine}"
-SQLSERVER_IMAGE="${ARMADA_SQLSERVER_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}"
-SA_PASSWORD="${ARMADA_SQLSERVER_SA_PASSWORD:-Str0ng!Passw0rd2024}"
 
 WORK="$(mktemp -d)"
 CONTAINERS=()
@@ -178,30 +175,6 @@ for provider in "${PROVIDER_LIST[@]}"; do
         sleep 2
         run_suite "postgresql" --db-type postgresql --db-host 127.0.0.1 --db-port "$port" --db-user postgres --db-pass testpass --db-name armada_upgrade || FAIL=1
       else echo "  postgresql: container not ready"; FAIL=1; fi
-      docker rm -f "$name" >/dev/null 2>&1 || true
-      ;;
-    mysql|mariadb)
-      echo "==> MySQL (${MYSQL_IMAGE})"
-      port="$(port_for 1)"; name="armada_upgrade_my_$$"
-      CONTAINERS+=("$name")
-      if ! start_container "mysql" --name "$name" -e MYSQL_ROOT_PASSWORD=testpass -p "${port}:3306" "$MYSQL_IMAGE" \
-        --skip-name-resolve --innodb-flush-log-at-trx-commit=0 --sync-binlog=0; then
-        FAIL=1
-      elif wait_ready "$name" mysqladmin ping -uroot -ptestpass --silent; then
-        sleep 3
-        run_suite "mysql" --db-type mysql --db-host 127.0.0.1 --db-port "$port" --db-user root --db-pass testpass --db-name armada_upgrade || FAIL=1
-      else echo "  mysql: container not ready"; FAIL=1; fi
-      docker rm -f "$name" >/dev/null 2>&1 || true
-      ;;
-    sqlserver|mssql)
-      echo "==> SQL Server (${SQLSERVER_IMAGE})"
-      port="$(port_for 2)"; name="armada_upgrade_ss_$$"
-      CONTAINERS+=("$name")
-      if ! start_container "sqlserver" --name "$name" -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=${SA_PASSWORD}" -p "${port}:1433" "$SQLSERVER_IMAGE"; then
-        FAIL=1
-      elif wait_ready "$name" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -Q "SELECT 1" -b; then
-        run_suite "sqlserver" --db-type sqlserver --db-host 127.0.0.1 --db-port "$port" --db-user sa --db-pass "$SA_PASSWORD" --db-name armada_upgrade || FAIL=1
-      else echo "  sqlserver: container not ready"; FAIL=1; fi
       docker rm -f "$name" >/dev/null 2>&1 || true
       ;;
     *) echo "Unknown provider: $provider" >&2; FAIL=1 ;;

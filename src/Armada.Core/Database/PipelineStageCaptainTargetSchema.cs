@@ -24,12 +24,6 @@ namespace Armada.Core.Database
                 case DatabaseTypeEnum.Postgresql:
                     statement = Create("CREATE TABLE IF NOT EXISTS", "TEXT", "TEXT", "TEXT", "INTEGER");
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    statement = "IF OBJECT_ID('" + Table + "', 'U') IS NULL " + Create("CREATE TABLE", "NVARCHAR(450)", "NVARCHAR(64)", "NVARCHAR(1024)", "INT");
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    statement = Create("CREATE TABLE IF NOT EXISTS", "VARCHAR(450)", "VARCHAR(64)", "VARCHAR(1024)", "INT");
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }

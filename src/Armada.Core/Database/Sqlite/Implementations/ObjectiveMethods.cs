@@ -225,7 +225,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         public async Task<EnumerationResult<Objective>> EnumeratePageAsync(string? tenantId, string? userId, ObjectiveQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, query, false);
+            ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, query);
             EnumerationQuery page = new EnumerationQuery();
             page.PageNumber = query.PageNumber;
             page.PageSize = query.PageSize;
@@ -240,7 +240,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
         /// <inheritdoc />
         public async Task<int?> ReadMaxRankAsync(string? tenantId, string? userId, CancellationToken token = default)
         {
-            ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, new ObjectiveQuery(), false);
+            ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, new ObjectiveQuery());
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);

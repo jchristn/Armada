@@ -13,7 +13,7 @@ namespace Test.Automated
     /// Suites can be narrowed with the ARMADA_TEST_SUITES environment variable (comma-separated suiteId
     /// prefixes, e.g. ARMADA_TEST_SUITES=E2E,Database), or with --suites on the command line.
     ///
-    /// The database provider can be selected with --db-type (postgresql | mysql | sqlserver | sqlite) plus
+    /// The database provider can be selected with --db-type (postgresql | sqlite) plus
     /// --db-host, --db-port, --db-user, --db-pass, and --db-name. These map onto the ARMADA_TEST_DB_*
     /// environment variables the shared harness reads, so the same suite runs unchanged against a real
     /// server. SQLite (the default) needs no connection arguments.

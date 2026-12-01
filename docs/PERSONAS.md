@@ -32,7 +32,7 @@ matches, so check the routing explanation after deleting a login. A persona also
 `selectionStrategy`: `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or
 `MostUsedAllowance` (drain one login before the next). Null keeps the server-wide usage selection strategy, and a
 strategy on the mission, the voyage assignment or the pipeline stage wins over the persona's. Migration 147 added the
-columns on all four database providers; existing personas keep empty matchers and a null strategy, so they route as
+columns on both database providers; existing personas keep empty matchers and a null strategy, so they route as
 before. A priority list such as `[login personal, login foundation, runtime ClaudeCode]` is the usual way to say
 "spend the personal subscription first"; the selection decision names the priority that won.
 
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS prompt_templates (
     name            TEXT NOT NULL,
     description     TEXT,
     category        TEXT NOT NULL DEFAULT 'mission',
-    content         TEXT NOT NULL,            -- SQLite: TEXT, MySQL: LONGTEXT, PG: TEXT, MSSQL: NVARCHAR(MAX)
+    content         TEXT NOT NULL,            -- SQLite: TEXT, PG: TEXT
     is_built_in     INTEGER NOT NULL DEFAULT 0,
     active          INTEGER NOT NULL DEFAULT 1,
     created_utc     TEXT NOT NULL,
@@ -112,17 +112,11 @@ CREATE INDEX idx_prompt_templates_active ON prompt_templates(active);
 - [x] Create `IPromptTemplateMethods` interface in `src/Armada.Core/Database/Interfaces/`
   - `CreateAsync`, `ReadAsync`, `ReadByNameAsync`, `UpdateAsync`, `DeleteAsync`, `ExistsAsync`, `AllAsync`
 - [x] Implement for SQLite in `src/Armada.Core/Database/Sqlite/Implementations/PromptTemplateMethods.cs`
-- [x] Implement for MySQL in `src/Armada.Core/Database/Mysql/Implementations/PromptTemplateMethods.cs`
-  - Use `LONGTEXT` for `content` column
 - [x] Implement for PostgreSQL in `src/Armada.Core/Database/Postgresql/Implementations/PromptTemplateMethods.cs`
   - Use `TEXT` for `content` column
-- [x] Implement for SQL Server in `src/Armada.Core/Database/SqlServer/Implementations/PromptTemplateMethods.cs`
-  - Use `NVARCHAR(MAX)` for `content` column
 - [x] Add in-code `SchemaMigration` entry (next sequence number after current max) in each driver's `TableQueries.cs`:
   - SQLite: `src/Armada.Core/Database/Sqlite/Queries/TableQueries.cs` (migration 19)
-  - MySQL: `src/Armada.Core/Database/Mysql/Queries/TableQueries.cs`
   - PostgreSQL: `src/Armada.Core/Database/Postgresql/Queries/TableQueries.cs`
-  - SQL Server: `src/Armada.Core/Database/SqlServer/Queries/TableQueries.cs`
   - Each migration must include CREATE TABLE + all CREATE INDEX statements
 - [x] Add the table to the initial schema DDL in each driver's `TableQueries.cs` (for fresh installs)
 - [x] Schema changes are applied by the in-code `SchemaMigration` entries at startup. (Current: no standalone
@@ -263,9 +257,7 @@ CREATE INDEX idx_personas_prompt_template ON personas(prompt_template_name);
 - [x] Create `IPersonaMethods` interface in `src/Armada.Core/Database/Interfaces/`
   - `CreateAsync`, `ReadAsync`, `ReadByNameAsync`, `UpdateAsync`, `DeleteAsync`, `ExistsAsync`, `AllAsync`
 - [x] Implement for SQLite in `src/Armada.Core/Database/Sqlite/Implementations/PersonaMethods.cs`
-- [x] Implement for MySQL in `src/Armada.Core/Database/Mysql/Implementations/PersonaMethods.cs`
 - [x] Implement for PostgreSQL in `src/Armada.Core/Database/Postgresql/Implementations/PersonaMethods.cs`
-- [x] Implement for SQL Server in `src/Armada.Core/Database/SqlServer/Implementations/PersonaMethods.cs`
 - [x] Add in-code `SchemaMigration` entry in each driver's `TableQueries.cs` (CREATE TABLE + indexes)
 - [x] Add the table to the initial schema DDL in each driver's `TableQueries.cs`
 - [x] Startup `SchemaMigration` only (no standalone migration scripts).
@@ -409,9 +401,7 @@ CREATE INDEX idx_pipeline_stages_persona ON pipeline_stages(persona_name);
   - `CreateAsync`, `ReadAsync`, `ReadByNameAsync`, `UpdateAsync`, `DeleteAsync`, `ExistsAsync`, `AllAsync`
   - Must handle loading/saving stages as part of pipeline CRUD (join or separate queries)
 - [x] Implement for SQLite in `src/Armada.Core/Database/Sqlite/Implementations/PipelineMethods.cs`
-- [x] Implement for MySQL in `src/Armada.Core/Database/Mysql/Implementations/PipelineMethods.cs`
 - [x] Implement for PostgreSQL in `src/Armada.Core/Database/Postgresql/Implementations/PipelineMethods.cs`
-- [x] Implement for SQL Server in `src/Armada.Core/Database/SqlServer/Implementations/PipelineMethods.cs`
 - [x] Add in-code `SchemaMigration` entry in each driver's `TableQueries.cs` (both CREATE TABLEs + all indexes)
 - [x] Add both tables to the initial schema DDL in each driver's `TableQueries.cs`
 - [x] Startup `SchemaMigration` only (no standalone migration scripts).
@@ -710,8 +700,8 @@ Current: the tests live as suites in `src/Test.Shared/Suites/Services` (`PromptT
 
 ## Appendix A: Migration Summary
 
-All schema changes made for this feature, as shipped. Each is an in-code `SchemaMigration` entry in each of the four
-driver `TableQueries.cs` files (SQLite, MySQL, PostgreSQL, SQL Server), applied automatically at startup, and is part
+All schema changes made for this feature, as shipped. Each is an in-code `SchemaMigration` entry in each of the
+driver `TableQueries.cs` files (SQLite, PostgreSQL), applied automatically at startup, and is part
 of the initial schema DDL for fresh installs. No standalone migration scripts exist for them. Later migrations added
 more columns (for example `default_captain_id` and `requested_captain_id` in migration 55, see
 [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md)).
@@ -731,9 +721,7 @@ more columns (for example `default_captain_id` and `requested_captain_id` in mig
 | Driver | Type |
 |--------|------|
 | SQLite | `TEXT` |
-| MySQL | `LONGTEXT` |
 | PostgreSQL | `TEXT` |
-| SQL Server | `NVARCHAR(MAX)` |
 
 ---
 

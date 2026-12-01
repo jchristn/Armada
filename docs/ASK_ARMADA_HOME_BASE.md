@@ -51,7 +51,7 @@ This section records what the code looked like when the plan was written; everyt
 
 ## Design
 
-### Data model (migration v75, all four providers)
+### Data model (migration v75, every provider)
 
 All rows carry `tenant_id`, `user_id` (owner), `created_utc`, `last_update_utc`. IDs use new prefixes in
 `Constants.cs`. Columns used for sorting or filtering are typed and indexed.

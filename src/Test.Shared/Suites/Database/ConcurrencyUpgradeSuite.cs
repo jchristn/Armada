@@ -8,8 +8,6 @@ namespace Test.Shared.Suites.Database
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Microsoft.Data.Sqlite;
-    using Microsoft.Data.SqlClient;
-    using MySqlConnector;
     using Npgsql;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -67,11 +65,6 @@ namespace Test.Shared.Suites.Database
                     await db.Missions.DeleteAsync(mission.Id,ct);AssertEqual(0,(await db.MissionWaitIntervals.EnumerateByMissionAsync(mission.Id,token:ct)).Count);
                 })
             };
-            if (String.Equals(Environment.GetEnvironmentVariable("ARMADA_TEST_DB_TYPE"), "mysql", StringComparison.OrdinalIgnoreCase))
-                cases.Add(new(suite, "mysql_interrupted_ddl", "MySQL resumes interrupted migrations 119, 120 and 121 without losing backfills", async ct =>
-                {
-                    foreach (int phase in new[] { 119, 120, 121 }) await VerifyUpgradeAsync(phase, ct);
-                }));
             return new(suite, "Concurrency migration boundary", cases);
         }
         private static async Task VerifyUpgradeAsync(int? interruptedPhase, CancellationToken ct)
@@ -87,9 +80,7 @@ namespace Test.Shared.Suites.Database
                 string ddl = isolated.Type switch
                 {
                     DatabaseTypeEnum.Sqlite => "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER NOT NULL PRIMARY KEY,description TEXT NOT NULL,applied_utc TEXT NOT NULL);",
-                    DatabaseTypeEnum.Postgresql => "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER NOT NULL PRIMARY KEY,description TEXT NOT NULL,applied_utc TIMESTAMP NOT NULL);",
-                    DatabaseTypeEnum.SqlServer => Armada.Core.Database.SqlServer.Queries.TableQueries.SchemaMigrations,
-                    _ => Armada.Core.Database.Mysql.Queries.TableQueries.SchemaMigrations
+                    _ => "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER NOT NULL PRIMARY KEY,description TEXT NOT NULL,applied_utc TIMESTAMP NOT NULL);",
                 };
                 await Execute(connection, ddl, ct);
                 MethodInfo apply = db.GetType().GetMethod("ExecuteMigrationAsync", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -104,7 +95,7 @@ namespace Test.Shared.Suites.Database
                     await record.ExecuteNonQueryAsync(ct); await tx.CommitAsync(ct);
                 }
                 string yes = isolated.Type == DatabaseTypeEnum.Postgresql ? "TRUE" : "1", no = isolated.Type == DatabaseTypeEnum.Postgresql ? "FALSE" : "0";
-                string stamp = isolated.Type == DatabaseTypeEnum.Mysql ? "'2026-11-01 00:00:00'" : "'2026-11-01T00:00:00Z'";
+                string stamp = "'2026-11-01T00:00:00Z'";
                 await Execute(connection, $"INSERT INTO vessels(id,name,repo_url,allow_concurrent_missions,created_utc,last_update_utc) VALUES('vsl_upgrade','upgrade','https://example.invalid/repo',{no},{stamp},{stamp});", ct);
                 await Execute(connection, $"INSERT INTO vessels(id,name,repo_url,allow_concurrent_missions,created_utc,last_update_utc) VALUES('vsl_parallel','parallel','https://example.invalid/parallel',{yes},{stamp},{stamp});", ct);
                 await Execute(connection, $"INSERT INTO captains(id,name,runtime,state,current_mission_id,current_dock_id,process_id,created_utc,last_update_utc) VALUES('cpt_upgrade','worker','Mux','Working','msn_running','dck_upgrade',4242,{stamp},{stamp});", ct);
@@ -161,9 +152,7 @@ namespace Test.Shared.Suites.Database
         private static DbConnection Connection(IsolatedTestDatabase db) => db.Type switch
         {
             DatabaseTypeEnum.Sqlite => new SqliteProviderConnection(db.ConnectionString),
-            DatabaseTypeEnum.Postgresql => new NpgsqlConnection(db.ConnectionString),
-            DatabaseTypeEnum.Mysql => new MySqlConnection(db.ConnectionString),
-            _ => new SqlConnection(db.ConnectionString)
+            _ => new NpgsqlConnection(db.ConnectionString),
         };
         private static void Add(DbCommand cmd, string name, object value) { DbParameter p = cmd.CreateParameter(); p.ParameterName = name; p.Value = value; cmd.Parameters.Add(p); }
         private static async Task Execute(DbConnection c, string sql, CancellationToken ct) { using DbCommand cmd = c.CreateCommand(); cmd.CommandText = sql; await cmd.ExecuteNonQueryAsync(ct); }

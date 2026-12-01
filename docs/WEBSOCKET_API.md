@@ -3537,7 +3537,7 @@ non-SQLite database), `Conflict` for an invalid operation, and `InternalError` o
 {
   "type": "command.error",
   "action": null,
-  "error": "Built-in backup and restore support SQLite only. Back up Postgresql with its own tools (pg_dump, mysqldump, or BACKUP DATABASE); see docs/UPGRADING.md.",
+  "error": "Built-in backup and restore support SQLite only. Back up Postgresql with its own tools (pg_dump); see docs/UPGRADING.md.",
   "code": "Unavailable"
 }
 ```

@@ -11,7 +11,7 @@ namespace Armada.Core.Database.BlackBox
     /// <summary>
     /// Provider plumbing the shared black box SQL needs: connections, transactional writes (under the provider's write
     /// gate or lock), timestamp and BLOB binding, boolean literals, paging and BLOB slicing. One subclass per provider
-    /// (SQLite, PostgreSQL, SQL Server, MySQL); the black box method implementations share their SQL through it.
+    /// (SQLite, PostgreSQL); the black box method implementations share their SQL through it.
     /// Thread-safe when the subclass is.
     /// </summary>
     public abstract class BlackBoxSqlDialect
@@ -19,7 +19,7 @@ namespace Armada.Core.Database.BlackBox
         #region Public-Members
 
         /// <summary>
-        /// Provider name (Sqlite, Postgresql, SqlServer, Mysql).
+        /// Provider name (Sqlite, Postgresql).
         /// </summary>
         public abstract string Provider { get; }
 

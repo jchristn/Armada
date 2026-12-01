@@ -19,18 +19,6 @@ namespace Armada.Core.Enums
         /// PostgreSQL database.
         /// </summary>
         [EnumMember(Value = "Postgresql")]
-        Postgresql,
-
-        /// <summary>
-        /// Microsoft SQL Server database.
-        /// </summary>
-        [EnumMember(Value = "SqlServer")]
-        SqlServer,
-
-        /// <summary>
-        /// MySQL database.
-        /// </summary>
-        [EnumMember(Value = "Mysql")]
-        Mysql
+        Postgresql
     }
 }

@@ -108,8 +108,7 @@ namespace Armada.Core.Database
         }
 
         // Lock the same account rows updated by capture commits. Distinct captains on a shared account
-        // serialize here, before reading reservations. ReadCommitted prevents MySQL snapshot reads
-        // from hiding a reservation committed while this transaction waited for the account row.
+        // serialize here, before reading reservations.
         internal static async Task LockAccountsAsync(DbConnection connection, DbTransaction transaction, string tenantId, List<UsageSelectionAccountEvidence> accounts, CancellationToken token)
         {
             IEnumerable<UsageSelectionAccountEvidence> ordered = accounts

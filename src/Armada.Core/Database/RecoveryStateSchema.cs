@@ -24,13 +24,6 @@ namespace Armada.Core.Database
                     return new SchemaMigration(Version, description,
                         "CREATE TABLE IF NOT EXISTS recovery_state (kind TEXT NOT NULL, state_key TEXT NOT NULL, payload_json TEXT NOT NULL, expires_utc TIMESTAMP NOT NULL, last_update_utc TIMESTAMP NOT NULL, PRIMARY KEY (kind, state_key));",
                         "CREATE INDEX IF NOT EXISTS idx_recovery_state_expires ON recovery_state(expires_utc);");
-                case DatabaseTypeEnum.SqlServer:
-                    return new SchemaMigration(Version, description,
-                        "IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'recovery_state') CREATE TABLE recovery_state (kind NVARCHAR(64) NOT NULL, state_key NVARCHAR(400) NOT NULL, payload_json NVARCHAR(MAX) NOT NULL, expires_utc DATETIME2 NOT NULL, last_update_utc DATETIME2 NOT NULL, CONSTRAINT PK_recovery_state PRIMARY KEY (kind, state_key));",
-                        "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'idx_recovery_state_expires') CREATE INDEX idx_recovery_state_expires ON recovery_state(expires_utc);");
-                case DatabaseTypeEnum.Mysql:
-                    return new SchemaMigration(Version, description,
-                        "CREATE TABLE IF NOT EXISTS recovery_state (kind VARCHAR(64) NOT NULL, state_key VARCHAR(255) NOT NULL, payload_json LONGTEXT NOT NULL, expires_utc DATETIME(6) NOT NULL, last_update_utc DATETIME(6) NOT NULL, PRIMARY KEY (kind, state_key), INDEX idx_recovery_state_expires (expires_utc));");
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }

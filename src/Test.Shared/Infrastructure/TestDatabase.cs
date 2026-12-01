@@ -16,7 +16,7 @@ namespace Test.Shared.Infrastructure
 
         /// <summary>
         /// The initialized database driver under test. Typed as the provider-agnostic base so tests run
-        /// unchanged against SQLite, PostgreSQL, MySQL, or SQL Server.
+        /// unchanged against SQLite or PostgreSQL.
         /// </summary>
         public DatabaseDriver Driver { get; }
 

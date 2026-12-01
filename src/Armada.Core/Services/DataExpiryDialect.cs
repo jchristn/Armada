@@ -10,8 +10,6 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
-    using Microsoft.Data.SqlClient;
-    using MySqlConnector;
     using Npgsql;
     using NpgsqlTypes;
 
@@ -69,8 +67,6 @@ namespace Armada.Core.Services
             switch (_Type)
             {
                 case DatabaseTypeEnum.Postgresql: return new NpgsqlConnection(_ConnectionString);
-                case DatabaseTypeEnum.Mysql: return new MySqlConnection(_ConnectionString);
-                case DatabaseTypeEnum.SqlServer: return new SqlConnection(_ConnectionString);
                 default: return new SqliteProviderConnection(_ConnectionString);
             }
         }
@@ -88,12 +84,6 @@ namespace Armada.Core.Services
             {
                 case DatabaseTypeEnum.Postgresql:
                     sql = "SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = current_schema();";
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    sql = "SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = DATABASE();";
-                    break;
-                case DatabaseTypeEnum.SqlServer:
-                    sql = "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = SCHEMA_NAME();";
                     break;
                 default:
                     sql = "SELECT m.name, p.name, p.type FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table';";
@@ -139,8 +129,6 @@ namespace Armada.Core.Services
         {
             switch (_Type)
             {
-                case DatabaseTypeEnum.Mysql: return "`" + identifier + "`";
-                case DatabaseTypeEnum.SqlServer: return "[" + identifier + "]";
                 default: return "\"" + identifier + "\"";
             }
         }

@@ -6,9 +6,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Microsoft.Data.SqlClient;
     using Microsoft.Data.Sqlite;
-    using MySqlConnector;
     using Npgsql;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -18,8 +16,8 @@ namespace Test.Shared.Suites.Database
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Migration 145 (ML-2.6) on the configured provider, so the parity run covers SQLite, PostgreSQL, MySQL and SQL
-    /// Server: Mux captains with a configDirectory option get one runtime login per distinct tenant, launch host and
+    /// Migration 145 (ML-2.6) on the configured provider, so the parity run covers SQLite and PostgreSQL
+    /// : Mux captains with a configDirectory option get one runtime login per distinct tenant, launch host and
     /// directory and are bound to it; captains without the option, already bound captains and other runtimes are left
     /// alone; a second run creates nothing.
     /// </summary>
@@ -132,10 +130,6 @@ namespace Test.Shared.Suites.Database
                     return new SqliteConnection(testDb.ConnectionString);
                 case DatabaseTypeEnum.Postgresql:
                     return new NpgsqlConnection(testDb.ConnectionString);
-                case DatabaseTypeEnum.Mysql:
-                    return new MySqlConnection(testDb.ConnectionString);
-                case DatabaseTypeEnum.SqlServer:
-                    return new SqlConnection(testDb.ConnectionString);
                 default:
                     throw new NotSupportedException("The configured database provider is not supported by this suite.");
             }

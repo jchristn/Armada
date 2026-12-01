@@ -18,7 +18,7 @@ matches, so check the routing explanation after deleting a login. A persona also
 `selectionStrategy`: `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login) or
 `MostUsedAllowance` (drain one login before the next). Null keeps the server-wide usage selection strategy, and a
 strategy on the mission, the voyage assignment or the pipeline stage wins over the persona's. Migration 147 added the
-columns on all four database providers; existing personas keep empty matchers and a null strategy, so they route as
+columns on both database providers; existing personas keep empty matchers and a null strategy, so they route as
 before. A priority list such as `[login personal, login foundation, runtime ClaudeCode]` is the usual way to say
 "spend the personal subscription first"; the selection decision names the priority that won.
 
@@ -709,7 +709,7 @@ ALTER TABLE vessels ADD COLUMN default_pipeline_id TEXT;
 
 Later migrations added review gates (SQLite migration 32: `requires_review` and `review_deny_action` on `pipeline_stages` and `missions`, plus the mission review columns), `personas.default_captain_id`, and a `scope` column on personas, pipelines, and prompt templates.
 
-All migrations are implemented for SQLite, MySQL, PostgreSQL, and SQL Server. Standalone migration scripts are in `migrations/`.
+All migrations are implemented for SQLite and PostgreSQL. Standalone migration scripts are in `migrations/`.
 
 ### Indexes
 

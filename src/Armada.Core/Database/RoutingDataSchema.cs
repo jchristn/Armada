@@ -43,30 +43,6 @@ namespace Armada.Core.Database
                         "ALTER TABLE voyages ADD COLUMN IF NOT EXISTS judge_strength TEXT NULL;"
                     };
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    statements = new string[]
-                    {
-                        "IF COL_LENGTH('model_profiles', 'tier') IS NULL ALTER TABLE model_profiles ADD tier NVARCHAR(32) NULL;",
-                        "IF COL_LENGTH('model_profiles', 'suggested_tier') IS NULL ALTER TABLE model_profiles ADD suggested_tier NVARCHAR(32) NULL;",
-                        "IF COL_LENGTH('model_profiles', 'suggested_tier_reason') IS NULL ALTER TABLE model_profiles ADD suggested_tier_reason NVARCHAR(1000) NULL;",
-                        "IF COL_LENGTH('model_profiles', 'suggested_tier_samples') IS NULL ALTER TABLE model_profiles ADD suggested_tier_samples INT NULL;",
-                        "IF COL_LENGTH('model_profiles', 'suggested_tier_utc') IS NULL ALTER TABLE model_profiles ADD suggested_tier_utc NVARCHAR(64) NULL;",
-                        "IF COL_LENGTH('pipelines', 'judge_strength') IS NULL ALTER TABLE pipelines ADD judge_strength NVARCHAR(32) NULL;",
-                        "IF COL_LENGTH('voyages', 'judge_strength') IS NULL ALTER TABLE voyages ADD judge_strength NVARCHAR(32) NULL;"
-                    };
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    statements = new string[]
-                    {
-                        "ALTER TABLE model_profiles ADD COLUMN tier VARCHAR(32) NULL;",
-                        "ALTER TABLE model_profiles ADD COLUMN suggested_tier VARCHAR(32) NULL;",
-                        "ALTER TABLE model_profiles ADD COLUMN suggested_tier_reason VARCHAR(1000) NULL;",
-                        "ALTER TABLE model_profiles ADD COLUMN suggested_tier_samples INT NULL;",
-                        "ALTER TABLE model_profiles ADD COLUMN suggested_tier_utc DATETIME(6) NULL;",
-                        "ALTER TABLE pipelines ADD COLUMN judge_strength VARCHAR(32) NULL;",
-                        "ALTER TABLE voyages ADD COLUMN judge_strength VARCHAR(32) NULL;"
-                    };
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }
@@ -78,9 +54,7 @@ namespace Armada.Core.Database
         {
             if (provider == DatabaseTypeEnum.Sqlite)
                 return "SELECT COUNT(*) FROM pragma_table_info('voyages') WHERE name = 'judge_strength'";
-            if (provider == DatabaseTypeEnum.SqlServer)
-                return "SELECT CASE WHEN COL_LENGTH('voyages', 'judge_strength') IS NOT NULL THEN 1 ELSE 0 END";
-            string schema = provider == DatabaseTypeEnum.Mysql ? "table_schema = DATABASE()" : "table_schema = current_schema()";
+            string schema = "table_schema = current_schema()";
             return "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'voyages' AND column_name = 'judge_strength' AND " + schema;
         }
     }

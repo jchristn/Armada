@@ -41,10 +41,8 @@ namespace Armada.Core.Database
             const string description = "Record the exact start time of a mission's local agent process";
             string check = provider == DatabaseTypeEnum.Sqlite
                 ? "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM pragma_table_info('missions') WHERE name IN ('process_started_pid','process_started_utc')"
-                : provider == DatabaseTypeEnum.SqlServer
-                    ? "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM sys.columns WHERE object_id = OBJECT_ID('missions') AND name IN ('process_started_pid','process_started_utc')"
-                    : "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM information_schema.columns WHERE table_name = 'missions' AND column_name IN ('process_started_pid','process_started_utc') AND "
-                        + (provider == DatabaseTypeEnum.Mysql ? "table_schema = DATABASE()" : "table_schema = current_schema()");
+                : "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM information_schema.columns WHERE table_name = 'missions' AND column_name IN ('process_started_pid','process_started_utc') AND "
+                    + "table_schema = current_schema()";
 
             switch (provider)
             {
@@ -55,12 +53,8 @@ namespace Armada.Core.Database
                 case DatabaseTypeEnum.Postgresql:
                     return new SchemaMigration(Version, description,
                         "ALTER TABLE missions ADD COLUMN IF NOT EXISTS process_started_pid INTEGER NULL, ADD COLUMN IF NOT EXISTS process_started_utc VARCHAR(40) NULL;") { AlreadyAppliedCheckSql = check };
-                case DatabaseTypeEnum.Mysql:
-                    return new SchemaMigration(Version, description,
-                        "ALTER TABLE missions ADD COLUMN process_started_pid INT NULL, ADD COLUMN process_started_utc VARCHAR(40) NULL;") { AlreadyAppliedCheckSql = check };
                 default:
-                    return new SchemaMigration(Version, description,
-                        "ALTER TABLE missions ADD process_started_pid INT NULL, process_started_utc NVARCHAR(40) NULL;") { AlreadyAppliedCheckSql = check };
+                    throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }
         }
 

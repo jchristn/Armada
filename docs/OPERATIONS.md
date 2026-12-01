@@ -144,8 +144,8 @@ the client setup are in [REMOTE_SERVER.md](REMOTE_SERVER.md#3-tls-with-a-reverse
 
 The tunnel to Armada.Proxy is the one place where TLS is built in: give `remoteControl.tunnelUrl` a `wss://` (or
 `https://`) URL and the Admiral validates the proxy's certificate. Put the proxy itself behind a TLS-terminating
-front end so the browser session and the tunnel both travel encrypted. Database connections to PostgreSQL, MySQL,
-and SQL Server can require encryption with `database.requireEncryption`.
+front end so the browser session and the tunnel both travel encrypted. Database connections to PostgreSQL can
+require encryption with `database.requireEncryption`.
 
 ## Backups and restore
 
@@ -166,9 +166,8 @@ replaces the database. Restart the server afterward; in-memory state is not relo
 response details are in [REST_API.md](REST_API.md#backup-and-restore).
 
 Two cautions. The backup ZIP includes `settings.json`, which can contain `gitHubToken` and database credentials, so
-store backups as secrets. And the built-in backup only understands SQLite. For PostgreSQL, MySQL, or SQL Server,
-use the database's own tools (`pg_dump`, `mysqldump`, or a SQL Server `BACKUP DATABASE`) and copy the settings file
-separately. Restore those with the matching native tools while the Admiral is stopped.
+store backups as secrets. And the built-in backup only understands SQLite. For PostgreSQL, use the database's
+own tools (`pg_dump`) and copy the settings file separately. Restore those with the matching native tools while the Admiral is stopped.
 
 In the Docker stack you can also stop the stack and copy `docker/armada/db` and `docker/armada/armada.json`; that is
 a complete SQLite backup. The pre-upgrade backup procedure and how schema migrations run are covered in
@@ -363,7 +362,7 @@ section (`databaseEntries`, `databaseBytes`, `externalEntries`, `externalTargets
 id, target, storage prefix, object count and bytes for at most 10000 entries, plus `externalEntryRefsTruncated`). Back
 up the external store with its own tools. A restore reports the same counts (and up to 100 external entry ids) in its
 `BlackBox` section and says in its message when restored entries point at objects outside the database. On
-PostgreSQL, MySQL and SQL Server, your database dump holds the Database-target entries.
+PostgreSQL, your database dump holds the Database-target entries.
 
 ### Metrics
 

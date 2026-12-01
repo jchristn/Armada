@@ -13,8 +13,6 @@ namespace Test.Shared.Suites.Database
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
-    using Microsoft.Data.SqlClient;
-    using MySqlConnector;
     using Npgsql;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -58,9 +56,7 @@ namespace Test.Shared.Suites.Database
                 string ddl = isolated.Type switch
                 {
                     DatabaseTypeEnum.Sqlite => "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER NOT NULL PRIMARY KEY,description TEXT NOT NULL,applied_utc TEXT NOT NULL);",
-                    DatabaseTypeEnum.Postgresql => "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER NOT NULL PRIMARY KEY,description TEXT NOT NULL,applied_utc TIMESTAMP NOT NULL);",
-                    DatabaseTypeEnum.SqlServer => Armada.Core.Database.SqlServer.Queries.TableQueries.SchemaMigrations,
-                    _ => Armada.Core.Database.Mysql.Queries.TableQueries.SchemaMigrations
+                    _ => "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER NOT NULL PRIMARY KEY,description TEXT NOT NULL,applied_utc TIMESTAMP NOT NULL);",
                 };
                 await ExecuteAsync(connection, ddl, ct);
                 MethodInfo apply = db.GetType().GetMethod("ExecuteMigrationAsync", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -78,9 +74,9 @@ namespace Test.Shared.Suites.Database
                     await tx.CommitAsync(ct);
                 }
 
-                string early = isolated.Type == DatabaseTypeEnum.Mysql ? "'2026-11-01 00:00:00'" : "'2026-11-01T00:00:00Z'";
-                string later = isolated.Type == DatabaseTypeEnum.Mysql ? "'2026-11-01 00:05:00'" : "'2026-11-01T00:05:00Z'";
-                string latest = isolated.Type == DatabaseTypeEnum.Mysql ? "'2026-11-01 00:06:00'" : "'2026-11-01T00:06:00Z'";
+                string early = "'2026-11-01T00:00:00Z'";
+                string later = "'2026-11-01T00:05:00Z'";
+                string latest = "'2026-11-01T00:06:00Z'";
                 await ExecuteAsync(connection, "INSERT INTO vessels(id,name,repo_url,created_utc,last_update_utc) VALUES('vsl_typed','typed','https://example.invalid/repo'," + early + "," + early + ");", ct);
                 await InsertMissionAsync(connection, "msn_plain", "Worker", null, "A brief that mentions nothing special.", early, early, ct);
                 await InsertMissionAsync(connection, "msn_escalated", "Worker", null, "Do the work.\n\n## Escalated to opus\nqwen could not finish this mission.", early, later, ct);
@@ -208,9 +204,7 @@ namespace Test.Shared.Suites.Database
             return db.Type switch
             {
                 DatabaseTypeEnum.Sqlite => new SqliteProviderConnection(db.ConnectionString),
-                DatabaseTypeEnum.Postgresql => new NpgsqlConnection(db.ConnectionString),
-                DatabaseTypeEnum.Mysql => new MySqlConnection(db.ConnectionString),
-                _ => new SqlConnection(db.ConnectionString)
+                _ => new NpgsqlConnection(db.ConnectionString),
             };
         }
 

@@ -28,8 +28,8 @@ cd ../..
 For reference, the 1.0.0 full run on `net10.0` is 3,896 tests (3,887 passed, 9 skipped) and the dashboard Vitest
 suite is 348 tests.
 
-Database-backed tests run against SQLite in-process by default. The PostgreSQL, MySQL, and SQL Server
-drivers are exercised by the same descriptors through `--db-*` (see [Multi-Database Testing](#multi-database-testing)).
+Database-backed tests run against SQLite in-process by default. The PostgreSQL
+driver is exercised by the same descriptors through `--db-*` (see [Multi-Database Testing](#multi-database-testing)).
 
 ## Persona priorities (1.1.0)
 
@@ -58,7 +58,7 @@ output (signed in, signed out, expired, CLI missing, timeout, garbage) and echo 
 with, so the login variables, the stripped credentials, path quoting and Windows shim resolution are asserted on
 macOS, Linux and Windows without a subscription. The macOS Keychain and the Claude token endpoint are fakes too.
 
-The suites group by layer. Persistence and the model: `Models.RuntimeLogin`, `Database.RuntimeLogin` (all four
+The suites group by layer. Persistence and the model: `Models.RuntimeLogin`, `Database.RuntimeLogin` (both
 providers through the parity run), `Database.MuxLoginBackfill` (migration 145) and `Database.UsageEnforcement` (per-login
 cooldowns, plus the regression showing that in 1.5.0 one captain's limit blocked its siblings). Launch:
 `Services.RuntimeLoginEnvironment`, `Services.RuntimeLoginPlatform`, `Services.RuntimeLoginApiKey`,
@@ -144,7 +144,7 @@ expected.
 |----------|-------------|
 | `--suites <prefixes>` | Comma-separated suite-id prefixes; sets `ARMADA_TEST_SUITES` |
 | `--results <path>` | Write the run results to a file |
-| `--db-type <type>` | Database provider: `sqlite` (default), `postgresql`, `mysql`, or `sqlserver`; sets `ARMADA_TEST_DB_TYPE` |
+| `--db-type <type>` | Database provider: `sqlite` (default) or `postgresql`; sets `ARMADA_TEST_DB_TYPE` |
 | `--db-host <host>` | Server hostname (default `127.0.0.1`); sets `ARMADA_TEST_DB_HOST` |
 | `--db-port <port>` | Server port (default: the provider's); sets `ARMADA_TEST_DB_PORT` |
 | `--db-user <user>` | Server username; sets `ARMADA_TEST_DB_USER` |
@@ -171,24 +171,21 @@ dotnet run --project src/Test.Automated --framework net10.0 -- --suites Database
 
 ## Multi-Database Testing
 
-Armada supports four database backends: SQLite, PostgreSQL, SQL Server, and MySQL. Every DB-backed test reads its
-provider from `TestDatabaseConfig` (the `ARMADA_TEST_DB_*` variables), so the same descriptors run against any of
-them. `scripts/common/run-db-parity-tests.sh` runs the `Database` suites against all four: SQLite in process and
-each server provider in a throwaway Docker container on a random host port that is removed afterward.
+Armada supports two database backends: SQLite and PostgreSQL (MySQL and SQL Server were removed in 1.7.0). Every
+DB-backed test reads its provider from `TestDatabaseConfig` (the `ARMADA_TEST_DB_*` variables), so the same descriptors
+run against either. `scripts/common/run-db-parity-tests.sh` runs the `Database` suites against both: SQLite in process
+and PostgreSQL in a throwaway Docker container on a random host port that is removed afterward.
 
 ```bash
-scripts/common/run-db-parity-tests.sh                       # all four providers
+scripts/common/run-db-parity-tests.sh                       # both providers
 scripts/common/run-db-parity-tests.sh --providers sqlite,postgresql
 scripts/common/run-db-parity-tests.sh --framework net10.0 --no-build
 ```
 
-`--providers` takes any comma-separated subset of `sqlite`, `postgresql` (or `postgres`, `pg`), `mysql` (or
-`mariadb`), and `sqlserver` (or `mssql`). `--framework` defaults to `net10.0`; `--no-build` skips the initial build.
-The container images can be overridden with `ARMADA_POSTGRES_IMAGE` (default `postgres:17-alpine`),
-`ARMADA_MYSQL_IMAGE` (default `mysql:8.4`), and `ARMADA_SQLSERVER_IMAGE` (default
-`mcr.microsoft.com/mssql/server:2022-latest`); `ARMADA_SQLSERVER_SA_PASSWORD` sets the SQL Server SA password. The
-script requires Docker and exits non-zero if any provider has a failing test. A provider whose container cannot start
-(`docker run` fails, for example a missing image or a stopped Docker daemon) or exits before it is ready is reported
+`--providers` takes any comma-separated subset of `sqlite` and `postgresql` (or `postgres`, `pg`). `--framework` defaults to `net10.0`; `--no-build` skips the initial build.
+The container image can be overridden with `ARMADA_POSTGRES_IMAGE` (default `postgres:17-alpine`). The
+script requires Docker for PostgreSQL and exits non-zero if any provider has a failing test. If the PostgreSQL container cannot start
+(`docker run` fails, for example a missing image or a stopped Docker daemon) or exits before it is ready, it is reported
 as failed at once, with Docker's error or the container's last log lines, instead of after the readiness wait (about
 180 seconds). On Windows,
 `scripts\windows\run-db-parity-tests.bat` forwards to the same script (it needs `bash` from Git for Windows or WSL on `PATH`).
@@ -336,6 +333,6 @@ The optional live runner is `scripts/common/evaluate-prompt-handoffs.py`. Use `-
 
 Review unsupported claims, acceptance correctness, residual risks, and tool-call metrics manually. Lexical evidence coverage is a screening metric and cannot certify correctness or smaller-model suitability. Runtime defaults and synthetic tool restrictions are documented limitations. Keep report/secret files outside the repository unless their contents have been reviewed and sanitized.
 
-Token heatmap checks: `Services.TokenUsageSynthetic`, `E2E.TokenUsageSyntheticApi`, `Database.TokenUsage`, and `Tui.Activity.Tokens` cover import/replay/auth/scoping, daily queries, large counts, and short-terminal navigation. Run database parity across all four providers. Dashboard `tokenHeatmap.test.ts` and `TokenActivityHeatmap.test.tsx` cover UTC aggregation and calendar interaction; mobile `w4Activity.test.tsx` checks daily data and selected days. Generator tests live in `scripts/common/tests/test_seed_token_usage.py`. See [execution checklist](../archive/TOKEN_USAGE_HEATMAP.md).
+Token heatmap checks: `Services.TokenUsageSynthetic`, `E2E.TokenUsageSyntheticApi`, `Database.TokenUsage`, and `Tui.Activity.Tokens` cover import/replay/auth/scoping, daily queries, large counts, and short-terminal navigation. Run database parity across both providers. Dashboard `tokenHeatmap.test.ts` and `TokenActivityHeatmap.test.tsx` cover UTC aggregation and calendar interaction; mobile `w4Activity.test.tsx` checks daily data and selected days. Generator tests live in `scripts/common/tests/test_seed_token_usage.py`. See [execution checklist](../archive/TOKEN_USAGE_HEATMAP.md).
 
 `Services.SyntheticActivity` verifies provider-neutral historical generation, all chart sources, recent bucket coverage, ownership, replay and profile bounds. `E2E.SyntheticActivity` verifies global-admin access, validation, replay and encoded mission/API history windows. Run both .NET targets and four-provider parity before publishing the synthetic activity generator.

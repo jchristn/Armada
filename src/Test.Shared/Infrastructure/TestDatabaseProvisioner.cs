@@ -6,12 +6,10 @@ namespace Test.Shared.Infrastructure
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
-    using Microsoft.Data.SqlClient;
-    using MySqlConnector;
     using Npgsql;
 
     /// <summary>
-    /// Creates and drops uniquely-named databases on a configured server (PostgreSQL, MySQL, or SQL Server)
+    /// Creates and drops uniquely-named databases on a configured server (PostgreSQL)
     /// so each test case gets a fully isolated database that is torn down afterward. Only used for the
     /// non-SQLite providers; SQLite isolation is handled by <see cref="TestDatabaseHelper"/> with temp files.
     /// </summary>
@@ -54,12 +52,6 @@ namespace Test.Shared.Infrastructure
                 case DatabaseTypeEnum.Postgresql:
                     await ExecutePostgresAsync(maintenance, "CREATE DATABASE \"" + databaseName + "\";", token).ConfigureAwait(false);
                     break;
-                case DatabaseTypeEnum.Mysql:
-                    await ExecuteMysqlAsync(maintenance, "CREATE DATABASE `" + databaseName + "`;", token).ConfigureAwait(false);
-                    break;
-                case DatabaseTypeEnum.SqlServer:
-                    await ExecuteSqlServerAsync(maintenance, "CREATE DATABASE [" + databaseName + "];", token).ConfigureAwait(false);
-                    break;
                 default:
                     throw new NotSupportedException("CreateDatabaseAsync is only supported for server providers, not " + TestDatabaseConfig.Type + ".");
             }
@@ -83,14 +75,6 @@ namespace Test.Shared.Infrastructure
                     await ExecutePostgresAsync(maintenance, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + databaseName + "' AND pid <> pg_backend_pid();", token).ConfigureAwait(false);
                     await ExecutePostgresAsync(maintenance, "DROP DATABASE IF EXISTS \"" + databaseName + "\";", token).ConfigureAwait(false);
                     break;
-                case DatabaseTypeEnum.Mysql:
-                    MySqlConnection.ClearAllPools();
-                    await ExecuteMysqlAsync(maintenance, "DROP DATABASE IF EXISTS `" + databaseName + "`;", token).ConfigureAwait(false);
-                    break;
-                case DatabaseTypeEnum.SqlServer:
-                    SqlConnection.ClearAllPools();
-                    await ExecuteSqlServerAsync(maintenance, "IF DB_ID('" + databaseName + "') IS NOT NULL BEGIN ALTER DATABASE [" + databaseName + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [" + databaseName + "]; END", token).ConfigureAwait(false);
-                    break;
                 default:
                     break;
             }
@@ -112,10 +96,6 @@ namespace Test.Shared.Infrastructure
             {
                 case DatabaseTypeEnum.Postgresql:
                     return await QueryPostgresStringsAsync(connectionString, "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations';", token).ConfigureAwait(false);
-                case DatabaseTypeEnum.Mysql:
-                    return await QueryMysqlStringsAsync(connectionString, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> 'schema_migrations';", token).ConfigureAwait(false);
-                case DatabaseTypeEnum.SqlServer:
-                    return await QuerySqlServerStringsAsync(connectionString, "SELECT t.name FROM sys.tables t WHERE t.name <> 'schema_migrations';", token).ConfigureAwait(false);
                 default:
                     throw new NotSupportedException("GetTableNamesAsync is only supported for server providers, not " + TestDatabaseConfig.Type + ".");
             }
@@ -150,29 +130,6 @@ namespace Test.Shared.Infrastructure
                     await ExecutePostgresAsync(connectionString, "TRUNCATE " + list + " RESTART IDENTITY CASCADE;", token).ConfigureAwait(false);
                     break;
                 }
-                case DatabaseTypeEnum.Mysql:
-                {
-                    // DELETE (DML) rather than TRUNCATE: MySQL TRUNCATE is a DDL operation that recreates each
-                    // table's file, which is an order of magnitude slower per statement -- prohibitive when
-                    // reset runs before every case. With foreign-key checks suspended the delete order is free.
-                    StringBuilder sql = new StringBuilder();
-                    sql.Append("SET FOREIGN_KEY_CHECKS = 0; ");
-                    foreach (string table in tables) sql.Append("DELETE FROM `").Append(table).Append("`; ");
-                    sql.Append("SET FOREIGN_KEY_CHECKS = 1;");
-                    await ExecuteMysqlAsync(connectionString, sql.ToString(), token).ConfigureAwait(false);
-                    break;
-                }
-                case DatabaseTypeEnum.SqlServer:
-                {
-                    // TRUNCATE is blocked by inbound foreign keys even when the referencing table is empty, so
-                    // disable all constraints, DELETE every listed table, then re-enable and re-check.
-                    StringBuilder sql = new StringBuilder();
-                    sql.Append("EXEC sp_MSforeachtable @command1 = 'ALTER TABLE ? NOCHECK CONSTRAINT ALL'; ");
-                    foreach (string table in tables) sql.Append("DELETE FROM [").Append(table).Append("]; ");
-                    sql.Append("EXEC sp_MSforeachtable @command1 = 'ALTER TABLE ? WITH CHECK CHECK CONSTRAINT ALL';");
-                    await ExecuteSqlServerAsync(connectionString, sql.ToString(), token).ConfigureAwait(false);
-                    break;
-                }
                 default:
                     throw new NotSupportedException("ResetDatabaseAsync is only supported for server providers, not " + TestDatabaseConfig.Type + ".");
             }
@@ -184,17 +141,7 @@ namespace Test.Shared.Infrastructure
 
         private static string MaintenanceConnectionString()
         {
-            string connectionString = TestDatabaseConfig.BuildSettings(TestDatabaseConfig.MaintenanceDatabaseName()).GetConnectionString();
-            if (TestDatabaseConfig.Type == DatabaseTypeEnum.SqlServer)
-            {
-                // CREATE DATABASE copies the model database and DROP DATABASE ... WITH ROLLBACK IMMEDIATE waits for
-                // sessions to close; both can exceed the client's 15 s connect / 30 s command defaults on a slow or
-                // emulated server even though nothing is wrong. These are test-harness statements, not product queries.
-                SqlConnectionStringBuilder builder = new SqlConnectionStringBuilder(connectionString);
-                builder.ConnectTimeout = Math.Max(builder.ConnectTimeout, 60);
-                connectionString = builder.ConnectionString;
-            }
-            return connectionString;
+            return TestDatabaseConfig.BuildSettings(TestDatabaseConfig.MaintenanceDatabaseName()).GetConnectionString();
         }
 
         private static async Task ExecutePostgresAsync(string connectionString, string sql, CancellationToken token)
@@ -203,34 +150,6 @@ namespace Test.Shared.Infrastructure
             {
                 await connection.OpenAsync(token).ConfigureAwait(false);
                 using (NpgsqlCommand command = connection.CreateCommand())
-                {
-                    command.CommandText = sql;
-                    command.CommandTimeout = CommandTimeoutSeconds;
-                    await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-                }
-            }
-        }
-
-        private static async Task ExecuteMysqlAsync(string connectionString, string sql, CancellationToken token)
-        {
-            using (MySqlConnection connection = new MySqlConnection(connectionString))
-            {
-                await connection.OpenAsync(token).ConfigureAwait(false);
-                using (MySqlCommand command = connection.CreateCommand())
-                {
-                    command.CommandText = sql;
-                    command.CommandTimeout = CommandTimeoutSeconds;
-                    await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-                }
-            }
-        }
-
-        private static async Task ExecuteSqlServerAsync(string connectionString, string sql, CancellationToken token)
-        {
-            using (SqlConnection connection = new SqlConnection(connectionString))
-            {
-                await connection.OpenAsync(token).ConfigureAwait(false);
-                using (SqlCommand command = connection.CreateCommand())
                 {
                     command.CommandText = sql;
                     command.CommandTimeout = CommandTimeoutSeconds;
@@ -250,44 +169,6 @@ namespace Test.Shared.Infrastructure
                     command.CommandText = sql;
                     command.CommandTimeout = CommandTimeoutSeconds;
                     using (NpgsqlDataReader reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false))
-                    {
-                        while (await reader.ReadAsync(token).ConfigureAwait(false)) results.Add(reader.GetString(0));
-                    }
-                }
-            }
-            return results;
-        }
-
-        private static async Task<List<string>> QueryMysqlStringsAsync(string connectionString, string sql, CancellationToken token)
-        {
-            List<string> results = new List<string>();
-            using (MySqlConnection connection = new MySqlConnection(connectionString))
-            {
-                await connection.OpenAsync(token).ConfigureAwait(false);
-                using (MySqlCommand command = connection.CreateCommand())
-                {
-                    command.CommandText = sql;
-                    command.CommandTimeout = CommandTimeoutSeconds;
-                    using (MySqlDataReader reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false))
-                    {
-                        while (await reader.ReadAsync(token).ConfigureAwait(false)) results.Add(reader.GetString(0));
-                    }
-                }
-            }
-            return results;
-        }
-
-        private static async Task<List<string>> QuerySqlServerStringsAsync(string connectionString, string sql, CancellationToken token)
-        {
-            List<string> results = new List<string>();
-            using (SqlConnection connection = new SqlConnection(connectionString))
-            {
-                await connection.OpenAsync(token).ConfigureAwait(false);
-                using (SqlCommand command = connection.CreateCommand())
-                {
-                    command.CommandText = sql;
-                    command.CommandTimeout = CommandTimeoutSeconds;
-                    using (SqlDataReader reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
                         while (await reader.ReadAsync(token).ConfigureAwait(false)) results.Add(reader.GetString(0));
                     }

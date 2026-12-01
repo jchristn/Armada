@@ -19,8 +19,7 @@ namespace Armada.Core.Services
     /// <see cref="DatabaseDriver.InitializeAsync"/>. When migrations are pending on an existing database:
     /// for SQLite the database file and its -wal/-shm siblings are copied to a timestamped folder under
     /// <c>{DataDirectory}/backups</c> and the oldest pre-migration backups beyond
-    /// <see cref="DatabaseSettings.MigrationBackupRetentionCount"/> are deleted; for PostgreSQL, MySQL, and SQL
-    /// Server a prominent warning with the provider's dump command is logged and, when
+    /// <see cref="DatabaseSettings.MigrationBackupRetentionCount"/> are deleted; for PostgreSQL a prominent warning with the provider's dump command is logged and, when
     /// <see cref="DatabaseSettings.RequireBackupConfirmationForMigrations"/> is true and no confirmation covers the
     /// target version, startup is refused with <see cref="MigrationBackupRequiredException"/>.
     /// Not thread-safe; call once per startup.
@@ -163,12 +162,6 @@ namespace Armada.Core.Services
                 case DatabaseTypeEnum.Postgresql:
                     return "pg_dump -h " + db.Hostname + " -p " + (db.Port > 0 ? db.Port : 5432) + " -U " + db.Username +
                         " -Fc -f " + file + ".dump " + db.DatabaseName;
-                case DatabaseTypeEnum.Mysql:
-                    return "mysqldump -h " + db.Hostname + " -P " + (db.Port > 0 ? db.Port : 3306) + " -u " + db.Username +
-                        " -p --single-transaction --routines --triggers " + db.DatabaseName + " > " + file + ".sql";
-                case DatabaseTypeEnum.SqlServer:
-                    return "sqlcmd -S " + db.Hostname + "," + (db.Port > 0 ? db.Port : 1433) + " -U " + db.Username +
-                        " -C -Q \"BACKUP DATABASE [" + db.DatabaseName + "] TO DISK = N'" + file + ".bak' WITH INIT, CHECKSUM\"";
                 default:
                     return null;
             }

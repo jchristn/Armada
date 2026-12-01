@@ -32,20 +32,6 @@ namespace Armada.Core.Database
                         "CREATE INDEX IF NOT EXISTS idx_handoff_artifacts_mission_attempt ON handoff_artifacts(mission_id, attempt_id);"
                     };
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    statements = new string[]
-                    {
-                        "IF COL_LENGTH('handoff_artifacts', 'attempt_id') IS NULL ALTER TABLE handoff_artifacts ADD attempt_id NVARCHAR(128) NULL;",
-                        "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'idx_handoff_artifacts_mission_attempt') CREATE INDEX idx_handoff_artifacts_mission_attempt ON handoff_artifacts(mission_id, attempt_id);"
-                    };
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    statements = new string[]
-                    {
-                        "ALTER TABLE handoff_artifacts ADD COLUMN attempt_id VARCHAR(128) NULL;",
-                        "CREATE INDEX idx_handoff_artifacts_mission_attempt ON handoff_artifacts(mission_id, attempt_id);"
-                    };
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }
@@ -57,9 +43,7 @@ namespace Armada.Core.Database
         {
             if (provider == DatabaseTypeEnum.Sqlite)
                 return "SELECT COUNT(*) FROM pragma_table_info('handoff_artifacts') WHERE name = 'attempt_id'";
-            if (provider == DatabaseTypeEnum.SqlServer)
-                return "SELECT CASE WHEN COL_LENGTH('handoff_artifacts', 'attempt_id') IS NOT NULL THEN 1 ELSE 0 END";
-            string schema = provider == DatabaseTypeEnum.Mysql ? "table_schema = DATABASE()" : "table_schema = current_schema()";
+            string schema = "table_schema = current_schema()";
             return "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'handoff_artifacts' AND column_name = 'attempt_id' AND " + schema;
         }
     }

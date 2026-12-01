@@ -14,8 +14,6 @@ namespace Test.Shared.Suites.Database
     using Armada.Core.Models;
     using Armada.Core.Settings;
     using Microsoft.Data.Sqlite;
-    using Microsoft.Data.SqlClient;
-    using MySqlConnector;
     using Npgsql;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -28,7 +26,7 @@ namespace Test.Shared.Suites.Database
     /// member links, tenant isolation, effective-dated membership periods, idempotent hourly rollup
     /// upserts, separate latest-state good/error preservation, captain usage-capture settings round-trips
     /// and legacy token records surviving the upgrade with attribution left null. Cases run unchanged
-    /// against SQLite, PostgreSQL, MySQL and SQL Server through the shared test database harness; the
+    /// against SQLite and PostgreSQL through the shared test database harness; the
     /// upgrade-from-v110 case replays migrations through v110 into an isolated database before invoking
     /// the production initializer, including on server providers.
     /// </summary>
@@ -916,7 +914,7 @@ namespace Test.Shared.Suites.Database
                         using DbCommand insert = seed.CreateCommand();
                         insert.CommandText = "INSERT INTO usage_snapshots(id,tenant_id,captain_id,harbor_id,host_id,runtime,provider,account_key,captured_utc,received_utc,status,source,windows_json,raw_excerpt,error_code) VALUES(@id,@tenant,NULL,NULL,'host',@runtime,@provider,'account',@captured,@received,@status,@source,@windows,NULL,@error);";
                         void Parameter(string name, object? value) { DbParameter parameter = insert.CreateParameter(); parameter.ParameterName = name; parameter.Value = value ?? DBNull.Value; insert.Parameters.Add(parameter); }
-                        object Timestamp(DateTime value) => isolated.Type == DatabaseTypeEnum.Sqlite || isolated.Type == DatabaseTypeEnum.SqlServer ? value.ToString("o", System.Globalization.CultureInfo.InvariantCulture) : value;
+                        object Timestamp(DateTime value) => isolated.Type == DatabaseTypeEnum.Sqlite ? value.ToString("o", System.Globalization.CultureInfo.InvariantCulture) : value;
                         Parameter("@id", snapshot.Id); Parameter("@tenant", snapshot.TenantId); Parameter("@runtime", snapshot.Runtime.ToString());
                         Parameter("@provider", snapshot.Provider); Parameter("@captured", Timestamp(snapshot.CapturedUtc)); Parameter("@received", Timestamp(snapshot.ReceivedUtc));
                         Parameter("@status", snapshot.Status.ToString()); Parameter("@source", snapshot.Source.ToString()); Parameter("@windows", snapshot.WindowsJson); Parameter("@error", snapshot.ErrorCode);
@@ -984,8 +982,6 @@ namespace Test.Shared.Suites.Database
             switch (settings.Type)
             {
                 case DatabaseTypeEnum.Postgresql: return new NpgsqlConnection(settings.GetConnectionString());
-                case DatabaseTypeEnum.Mysql: return new MySqlConnection(settings.GetConnectionString());
-                case DatabaseTypeEnum.SqlServer: return new SqlConnection(settings.GetConnectionString());
                 default: return new SqliteConnection(settings.GetConnectionString());
             }
         }
@@ -1005,15 +1001,11 @@ namespace Test.Shared.Suites.Database
             using (DbConnection connection = CreateUpgradeConnection(settings))
             {
                 await connection.OpenAsync(token).ConfigureAwait(false);
-                string schemaSql = settings.Type == DatabaseTypeEnum.Mysql
-                    ? Armada.Core.Database.Mysql.Queries.TableQueries.SchemaMigrations
-                    : settings.Type == DatabaseTypeEnum.SqlServer
-                        ? Armada.Core.Database.SqlServer.Queries.TableQueries.SchemaMigrations
-                        : "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, description TEXT NOT NULL, applied_utc TIMESTAMP NOT NULL);";
+                string schemaSql = "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, description TEXT NOT NULL, applied_utc TIMESTAMP NOT NULL);";
                 await ExecuteUpgradeSql(connection, schemaSql, token).ConfigureAwait(false);
 
-                // Reuse the provider's executor (including duplicate-column guards and MySQL statement
-                // splitting). Reflection is confined to fixture construction so production initialization
+                // Reuse the provider's executor (including duplicate-column guards). Reflection is confined to fixture
+                // construction so production initialization
                 // remains unchanged and the upgrade itself always uses InitializeAsync.
                 MethodInfo executor = driver.GetType().GetMethod("ExecuteMigrationAsync", BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance)
                     ?? throw new InvalidOperationException("Provider migration executor missing");

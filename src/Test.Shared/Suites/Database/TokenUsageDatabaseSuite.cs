@@ -15,8 +15,8 @@ namespace Test.Shared.Suites.Database
     /// Descriptors for token-usage database operations: create/read round-tripping of every field
     /// (including exact UTC timestamp and 64-bit token counts), model/source filtering, delete-by-filter,
     /// and the summary aggregation (grand totals, whole-window per-model aggregate ordered most-used
-    /// first, and per-bucket per-model breakdown). Runs unchanged against SQLite, PostgreSQL, MySQL, and
-    /// SQL Server so every provider's token_usage schema and mapping is validated.
+    /// first, and per-bucket per-model breakdown). Runs unchanged against SQLite and PostgreSQL
+    /// so every provider's token_usage schema and mapping is validated.
     /// </summary>
     public sealed class TokenUsageDatabaseSuite : IArmadaTestSuite
     {

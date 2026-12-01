@@ -9,9 +9,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
-    using Microsoft.Data.SqlClient;
     using Microsoft.Data.Sqlite;
-    using MySqlConnector;
     using Npgsql;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -388,9 +386,7 @@ namespace Test.Shared.Suites.Services
                         stored = NotNull(stored);
                         AssertNull(stored.SuggestedPipelineId);
                     }
-                },
-                TestDatabaseConfig.Type == DatabaseTypeEnum.SqlServer,
-                "SQL Server rejects the pipeline delete while an objective still names that pipeline. SQLite, PostgreSQL, and MySQL clear suggested_pipeline_id and leave the snapshot id in place."));
+                }));
 
             cases.Add(CaseAsync(
                 "clear_suggested_pipeline_before_delete_writes_newer_snapshot",
@@ -944,10 +940,6 @@ namespace Test.Shared.Suites.Services
                     return new SqliteConnection(connectionString);
                 case DatabaseTypeEnum.Postgresql:
                     return new NpgsqlConnection(connectionString);
-                case DatabaseTypeEnum.Mysql:
-                    return new MySqlConnection(connectionString);
-                case DatabaseTypeEnum.SqlServer:
-                    return new SqlConnection(connectionString);
                 default:
                     throw new InvalidOperationException("Objective stored-field cases do not support database provider " + TestDatabaseConfig.Type + ".");
             }

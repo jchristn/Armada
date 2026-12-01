@@ -11,12 +11,10 @@ namespace Armada.Core.Database
     {
         private readonly DbConnection _Connection;
         private readonly bool _Postgres;
-        private readonly bool _Mysql;
         internal CaptainSlotStore(DbConnection connection)
         {
             _Connection = connection;
             _Postgres = connection.GetType().Name.Contains("Npgsql", StringComparison.Ordinal);
-            _Mysql = connection.GetType().Name.Contains("MySql", StringComparison.Ordinal);
         }
 
         private DbCommand Command(DbTransaction transaction, string sql, string? captainId = null, string? missionId = null, object? value = null)
@@ -37,7 +35,6 @@ namespace Armada.Core.Database
             // PostgreSQL TIMESTAMP columns keep clock digits; an unspecified kind binds as timestamp without time zone
             // so a non-UTC session does not shift the value.
             if (_Postgres) return DateTime.SpecifyKind(value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value, DateTimeKind.Unspecified);
-            if (_Mysql) return value;
             return value.ToString("o", CultureInfo.InvariantCulture);
         }
 
@@ -143,9 +140,6 @@ namespace Armada.Core.Database
 
         // Lock the captain's runtime login row when the login caps its concurrent missions. A login without a cap is not
         // locked, so its claims do not serialize.
-        // The login id is read with a plain SELECT, not as a subquery of the UPDATE: MySQL runs a subquery inside an
-        // UPDATE as a locking read, so it would take a shared lock on the captain row that the claim then upgrades to an
-        // exclusive lock, and two concurrent claims on one captain deadlock on that upgrade.
         private async Task LockCappedLoginAsync(DbTransaction transaction, string captainId, CancellationToken token)
         {
             using DbCommand read = Command(transaction, "SELECT login_id FROM captains WHERE id=@id;", captainId);
@@ -158,8 +152,7 @@ namespace Armada.Core.Database
         }
 
         // Whether the captain's runtime login has a free slot: no login, no cap, or fewer missions across the login's
-        // captains than MaxConcurrentMissions. Read under the login lock; MySQL reads the counts with a locking read, so a
-        // claim that committed after this transaction's snapshot is counted.
+        // captains than MaxConcurrentMissions. Read under the login lock.
         private async Task<bool> LoginHasRoomAsync(DbTransaction transaction, string captainId, CancellationToken token)
         {
             using DbCommand limit = Command(transaction, "SELECT l.id, l.max_concurrent_missions FROM runtime_logins l JOIN captains c ON c.login_id=l.id "
@@ -176,8 +169,7 @@ namespace Armada.Core.Database
             }
 
             if (String.IsNullOrEmpty(loginId)) return true;
-            using DbCommand running = Command(transaction, "SELECT COALESCE(SUM(active_mission_count),0) FROM captains WHERE login_id=@value"
-                + (_Mysql ? " LOCK IN SHARE MODE" : "") + ";", value: loginId);
+            using DbCommand running = Command(transaction, "SELECT COALESCE(SUM(active_mission_count),0) FROM captains WHERE login_id=@value;", value: loginId);
             int count = Convert.ToInt32(await running.ExecuteScalarAsync(token).ConfigureAwait(false), CultureInfo.InvariantCulture);
             return count < maximum;
         }

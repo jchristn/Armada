@@ -22,7 +22,7 @@ namespace Armada.Core.Database
         public const string CheckName = "Migration Ledger";
 
         /// <summary>
-        /// Provider label, for example "SQLite" or "SQL Server".
+        /// Provider label, for example "SQLite" or "PostgreSQL".
         /// </summary>
         public string Provider
         {

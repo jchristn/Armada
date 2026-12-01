@@ -32,10 +32,8 @@ namespace Armada.Core.Database
             const string description = "Add harbor_id and working_directory to ask_threads so a conversation can run on a Harbor in a chosen folder";
             string check = provider == DatabaseTypeEnum.Sqlite
                 ? "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM pragma_table_info('ask_threads') WHERE name IN ('harbor_id','working_directory')"
-                : provider == DatabaseTypeEnum.SqlServer
-                    ? "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM sys.columns WHERE object_id = OBJECT_ID('ask_threads') AND name IN ('harbor_id','working_directory')"
-                    : "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM information_schema.columns WHERE table_name = 'ask_threads' AND column_name IN ('harbor_id','working_directory') AND "
-                        + (provider == DatabaseTypeEnum.Mysql ? "table_schema = DATABASE()" : "table_schema = current_schema()");
+                : "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM information_schema.columns WHERE table_name = 'ask_threads' AND column_name IN ('harbor_id','working_directory') AND "
+                    + "table_schema = current_schema()";
 
             switch (provider)
             {
@@ -46,12 +44,6 @@ namespace Armada.Core.Database
                 case DatabaseTypeEnum.Postgresql:
                     return new SchemaMigration(Version, description,
                         "ALTER TABLE ask_threads ADD COLUMN IF NOT EXISTS harbor_id TEXT NULL, ADD COLUMN IF NOT EXISTS working_directory TEXT NULL;") { AlreadyAppliedCheckSql = check };
-                case DatabaseTypeEnum.Mysql:
-                    return new SchemaMigration(Version, description,
-                        "ALTER TABLE ask_threads ADD COLUMN harbor_id VARCHAR(64) NULL, ADD COLUMN working_directory VARCHAR(1024) NULL;") { AlreadyAppliedCheckSql = check };
-                case DatabaseTypeEnum.SqlServer:
-                    return new SchemaMigration(Version, description,
-                        "ALTER TABLE ask_threads ADD harbor_id NVARCHAR(64) NULL, working_directory NVARCHAR(1024) NULL;") { AlreadyAppliedCheckSql = check };
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }

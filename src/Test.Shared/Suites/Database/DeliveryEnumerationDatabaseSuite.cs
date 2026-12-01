@@ -16,7 +16,7 @@ namespace Test.Shared.Suites.Database
     /// Data-source paging for the delivery and account lists (docs/ENUMERATION.md): incidents, runbook executions,
     /// runbooks (playbook rows), push devices, and the login tenant lookup are filtered, ordered, paged, and counted in
     /// the database. Each case runs against whichever provider the run selects, so the parity runner covers SQLite,
-    /// PostgreSQL, MySQL, and SQL Server.
+    /// PostgreSQL.
     /// </summary>
     public sealed class DeliveryEnumerationDatabaseSuite : IArmadaTestSuite
     {

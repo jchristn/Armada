@@ -12,13 +12,13 @@ exit /b 0
 REM Upgrade test (V1 readiness W3.1). Delegates to the common bash script
 REM (requires Git Bash / WSL bash on PATH), which builds the baseline Armada
 REM (default v0.9.0), seeds it, upgrades to this checkout, and verifies the
-REM data on SQLite and, with Docker, PostgreSQL, MySQL, and SQL Server.
+REM data on SQLite and, with Docker, PostgreSQL.
 REM Example: scripts\windows\run-upgrade-test.bat --providers all
 set "SCRIPT_DIR=%~dp0"
 where bash >nul 2>nul
 if errorlevel 1 (
   echo ERROR: 'bash' not found on PATH. Install Git for Windows ^(Git Bash^) and re-run. 1>&2
-  echo The script needs git, dotnet, and ^(for server providers^) docker.
+  echo The script needs git, dotnet, and ^(for PostgreSQL^) docker.
   exit /b 1
 )
 bash "%SCRIPT_DIR%..\common\run-upgrade-test.sh" %*

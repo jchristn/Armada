@@ -56,7 +56,7 @@ namespace Armada.Helm.Commands
                 Directory.CreateDirectory(armadaSettings.LogDirectory);
             logging.Settings.LogFilename = Path.Combine(armadaSettings.LogDirectory, "mcp-stdio.log");
 
-            // Initialize database using DatabaseDriverFactory (supports SQLite, MySQL, PostgreSQL, SQL Server)
+            // Initialize database using DatabaseDriverFactory (supports SQLite and PostgreSQL)
             DatabaseDriver database = DatabaseDriverFactory.Create(armadaSettings.Database, logging);
             await database.InitializeAsync().ConfigureAwait(false);
 

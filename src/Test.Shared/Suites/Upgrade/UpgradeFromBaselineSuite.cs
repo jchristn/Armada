@@ -402,9 +402,9 @@ namespace Test.Shared.Suites.Upgrade
 
             // The baseline's mission create takes no persona or dependency, so the marker missions get the persona,
             // Architect link and creation order an Architect fan-out writes, directly on the baseline schema.
-            string early = isolated.Type == DatabaseTypeEnum.Mysql ? "'2026-11-01 00:00:00'" : "'2026-11-01T00:00:00Z'";
-            string later = isolated.Type == DatabaseTypeEnum.Mysql ? "'2026-11-01 00:05:00'" : "'2026-11-01T00:05:00Z'";
-            string latest = isolated.Type == DatabaseTypeEnum.Mysql ? "'2026-11-01 00:06:00'" : "'2026-11-01T00:06:00Z'";
+            string early = "'2026-11-01T00:00:00Z'";
+            string later = "'2026-11-01T00:05:00Z'";
+            string latest = "'2026-11-01T00:06:00Z'";
             Dictionary<string, string> ids = _Seed.MarkerMissionIds;
             string architect = ids["architect"];
             await isolated.QueryStringsAsync("UPDATE missions SET persona = 'Worker' WHERE id = '" + ids["escalated"] + "'", ct).ConfigureAwait(false);

@@ -40,12 +40,6 @@ namespace Armada.Core.Database
                 case DatabaseTypeEnum.Postgresql:
                     statements = new string[] { "ALTER TABLE model_profiles " + Join("ADD COLUMN IF NOT EXISTS ", " INTEGER NULL") + ";" };
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    statements = new string[] { "ALTER TABLE model_profiles ADD " + Join(String.Empty, " INT NULL") + ";" };
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    statements = new string[] { "ALTER TABLE model_profiles " + Join("ADD COLUMN ", " INT NULL") + ";" };
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }
@@ -70,10 +64,8 @@ namespace Armada.Core.Database
             string count = _Columns.Length.ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (provider == DatabaseTypeEnum.Sqlite)
                 return "SELECT CASE WHEN COUNT(*) = " + count + " THEN 1 ELSE 0 END FROM pragma_table_info('model_profiles') WHERE name IN (" + names + ")";
-            if (provider == DatabaseTypeEnum.SqlServer)
-                return "SELECT CASE WHEN COUNT(*) = " + count + " THEN 1 ELSE 0 END FROM sys.columns WHERE object_id = OBJECT_ID('model_profiles') AND name IN (" + names + ")";
             return "SELECT CASE WHEN COUNT(*) = " + count + " THEN 1 ELSE 0 END FROM information_schema.columns WHERE table_name = 'model_profiles' AND column_name IN (" + names + ") AND "
-                + (provider == DatabaseTypeEnum.Mysql ? "table_schema = DATABASE()" : "table_schema = current_schema()");
+                + "table_schema = current_schema()";
         }
 
         #endregion

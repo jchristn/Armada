@@ -208,7 +208,7 @@ Armada distinguishes three effective caller roles:
 - `IsAdmin = false`, `IsTenantAdmin = true`: tenant-scoped admin. Can access and manage any object within the caller's tenant, including users and credentials in that tenant.
 - `IsAdmin = false`, `IsTenantAdmin = false`: regular user. Can read tenant-scoped operational data within the caller's tenant, but self-service routes are limited to the caller's own user account and own credentials. Server-controlled fields and protected resources cannot be modified directly.
 
-Operational entities persist both `TenantId` and `UserId`. Those ownership columns are indexed and enforced by foreign keys across SQLite, PostgreSQL, SQL Server, and MySQL.
+Operational entities persist both `TenantId` and `UserId`. Those ownership columns are indexed and enforced by foreign keys across SQLite and PostgreSQL.
 
 ### Data Scoping (who sees and edits what)
 
@@ -691,7 +691,7 @@ before writing:
 An update that keeps the entity's own value is not a duplicate. Any other unique-constraint violation the database
 reports on any route (two concurrent creates of one name, a reused `Id`, a bearer or push token) is also a
 `409 Conflict` with `Data.Code` `DuplicateEntity` and `EntityType`, but with `Field` and `Value` null and a generic
-message such as `A captain with the same name or ID already exists.`. On SQLite and MySQL, fleet, vessel, and captain
+message such as `A captain with the same name or ID already exists.`. On SQLite, fleet, vessel, and captain
 names are also unique across tenants by schema, so a name used in another tenant is refused with that generic
 message. `POST /api/v1/onboarding` keeps its documented `OnboardingResult` shape (`409`, `Success: false`).
 
@@ -11245,7 +11245,7 @@ host, the same rule login binding enforces), and `LaunchesOnAdmiral` (true when 
 picker offers only logins whose `HarborId` equals `LaunchHarborId`. Both are ignored on input. Dashboard, TUI and mobile captain editors expose it. Omitted
 PUT fields keep the choice; explicit null restores automatic current-dock or
 standalone-Admiral resolution. An idle captain in a split deployment needs a saved
-credential Harbor. Migration 114 adds the nullable column on all four providers.
+credential Harbor. Migration 114 adds the nullable column on every provider.
 
 For manual capture, `{ "HarborId": "hbr_example" }` selects and saves a same-tenant
 Harbor for subsequent scheduled reads without overwriting mission or dock state.
@@ -13848,7 +13848,7 @@ curl -H "Authorization: Bearer $ARMADA_TOKEN" "$ARMADA_URL/api/v1/storage"
 
 `Database.Tables` lists at most 1000 tables (`TableLimit` warning when there are more).
 
-Database table entries contain `Schema`, `Name`, optional `Rows`, `CountKind` (`Exact`, `Estimated`, `Unavailable`), optional `DataBytes`, `IndexBytes`, and `LogicalBytes`, and an optional warning code. SQLite uses page allocation and free pages; optional dbstat support supplies table allocation. Bounded background SQLite queries also supply exact row counts and logical visible-column value bytes independently of dbstat. Logical bytes count numeric values as eight bytes, text/blob byte lengths, and NULL as zero; they exclude record/page/index overhead and are not allocation. PostgreSQL uses database/table/index sizes and estimated live rows. MySQL reports catalog allocation and estimated rows. SQL Server reports database file allocation and catalog table/index pages with estimated counts. Missing metrics remain absent rather than becoming zero.
+Database table entries contain `Schema`, `Name`, optional `Rows`, `CountKind` (`Exact`, `Estimated`, `Unavailable`), optional `DataBytes`, `IndexBytes`, and `LogicalBytes`, and an optional warning code. SQLite uses page allocation and free pages; optional dbstat support supplies table allocation. Bounded background SQLite queries also supply exact row counts and logical visible-column value bytes independently of dbstat. Logical bytes count numeric values as eight bytes, text/blob byte lengths, and NULL as zero; they exclude record/page/index overhead and are not allocation. PostgreSQL uses database/table/index sizes and estimated live rows. Missing metrics remain absent rather than becoming zero.
 
 Location entries contain `Category`, `Path`, optional `EntityId` and `Activity`, optional `Bytes`, `FileCount`, optional oldest/newest UTC write times, `Status`, `Warnings`, and bounded `LargestFiles` entries (`Path`, `Bytes`, `LastWriteUtc`). Counts are examined files, not database records. More specific roots own their subtree; duplicate normalized roots are measured once. Symbolic links and reparse points, including ancestor components, are skipped. Hard links, shared mounts across reporting processes, and copy-on-write extents are not physical-byte accounting. Configured roots outside the data directory are included. Unknown files within the data directory are classified as `Other`.
 

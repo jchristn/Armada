@@ -217,7 +217,7 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
 
 **Deploy and operate**
 - Local install, Docker Compose, prebuilt installers for Windows, macOS, and Linux, and the CLI as a .NET tool.
-- SQLite (default), PostgreSQL, SQL Server, or MySQL, with automatic migrations and pre-migration backups.
+- SQLite (default) or PostgreSQL, with automatic migrations and pre-migration backups.
 - Remote use: an Admiral on another machine ([docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md)), Armada.Proxy for remote browsers and phones, and Harbors for split mode (experimental).
 - OpenTelemetry export with a collector, Prometheus, Tempo, Loki, and Grafana stack ([docs/TELEMETRY.md](docs/TELEMETRY.md)).
 - [Internationalized](#internationalization) dashboard, TUI, and mobile app (English plus eight beta locales).
@@ -333,7 +333,7 @@ flowchart LR
         api["REST API and WebSocket<br/>port 7890"]
         mcp["MCP server<br/>port 7891"]
         orch["Orchestration<br/>pipelines, routing, landing,<br/>merge queue, recovery"]
-        db[("Database<br/>SQLite, PostgreSQL,<br/>SQL Server, MySQL")]
+        db[("Database<br/>SQLite, PostgreSQL")]
         apicap["ApiEndpoint captains<br/>in-process"]
     end
 
@@ -1306,7 +1306,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Component | Technology | Notes |
 |-----------|-----------|-------|
 | Language | C# / .NET 10 | Cross-platform |
-| Database | SQLite, PostgreSQL, SQL Server, MySQL | SQLite default; zero-install, embedded |
+| Database | SQLite, PostgreSQL | SQLite default; zero-install, embedded |
 | REST API + WebSocket | [Watson](https://github.com/jchristn/watson) | OpenAPI built-in |
 | MCP/JSON-RPC | [Voltaic](https://github.com/jchristn/voltaic) | Standards-compliant MCP server |
 | CLI | [Spectre.Console](https://spectreconsole.net/) | Rich terminal output |

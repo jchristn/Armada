@@ -35,22 +35,6 @@ namespace Armada.Core.Database
                         "ALTER TABLE model_profiles ADD COLUMN IF NOT EXISTS capabilities_probed_utc TIMESTAMP NULL;"
                     };
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    statements = new string[]
-                    {
-                        "IF COL_LENGTH('model_profiles', 'probed_tools_available') IS NULL ALTER TABLE model_profiles ADD probed_tools_available BIT NULL;",
-                        "IF COL_LENGTH('model_profiles', 'probed_mcp_available') IS NULL ALTER TABLE model_profiles ADD probed_mcp_available BIT NULL;",
-                        "IF COL_LENGTH('model_profiles', 'capabilities_probed_utc') IS NULL ALTER TABLE model_profiles ADD capabilities_probed_utc DATETIME2 NULL;"
-                    };
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    statements = new string[]
-                    {
-                        "ALTER TABLE model_profiles ADD COLUMN probed_tools_available TINYINT(1) NULL;",
-                        "ALTER TABLE model_profiles ADD COLUMN probed_mcp_available TINYINT(1) NULL;",
-                        "ALTER TABLE model_profiles ADD COLUMN capabilities_probed_utc DATETIME(6) NULL;"
-                    };
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }
@@ -62,9 +46,7 @@ namespace Armada.Core.Database
         {
             if (provider == DatabaseTypeEnum.Sqlite)
                 return "SELECT COUNT(*) FROM pragma_table_info('model_profiles') WHERE name = 'capabilities_probed_utc'";
-            if (provider == DatabaseTypeEnum.SqlServer)
-                return "SELECT CASE WHEN COL_LENGTH('model_profiles', 'capabilities_probed_utc') IS NOT NULL THEN 1 ELSE 0 END";
-            string schema = provider == DatabaseTypeEnum.Mysql ? "table_schema = DATABASE()" : "table_schema = current_schema()";
+            string schema = "table_schema = current_schema()";
             return "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'model_profiles' AND column_name = 'capabilities_probed_utc' AND " + schema;
         }
     }

@@ -245,7 +245,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         public async Task<EnumerationResult<Objective>> EnumeratePageAsync(string? tenantId, string? userId, ObjectiveQuery query, CancellationToken token = default)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, query, false);
+            ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, query);
             EnumerationQuery page = new EnumerationQuery();
             page.PageNumber = query.PageNumber;
             page.PageSize = query.PageSize;
@@ -260,7 +260,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
         /// <inheritdoc />
         public async Task<int?> ReadMaxRankAsync(string? tenantId, string? userId, CancellationToken token = default)
         {
-            ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, new ObjectiveQuery(), false);
+            ObjectiveSqlFilter filter = ObjectiveSqlFilter.Build(tenantId, userId, new ObjectiveQuery());
             using (NpgsqlConnection conn = _Driver.CreateConnection())
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);

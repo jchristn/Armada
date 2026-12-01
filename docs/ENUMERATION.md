@@ -15,7 +15,7 @@ each audited surface meets it. The shared code is `src/Armada.Core/Services/Coll
   below 1 is normalized to 1. A page past the end returns an empty `Objects` with accurate totals.
 - A route may set a lower maximum; it documents it and normalizes the same way.
 - The page is cut in the data source: SQL `LIMIT/OFFSET` (or the provider equivalent) with a `COUNT` over the same
-  filter, in every database provider (SQLite, PostgreSQL, MySQL, SQL Server). Filtering and authorization scope apply
+  filter, in every database provider (SQLite, PostgreSQL). Filtering and authorization scope apply
   before counting, so `TotalRecords` is exact for the caller. Loading every row and slicing in memory is not allowed
   for stored rows.
 - Ordering is deterministic: the requested `Order` (CreatedDescending by default) with the id as the tie-break, so
@@ -59,7 +59,7 @@ Status legend: **Paged** (an `EnumerationResult<T>` page cut in the data source)
 parent; a count stays and the children have their own paged enumeration), **Limited** (input or stored list rejected
 over its `CollectionLimits` limit on every write path), **Aggregated** (a server-produced breakdown keeps the largest
 entries and folds the rest into an explicit total), **Fixed** (bounded by construction, declared with
-`[CollectionBound]`). Test ids are Touchstone `Suite/case` ids; `Database.*` suites run against all four providers.
+`[CollectionBound]`). Test ids are Touchstone `Suite/case` ids; `Database.*` suites run against both providers.
 
 Every row below is closed. Cross-cutting evidence: `E2E.ResponseShape` (declared bounds on every response model,
 live scan of every GET route and read-only MCP tool over a seeded world, validator limits, typed REST and MCP limit
@@ -150,7 +150,7 @@ internal services); reads return only what writes allowed.
 
 | Model (items) | Limits | Enforced in | Evidence |
 |---|---|---|---|
-| Vessel (10, including readiness) | Pattern and glob lists 256; readiness issues at most 200 with `IssueCount` | Vessel create and update in all four providers | `E2E.VesselFleetBounds/vessel_config_lists_limited_on_every_write_path`, `E2E.WebSocket/create_vessel_over_config_limit_returns_invalid_argument` |
+| Vessel (10, including readiness) | Pattern and glob lists 256; readiness issues at most 200 with `IssueCount` | Vessel create and update in both providers | `E2E.VesselFleetBounds/vessel_config_lists_limited_on_every_write_path`, `E2E.WebSocket/create_vessel_over_config_limit_returns_invalid_argument` |
 | Mission and voyage (4) | `SelectedPlaybooks` 256, missions per dispatch 1000 | `PlaybookService.ResolveSelectionsAsync`, `AdmiralService` dispatch | `E2E.WorkBounds/dispatch_limits` |
 | Planning session and dispatch (2) | `SelectedPlaybooks` 256; dispatch returns `PlanningSessionDispatchResult` | `PlanningSessionCoordinator`, `PlanningDispatchLinker` | `E2E.BoundedAskPlanning` |
 | Objective (15) | 6 text lists 256, 11 link id lists 1000 | `ObjectiveService` (create, update, link, import) | `E2E.BoundedAskPlanning/objective_and_memory_list_limits` |

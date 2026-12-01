@@ -147,7 +147,7 @@ The background-activity indicator polled `GET /api/v1/jobs`, which returned ever
 while idle and every 5 seconds while something ran, from every open dashboard tab. Jobs were not pruned when this was
 measured (finished jobs are now pruned after `retention.jobRetentionDays`, default 30), so the poll grew without bound: 861 KB per poll at 2,000 jobs and 8.6 MB taking 129 ms at 20,000.
 `GET /api/v1/jobs` now accepts `status`, `kind`, `pageNumber`, and `pageSize` and returns one page when any of them is
-present, backed by a paged, filtered query on all four database providers. The indicator asks for
+present, backed by a paged, filtered query on both database providers. The indicator asks for
 `status=Queued,Running`, which is 102 bytes when nothing runs. The unparameterized call is unchanged, so existing
 clients keep working; the Jobs tab of Activity still uses it.
 
@@ -199,8 +199,8 @@ slow.
 - **Missions ordered by creation time have no supporting index.** `missions` has many status and tenant indexes but
   none on `created_utc`, so every list sorts the matching rows and deep pages scan past the offset (74 ms p95 at
   50,000 missions). An index on `(tenant_id, created_utc)` and one on `created_utc` would fix both. The `jobs` table
-  has the same gap on SQLite, MySQL, and SQL Server (only PostgreSQL has a status index), which is why the active-jobs
-  poll still costs 10 ms at 20,000 jobs. Both need a schema migration on all four providers and are still open in
+  has the same gap on SQLite (only PostgreSQL has a status index), which is why the active-jobs
+  poll still costs 10 ms at 20,000 jobs. Both need a schema migration on both providers and are still open in
   1.0.0.
 - **`GET /api/v1/status` is N+1 over active voyages.** For each Open or InProgress voyage it reads the voyage again
   and then its mission summaries, and it returns all of them: 276 KB and 44 ms with 500 active voyages. It is also not

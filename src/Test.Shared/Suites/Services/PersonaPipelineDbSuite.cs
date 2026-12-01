@@ -5,9 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Microsoft.Data.SqlClient;
     using Microsoft.Data.Sqlite;
-    using MySqlConnector;
     using Npgsql;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -351,20 +349,6 @@ namespace Test.Shared.Suites.Services
                         "CREATE TRIGGER armada_test_block_pipeline_delete BEFORE DELETE ON pipelines FOR EACH ROW WHEN (OLD.id = " + id
                         + ") EXECUTE FUNCTION armada_test_block_pipeline_delete_fn();").ConfigureAwait(false);
                     return;
-                case DatabaseTypeEnum.Mysql:
-                    await ExecuteAsync(connectionString, "DROP TRIGGER IF EXISTS armada_test_block_pipeline_delete;").ConfigureAwait(false);
-                    await ExecuteAsync(
-                        connectionString,
-                        "CREATE TRIGGER armada_test_block_pipeline_delete BEFORE DELETE ON pipelines FOR EACH ROW BEGIN IF OLD.id = " + id
-                        + " THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'pipeline delete blocked'; END IF; END").ConfigureAwait(false);
-                    return;
-                case DatabaseTypeEnum.SqlServer:
-                    await ExecuteAsync(connectionString, "DROP TRIGGER IF EXISTS armada_test_block_pipeline_delete;").ConfigureAwait(false);
-                    await ExecuteAsync(
-                        connectionString,
-                        "CREATE TRIGGER armada_test_block_pipeline_delete ON pipelines AFTER DELETE AS BEGIN IF EXISTS (SELECT 1 FROM deleted WHERE id = " + id
-                        + ") THROW 50001, 'pipeline delete blocked', 1; END").ConfigureAwait(false);
-                    return;
                 default:
                     throw new InvalidOperationException("Pipeline delete block has no statement for " + TestDatabaseConfig.Type + ".");
             }
@@ -379,8 +363,6 @@ namespace Test.Shared.Suites.Services
                     await ExecuteAsync(connectionString, "DROP FUNCTION IF EXISTS armada_test_block_pipeline_delete_fn();").ConfigureAwait(false);
                     return;
                 case DatabaseTypeEnum.Sqlite:
-                case DatabaseTypeEnum.Mysql:
-                case DatabaseTypeEnum.SqlServer:
                     await ExecuteAsync(connectionString, "DROP TRIGGER IF EXISTS armada_test_block_pipeline_delete;").ConfigureAwait(false);
                     return;
                 default:
@@ -411,32 +393,6 @@ namespace Test.Shared.Suites.Services
                         {
                             await connection.OpenAsync().ConfigureAwait(false);
                             using (NpgsqlCommand command = connection.CreateCommand())
-                            {
-                                command.CommandText = sql;
-                                await command.ExecuteNonQueryAsync().ConfigureAwait(false);
-                            }
-                        }
-                        return;
-                    }
-                case DatabaseTypeEnum.Mysql:
-                    {
-                        using (MySqlConnection connection = new MySqlConnection(connectionString))
-                        {
-                            await connection.OpenAsync().ConfigureAwait(false);
-                            using (MySqlCommand command = connection.CreateCommand())
-                            {
-                                command.CommandText = sql;
-                                await command.ExecuteNonQueryAsync().ConfigureAwait(false);
-                            }
-                        }
-                        return;
-                    }
-                case DatabaseTypeEnum.SqlServer:
-                    {
-                        using (SqlConnection connection = new SqlConnection(connectionString))
-                        {
-                            await connection.OpenAsync().ConfigureAwait(false);
-                            using (SqlCommand command = connection.CreateCommand())
                             {
                                 command.CommandText = sql;
                                 await command.ExecuteNonQueryAsync().ConfigureAwait(false);

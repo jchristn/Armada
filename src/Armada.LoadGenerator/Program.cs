@@ -44,7 +44,7 @@ namespace Armada.LoadGenerator
                 Console.WriteLine("Armada.LoadGenerator (preview by default; --apply writes historical records)\n" +
                     "Profile: --profile-file PATH (create or resume), --batch-id SLUG, --days 42, --density 1 (0.1-5), --entropy 1 (0-2), --seed INT, --to-utc ISO8601\n" +
                     "API: --retention-days DAYS (optional minimum, never shortens existing retention), --api-url URL --session-file EXTERNAL_PATH (X-Token) or ARMADA_TOKEN environment variable\n" +
-                    "Database: --db-type Sqlite|Mysql|Postgresql|SqlServer --db-file PATH --db-host HOST --db-port PORT --db-name NAME --db-user USER --db-password-env NAME\n" +
+                    "Database: --db-type Sqlite|Postgresql --db-file PATH --db-host HOST --db-port PORT --db-name NAME --db-user USER --db-password-env NAME\n" +
                     "Database ownership: --tenant-id ID --user-id ID. Existing initialized database required; no migrations are applied.\n" +
                     "--apply requires --profile-file to preserve the exact window/seed for safe retries. API and database targets are mutually exclusive.");
                 return 0;

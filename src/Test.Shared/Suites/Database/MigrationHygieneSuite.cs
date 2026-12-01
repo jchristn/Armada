@@ -7,16 +7,12 @@ namespace Test.Shared.Suites.Database
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
-    using Armada.Core.Database.Mysql;
     using Armada.Core.Database.Postgresql;
     using Armada.Core.Database.Sqlite;
-    using Armada.Core.Database.SqlServer;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Settings;
-    using Microsoft.Data.SqlClient;
     using Microsoft.Data.Sqlite;
-    using MySqlConnector;
     using Npgsql;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -28,7 +24,7 @@ namespace Test.Shared.Suites.Database
     /// no destructive statements beyond a reviewed legacy allowlist (additive), and are idempotent: applying the
     /// full migration list a second time on top of a migrated, populated database succeeds and changes neither
     /// the schema nor the data. The replay cases run against the configured test provider, so the database
-    /// parity script runs them on SQLite, PostgreSQL, MySQL, and SQL Server.
+    /// parity script runs them on SQLite and PostgreSQL.
     /// </summary>
     public sealed class MigrationHygieneSuite : IArmadaTestSuite
     {
@@ -116,22 +112,6 @@ namespace Test.Shared.Suites.Database
 
                 AssertTrue(recognized > 0, "SQLite migrations add columns");
                 AssertEqual(0, unrecognized.Count, "ADD COLUMN statements the pre-check cannot parse would fail on replay: " + String.Join(" | ", unrecognized));
-                return Task.CompletedTask;
-            }));
-
-            cases.Add(Case("mysql_migrations_use_mysql_dialect", "MySQL migrations do not use ADD COLUMN IF NOT EXISTS (not MySQL syntax)", TestTags.Negative, ct =>
-            {
-                List<string> violations = new List<string>();
-                foreach (SchemaMigration migration in AllProviderMigrations().Single(p => p.Key == "Mysql").Value)
-                {
-                    foreach (string statement in migration.Statements)
-                    {
-                        if (statement.IndexOf("ADD COLUMN IF NOT EXISTS", StringComparison.OrdinalIgnoreCase) >= 0)
-                            violations.Add("v" + migration.Version + ": " + FirstLine(statement));
-                    }
-                }
-
-                AssertEqual(0, violations.Count, "MySQL statements must be written in MySQL dialect: " + String.Join(" | ", violations));
                 return Task.CompletedTask;
             }));
 
@@ -224,13 +204,9 @@ namespace Test.Shared.Suites.Database
 
             DatabaseSettings sqlite = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = "unused-migration-listing.db" };
             DatabaseSettings postgres = new DatabaseSettings { Type = DatabaseTypeEnum.Postgresql, Hostname = "127.0.0.1", DatabaseName = "unused" };
-            DatabaseSettings mysql = new DatabaseSettings { Type = DatabaseTypeEnum.Mysql, Hostname = "127.0.0.1", DatabaseName = "unused" };
-            DatabaseSettings sqlServer = new DatabaseSettings { Type = DatabaseTypeEnum.SqlServer, Hostname = "127.0.0.1", DatabaseName = "unused" };
 
             using (SqliteDatabaseDriver d = new SqliteDatabaseDriver(sqlite, logging)) result.Add(new KeyValuePair<string, IReadOnlyList<SchemaMigration>>("Sqlite", d.GetMigrationsForVerification()));
             using (PostgresqlDatabaseDriver d = new PostgresqlDatabaseDriver(postgres, logging)) result.Add(new KeyValuePair<string, IReadOnlyList<SchemaMigration>>("Postgresql", d.GetMigrationsForVerification()));
-            using (MysqlDatabaseDriver d = new MysqlDatabaseDriver(mysql, logging)) result.Add(new KeyValuePair<string, IReadOnlyList<SchemaMigration>>("Mysql", d.GetMigrationsForVerification()));
-            using (SqlServerDatabaseDriver d = new SqlServerDatabaseDriver(sqlServer, logging)) result.Add(new KeyValuePair<string, IReadOnlyList<SchemaMigration>>("SqlServer", d.GetMigrationsForVerification()));
             return result;
         }
 
@@ -361,12 +337,12 @@ namespace Test.Shared.Suites.Database
                 AssertFalse(complete.HasGaps, "declared 9 above the maximum is pending, retired 3 is absent: no gap");
                 AssertEqual(DoctorCheckStatusEnum.Pass, complete.DoctorStatus, "complete passes");
 
-                MigrationLedgerReport gaps = MigrationLedgerReport.Build("MySQL", declared, new List<int> { 1, 5, 6, 42 });
+                MigrationLedgerReport gaps = MigrationLedgerReport.Build("PostgreSQL", declared, new List<int> { 1, 5, 6, 42 });
                 AssertTrue(gaps.HasGaps, "gaps found");
                 AssertEqual("2,4,9", String.Join(",", gaps.MissingVersions), "declared versions below 42 without a row, ascending; 3 is retired");
                 AssertEqual(42, gaps.AppliedMaximum, "maximum includes an unknown higher row");
                 AssertEqual(DoctorCheckStatusEnum.Warn, gaps.DoctorStatus, "gaps warn, never fail");
-                AssertContains("MySQL schema_migrations has no row for declared migration versions 2, 4, 9 below the applied maximum 42", gaps.Message, "message lists the versions");
+                AssertContains("PostgreSQL schema_migrations has no row for declared migration versions 2, 4, 9 below the applied maximum 42", gaps.Message, "message lists the versions");
 
                 AssertThrows<ArgumentNullException>(() => MigrationLedgerReport.Build("", declared, new List<int>()), "empty provider");
                 return Task.CompletedTask;
@@ -374,8 +350,6 @@ namespace Test.Shared.Suites.Database
 
             AddProviderLedgerCases(cases, DatabaseTypeEnum.Sqlite, "sqlite", "SQLite");
             AddProviderLedgerCases(cases, DatabaseTypeEnum.Postgresql, "postgresql", "PostgreSQL");
-            AddProviderLedgerCases(cases, DatabaseTypeEnum.Mysql, "mysql", "MySQL");
-            AddProviderLedgerCases(cases, DatabaseTypeEnum.SqlServer, "sqlserver", "SQL Server");
         }
 
         private static void AddProviderLedgerCases(List<TestCaseDescriptor> cases, DatabaseTypeEnum provider, string dbType, string label)
@@ -601,28 +575,6 @@ namespace Test.Shared.Suites.Database
                         }
                     }
                     break;
-                case DatabaseTypeEnum.Mysql:
-                    using (MySqlConnection my = new MySqlConnection(isolated.ConnectionString))
-                    {
-                        await my.OpenAsync(token).ConfigureAwait(false);
-                        using (MySqlCommand cmd = my.CreateCommand())
-                        {
-                            cmd.CommandText = sql;
-                            await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-                        }
-                    }
-                    break;
-                case DatabaseTypeEnum.SqlServer:
-                    using (SqlConnection ss = new SqlConnection(isolated.ConnectionString))
-                    {
-                        await ss.OpenAsync(token).ConfigureAwait(false);
-                        using (SqlCommand cmd = ss.CreateCommand())
-                        {
-                            cmd.CommandText = sql;
-                            await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
-                        }
-                    }
-                    break;
                 default:
                     using (SqliteConnection lite = new SqliteConnection("Data Source=" + isolated.SqlitePath + ";Pooling=False"))
                     {
@@ -643,8 +595,6 @@ namespace Test.Shared.Suites.Database
             {
                 case DatabaseTypeEnum.Sqlite: return "SQLite";
                 case DatabaseTypeEnum.Postgresql: return "PostgreSQL";
-                case DatabaseTypeEnum.Mysql: return "MySQL";
-                case DatabaseTypeEnum.SqlServer: return "SQL Server";
                 default: return provider.ToString();
             }
         }

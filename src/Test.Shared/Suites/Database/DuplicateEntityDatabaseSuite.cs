@@ -25,8 +25,8 @@ namespace Test.Shared.Suites.Database
     /// the user-facing checks in <see cref="DuplicateEntityGuard"/> refuse a taken name, email, or file name with a
     /// typed <see cref="DuplicateEntityException"/> naming the field; and the database layer translates a provider
     /// unique-constraint violation that bypasses those checks (a direct insert, a concurrent insert, a reused id) into
-    /// the same typed exception, recognized by error code (SQLite 19/2067 and 19/1555, PostgreSQL 23505, MySQL 1062,
-    /// SQL Server 2627/2601), so provider text never reaches a client. Before this, every one of these surfaced as
+    /// the same typed exception, recognized by error code (SQLite 19/2067 and 19/1555, PostgreSQL 23505),
+    /// so provider text never reaches a client. Before this, every one of these surfaced as
     /// the raw provider exception (for example "SQLite Error 19: UNIQUE constraint failed: captains.name").
     /// </summary>
     public sealed class DuplicateEntityDatabaseSuite : IArmadaTestSuite
@@ -149,9 +149,9 @@ namespace Test.Shared.Suites.Database
                 vesselSameId.Id = vessel.Id;
                 AssertEqual("Vessel", (await ExpectDuplicateAsync(() => db.Vessels.CreateAsync(vesselSameId), "vessel id").ConfigureAwait(false)).EntityType, "vessel");
 
-                // SQLite and MySQL also index fleet, vessel, and captain names (across tenants); PostgreSQL and SQL
-                // Server do not, so there only the checks in DuplicateEntityGuard apply.
-                if (TestDatabaseConfig.Type == DatabaseTypeEnum.Sqlite || TestDatabaseConfig.Type == DatabaseTypeEnum.Mysql)
+                // SQLite also indexes fleet, vessel, and captain names (across tenants); PostgreSQL does not,
+                // so there only the checks in DuplicateEntityGuard apply.
+                if (TestDatabaseConfig.Type == DatabaseTypeEnum.Sqlite)
                 {
                     AssertEqual("Captain", (await ExpectDuplicateAsync(() => db.Captains.CreateAsync(NewCaptain(captain.Name)), "captain name").ConfigureAwait(false)).EntityType, "captain name");
                     AssertEqual("Fleet", (await ExpectDuplicateAsync(() => db.Fleets.CreateAsync(NewFleet(fleet.Name)), "fleet name").ConfigureAwait(false)).EntityType, "fleet name");

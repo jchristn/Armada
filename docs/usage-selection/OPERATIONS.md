@@ -8,7 +8,7 @@ This guide is for operators running an Admiral with usage-based captain selectio
 |---|---|
 | `Disabled` | No new selection history. Existing quota holds still apply. Work started while Disabled is tracked as operational uncertainty, not as a fabricated decision. |
 | `Observe` (default) | Actual routing is unchanged. Each admission records the actual choice and what the configured strategy would have chosen. A required ledger write that fails can still defer a launch, which is the one operational difference from Disabled. |
-| `Enforce` (opt-in) | The configured strategy and usage gates decide admission. The mission assignment, captain slot, immutable decision and reservations commit in one transaction before launch, on SQLite, PostgreSQL, MySQL and SQL Server. |
+| `Enforce` (opt-in) | The configured strategy and usage gates decide admission. The mission assignment, captain slot, immutable decision and reservations commit in one transaction before launch, on SQLite and PostgreSQL. |
 
 | Strategy | Choice among qualified captains |
 |---|---|

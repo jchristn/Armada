@@ -43,7 +43,7 @@ namespace Armada.Core.Database
                     if (table.Schema.Length > 0) quoted = openQuote + table.Schema.Replace(closeQuote, closeQuote + closeQuote) + closeQuote + "." + quoted;
                     try
                     {
-                        table.Rows = await ScalarAsync(connection, "SELECT " + (provider == "SqlServer" ? "COUNT_BIG" : "COUNT") + "(*) FROM " + quoted, token).ConfigureAwait(false);
+                        table.Rows = await ScalarAsync(connection, "SELECT COUNT(*) FROM " + quoted, token).ConfigureAwait(false);
                         table.CountKind = "Exact";
                     }
                     catch (DbException) { table.Warning = "ExactCountUnavailable"; result.Status = "Partial"; }

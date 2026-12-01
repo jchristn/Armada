@@ -166,14 +166,14 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("server_provider_warns_with_dump_command", "Server providers report a dump command and migrate when confirmation is not required", async ct =>
             {
-                foreach (DatabaseTypeEnum type in new[] { DatabaseTypeEnum.Postgresql, DatabaseTypeEnum.Mysql, DatabaseTypeEnum.SqlServer })
+                foreach (DatabaseTypeEnum type in new[] { DatabaseTypeEnum.Postgresql })
                 {
                     ArmadaSettings settings = ServerSettings(type);
                     MigrationBackupResult result = await new MigrationBackupService(settings, QuietLogging(), null, _ => null).PrepareForVersionsAsync(60, 75, ct).ConfigureAwait(false);
                     AssertTrue(result.MigrationsPending, type + " pending");
                     AssertNull(result.BackupDirectory, type + " is not copied by Armada");
                     AssertNotNull(result.DumpCommand, type + " dump command");
-                    string expected = type == DatabaseTypeEnum.Postgresql ? "pg_dump" : (type == DatabaseTypeEnum.Mysql ? "mysqldump" : "BACKUP DATABASE [armada_prod]");
+                    string expected = "pg_dump";
                     AssertContains(expected, result.DumpCommand!, type + " dump command tool");
                     AssertContains("armada_prod", result.DumpCommand!, type + " dump command names the database");
                     AssertContains("v75", result.DumpCommand!, type + " dump file names the target version");
@@ -209,7 +209,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("server_provider_environment_confirmation", "The confirmation environment variable approves the target version", async ct =>
             {
-                ArmadaSettings settings = ServerSettings(DatabaseTypeEnum.SqlServer);
+                ArmadaSettings settings = ServerSettings(DatabaseTypeEnum.Postgresql);
                 settings.Database.RequireBackupConfirmationForMigrations = true;
 
                 MigrationBackupService confirmed = new MigrationBackupService(settings, QuietLogging(), null, name => name == MigrationBackupService.ConfirmBackupEnvVar ? " 75 " : null);
@@ -221,7 +221,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("newer_database_than_build_is_not_migrated", "A database newer than the build is reported, not backed up or refused", async ct =>
             {
-                ArmadaSettings settings = ServerSettings(DatabaseTypeEnum.Mysql);
+                ArmadaSettings settings = ServerSettings(DatabaseTypeEnum.Postgresql);
                 settings.Database.RequireBackupConfirmationForMigrations = true;
                 MigrationBackupResult result = await new MigrationBackupService(settings, QuietLogging(), null, _ => null).PrepareForVersionsAsync(80, 75, ct).ConfigureAwait(false);
                 AssertFalse(result.MigrationsPending, "nothing to migrate");

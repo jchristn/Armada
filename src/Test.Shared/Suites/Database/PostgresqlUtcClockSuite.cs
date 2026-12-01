@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.Database
                 "postgresql_non_utc_session_keeps_mission_vessel_and_workflow_profile_clocks",
                 "A non-UTC PostgreSQL session stores and reads mission, vessel, and workflow-profile UTC clocks",
                 postgres,
-                "Requires PostgreSQL. The non-UTC session shows timestamp-without-time-zone conversion. SQLite, MySQL, and SQL Server do not prove it.",
+                "Requires PostgreSQL. The non-UTC session shows timestamp-without-time-zone conversion. SQLite does not prove it.",
                 async () =>
                 {
                     using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
@@ -91,7 +91,7 @@ namespace Test.Shared.Suites.Database
                 "postgresql_non_utc_session_reads_objective_and_model_endpoint_clocks_as_utc",
                 "A non-UTC PostgreSQL session returns objective and model-endpoint UTC clocks with DateTimeKind.Utc",
                 postgres,
-                "Requires PostgreSQL. The non-UTC session shows timestamp-without-time-zone conversion. SQLite, MySQL, and SQL Server do not prove it.",
+                "Requires PostgreSQL. The non-UTC session shows timestamp-without-time-zone conversion. SQLite does not prove it.",
                 async () =>
                 {
                     using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
@@ -133,7 +133,7 @@ namespace Test.Shared.Suites.Database
                 "postgresql_skill_and_project_profile_bounds_match_across_session_zones",
                 "Skill and project-profile UTC bounds return the same ids and totals on UTC and non-UTC sessions",
                 postgres,
-                "Requires PostgreSQL. The non-UTC session shows timestamp-without-time-zone conversion. SQLite, MySQL, and SQL Server do not prove it.",
+                "Requires PostgreSQL. The non-UTC session shows timestamp-without-time-zone conversion. SQLite does not prove it.",
                 async () =>
                 {
                     using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
@@ -184,7 +184,7 @@ namespace Test.Shared.Suites.Database
                 "postgresql_timestamp_range_filters_return_the_inside_row",
                 "PostgreSQL timestamp range filters return the inside row and keep the mission-history upper bound exclusive",
                 postgres,
-                "Requires PostgreSQL. The non-UTC session shows timestamp-without-time-zone conversion. SQLite, MySQL, and SQL Server do not prove it.",
+                "Requires PostgreSQL. The non-UTC session shows timestamp-without-time-zone conversion. SQLite does not prove it.",
                 async () =>
                 {
                     using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

@@ -143,7 +143,7 @@ vessel. What's missing is multi-vessel orchestration and persistence.
 | Test results | `CheckRunService` (build/test/coverage runs per vessel) |
 | Dashboard | `VesselsHub.tsx` (tabs at the time: Vessels, Fleets, Workspace; Health was added by this plan), `api/client.ts`, `lib/useResourceTable.ts`, `lib/useAutoRefresh.ts`, `components/navConfig.tsx`, `i18n/runtime.ts` |
 | MCP enumeration | `McpEnumerateTools.cs`: add to the `entityType` description and the `switch` |
-| Persistence | Interface-per-entity on `DatabaseDriver`, four providers, `SchemaMigration` in each `TableQueries.cs` (MySQL is wired by hand in `MysqlDatabaseDriver.cs`). At the time of writing the latest migration was v70 (memories), which made a good template. |
+| Persistence | Interface-per-entity on `DatabaseDriver`, two providers (SQLite and PostgreSQL; MySQL and SQL Server were removed in 1.7.0), `SchemaMigration` in each `TableQueries.cs`. At the time of writing the latest migration was v70 (memories), which made a good template. |
 | Tests | `Test.Shared/Suites/**`, found by reflection; `TestGitRepoHelper`, `E2EServerFixture` |
 
 **Naming.** Armada already has a `Signal` entity (admiral-captain messages, `sig_`).

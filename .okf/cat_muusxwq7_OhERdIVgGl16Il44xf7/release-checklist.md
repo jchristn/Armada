@@ -12,7 +12,7 @@ salience: "0.5"
 ---
 Steps, top to bottom, no skipping:
 0. Version numbers change only on the maintainer's explicit instruction (Directory.Build.props, Helm csproj, Constants.ProductVersion, dashboard package.json/lock, build scripts, Postman collection, CHANGELOG heading). Propose and wait.
-1. Pick the commit; CHANGELOG ## Unreleased must list every user-visible change, setting, migration, breaking change. Schema changes registered for all four providers, operator steps in UPGRADING.md.
+1. Pick the commit; CHANGELOG ## Unreleased must list every user-visible change, setting, migration, breaking change. Schema changes registered for both providers (SQLite and PostgreSQL), operator steps in UPGRADING.md.
 2. full.yml (manual) fully green (3 OS x 2 frameworks, dashboard, mobile, dist drift); ci.yml is only the push smoke test. A red-then-green rerun is not a pass until explained.
 3. db-parity (manual) green on the commit (RESULT: PARITY OK).
 4. Upgrade test from the previous release on every provider (run-upgrade-test.sh).

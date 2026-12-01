@@ -43,25 +43,6 @@ namespace Armada.Core.Database
                         + "WHERE v.captain_overrides_json IS NOT NULL AND jsonb_typeof(e.value) = 'object' "
                         + "AND NOT EXISTS (SELECT 1 FROM " + Table + " a WHERE a.voyage_id = v.id);";
                     break;
-                case DatabaseTypeEnum.SqlServer:
-                    create = "IF OBJECT_ID('" + Table + "', 'U') IS NULL " + Create("CREATE TABLE", "NVARCHAR(450)", "NVARCHAR(64)", "NVARCHAR(1024)", "INT");
-                    backfill = "INSERT INTO " + Table + " (" + _Columns + ") "
-                        + "SELECT v.id, CAST(j.[key] AS INT), COALESCE(JSON_VALUE(j.[value], '$.Persona'), 'Worker'), JSON_VALUE(j.[value], '$.CaptainId'), "
-                        + "JSON_VALUE(j.[value], '$.FallbackTier'), CASE WHEN JSON_VALUE(j.[value], '$.StrictCaptain') = 'true' THEN 1 ELSE 0 END, JSON_VALUE(j.[value], '$.PromptVariant') "
-                        + "FROM voyages v CROSS APPLY OPENJSON(CASE WHEN ISJSON(v.captain_overrides_json) = 1 THEN v.captain_overrides_json ELSE '[]' END) j "
-                        + "WHERE v.captain_overrides_json IS NOT NULL AND j.[type] = 5 "
-                        + "AND NOT EXISTS (SELECT 1 FROM " + Table + " a WHERE a.voyage_id = v.id);";
-                    break;
-                case DatabaseTypeEnum.Mysql:
-                    create = Create("CREATE TABLE IF NOT EXISTS", "VARCHAR(450)", "VARCHAR(64)", "VARCHAR(1024)", "INT");
-                    backfill = "INSERT INTO " + Table + " (" + _Columns + ") "
-                        + "SELECT v.id, j.ord - 1, COALESCE(j.persona, 'Worker'), j.captain_id, j.fallback_tier, CASE WHEN j.strict_captain = 'true' THEN 1 ELSE 0 END, j.prompt_variant "
-                        + "FROM voyages v, JSON_TABLE(CASE WHEN JSON_VALID(v.captain_overrides_json) THEN v.captain_overrides_json ELSE '[]' END, '$[*]' COLUMNS ("
-                        + "ord FOR ORDINALITY, persona VARCHAR(450) PATH '$.Persona', captain_id VARCHAR(1024) PATH '$.CaptainId', "
-                        + "fallback_tier VARCHAR(64) PATH '$.FallbackTier', strict_captain VARCHAR(16) PATH '$.StrictCaptain', prompt_variant VARCHAR(64) PATH '$.PromptVariant')) AS j "
-                        + "WHERE v.captain_overrides_json IS NOT NULL "
-                        + "AND NOT EXISTS (SELECT 1 FROM " + Table + " a WHERE a.voyage_id = v.id);";
-                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
             }

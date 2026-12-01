@@ -129,14 +129,14 @@ namespace Test.Shared.Suites.E2E
             {
                 // Report a server provider while the live driver stays SQLite: the check must take the server-database
                 // branch, query the live driver, and never look for the SQLite file.
-                server.Settings.Database.Type = DatabaseTypeEnum.Mysql;
+                server.Settings.Database.Type = DatabaseTypeEnum.Postgresql;
                 server.Settings.Database.Hostname = "db.internal.example";
                 server.Settings.Database.DatabaseName = "armada_prod";
                 server.Settings.DatabasePath = Path.Combine(dataDirectory, "missing.db");
 
                 DoctorCheck check = await ReadDatabaseCheckAsync(server, token).ConfigureAwait(false);
                 AssertEqual(DoctorCheckStatusEnum.Pass, check.Status, "an answering database passes");
-                AssertEqual("Mysql database at db.internal.example:3306/armada_prod answered a query", check.Message, "message names the provider, host, default port and database");
+                AssertEqual("Postgresql database at db.internal.example:5432/armada_prod answered a query", check.Message, "message names the provider, host, default port and database");
                 AssertFalse(check.Message.Contains("not found", StringComparison.OrdinalIgnoreCase), "the SQLite file is not checked");
             }
         }
@@ -176,7 +176,7 @@ namespace Test.Shared.Suites.E2E
             AssertFalse(json.Contains("effectivePort", StringComparison.OrdinalIgnoreCase), "EffectivePort is not serialized: " + json);
 
             ArmadaSettings settings = new ArmadaSettings();
-            settings.Database.Type = DatabaseTypeEnum.SqlServer;
+            settings.Database.Type = DatabaseTypeEnum.Postgresql;
             string settingsJson = JsonSerializer.Serialize(settings, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never });
             AssertFalse(settingsJson.Contains("effectivePort", StringComparison.OrdinalIgnoreCase), "settings.json does not carry EffectivePort");
             return Task.CompletedTask;

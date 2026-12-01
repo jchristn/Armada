@@ -4,10 +4,8 @@ namespace Armada.Core.Database
     using System.Threading;
     using System.Threading.Tasks;
     using SyslogLogging;
-    using Armada.Core.Database.Mysql;
     using Armada.Core.Database.Postgresql;
     using Armada.Core.Database.Sqlite;
-    using Armada.Core.Database.SqlServer;
     using Armada.Core.Enums;
     using Armada.Core.Settings;
 
@@ -34,14 +32,10 @@ namespace Armada.Core.Database
                 case DatabaseTypeEnum.Sqlite:
                     return new SqliteDatabaseDriver(settings.GetConnectionString(), logging);
 
-                case DatabaseTypeEnum.Mysql:
-                    return new MysqlDatabaseDriver(settings, logging);
 
                 case DatabaseTypeEnum.Postgresql:
                     return new PostgresqlDatabaseDriver(settings, logging);
 
-                case DatabaseTypeEnum.SqlServer:
-                    return new SqlServerDatabaseDriver(settings, logging);
 
                 default:
                     throw new ArgumentException("Unknown database type: " + settings.Type.ToString());
