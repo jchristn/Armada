@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 144 (MULTIPLE_HARNESS_LOGINS_PLAN.md ML-1.3): the runtime_logins table, one row per vendor account on one
+    /// Migration 144 (archive/MULTIPLE_HARNESS_LOGINS_PLAN.md ML-1.3): the runtime_logins table, one row per vendor account on one
     /// host for one harness, and captains.login_id, the login a captain runs as. Additive with no backfill: existing
     /// captains keep a null login_id and stay on the host default login. The write-only API key is never stored; only
     /// has_api_key, api_key_preview and api_key_updated_utc are. host_key is the Harbor id, or the empty string for the

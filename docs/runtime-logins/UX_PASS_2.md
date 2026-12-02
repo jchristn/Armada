@@ -1,6 +1,6 @@
 # UX pass 2 (layout, aesthetic and usability) for runtime logins, 1.6.0
 
-Phase 15 (ML-15.1 to ML-15.4, ML-15.6 and ML-15.7) of `MULTIPLE_HARNESS_LOGINS_PLAN.md` for the web surfaces (dashboard and mobile), run on 2026-11-28 from commit ad538e229. Findings are `UX2-<n>`. Severity: S1 blocks release, S2 must fix, S3 should fix, S4 polish. All data was mocked with example.com, example.org and example.net accounts.
+Phase 15 (ML-15.1 to ML-15.4, ML-15.6 and ML-15.7) of `archive/MULTIPLE_HARNESS_LOGINS_PLAN.md` for the web surfaces (dashboard and mobile), run on 2026-11-28 from commit ad538e229. Findings are `UX2-<n>`. Severity: S1 blocks release, S2 must fix, S3 should fix, S4 polish. All data was mocked with example.com, example.org and example.net accounts.
 
 Screenshots are in `benchmarks/results/1.6.0/ux-pass-2/` (git-ignored): `before/` (the pass 1 build), `after/` and `matrix/` (the fixed build) and `timing/` (the end of each timed task). This committed copy leaves them out.
 

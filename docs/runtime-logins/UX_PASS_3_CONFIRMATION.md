@@ -1,6 +1,6 @@
 # UX pass 3 (confirmation) for runtime logins, 1.6.0
 
-ML-15.8 of `MULTIPLE_HARNESS_LOGINS_PLAN.md`: rerun the ML-14.2 capture matrix and the ML-15.1 task timings on the final
+ML-15.8 of `archive/MULTIPLE_HARNESS_LOGINS_PLAN.md`: rerun the ML-14.2 capture matrix and the ML-15.1 task timings on the final
 build, to show that the pass 2 fixes and the follow-ups after it did not break pass 1 conformance. Run on 2026-11-28,
 starting from feature/v1.6.0 at 3cc05566d. The final matrix, checks and timings ran on bb65e1de8, which includes the
 fixes below. Findings are `UX3-<n>`. Severity: S1 blocks release, S2 must fix, S3 should fix, S4 polish. All data was

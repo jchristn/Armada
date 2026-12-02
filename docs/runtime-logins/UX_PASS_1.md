@@ -1,6 +1,6 @@
 # UX pass 1 (requirements conformance) for runtime logins, 1.6.0
 
-Phase 14 (ML-14.1 to ML-14.6) of `MULTIPLE_HARNESS_LOGINS_PLAN.md`, run on 2026-11-28 from commit 8c47d06ec on branch `worktree-agent-a14c42ea2b4a8e7c9`. Dashboard findings are `UX1-<n>`, mobile findings `UX1-M<n>`. Severity: S1 blocks release, S2 must fix, S3 should fix, S4 polish. All data was mocked with example.com, example.org and example.net accounts.
+Phase 14 (ML-14.1 to ML-14.6) of `archive/MULTIPLE_HARNESS_LOGINS_PLAN.md`, run on 2026-11-28 from commit 8c47d06ec on branch `worktree-agent-a14c42ea2b4a8e7c9`. Dashboard findings are `UX1-<n>`, mobile findings `UX1-M<n>`. Severity: S1 blocks release, S2 must fix, S3 should fix, S4 polish. All data was mocked with example.com, example.org and example.net accounts.
 
 Screenshots are in `benchmarks/results/1.6.0/ux-pass-1/` (git-ignored); this committed copy leaves them out.
 

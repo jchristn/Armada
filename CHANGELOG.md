@@ -128,7 +128,7 @@ This release lets one Armada run several vendor accounts per harness. Three Clau
 be three Claude Code captains that all ran as whichever account the host was signed into, and a five-hour limit on one
 blocked the other two. A runtime login now names one account for one harness on one host, each captain can be bound
 to one, and dispatch can ask for any captain of a runtime or for the login with the most remaining allowance. The work
-is tracked item by item in `MULTIPLE_HARNESS_LOGINS_PLAN.md` (the `ML-` ids below). A captain with no login, a dispatch
+is tracked item by item in `archive/MULTIPLE_HARNESS_LOGINS_PLAN.md` (the `ML-` ids below). A captain with no login, a dispatch
 with no target and a persona with no new matchers behave exactly as in 1.5.0. Setup is in
 [RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md); targets and precedence are in
 [CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md).

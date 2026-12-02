@@ -1,6 +1,6 @@
 # Runtime CLI verification for 1.6.0 (macOS)
 
-This is the evidence for ML-0.12, ML-0.13 and ML-0.16 in `MULTIPLE_HARNESS_LOGINS_PLAN.md`. The first pass was
+This is the evidence for ML-0.12, ML-0.13 and ML-0.16 in `archive/MULTIPLE_HARNESS_LOGINS_PLAN.md`. The first pass was
 gathered on 2026-11-27 on one macOS 26 (Apple silicon) maintainer machine. A second pass on 2026-11-29 added Cursor and
 the per-OS credential storage matrix, using the same Mac plus throwaway Linux containers; see
 [Per-OS credential storage matrix (ML-0.13)](#per-os-credential-storage-matrix-ml-013). Windows was inspected from the

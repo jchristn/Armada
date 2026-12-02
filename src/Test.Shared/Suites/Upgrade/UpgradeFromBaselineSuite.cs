@@ -304,7 +304,7 @@ namespace Test.Shared.Suites.Upgrade
             Signal mail = await SendAsync<Signal>(api, HttpMethod.Post, "/api/v1/signals", new { Type = "Mail", Payload = "upgrade mail" }).ConfigureAwait(false);
             _Seed.SignalIds = new List<string> { nudge.Id, mail.Id };
 
-            // 1.6.0 upgrade inputs (MULTIPLE_HARNESS_LOGINS_PLAN.md ML-13.3, gate A9), seeded on a v1.5+ baseline, which has
+            // 1.6.0 upgrade inputs (archive/MULTIPLE_HARNESS_LOGINS_PLAN.md ML-13.3, gate A9), seeded on a v1.5+ baseline, which has
             // persona priorities and voyage captain assignments.
             _Seed.SeedsLoginUpgradeInputs = baselineVersion != null && baselineVersion >= new Version(1, 5);
             if (_Seed.SeedsLoginUpgradeInputs) await SeedLoginUpgradeInputsAsync(api, captain).ConfigureAwait(false);

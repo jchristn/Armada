@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 148 (MULTIPLE_HARNESS_LOGINS_PLAN.md ML-5.5): the pipeline_stage_captain_targets child table, one
+    /// Migration 148 (archive/MULTIPLE_HARNESS_LOGINS_PLAN.md ML-5.5): the pipeline_stage_captain_targets child table, one
     /// optional captain target per pipeline stage (kind, captain_id, login_id, runtime, model, strategy, strict_match). A stage
     /// with no row has no target and routes by its persona, exactly as in 1.5.0.
     /// </summary>

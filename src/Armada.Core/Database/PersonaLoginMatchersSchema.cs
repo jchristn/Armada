@@ -3,7 +3,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 147 (MULTIPLE_HARNESS_LOGINS_PLAN.md ML-5.4): captain_id and login_id matcher columns on the persona
+    /// Migration 147 (archive/MULTIPLE_HARNESS_LOGINS_PLAN.md ML-5.4): captain_id and login_id matcher columns on the persona
     /// captain priority and escalation ladder child tables (persona_captain_priorities, persona_escalation_rungs), and
     /// the persona selection strategy (personas.selection_strategy). Every column is nullable; rows stored earlier match
     /// every captain and login and keep the server strategy, exactly as in 1.5.0.

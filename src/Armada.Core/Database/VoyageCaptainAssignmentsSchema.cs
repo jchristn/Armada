@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 149 (MULTIPLE_HARNESS_LOGINS_PLAN.md ML-5.3, ML-0.10): the voyage_captain_assignments child table (one
+    /// Migration 149 (archive/MULTIPLE_HARNESS_LOGINS_PLAN.md ML-5.3, ML-0.10): the voyage_captain_assignments child table (one
     /// ordered row per persona assignment: persona, captain_id, login_id, runtime, model, strategy, fallback_tier,
     /// strict_captain, prompt_variant), backfilled from voyages.captain_overrides_json. Routing reads the rows and falls
     /// back to the JSON column for a voyage with none; new voyages write only the rows. The JSON column is deprecated and

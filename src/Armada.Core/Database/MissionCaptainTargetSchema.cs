@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 146 (MULTIPLE_HARNESS_LOGINS_PLAN.md ML-5.2, ML-5.8, ML-5.10): the mission's captain target as typed
+    /// Migration 146 (archive/MULTIPLE_HARNESS_LOGINS_PLAN.md ML-5.2, ML-5.8, ML-5.10): the mission's captain target as typed
     /// columns on missions (captain_target_kind, _captain_id, _login_id, _runtime, _model, _strategy, _strict, _source)
     /// and the escalated-from login (escalated_from_login_id); the explained target, strategy and chosen login on
     /// captain_selection_decisions; and the login and loss reason on captain_selection_candidates. Every column is

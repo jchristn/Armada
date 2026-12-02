@@ -67,7 +67,7 @@ if [ "$LOGINS" -eq 0 ] && { [ "$FROM_REF" != "v1.5.0" ] || [ "$FRAMEWORK" != "ne
 fi
 
 # ---------------------------------------------------------------------------------------------------------------
-# --logins: E2E.SplitModeRuntimeLogins (MULTIPLE_HARNESS_LOGINS_PLAN.md ML-13.4, gate A7). Real Admiral and Harbor
+# --logins: E2E.SplitModeRuntimeLogins (archive/MULTIPLE_HARNESS_LOGINS_PLAN.md ML-13.4, gate A7). Real Admiral and Harbor
 # processes on loopback, each with its own data directory, HOME and random ports, and a fake `codex` on PATH that
 # records the environment it was started with (no vendor account is ever used).
 # ---------------------------------------------------------------------------------------------------------------

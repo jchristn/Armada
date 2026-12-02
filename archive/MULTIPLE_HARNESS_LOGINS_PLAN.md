@@ -3,6 +3,11 @@
 Branch: `feature/v1.6.0`, cut from `feature/v1.5.0` at `dcb0436e7`. Target release: Armada 1.6.0 (pending ML-0.2).
 Created 2026-11-27.
 
+Archived 2026-12-02: 1.6.0 shipped and every item an agent can do is complete. The items still open need a person
+(ML-13.5 and ML-13.10 live runs, the Windows and desktop-keyring parts of ML-0.13 and ML-2.27, the native review in
+ML-15.4, the native-window and Maestro captures in ML-15.5, and the mobile store steps in ML-16.5); they are listed in
+`docs/BACKLOG.md` under "From 1.6.0".
+
 ## Why this plan exists
 
 Most people who run Armada seriously mix two kinds of captain. Frontier models run through their vendor's CLI harness
@@ -1043,20 +1048,20 @@ finding is re-verified.
   `DASHBOARD_STYLE_AND_USABILITY.md` "Acceptance Criteria": `+ Add`, row actions (View, Edit, Verify, View JSON,
   Delete), above-table pagination with totals and jump, Select Columns, backend filters and sorting, portaled action
   menus, custom confirm dialogs, copy controls with checkmark feedback, human-readable labels, loading, empty and
-  error states with retry. Evidence: [UX_PASS_1.md](docs/runtime-logins/UX_PASS_1.md) (32 dashboard screens, every route in the inventory) and [UX_PASS_1_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_1_TERMINAL_DESKTOP.md) (TUI, Helm, Harbor, VS Code).
+  error states with retry. Evidence: [UX_PASS_1.md](../docs/runtime-logins/UX_PASS_1.md) (32 dashboard screens, every route in the inventory) and [UX_PASS_1_TERMINAL_DESKTOP.md](../docs/runtime-logins/UX_PASS_1_TERMINAL_DESKTOP.md) (TUI, Helm, Harbor, VS Code).
 - [x] **ML-14.2** Playwright capture of each route, the Add login wizard (every step and failure path), the captain
   modal with a login, the target picker in each mode with its preview, the persona priority editor and the stage
   target editor, at 1280, 768 and 390 pixels, light and dark, in English plus German (long strings) and Japanese
   (CJK). Check for horizontal overflow, clipped text, modal overflow and console errors. Screenshots kept under
-  `benchmarks/results/1.6.0/ux-pass-1/` (example data only). Evidence: 576 dashboard captures (32 screens, 1280/768/390 px, light and dark, en/de/ja) with overflow, clipping and console checks, [UX_PASS_1.md](docs/runtime-logins/UX_PASS_1.md); screenshots in `benchmarks/results/1.6.0/ux-pass-1/` (git-ignored).
+  `benchmarks/results/1.6.0/ux-pass-1/` (example data only). Evidence: 576 dashboard captures (32 screens, 1280/768/390 px, light and dark, en/de/ja) with overflow, clipping and console checks, [UX_PASS_1.md](../docs/runtime-logins/UX_PASS_1.md); screenshots in `benchmarks/results/1.6.0/ux-pass-1/` (git-ignored).
 - [x] **ML-14.3** Role pass: admin, tenant admin, operator and viewer each see and can do exactly what
-  `AUTHENTICATION.md` allows (viewer sees logins but no Verify, Edit or Delete; backend refuses regardless). Evidence: Role pass for admin, tenant admin and a plain user, nine screens each, [UX_PASS_1.md](docs/runtime-logins/UX_PASS_1.md) "Role pass (ML-14.3)"; terminal and desktop role gating in [UX_PASS_1_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_1_TERMINAL_DESKTOP.md).
+  `AUTHENTICATION.md` allows (viewer sees logins but no Verify, Edit or Delete; backend refuses regardless). Evidence: Role pass for admin, tenant admin and a plain user, nine screens each, [UX_PASS_1.md](../docs/runtime-logins/UX_PASS_1.md) "Role pass (ML-14.3)"; terminal and desktop role gating in [UX_PASS_1_TERMINAL_DESKTOP.md](../docs/runtime-logins/UX_PASS_1_TERMINAL_DESKTOP.md).
 - [x] **ML-14.4** Accessibility pass: keyboard-only through the wizard and target picker, focus order, visible focus,
   `aria-label` on icon buttons, status not by color alone, screen reader text for usage bars, reduced motion for the
-  verify spinner. Evidence: [UX_PASS_1.md](docs/runtime-logins/UX_PASS_1.md) "Accessibility pass (ML-14.4)"; terminal and desktop in [UX_PASS_1_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_1_TERMINAL_DESKTOP.md) "Role semantics and accessibility". Harbor keyboard Tab order was not driven.
+  verify spinner. Evidence: [UX_PASS_1.md](../docs/runtime-logins/UX_PASS_1.md) "Accessibility pass (ML-14.4)"; terminal and desktop in [UX_PASS_1_TERMINAL_DESKTOP.md](../docs/runtime-logins/UX_PASS_1_TERMINAL_DESKTOP.md) "Role semantics and accessibility". Harbor keyboard Tab order was not driven.
 - [x] **ML-14.5** Cross-surface parity: the same three-login demo seed viewed on dashboard, TUI, Helm, mobile, VS Code
   and Harbor shows the same logins, statuses, account display and selection explanations; terminology matches
-  ML-0.3 everywhere. Evidence: [UX_PASS_1_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_1_TERMINAL_DESKTOP.md) (UX1-T15: one set of status words on every surface) and the parity checks (TUI, VS Code `--forbid-planned`, mobile), all passing with none planned.
+  ML-0.3 everywhere. Evidence: [UX_PASS_1_TERMINAL_DESKTOP.md](../docs/runtime-logins/UX_PASS_1_TERMINAL_DESKTOP.md) (UX1-T15: one set of status words on every surface) and the parity checks (TUI, VS Code `--forbid-planned`, mobile), all passing with none planned.
 - [x] **ML-14.6** Fix every S1 and S2 finding, and every S3 that Joel picks; re-verify each with a screenshot; record
   the rest in `docs/BACKLOG.md`. Findings table appended to the Validation log. Evidence: Every S1 and S2 fixed in pass 1 and its fix-up; the remaining S3 and S4 were taken up and fixed in pass 2 and its follow-ups; deferred work is in `docs/BACKLOG.md` "From 1.6.0 (runtime logins)".
 
@@ -1071,26 +1076,26 @@ real jobs, times them, and looks for friction rather than defects.
   nothing and bind a captain to it; (b) dispatch a mission to "lowest usage Claude Code" and understand from the
   mission page why that login was chosen; (c) find out which login is closest to its weekly limit; (d) recover after
   a login signs out. Targets: (a) under 2 minutes excluding the vendor's own sign-in, (b) and (c) under 30 seconds,
-  (d) under 1 minute, with no documentation open. Any miss is an S2 finding. Evidence: Timings for tasks a to d, before and after, in [UX_PASS_2.md](docs/runtime-logins/UX_PASS_2.md) (for example, task a went from about 110 to 130 s to about 50 to 60 s) and [UX_PASS_2_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md); all within target after the fixes.
+  (d) under 1 minute, with no documentation open. Any miss is an S2 finding. Evidence: Timings for tasks a to d, before and after, in [UX_PASS_2.md](../docs/runtime-logins/UX_PASS_2.md) (for example, task a went from about 110 to 130 s to about 50 to 60 s) and [UX_PASS_2_TERMINAL_DESKTOP.md](../docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md); all within target after the fixes.
 - [x] **ML-15.2** Visual hierarchy and density: the Logins tab reads at a glance (who, which harness, healthy or not,
   how much is left), the account identity is the most prominent text in a row, usage bars align and share a scale,
   status badges match the existing Captains tab, no nested card clutter, spacing and typography match neighboring
-  hub tabs, dark theme looks designed rather than inverted. Evidence: [UX_PASS_2.md](docs/runtime-logins/UX_PASS_2.md) (summary strip UX2-1, bars fill with what is left UX2-10, square status tags UX2-11, dark theme matrix).
+  hub tabs, dark theme looks designed rather than inverted. Evidence: [UX_PASS_2.md](../docs/runtime-logins/UX_PASS_2.md) (summary strip UX2-1, bars fill with what is left UX2-10, square status tags UX2-11, dark theme matrix).
 - [x] **ML-15.3** Interaction quality: the target picker explains itself without a tooltip for the common case, the
   live preview updates without layout shift, the wizard never strands the user (every step has back, cancel and a
   clear next action), verify polling gives progress and a useful timeout message, destructive actions say exactly
-  which captains are affected. Evidence: [UX_PASS_2.md](docs/runtime-logins/UX_PASS_2.md) and [UX_PASS_2_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md) findings (wizard next step after verify UX2-2, live preview, drain dialog names the affected captains).
+  which captains are affected. Evidence: [UX_PASS_2.md](../docs/runtime-logins/UX_PASS_2.md) and [UX_PASS_2_TERMINAL_DESKTOP.md](../docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md) findings (wizard next step after verify UX2-2, live preview, drain dialog names the affected captains).
 - [-] **ML-15.4** Copy review in all nine locales: plain operator language ("Runs as foundation@example.org",
   "62% of the 5-hour limit left"), consistent terms, no implementation names, no em-dashes, error messages that say
   what to do next. A native or fluent check for at least Spanish, German and Japanese, or a recorded reason why not.
   Evidence: All nine locales reviewed by the authors at a fluent level; follow-ups fixed German "Runtime-Anmeldung"/"Sie" (UX2-16), Spanish "runtime" (UX2-17) and the strategy labels. A native review is still open (`docs/BACKLOG.md`).
 - [-] **ML-15.5** Terminal and desktop polish: TUI Logins screen at 80x24 and 120x40 (no wrapping of the account
   column, usage bars readable in monochrome), Helm table output and `--json`, Harbor Logins view at the minimum window
-  size and on Windows, macOS and Linux, mobile at small and large phones and tablet. Evidence: TUI at 80x24 and 120x40 and Helm at 80 columns, plus the Harbor rendered headless at 720x520 and 1400x900, in [UX_PASS_2_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md); mobile unit tests and the route-screen check pass. Still open: Harbor native windows on Windows, macOS and Linux, and the Maestro phone and tablet screenshots, both human items.
+  size and on Windows, macOS and Linux, mobile at small and large phones and tablet. Evidence: TUI at 80x24 and 120x40 and Helm at 80 columns, plus the Harbor rendered headless at 720x520 and 1400x900, in [UX_PASS_2_TERMINAL_DESKTOP.md](../docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md); mobile unit tests and the route-screen check pass. Still open: Harbor native windows on Windows, macOS and Linux, and the Maestro phone and tablet screenshots, both human items.
 - [x] **ML-15.6** Comparison review: put the new screens side by side with the best existing Armada screens
   (Captains, Model Profiles, Reliability) and with one reference dashboard from the `DASHBOARD_STYLE_AND_USABILITY.md`
   Pattern Reference Map chosen for account and quota display; list where the new screens fall short and fix them.
-  Evidence: [UX_PASS_2.md](docs/runtime-logins/UX_PASS_2.md) (compared with Hydra's capacity and quota views and Armada's Captains, Model Profiles and Reliability tabs) and [UX_PASS_2_TERMINAL_DESKTOP.md](docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md) "ML-15.6 comparison".
+  Evidence: [UX_PASS_2.md](../docs/runtime-logins/UX_PASS_2.md) (compared with Hydra's capacity and quota views and Armada's Captains, Model Profiles and Reliability tabs) and [UX_PASS_2_TERMINAL_DESKTOP.md](../docs/runtime-logins/UX_PASS_2_TERMINAL_DESKTOP.md) "ML-15.6 comparison".
 - [x] **ML-15.7** Fix every S1 and S2 finding (`UX2-<n>`) and the S3 and S4 items Joel picks; re-verify with
   screenshots under `benchmarks/results/1.6.0/ux-pass-2/`. Evidence: Every S1 and S2 fixed; every S3 and S4 fixed in the follow-ups (summary route UX2-21, usage attribution UX2-T19, login directories UX2-T20, the copy items) except UX2-T73, which is deferred to `docs/BACKLOG.md`. Screenshots in `benchmarks/results/1.6.0/ux-pass-2/`.
 - [x] **ML-15.8** Confirmation pass (pass 3, short): rerun the ML-14.2 capture matrix and the ML-15.1 timings on the
