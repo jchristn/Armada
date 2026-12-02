@@ -17,7 +17,6 @@ namespace Armada.Core.Services
     using Armada.Core.Settings;
     using Armada.Core.Services.Interfaces;
 
-
     /// <summary>
     /// Merge queue that processes vessel+target-branch groups in parallel, while
     /// entries within each group are processed sequentially one at a time.  Each
@@ -67,6 +66,43 @@ namespace Armada.Core.Services
         /// Mission status transitions (RS-3.5); the server replaces this with the instance shared across services.
         /// </summary>
         public MissionTransitions Transitions { get; set; }
+
+        #region Internal-Members
+
+        /// <summary>Batch landing (R17-3.2).</summary>
+        internal MergeQueueBatchLander Batches { get; }
+
+        /// <summary>The queue's git commands and integration worktrees (R17-3.2).</summary>
+        internal MergeQueueGitRunner GitRunner { get; }
+
+        /// <summary>Landed branch cleanup (R17-3.2).</summary>
+        internal MergeQueueBranchCleanup BranchCleanup { get; }
+
+        /// <summary>Entry host resolution (R17-3.2).</summary>
+        internal MergeQueueHostResolver Hosts { get; }
+
+        /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
+        internal ConcurrentDictionary<string, byte> ActiveIntegrationBranches => _ActiveIntegrationBranches;
+
+        /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
+        internal DatabaseDriver Database => _Database;
+
+        /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
+        internal IGitService Git => _Git;
+
+        /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
+        internal static string IntegrationBranchPrefix => _IntegrationBranchPrefix;
+
+        /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
+        internal LoggingModule Logging => _Logging;
+
+        /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
+        internal static TimeSpan OperationTimeout => _OperationTimeout;
+
+        /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
+        internal ArmadaSettings Settings => _Settings;
+
+        #endregion
 
         #region Private-Members
 
@@ -125,6 +161,10 @@ namespace Armada.Core.Services
             Transitions = new MissionTransitions(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Git = git ?? throw new ArgumentNullException(nameof(git));
+            Batches = new MergeQueueBatchLander(this);
+            GitRunner = new MergeQueueGitRunner(this);
+            BranchCleanup = new MergeQueueBranchCleanup(this);
+            Hosts = new MergeQueueHostResolver(this);
         }
 
         #endregion
@@ -281,7 +321,7 @@ namespace Armada.Core.Services
             if (entry.Status != MergeStatusEnum.Queued) return null;
 
             _Logging.Debug(_Header + "processing single entry " + entryId);
-            MergeQueueHost? host = await ResolveEntryHostAsync(entry, new MergeQueuePass(DateTime.UtcNow), token).ConfigureAwait(false);
+            MergeQueueHost? host = await Hosts.ResolveEntryHostAsync(entry, new MergeQueuePass(DateTime.UtcNow), token).ConfigureAwait(false);
             if (host != null) await ProcessResolvedEntryAsync(entry, host, new MergeQueueGroupState(), token).ConfigureAwait(false);
 
             // Re-read from DB to get updated state
@@ -321,7 +361,7 @@ namespace Armada.Core.Services
             // Clean up the entry's branch only when its work is in the target branch. A Failed entry (and a Cancelled one
             // that never landed) keeps its branch locally and on the remote: in a Harbor's repository, which is often the
             // user's own checkout, it can be the only copy of the mission's work.
-            await CleanupEntryBranchAsync(entry, token).ConfigureAwait(false);
+            await BranchCleanup.CleanupEntryBranchAsync(entry, token).ConfigureAwait(false);
 
             if (!String.IsNullOrEmpty(tenantId))
                 await _Database.MergeEntries.DeleteAsync(tenantId, entryId, token).ConfigureAwait(false);
@@ -446,11 +486,11 @@ namespace Armada.Core.Services
 
             try
             {
-                Dock? dock = await FindBranchDockAsync(entry, mission, token).ConfigureAwait(false);
-                if (IsWaitingOnHarbor(dock)) return mismatch;
-                MergeQueueHost? host = await ResolveHostAsync(entry, dock, token).ConfigureAwait(false);
+                Dock? dock = await Hosts.FindBranchDockAsync(entry, mission, token).ConfigureAwait(false);
+                if (Hosts.IsWaitingOnHarbor(dock)) return mismatch;
+                MergeQueueHost? host = await Hosts.ResolveHostAsync(entry, dock, token).ConfigureAwait(false);
                 if (host == null) return mismatch;
-                bool? merged = await IsBranchMergedAsync(host, entry.BranchName, entry.TargetBranch, false, token).ConfigureAwait(false);
+                bool? merged = await GitRunner.IsBranchMergedAsync(host, entry.BranchName, entry.TargetBranch, false, token).ConfigureAwait(false);
                 if (merged == true)
                 {
                     return "Branch " + entry.BranchName + " is already contained in " + entry.TargetBranch
@@ -555,7 +595,7 @@ namespace Armada.Core.Services
                     if (index >= entries.Count) return;
                     entry = entries[index++];
                     if (!await RenewLeaseAsync(entry, token).ConfigureAwait(false)) return;
-                    host = await ResolveEntryHostAsync(entry, pass, token).ConfigureAwait(false);
+                    host = await Hosts.ResolveEntryHostAsync(entry, pass, token).ConfigureAwait(false);
                 }
 
                 if (host == null) continue;
@@ -572,9 +612,9 @@ namespace Armada.Core.Services
                 {
                     MergeEntry next = entries[index++];
                     if (!await RenewLeaseAsync(next, token).ConfigureAwait(false)) return;
-                    MergeQueueHost? nextHost = await ResolveEntryHostAsync(next, pass, token).ConfigureAwait(false);
+                    MergeQueueHost? nextHost = await Hosts.ResolveEntryHostAsync(next, pass, token).ConfigureAwait(false);
                     if (nextHost == null) continue;
-                    if (CanJoinBatch(entry, host, next, nextHost))
+                    if (MergeQueueBatchLander.CanJoinBatch(entry, host, next, nextHost))
                     {
                         batch.Add(next);
                         continue;
@@ -586,7 +626,7 @@ namespace Armada.Core.Services
                 }
 
                 if (batch.Count == 1) await ProcessResolvedEntryAsync(entry, host, state, token).ConfigureAwait(false);
-                else await ProcessBatchAsync(batch, host, state, token).ConfigureAwait(false);
+                else await Batches.ProcessBatchAsync(batch, host, state, token).ConfigureAwait(false);
             }
         }
 
@@ -600,79 +640,17 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Resolve where a merge entry is processed. An entry that has to wait (its parent has not landed, or its
-        /// Harbor is away) is left Queued with the reason, and one that cannot be processed at all is marked Failed
-        /// (and its mission LandingFailed); both return null.
-        /// </summary>
-        private async Task<MergeQueueHost?> ResolveEntryHostAsync(MergeEntry entry, MergeQueuePass pass, CancellationToken token)
-        {
-            MergeQueueHost? host;
-            try
-            {
-                Mission? mission = await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
-                // A hierarchy child lands after its parent (section 7.4): its entry stays queued until the parent's
-                // terminal stage has landed.
-                string? parentWait = await ParentLandingWaitAsync(mission, token).ConfigureAwait(false);
-                if (parentWait != null)
-                {
-                    await WaitForHarborAsync(entry, parentWait, token).ConfigureAwait(false);
-                    return null;
-                }
-                Dock? dock = await FindBranchDockAsync(entry, mission, token).ConfigureAwait(false);
-                if (IsWaitingOnHarbor(dock))
-                {
-                    string waitReason = await HarborWaitReasonAsync(entry, dock!.HarborId!, dock.RepositoryPath, token).ConfigureAwait(false);
-                    await WaitForHarborAsync(entry, waitReason, token).ConfigureAwait(false);
-                    return null;
-                }
-
-                host = await ResolveHostAsync(entry, dock, token).ConfigureAwait(false);
-            }
-            catch (InvalidOperationException ex)
-            {
-                await FailUnprocessedAsync(entry, ex.Message, token).ConfigureAwait(false);
-                return null;
-            }
-
-            if (host == null)
-            {
-                await FailUnprocessedAsync(entry, "Unable to resolve repository path for vessel " + entry.VesselId, token).ConfigureAwait(false);
-                return null;
-            }
-
-            await PruneLeftoverIntegrationsAsync(host, pass, token).ConfigureAwait(false);
-            return host;
-        }
-
-        /// <summary>
         /// Process one resolved entry: fetch (once per group), merge, test, land. A push refused because the target
         /// moved requeues the entry and processes it again from a fresh fetch, at most
         /// <see cref="ArmadaSettings.MergeQueueRequeueLimit"/> times (RS-9.1).
         /// </summary>
-        private async Task ProcessResolvedEntryAsync(MergeEntry entry, MergeQueueHost host, MergeQueueGroupState state, CancellationToken token)
+        internal async Task ProcessResolvedEntryAsync(MergeEntry entry, MergeQueueHost host, MergeQueueGroupState state, CancellationToken token)
         {
             int requeues = 0;
             while (await ProcessEntryAsync(entry, host, state, requeues, token).ConfigureAwait(false)) requeues++;
         }
 
-        /// <summary>
-        /// Leave an entry Queued while the Harbor holding its branch is away, recording why on the entry. Logged and
-        /// stored only when the reason changes, so a long outage does not log on every pass.
-        /// </summary>
-        private async Task WaitForHarborAsync(MergeEntry entry, string reason, CancellationToken token)
-        {
-            if (entry.Status == MergeStatusEnum.Queued && String.Equals(entry.TestOutput, reason, StringComparison.Ordinal)) return;
-
-            _Logging.Info(_Header + "entry " + entry.Id + " stays queued: " + reason);
-            entry.Status = MergeStatusEnum.Queued;
-            entry.TestOutput = reason;
-            entry.TestExitCode = null;
-            entry.TestStartedUtc = null;
-            entry.CompletedUtc = null;
-            if (!await _Database.MergeEntries.TryUpdateIfUnchangedAsync(entry, entry.LastUpdateUtc, token).ConfigureAwait(false)) return;
-        }
-
-        private async Task FailUnprocessedAsync(MergeEntry entry, string reason, CancellationToken token)
+        internal async Task FailUnprocessedAsync(MergeEntry entry, string reason, CancellationToken token)
         {
             _Logging.Warn(_Header + "cannot process " + entry.Id + ": " + reason);
             entry.Status = MergeStatusEnum.Failed;
@@ -712,17 +690,17 @@ namespace Armada.Core.Services
 
             try
             {
-                await CreateIntegrationWorktreeAsync(host, state, integrationPath, integrationBranch, entry.TargetBranch, token).ConfigureAwait(false);
+                await GitRunner.CreateIntegrationWorktreeAsync(host, state, integrationPath, integrationBranch, entry.TargetBranch, token).ConfigureAwait(false);
 
                 // Record the target commit this entry integrates against, then merge the entry's branch.
-                targetCommit = await ResolveHeadAsync(host, integrationPath).ConfigureAwait(false);
+                targetCommit = await GitRunner.ResolveHeadAsync(host, integrationPath).ConfigureAwait(false);
                 step = MergeQueueFailureStepEnum.Merge;
-                string landingRef = await LandingRefAsync(entry, token).ConfigureAwait(false);
+                string landingRef = await GitRunner.LandingRefAsync(entry, token).ConfigureAwait(false);
                 string? landedCommit = await AlreadyLandedCommitAsync(entry, host, integrationPath, landingRef, token).ConfigureAwait(false);
                 if (landedCommit != null)
                 {
                     await CompleteAlreadyLandedAsync(entry, landedCommit, token).ConfigureAwait(false);
-                    await CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
+                    await GitRunner.CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
                     return false;
                 }
 
@@ -730,7 +708,7 @@ namespace Armada.Core.Services
                 if (!merge.Merged)
                 {
                     if (await FailMergeAsync(entry, merge, targetCommit, token).ConfigureAwait(false))
-                        await CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
+                        await GitRunner.CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
                     return false;
                 }
                 step = MergeQueueFailureStepEnum.Verification;
@@ -739,22 +717,22 @@ namespace Armada.Core.Services
                 string verifiedCommit = await VerifyIntegrationAsync(entry, host, integrationPath, token).ConfigureAwait(false);
 
                 step = MergeQueueFailureStepEnum.Publication;
-                await HostGit(host).ValidatePublishedAncestryAsync(integrationPath, host.RepoPath, entry.TargetBranch, verifiedCommit, token).ConfigureAwait(false);
+                await Hosts.HostGit(host).ValidatePublishedAncestryAsync(integrationPath, host.RepoPath, entry.TargetBranch, verifiedCommit, token).ConfigureAwait(false);
                 // Publish the verified SHA itself; a mutable branch ref is not verification evidence.
                 bool requeued = await LandEntryAsync(entry, host, verifiedCommit, targetCommit, state, requeues, token).ConfigureAwait(false);
 
                 // Cleanup
-                await CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
+                await GitRunner.CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
                 return requeued;
             }
             catch (Exception ex)
             {
-                if (HarborGone(host))
+                if (Hosts.HarborGone(host))
                 {
                     // The Harbor went away mid-run: the work is not lost and nothing is wrong with the branch. Queue the
                     // entry again; the integration worktree left on the Harbor is pruned on the next pass there.
                     _Logging.Warn(_Header + "Harbor " + host.HarborId + " disconnected while processing " + entryTag + ": " + ex.Message);
-                    await WaitForHarborAsync(entry, await HarborWaitReasonAsync(entry, host.HarborId!, host.RepoPath, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                    await Hosts.WaitForHarborAsync(entry, await Hosts.HarborWaitReasonAsync(entry, host.HarborId!, host.RepoPath, token).ConfigureAwait(false), token).ConfigureAwait(false);
                     return false;
                 }
 
@@ -765,7 +743,7 @@ namespace Armada.Core.Services
                 if (!await _Database.MergeEntries.TryUpdateIfUnchangedAsync(entry, entry.LastUpdateUtc, token).ConfigureAwait(false)) return false;
 
                 // Best-effort cleanup
-                await CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
+                await GitRunner.CleanupWorktreeAsync(host, repoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
                 MergeQueueFailure failure = NewFailure(entry, step, FailureKindMapper.FromMergeQueueException(step, ex),
                     "Merge queue entry " + entry.Id + ": " + ex.Message, targetCommit);
                 await ReconcileMissionStatusAsync(entry.MissionId, MissionStatusEnum.LandingFailed, failure.Reason, token, entry.TenantId, failure, ex).ConfigureAwait(false);
@@ -781,7 +759,7 @@ namespace Armada.Core.Services
         /// Record a failed merge of the entry's branch into the integration worktree: the entry is Failed and its mission
         /// LandingFailed with the conflict or merge failure. Returns false when the entry changed meanwhile.
         /// </summary>
-        private async Task<bool> FailMergeAsync(MergeEntry entry, MergeQueueMergeResult merge, string? targetCommit, CancellationToken token)
+        internal async Task<bool> FailMergeAsync(MergeEntry entry, MergeQueueMergeResult merge, string? targetCommit, CancellationToken token)
         {
             MissionFailureKindEnum mergeKind = FailureKindMapper.FromMergeResult(merge.ConflictedFiles.Count);
             string files = merge.ConflictedFiles.Count > 0 ? " in: " + String.Join(", ", merge.ConflictedFiles) : "";
@@ -806,7 +784,7 @@ namespace Armada.Core.Services
         /// Run the landing checks against the integration worktree's HEAD and return the verified commit.
         /// </summary>
         /// <exception cref="LandingVerificationException">Thrown when a check fails, times out, or changes the tree.</exception>
-        private async Task<string> VerifyIntegrationAsync(MergeEntry entry, MergeQueueHost host, string integrationPath, CancellationToken token)
+        internal async Task<string> VerifyIntegrationAsync(MergeEntry entry, MergeQueueHost host, string integrationPath, CancellationToken token)
         {
             string? explicitCommand = entry.TestCommand ?? _Settings.MergeQueueTestCommand;
             Vessel? vessel = String.IsNullOrEmpty(entry.VesselId) ? null : await _Database.Vessels.ReadAsync(entry.VesselId, token).ConfigureAwait(false);
@@ -816,45 +794,12 @@ namespace Armada.Core.Services
             // The Armada integration gate also applies when an operator supplies a shorter command.
             if (LandingVerification.Commands(null, vessel).Contains(LandingVerification.ArmadaCommand) && !checks.Contains(LandingVerification.ArmadaCommand))
                 checks.Add(LandingVerification.ArmadaCommand);
-            return await LandingVerification.VerifyAsync(_Database, HostGit(host),
+            return await LandingVerification.VerifyAsync(_Database, Hosts.HostGit(host),
                 host.Commands ?? LocalVerificationCommands ?? new LocalHostCommandExecutor(), integrationPath, host.IsWindows, checks,
                 Math.Min(10, _Settings.StageCheckTimeoutMinutes), entry: entry, token: token).ConfigureAwait(false);
         }
 
-        private IGitService HostGit(MergeQueueHost host)
-        {
-            return host.Commands == null ? new GitService(_Logging) : new GitService(_Logging, host.Commands);
-        }
-
-        /// <summary>
-        /// Build an integration worktree from the target branch, fetching the repository first only when this group has
-        /// not fetched it yet in this pass (RS-9.3).
-        /// </summary>
-        private async Task CreateIntegrationWorktreeAsync(MergeQueueHost host, MergeQueueGroupState state, string integrationPath, string integrationBranch, string targetBranch, CancellationToken token)
-        {
-            bool fetch = state.NeedsFetch(host);
-            if (host.IsHarbor)
-            {
-                // The Harbor's repository is often the user's own checkout: leave its branches alone and build the
-                // integration worktree straight from the remote's target branch.
-                if (fetch) await RunGitAsync(host, host.RepoPath, token, "fetch", "origin").ConfigureAwait(false);
-                if (fetch) MarkFetched(host, state);
-                await RunGitAsync(host, host.RepoPath, token, "worktree", "add", "-b", integrationBranch, integrationPath, "origin/" + targetBranch).ConfigureAwait(false);
-                return;
-            }
-
-            if (fetch)
-            {
-                // Fetch latest so the target branch ref is up to date
-                await _Git.FetchAsync(host.RepoPath, token).ConfigureAwait(false);
-                MarkFetched(host, state);
-            }
-
-            // Create a temporary worktree from the current target branch, without fetching again.
-            await _Git.CreateWorktreeFromFetchedRefsAsync(host.RepoPath, integrationPath, integrationBranch, targetBranch, token).ConfigureAwait(false);
-        }
-
-        private void MarkFetched(MergeQueueHost host, MergeQueueGroupState state)
+        internal void MarkFetched(MergeQueueHost host, MergeQueueGroupState state)
         {
             state.MarkFetched(host);
             Interlocked.Increment(ref _Fetches);
@@ -866,18 +811,18 @@ namespace Armada.Core.Services
         /// (<c>merge-base --is-ancestor</c> exits 1) the target moved and the push was not a fast-forward.
         /// </summary>
         /// <exception cref="TimeoutException">Thrown when git does not finish in time.</exception>
-        private async Task<MergeQueuePushResult> PushVerifiedAsync(MergeQueueHost host, string verifiedCommit, string targetBranch, CancellationToken token)
+        internal async Task<MergeQueuePushResult> PushVerifiedAsync(MergeQueueHost host, string verifiedCommit, string targetBranch, CancellationToken token)
         {
             MergeQueuePushResult result = new MergeQueuePushResult();
-            HostCommandResult push = await RunGitCaptureAsync(host, host.RepoPath, token, "push", "origin", verifiedCommit + ":refs/heads/" + targetBranch).ConfigureAwait(false);
+            HostCommandResult push = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "push", "origin", verifiedCommit + ":refs/heads/" + targetBranch).ConfigureAwait(false);
             if (push.ExitCode == 0) return result;
 
             result.Outcome = MergeQueuePushOutcomeEnum.Rejected;
             result.Message = (push.StandardError ?? "").Trim();
             string trackingRef = "refs/remotes/origin/" + targetBranch;
-            HostCommandResult fetch = await RunGitCaptureAsync(host, host.RepoPath, token, "fetch", "origin", "+refs/heads/" + targetBranch + ":" + trackingRef).ConfigureAwait(false);
+            HostCommandResult fetch = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "fetch", "origin", "+refs/heads/" + targetBranch + ":" + trackingRef).ConfigureAwait(false);
             if (fetch.ExitCode != 0) return result;
-            HostCommandResult contained = await RunGitCaptureAsync(host, host.RepoPath, token, "merge-base", "--is-ancestor", trackingRef, verifiedCommit).ConfigureAwait(false);
+            HostCommandResult contained = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "merge-base", "--is-ancestor", trackingRef, verifiedCommit).ConfigureAwait(false);
             if (contained.ExitCode == 1) result.Outcome = MergeQueuePushOutcomeEnum.NonFastForward;
             return result;
         }
@@ -886,7 +831,7 @@ namespace Armada.Core.Services
         /// Put an entry whose push was not a fast-forward back in the queue, to be integrated again from a fresh fetch.
         /// Returns false when the entry changed meanwhile.
         /// </summary>
-        private async Task<bool> RequeueAfterTargetMovedAsync(MergeEntry entry, MergeQueueHost host, MergeQueueGroupState state, int requeues, CancellationToken token)
+        internal async Task<bool> RequeueAfterTargetMovedAsync(MergeEntry entry, MergeQueueHost host, MergeQueueGroupState state, int requeues, CancellationToken token)
         {
             state.MarkStale(host);
             int limit = _Settings.MergeQueueRequeueLimit;
@@ -915,7 +860,7 @@ namespace Armada.Core.Services
             return true;
         }
 
-        private async Task FailLandingAsync(MergeEntry entry, string reason, Exception? exception, string? targetCommit, CancellationToken token)
+        internal async Task FailLandingAsync(MergeEntry entry, string reason, Exception? exception, string? targetCommit, CancellationToken token)
         {
             entry.Status = MergeStatusEnum.Failed;
             entry.TestOutput = reason;
@@ -941,12 +886,12 @@ namespace Armada.Core.Services
             {
                 push = await PushVerifiedAsync(host, verifiedCommit, entry.TargetBranch, token).ConfigureAwait(false);
             }
-            catch (Exception ex) when (HarborGone(host))
+            catch (Exception ex) when (Hosts.HarborGone(host))
             {
                 // Whether the push reached the remote is unknown. Processing the entry again is safe: an already merged
                 // branch merges as a no-op and the push then changes nothing.
                 _Logging.Warn(_Header + "Harbor " + host.HarborId + " disconnected while landing " + entry.Id + ": " + ex.Message);
-                await WaitForHarborAsync(entry, await HarborWaitReasonAsync(entry, host.HarborId!, host.RepoPath, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                await Hosts.WaitForHarborAsync(entry, await Hosts.HarborWaitReasonAsync(entry, host.HarborId!, host.RepoPath, token).ConfigureAwait(false), token).ConfigureAwait(false);
                 return false;
             }
             catch (Exception ex)
@@ -976,7 +921,7 @@ namespace Armada.Core.Services
 
         // The entry must still be the one this run marked Testing, and its mission must still await this landing; the
         // mission records the verified commit before the push.
-        private async Task<bool> PrepareLandingAsync(MergeEntry entry, string verifiedCommit, CancellationToken token)
+        internal async Task<bool> PrepareLandingAsync(MergeEntry entry, string verifiedCommit, CancellationToken token)
         {
             MergeEntry? currentEntry = await _Database.MergeEntries.ReadAsync(entry.Id, token).ConfigureAwait(false);
             if (currentEntry?.Status != MergeStatusEnum.Testing || currentEntry.LastUpdateUtc != entry.LastUpdateUtc) return false;
@@ -995,7 +940,7 @@ namespace Armada.Core.Services
             return true;
         }
 
-        private async Task CompleteLandedEntryAsync(MergeEntry entry, CancellationToken token)
+        internal async Task CompleteLandedEntryAsync(MergeEntry entry, CancellationToken token)
         {
             CrashPoints.Hit(CrashPointNames.MergeQueuePushed);
             entry.Status = MergeStatusEnum.Landed;
@@ -1116,42 +1061,27 @@ namespace Armada.Core.Services
             return true;
         }
 
-        // The parent's entry of a ContinueParent chain lands the commit its handoff produced, not the shared branch head,
-        // which may already carry the child's unfinished work. Any other entry lands its branch.
-        private async Task<string> LandingRefAsync(MergeEntry entry, CancellationToken token)
-        {
-            Mission? mission = await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
-            if (mission == null || String.IsNullOrWhiteSpace(mission.CommitHash) || String.IsNullOrEmpty(mission.VoyageId)) return entry.BranchName;
-            List<Mission> voyage = await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false);
-            bool shared = voyage.Any(m => m.Id != mission.Id && m.BranchStrategy == MissionBranchStrategyEnum.ContinueParent
-                && String.Equals(m.BranchName, entry.BranchName, StringComparison.Ordinal)
-                && m.Status != MissionStatusEnum.Complete && m.Status != MissionStatusEnum.Cancelled && m.Status != MissionStatusEnum.Failed);
-            if (!shared) return entry.BranchName;
-            _Logging.Info(_Header + "entry " + entry.Id + " lands mission commit " + mission.CommitHash + " instead of " + entry.BranchName + ", which a continuing child shares");
-            return mission.CommitHash!;
-        }
-
         // A branch deleted after its work landed leaves nothing to merge: when the entry lands its branch, the branch is in
         // neither refs/heads nor refs/remotes/origin, and the mission's recorded commit is already in the target (the
         // integration worktree HEAD), that commit is returned. Null in every other case, which keeps the normal merge.
-        private async Task<string?> AlreadyLandedCommitAsync(MergeEntry entry, MergeQueueHost host, string integrationPath, string landingRef, CancellationToken token)
+        internal async Task<string?> AlreadyLandedCommitAsync(MergeEntry entry, MergeQueueHost host, string integrationPath, string landingRef, CancellationToken token)
         {
             if (String.IsNullOrEmpty(entry.BranchName) || !String.Equals(landingRef, entry.BranchName, StringComparison.Ordinal)) return null;
             Mission? mission = await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
             string? commit = mission?.CommitHash?.Trim();
             if (String.IsNullOrEmpty(commit)) return null;
 
-            HostCommandResult local = await RunGitCaptureAsync(host, host.RepoPath, token, "show-ref", "--verify", "--quiet", "refs/heads/" + entry.BranchName).ConfigureAwait(false);
+            HostCommandResult local = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "show-ref", "--verify", "--quiet", "refs/heads/" + entry.BranchName).ConfigureAwait(false);
             if (local.ExitCode != 1) return null;
-            HostCommandResult remote = await RunGitCaptureAsync(host, host.RepoPath, token, "show-ref", "--verify", "--quiet", "refs/remotes/origin/" + entry.BranchName).ConfigureAwait(false);
+            HostCommandResult remote = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "show-ref", "--verify", "--quiet", "refs/remotes/origin/" + entry.BranchName).ConfigureAwait(false);
             if (remote.ExitCode != 1) return null;
 
-            HostCommandResult ancestor = await RunGitCaptureAsync(host, integrationPath, token, "merge-base", "--is-ancestor", commit, "HEAD").ConfigureAwait(false);
+            HostCommandResult ancestor = await GitRunner.RunGitCaptureAsync(host, integrationPath, token, "merge-base", "--is-ancestor", commit, "HEAD").ConfigureAwait(false);
             return ancestor.ExitCode == 0 ? commit : null;
         }
 
         // Record an entry whose commit is already on the target as Landed and complete its mission, as a normal landing does.
-        private async Task CompleteAlreadyLandedAsync(MergeEntry entry, string landedCommit, CancellationToken token)
+        internal async Task CompleteAlreadyLandedAsync(MergeEntry entry, string landedCommit, CancellationToken token)
         {
             entry.Status = MergeStatusEnum.Landed;
             entry.TestOutput = "Branch " + entry.BranchName + " no longer exists, but mission commit " + landedCommit
@@ -1166,7 +1096,7 @@ namespace Armada.Core.Services
                 "Commit " + landedCommit + " was already on " + entry.TargetBranch + " (merge queue entry " + entry.Id + ")", token, entry.TenantId).ConfigureAwait(false);
         }
 
-        private async Task<string?> ParentLandingWaitAsync(Mission? mission, CancellationToken token)
+        internal async Task<string?> ParentLandingWaitAsync(Mission? mission, CancellationToken token)
         {
             if (mission == null || String.IsNullOrEmpty(mission.ParentMissionId)) return null;
             Mission? parent = await ReadMissionAsync(mission.ParentMissionId, mission.TenantId, token).ConfigureAwait(false);
@@ -1185,11 +1115,11 @@ namespace Armada.Core.Services
             return "WaitingForParentLanding: parent mission '" + parent.Title + "' (" + terminal.Id + ") is " + terminal.Status + "; this entry lands after it.";
         }
 
-        private async Task<MergeQueueMergeResult> MergeBranchAsync(MergeQueueHost host, string worktreePath, string branchName, CancellationToken token)
+        internal async Task<MergeQueueMergeResult> MergeBranchAsync(MergeQueueHost host, string worktreePath, string branchName, CancellationToken token)
         {
             try
             {
-                await RunGitAsync(host, worktreePath, token, "merge", "--no-ff", branchName).ConfigureAwait(false);
+                await GitRunner.RunGitAsync(host, worktreePath, token, "merge", "--no-ff", branchName).ConfigureAwait(false);
                 return new MergeQueueMergeResult { Merged = true };
             }
             catch (TimeoutException)
@@ -1199,12 +1129,12 @@ namespace Armada.Core.Services
             catch (InvalidOperationException ex) when (host.IsHarbor)
             {
                 // The branch was pushed and then removed locally: merge the pushed copy. Decide from the refs, not the git message.
-                bool localMissing = !await RefResolvesAsync(host, "refs/heads/" + branchName, token).ConfigureAwait(false);
-                if (!localMissing || !await RefResolvesAsync(host, "refs/remotes/origin/" + branchName, token).ConfigureAwait(false))
+                bool localMissing = !await GitRunner.RefResolvesAsync(host, "refs/heads/" + branchName, token).ConfigureAwait(false);
+                if (!localMissing || !await GitRunner.RefResolvesAsync(host, "refs/remotes/origin/" + branchName, token).ConfigureAwait(false))
                     return await ConcludeFailedMergeAsync(host, worktreePath, ex.Message, token).ConfigureAwait(false);
                 try
                 {
-                    await RunGitAsync(host, worktreePath, token, "merge", "--no-ff", "origin/" + branchName).ConfigureAwait(false);
+                    await GitRunner.RunGitAsync(host, worktreePath, token, "merge", "--no-ff", "origin/" + branchName).ConfigureAwait(false);
                     return new MergeQueueMergeResult { Merged = true };
                 }
                 catch (Exception ex2) when (ex2 is not OperationCanceledException)
@@ -1223,41 +1153,12 @@ namespace Armada.Core.Services
             // Read the conflicted files before the merge is resolved or aborted: afterwards git no longer reports them.
             MergeQueueMergeResult result = new MergeQueueMergeResult();
             result.Message = message;
-            result.ConflictedFiles = await ReadConflictedFilesAsync(host, worktreePath).ConfigureAwait(false);
+            result.ConflictedFiles = await GitRunner.ReadConflictedFilesAsync(host, worktreePath).ConfigureAwait(false);
             if (await ChangelogLandingConflict.TryResolveAsync(host.Commands ?? new LocalHostCommandExecutor(), worktreePath, host.IsWindows, token).ConfigureAwait(false))
                 return new MergeQueueMergeResult { Merged = true };
-            try { await RunGitAsync(host, worktreePath, token, "merge", "--abort").ConfigureAwait(false); }
+            try { await GitRunner.RunGitAsync(host, worktreePath, token, "merge", "--abort").ConfigureAwait(false); }
             catch { }
             return result;
-        }
-
-        private async Task<List<string>> ReadConflictedFilesAsync(MergeQueueHost host, string worktreePath)
-        {
-            try
-            {
-                HostCommandResult listing = await RunGitCaptureAsync(host, worktreePath, CancellationToken.None, "diff", "--name-only", "-z", "--diff-filter=U").ConfigureAwait(false);
-                if (listing.ExitCode == 0) return GitMachineOutputParser.ParsePathListZ(listing.StandardOutput);
-            }
-            catch (Exception ex)
-            {
-                _Logging.Debug(_Header + "unable to list conflicted files in " + worktreePath + ": " + ex.Message);
-            }
-            return new List<string>();
-        }
-
-        private async Task<string?> ResolveHeadAsync(MergeQueueHost host, string worktreePath)
-        {
-            try
-            {
-                HostCommandResult head = await RunGitCaptureAsync(host, worktreePath, CancellationToken.None, "rev-parse", "HEAD").ConfigureAwait(false);
-                string sha = (head.StandardOutput ?? "").Trim();
-                return head.ExitCode == 0 && sha.Length > 0 ? sha : null;
-            }
-            catch (Exception ex)
-            {
-                _Logging.Debug(_Header + "unable to resolve the integration base in " + worktreePath + ": " + ex.Message);
-                return null;
-            }
         }
 
         private static MergeQueueFailure NewFailure(MergeEntry entry, MergeQueueFailureStepEnum step, MissionFailureKindEnum kind, string reason, string? targetCommit)
@@ -1274,730 +1175,12 @@ namespace Armada.Core.Services
             return failure;
         }
 
-        /// <summary>
-        /// Run git on the host and return its result without treating a nonzero exit as an error.
-        /// </summary>
-        /// <exception cref="TimeoutException">Thrown when git does not finish in time.</exception>
-        private async Task<HostCommandResult> RunGitCaptureAsync(MergeQueueHost host, string workingDir, CancellationToken token, params string[] args)
-        {
-            string display = String.Join(" ", args);
-            if (host.IsHarbor)
-            {
-                HostCommandResult result = await host.Commands!.RunAsync(new HostCommandRequest
-                {
-                    Executable = "git",
-                    WorkingDirectory = workingDir,
-                    Arguments = new List<string>(args),
-                    TimeoutMs = (int)_OperationTimeout.TotalMilliseconds,
-                    Label = "Merge queue: git " + (args.Length > 0 ? args[0] : "")
-                }, token).ConfigureAwait(false);
-                if (result.TimedOut)
-                    throw new TimeoutException("git " + display + " timed out after " + _OperationTimeout.TotalSeconds.ToString("0") + "s on Harbor " + host.HarborId);
-                return result;
-            }
-
-            ProcessStartInfo startInfo = new ProcessStartInfo
-            {
-                FileName = "git",
-                WorkingDirectory = workingDir,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-            GitProcessEnvironment.Apply(startInfo);
-            foreach (string arg in args) startInfo.ArgumentList.Add(arg);
-
-            using (CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token))
-            {
-                cts.CancelAfter(_OperationTimeout);
-                using (Process process = new Process { StartInfo = startInfo })
-                {
-                    process.Start();
-                    try
-                    {
-                        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync(cts.Token);
-                        Task<string> stderrTask = process.StandardError.ReadToEndAsync(cts.Token);
-                        await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
-                        HostCommandResult local = new HostCommandResult();
-                        local.ExitCode = process.ExitCode;
-                        local.StandardOutput = await stdoutTask.ConfigureAwait(false);
-                        local.StandardError = await stderrTask.ConfigureAwait(false);
-                        return local;
-                    }
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
-                    {
-                        try { process.Kill(entireProcessTree: true); } catch { }
-                        throw new TimeoutException("git " + display + " timed out after " +
-                            _OperationTimeout.TotalSeconds.ToString("0") + "s and was killed");
-                    }
-                }
-            }
-        }
-
-        private async Task RunGitAsync(MergeQueueHost host, string workingDir, CancellationToken token, params string[] args)
-        {
-            if (!host.IsHarbor)
-            {
-                await RunGitAsync(workingDir, token, args).ConfigureAwait(false);
-                return;
-            }
-
-            HostCommandResult result = await host.Commands!.RunAsync(new HostCommandRequest
-            {
-                Executable = "git",
-                WorkingDirectory = workingDir,
-                Arguments = new List<string>(args),
-                TimeoutMs = (int)_OperationTimeout.TotalMilliseconds,
-                Label = "Merge queue: git " + (args.Length > 0 ? args[0] : "")
-            }, token).ConfigureAwait(false);
-            string display = String.Join(" ", args);
-            if (result.TimedOut)
-                throw new TimeoutException("git " + display + " timed out after " + _OperationTimeout.TotalSeconds.ToString("0") + "s on Harbor " + host.HarborId);
-            if (result.ExitCode != 0)
-                throw new InvalidOperationException("git " + display + " failed on Harbor " + host.HarborId + ": " + (result.StandardError ?? "").Trim());
-        }
-
-        private async Task RunGitAsync(string workingDir, CancellationToken token, params string[] args)
-        {
-            ProcessStartInfo startInfo = new ProcessStartInfo
-            {
-                FileName = "git",
-                WorkingDirectory = workingDir,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-            GitProcessEnvironment.Apply(startInfo);
-
-            foreach (string arg in args)
-            {
-                startInfo.ArgumentList.Add(arg);
-            }
-
-            string argsDisplay = String.Join(" ", args);
-
-            using (CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token))
-            {
-                cts.CancelAfter(_OperationTimeout);
-                using (Process process = new Process { StartInfo = startInfo })
-                {
-                    process.Start();
-                    try
-                    {
-                        Task<string> stderrTask = process.StandardError.ReadToEndAsync(cts.Token);
-                        await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
-                        string stderr = await stderrTask.ConfigureAwait(false);
-
-                        if (process.ExitCode != 0)
-                        {
-                            throw new InvalidOperationException("git " + argsDisplay + " failed: " + stderr);
-                        }
-                    }
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
-                    {
-                        try { process.Kill(entireProcessTree: true); } catch { }
-                        throw new TimeoutException("git " + argsDisplay + " timed out after " +
-                            _OperationTimeout.TotalSeconds.ToString("0") + "s and was killed");
-                    }
-                }
-            }
-        }
-
-        private async Task CleanupWorktreeAsync(MergeQueueHost host, string repoPath, string worktreePath, string integrationBranch, CancellationToken token)
-        {
-            if (!host.IsHarbor)
-            {
-                try
-                {
-                    await _Git.RemoveWorktreeAsync(worktreePath, token).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _Logging.Warn(_Header + "cleanup error for " + worktreePath + ": " + ex.ToString());
-                }
-
-                return;
-            }
-
-            try
-            {
-                await RunGitAsync(host, repoPath, token, "worktree", "remove", "--force", worktreePath).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _Logging.Warn(_Header + "cleanup error for " + worktreePath + " on Harbor " + host.HarborId + ": " + ex.Message);
-            }
-
-            try
-            {
-                await RunGitAsync(host, repoPath, token, "branch", "-D", integrationBranch).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _Logging.Debug(_Header + "integration branch " + integrationBranch + " not deleted on Harbor " + host.HarborId + ": " + ex.Message);
-            }
-        }
-
-        /// <summary>
-        /// Where an entry is processed: the Harbor whose dock produced the branch, else the Admiral's clone. Null when
-        /// the vessel cannot be found. Callers check <see cref="IsWaitingOnHarbor"/> first.
-        /// </summary>
-        /// <exception cref="InvalidOperationException">Thrown when the Admiral has no clone of the vessel.</exception>
-        private async Task<MergeQueueHost?> ResolveHostAsync(MergeEntry entry, Dock? dock, CancellationToken token)
-        {
-            if (dock != null && DockHosts != null && DockHostResolver.IsHarborDock(dock))
-            {
-                string harborId = dock.HarborId!;
-                if (DockHosts.Harbors == null || !DockHosts.Harbors.IsConnected(harborId))
-                    throw new InvalidOperationException(await HarborWaitReasonAsync(entry, harborId, dock.RepositoryPath, token).ConfigureAwait(false));
-
-                Harbor? harbor = await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
-                DockHost dockHost = DockHosts.ForDock(dock);
-                string worktreePath = dock.WorktreePath ?? dock.RepositoryPath!;
-                int cut = Math.Max(worktreePath.LastIndexOf('/'), worktreePath.LastIndexOf('\\'));
-                string integrationRoot = cut > 0 ? worktreePath.Substring(0, cut) : dock.RepositoryPath!;
-                bool windows = FleetActionShellCommandBuilder.IsWindowsPlatform(harbor?.OsPlatform);
-                return new MergeQueueHost(dock.RepositoryPath!, integrationRoot, harborId, dockHost.Commands, windows);
-            }
-
-            string? repoPath = await GetRepoPathAsync(entry, token).ConfigureAwait(false);
-            if (repoPath == null) return null;
-            if (!Directory.Exists(repoPath))
-                throw new InvalidOperationException("The Admiral has no clone of this vessel at " + repoPath
-                    + " (missions on it ran elsewhere, or none has run on this server yet), so the merge queue cannot process branch "
-                    + entry.BranchName + " here.");
-            return new MergeQueueHost(repoPath, Path.Combine(_Settings.DocksDirectory, "_merge-queue"), null, null, OperatingSystem.IsWindows());
-        }
-
-        /// <summary>
-        /// The dock that made the entry's branch: the most recent dock of the vessel on that branch (so a manual entry
-        /// without a mission, or a mission whose DockId was cleared, still finds the Harbor that holds the branch), else
-        /// the mission's own dock.
-        /// </summary>
-        private async Task<Dock?> FindBranchDockAsync(MergeEntry entry, Mission? mission, CancellationToken token)
-        {
-            string? vesselId = !String.IsNullOrEmpty(entry.VesselId) ? entry.VesselId : mission?.VesselId;
-            if (!String.IsNullOrEmpty(vesselId) && !String.IsNullOrEmpty(entry.BranchName))
-            {
-                List<Dock> docks = await _Database.Docks.EnumerateByVesselAsync(vesselId, token).ConfigureAwait(false);
-                Dock? latest = null;
-                foreach (Dock candidate in docks)
-                {
-                    if (!String.Equals(candidate.BranchName, entry.BranchName, StringComparison.Ordinal)) continue;
-                    if (latest == null || candidate.CreatedUtc >= latest.CreatedUtc) latest = candidate;
-                }
-
-                if (latest != null) return latest;
-            }
-
-            if (mission == null || String.IsNullOrEmpty(mission.DockId)) return null;
-            return await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
-        }
-
-        private async Task<Mission?> ReadMissionAsync(string? missionId, string? tenantId, CancellationToken token)
+        internal async Task<Mission?> ReadMissionAsync(string? missionId, string? tenantId, CancellationToken token)
         {
             if (String.IsNullOrEmpty(missionId)) return null;
             return !String.IsNullOrEmpty(tenantId)
                 ? await _Database.Missions.ReadAsync(tenantId, missionId, token).ConfigureAwait(false)
                 : await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Whether the branch is on a Harbor that is not connected right now (the entry then waits for it).
-        /// </summary>
-        private bool IsWaitingOnHarbor(Dock? dock)
-        {
-            if (dock == null || DockHosts == null || !DockHostResolver.IsHarborDock(dock)) return false;
-            return DockHosts.Harbors == null || !DockHosts.Harbors.IsConnected(dock.HarborId!);
-        }
-
-        /// <summary>
-        /// Whether a Harbor host has disconnected (always false for the Admiral's own host).
-        /// </summary>
-        private bool HarborGone(MergeQueueHost host)
-        {
-            if (!host.IsHarbor) return false;
-            return DockHosts?.Harbors == null || !DockHosts.Harbors.IsConnected(host.HarborId!);
-        }
-
-        private async Task<string> HarborWaitReasonAsync(MergeEntry entry, string harborId, string? repoPath, CancellationToken token)
-        {
-            string harborName = harborId;
-            try
-            {
-                Harbor? harbor = await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
-                if (harbor != null && !String.IsNullOrWhiteSpace(harbor.Name)) harborName = harbor.Name;
-            }
-            catch (Exception ex) when (!(ex is OperationCanceledException))
-            {
-                _Logging.Debug(_Header + "could not read Harbor " + harborId + ": " + ex.Message);
-            }
-
-            return "Waiting for Harbor " + harborName + " to reconnect: branch " + entry.BranchName + " is in its repository "
-                + (repoPath ?? "(unknown)") + ", and that Harbor is not connected. Start Harbor on that computer and connect it;"
-                + " the queue will retry this entry on its next pass.";
-        }
-
-        /// <summary>
-        /// Delete the entry's mission branch when git shows that its work is in the target branch.
-        /// A landed entry follows the vessel branch cleanup policy, or the global policy when the vessel
-        /// does not set one. None keeps both refs. LocalOnly deletes the local ref. LocalAndRemote deletes
-        /// both refs. A cancelled entry deletes both refs when git shows that the branch is merged. A failed
-        /// entry keeps its branch. Best effort: git problems are logged and the entry is still deleted.
-        /// </summary>
-        private async Task CleanupEntryBranchAsync(MergeEntry entry, CancellationToken token)
-        {
-            if (String.IsNullOrEmpty(entry.BranchName)) return;
-            if (entry.Status != MergeStatusEnum.Landed && entry.Status != MergeStatusEnum.Cancelled)
-            {
-                _Logging.Info(_Header + "keeping branch " + entry.BranchName + " of " + entry.Status + " entry " + entry.Id
-                    + ": its work has not landed, and the branch may be the only copy of it");
-                return;
-            }
-
-            MergeQueueHost? host;
-            try
-            {
-                Mission? mission = await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
-                Dock? dock = await FindBranchDockAsync(entry, mission, token).ConfigureAwait(false);
-                if (IsWaitingOnHarbor(dock))
-                {
-                    _Logging.Info(_Header + "keeping branch " + entry.BranchName + " of entry " + entry.Id + ": Harbor " + dock!.HarborId + " is not connected");
-                    return;
-                }
-
-                host = await ResolveHostAsync(entry, dock, token).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (!(ex is OperationCanceledException))
-            {
-                _Logging.Debug(_Header + "branch cleanup for " + entry.Id + " skipped: " + ex.Message);
-                return;
-            }
-
-            if (host == null) return;
-
-            bool? merged = null;
-            try
-            {
-                merged = await IsBranchMergedAsync(host, entry.BranchName, entry.TargetBranch, true, token).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (!(ex is OperationCanceledException))
-            {
-                _Logging.Debug(_Header + "could not check whether " + entry.BranchName + " is merged: " + ex.Message);
-            }
-
-            bool delete = entry.Status == MergeStatusEnum.Landed ? merged != false : merged == true;
-            if (!delete)
-            {
-                _Logging.Info(_Header + "keeping branch " + entry.BranchName + " of " + entry.Status + " entry " + entry.Id
-                    + ": it is not merged into " + entry.TargetBranch);
-                return;
-            }
-
-            bool deleteRemote = true;
-            if (entry.Status == MergeStatusEnum.Landed)
-            {
-                BranchCleanupPolicyEnum policy = await ResolveLandedBranchCleanupPolicyAsync(entry, token).ConfigureAwait(false);
-                if (policy == BranchCleanupPolicyEnum.None)
-                {
-                    _Logging.Info(_Header + "keeping branch " + entry.BranchName + " of landed entry " + entry.Id
-                        + ": branch cleanup policy is None");
-                    return;
-                }
-
-                deleteRemote = policy == BranchCleanupPolicyEnum.LocalAndRemote;
-            }
-
-            if (deleteRemote)
-            {
-                try
-                {
-                    await RunGitAsync(host, host.RepoPath, token, "push", "origin", "--delete", entry.BranchName).ConfigureAwait(false);
-                    _Logging.Debug(_Header + "deleted remote branch " + entry.BranchName);
-                }
-                catch (Exception ex) when (!(ex is OperationCanceledException))
-                {
-                    _Logging.Debug(_Header + "remote branch delete for " + entry.BranchName + " skipped: " + ex.Message);
-                }
-            }
-
-            try
-            {
-                await RunGitAsync(host, host.RepoPath, token, "branch", "-D", entry.BranchName).ConfigureAwait(false);
-                _Logging.Debug(_Header + "deleted local branch " + entry.BranchName);
-            }
-            catch (Exception ex) when (!(ex is OperationCanceledException))
-            {
-                _Logging.Debug(_Header + "local branch delete for " + entry.BranchName + " skipped: " + ex.Message);
-            }
-        }
-
-        /// <summary>
-        /// Vessel branch cleanup policy for a landed entry, or the global policy when the vessel does not set one.
-        /// </summary>
-        /// <param name="entry">Landed merge-queue entry.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>The policy that applies to the entry.</returns>
-        private async Task<BranchCleanupPolicyEnum> ResolveLandedBranchCleanupPolicyAsync(MergeEntry entry, CancellationToken token)
-        {
-            if (!String.IsNullOrEmpty(entry.VesselId))
-            {
-                Vessel? vessel = !String.IsNullOrEmpty(entry.TenantId)
-                    ? await _Database.Vessels.ReadAsync(entry.TenantId, entry.VesselId, token).ConfigureAwait(false)
-                    : await _Database.Vessels.ReadAsync(entry.VesselId, token).ConfigureAwait(false);
-                if (vessel != null && vessel.BranchCleanupPolicy.HasValue)
-                    return vessel.BranchCleanupPolicy.Value;
-            }
-
-            return _Settings.BranchCleanupPolicy;
-        }
-
-        /// <summary>
-        /// Whether a branch is contained in the target branch in the host's repository (checked against both the
-        /// remote-tracking and the local target). Null when the branch or the target cannot be found there.
-        /// </summary>
-        private async Task<bool?> IsBranchMergedAsync(MergeQueueHost host, string branchName, string targetBranch, bool fetch, CancellationToken token)
-        {
-            if (fetch)
-            {
-                HostCommandResult fetched = await RunGitCaptureAsync(host, host.RepoPath, token, "fetch", "--quiet", "origin").ConfigureAwait(false);
-                if (!fetched.Success) _Logging.Debug(_Header + "fetch before merged check failed in " + host.RepoPath + ": " + fetched.StandardError.Trim());
-            }
-
-            string? branchRef = null;
-            foreach (string candidate in new string[] { "refs/heads/" + branchName, "refs/remotes/origin/" + branchName })
-            {
-                if (await RefResolvesAsync(host, candidate, token).ConfigureAwait(false))
-                {
-                    branchRef = candidate;
-                    break;
-                }
-            }
-
-            if (branchRef == null) return null;
-
-            bool anyTarget = false;
-            foreach (string targetRef in new string[] { "refs/remotes/origin/" + targetBranch, "refs/heads/" + targetBranch })
-            {
-                if (!await RefResolvesAsync(host, targetRef, token).ConfigureAwait(false)) continue;
-                anyTarget = true;
-                HostCommandResult ancestor = await RunGitCaptureAsync(host, host.RepoPath, token, "merge-base", "--is-ancestor", branchRef, targetRef).ConfigureAwait(false);
-                if (ancestor.ExitCode == 0) return true;
-            }
-
-            return anyTarget ? false : (bool?)null;
-        }
-
-        private async Task<bool> RefResolvesAsync(MergeQueueHost host, string gitRef, CancellationToken token)
-        {
-            HostCommandResult result = await RunGitCaptureAsync(host, host.RepoPath, token, "rev-parse", "--verify", "--quiet", gitRef + "^{commit}").ConfigureAwait(false);
-            return result.Success;
-        }
-
-        /// <summary>
-        /// Remove integration worktrees and armada/merge-queue/* branches an earlier run left on this host (for example
-        /// when its Harbor disconnected mid-run, so the cleanup could not run): once per host per pass, skipping branches
-        /// in use by this instance, made during this pass, or belonging to an entry another instance is testing now.
-        /// </summary>
-        private async Task PruneLeftoverIntegrationsAsync(MergeQueueHost host, MergeQueuePass pass, CancellationToken token)
-        {
-            if (!pass.TryClaimPrune((host.HarborId ?? "admiral") + "|" + host.RepoPath)) return;
-
-            try
-            {
-                await RunGitCaptureAsync(host, host.RepoPath, token, "worktree", "prune").ConfigureAwait(false);
-
-                HostCommandResult listed = await RunGitCaptureAsync(host, host.RepoPath, token, "worktree", "list", "--porcelain").ConfigureAwait(false);
-                if (!listed.Success) return;
-
-                HashSet<string> stillCheckedOut = new HashSet<string>(StringComparer.Ordinal);
-                foreach (GitWorktreeEntry worktree in GitMachineOutputParser.ParseWorktreeList(listed.StandardOutput, false))
-                {
-                    string? branch = BranchFromRef(worktree.BranchRef);
-                    if (branch == null || !branch.StartsWith(_IntegrationBranchPrefix, StringComparison.Ordinal)) continue;
-                    if (!await IsLeftoverAsync(branch, pass, token).ConfigureAwait(false))
-                    {
-                        stillCheckedOut.Add(branch);
-                        continue;
-                    }
-
-                    HostCommandResult removed = await RunGitCaptureAsync(host, host.RepoPath, token, "worktree", "remove", "--force", worktree.Path).ConfigureAwait(false);
-                    if (removed.Success) _Logging.Info(_Header + "removed leftover integration worktree " + worktree.Path + (host.IsHarbor ? " on Harbor " + host.HarborId : ""));
-                    else stillCheckedOut.Add(branch);
-                }
-
-                HostCommandResult branches = await RunGitCaptureAsync(host, host.RepoPath, token, "for-each-ref", "--format=%(refname)", "refs/heads/" + _IntegrationBranchPrefix).ConfigureAwait(false);
-                if (!branches.Success) return;
-
-                foreach (string line in branches.StandardOutput.Replace("\r\n", "\n").Split('\n'))
-                {
-                    string? branch = BranchFromRef(line.Trim());
-                    if (branch == null || stillCheckedOut.Contains(branch)) continue;
-                    if (!await IsLeftoverAsync(branch, pass, token).ConfigureAwait(false)) continue;
-
-                    HostCommandResult deleted = await RunGitCaptureAsync(host, host.RepoPath, token, "branch", "-D", branch).ConfigureAwait(false);
-                    if (deleted.Success) _Logging.Info(_Header + "deleted leftover integration branch " + branch + (host.IsHarbor ? " on Harbor " + host.HarborId : ""));
-                }
-            }
-            catch (Exception ex) when (!(ex is OperationCanceledException))
-            {
-                _Logging.Warn(_Header + "could not prune leftover integration worktrees in " + host.RepoPath + ": " + ex.Message);
-            }
-        }
-
-        private async Task<bool> IsLeftoverAsync(string integrationBranch, MergeQueuePass pass, CancellationToken token)
-        {
-            if (_ActiveIntegrationBranches.ContainsKey(integrationBranch)) return false;
-
-            // armada/merge-queue/mq_{entryId}_{yyyyMMddHHmmss}
-            string name = integrationBranch.Substring(_IntegrationBranchPrefix.Length);
-            int cut = name.LastIndexOf('_');
-            if (!name.StartsWith("mq_", StringComparison.Ordinal) || cut <= 3) return false;
-            if (!DateTime.TryParseExact(name.Substring(cut + 1), "yyyyMMddHHmmss", CultureInfo.InvariantCulture,
-                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime createdUtc))
-            {
-                return false;
-            }
-
-            if (createdUtc >= pass.StartedUtc.AddSeconds(-1)) return false;
-
-            string entryId = name.Substring(3, cut - 3);
-            MergeEntry? owner = await _Database.MergeEntries.ReadAsync(entryId, token).ConfigureAwait(false);
-            if (owner != null && owner.Status == MergeStatusEnum.Testing && owner.TestStartedUtc.HasValue
-                && owner.TestStartedUtc.Value > DateTime.UtcNow - _OperationTimeout - _OperationTimeout)
-            {
-                // Another instance may be testing it right now.
-                return false;
-            }
-
-            return true;
-        }
-
-        private static string? BranchFromRef(string? gitRef)
-        {
-            if (String.IsNullOrEmpty(gitRef) || !gitRef.StartsWith("refs/heads/", StringComparison.Ordinal)) return null;
-            return gitRef.Substring("refs/heads/".Length);
-        }
-
-        private async Task<string?> GetRepoPathAsync(MergeEntry entry, CancellationToken token)
-        {
-            if (!String.IsNullOrEmpty(entry.VesselId))
-            {
-                Vessel? vessel = !String.IsNullOrEmpty(entry.TenantId)
-                    ? await _Database.Vessels.ReadAsync(entry.TenantId, entry.VesselId, token).ConfigureAwait(false)
-                    : await _Database.Vessels.ReadAsync(entry.VesselId, token).ConfigureAwait(false);
-                if (vessel == null)
-                {
-                    _Logging.Warn(_Header + "vessel not found for vessel ID " + entry.VesselId);
-                    return null;
-                }
-                if (!String.IsNullOrEmpty(vessel.LocalPath))
-                    return vessel.LocalPath;
-
-                // Fallback to default path, same as DockService
-                string defaultPath = Path.Combine(_Settings.ReposDirectory, vessel.Name + ".git");
-                _Logging.Warn(_Header + "vessel LocalPath is empty for vessel " + vessel.Name + ", falling back to default: " + defaultPath);
-                return defaultPath;
-            }
-            return _Settings.ReposDirectory;
-        }
-
-        private string TruncateOutput(string output)
-        {
-            if (String.IsNullOrEmpty(output)) return "";
-            if (output.Length > 4096) return output.Substring(0, 4096) + "\n... (truncated)";
-            return output;
-        }
-
-        // An entry joins a batch when it is processed in the same repository with the same test command. An entry whose
-        // own command differs would be verified with the wrong checks.
-        private static bool CanJoinBatch(MergeEntry first, MergeQueueHost firstHost, MergeEntry next, MergeQueueHost nextHost)
-        {
-            return String.Equals(firstHost.HarborId, nextHost.HarborId, StringComparison.Ordinal)
-                && String.Equals(firstHost.RepoPath, nextHost.RepoPath, StringComparison.Ordinal)
-                && String.Equals(first.TestCommand, next.TestCommand, StringComparison.Ordinal);
-        }
-
-        private async Task ProcessBatchAsync(List<MergeEntry> batch, MergeQueueHost host, MergeQueueGroupState state, CancellationToken token)
-        {
-            List<MergeEntry> testing = await MarkTestingAsync(batch, token).ConfigureAwait(false);
-            if (testing.Count == 0) return;
-            _Logging.Info(_Header + "landing a batch of " + testing.Count + " entries into " + testing[0].TargetBranch + ": " + String.Join(", ", testing.Select(e => e.Id)));
-            await LandBatchAsync(testing, host, state, 0, token).ConfigureAwait(false);
-        }
-
-        // Mark each entry Testing; an entry that changed meanwhile drops out.
-        private async Task<List<MergeEntry>> MarkTestingAsync(List<MergeEntry> entries, CancellationToken token)
-        {
-            List<MergeEntry> testing = new List<MergeEntry>();
-            foreach (MergeEntry entry in entries)
-            {
-                entry.Status = MergeStatusEnum.Testing;
-                entry.TestOutput = null;
-                entry.TestExitCode = null;
-                entry.TestStartedUtc = DateTime.UtcNow;
-                if (await _Database.MergeEntries.TryUpdateIfUnchangedAsync(entry, entry.LastUpdateUtc, token).ConfigureAwait(false)) testing.Add(entry);
-            }
-            return testing;
-        }
-
-        // Every entry passed in is Testing. One entry takes the ordinary path.
-        private async Task LandBatchAsync(List<MergeEntry> entries, MergeQueueHost host, MergeQueueGroupState state, int requeues, CancellationToken token)
-        {
-            if (entries.Count == 0) return;
-            if (entries.Count == 1)
-            {
-                await ProcessResolvedEntryAsync(entries[0], host, state, token).ConfigureAwait(false);
-                return;
-            }
-
-            MergeEntry first = entries[0];
-            string worktreeId = "mq_batch_" + first.Id + "_" + DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
-            string integrationBranch = _IntegrationBranchPrefix + worktreeId;
-            string integrationPath = host.IntegrationPath(worktreeId);
-            _ActiveIntegrationBranches.TryAdd(integrationBranch, 0);
-            bool worktreeCreated = false;
-            List<MergeEntry> merged = new List<MergeEntry>();
-            try
-            {
-                string? targetCommit;
-                string verifiedCommit;
-                try
-                {
-                    await CreateIntegrationWorktreeAsync(host, state, integrationPath, integrationBranch, first.TargetBranch, token).ConfigureAwait(false);
-                    worktreeCreated = true;
-                    targetCommit = await ResolveHeadAsync(host, integrationPath).ConfigureAwait(false);
-                    foreach (MergeEntry entry in entries)
-                    {
-                        string landingRef = await LandingRefAsync(entry, token).ConfigureAwait(false);
-                        string? landedCommit = await AlreadyLandedCommitAsync(entry, host, integrationPath, landingRef, token).ConfigureAwait(false);
-                        if (landedCommit != null)
-                        {
-                            await CompleteAlreadyLandedAsync(entry, landedCommit, token).ConfigureAwait(false);
-                            continue;
-                        }
-
-                        // An entry that conflicts with the target or with an earlier entry of the batch fails as it would
-                        // have when landed after that entry; the merge is aborted and the batch goes on without it.
-                        MergeQueueMergeResult merge = await MergeBranchAsync(host, integrationPath, landingRef, token).ConfigureAwait(false);
-                        if (!merge.Merged)
-                        {
-                            await FailMergeAsync(entry, merge, targetCommit, token).ConfigureAwait(false);
-                            continue;
-                        }
-                        merged.Add(entry);
-                    }
-
-                    if (merged.Count < 2)
-                    {
-                        await CleanupWorktreeAsync(host, host.RepoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
-                        worktreeCreated = false;
-                        if (merged.Count == 1) await ProcessResolvedEntryAsync(merged[0], host, state, token).ConfigureAwait(false);
-                        return;
-                    }
-                }
-                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
-                {
-                    await FallBackToSingleAsync(StillTesting(entries), host, state, "preparing the batch failed: " + ex.Message, integrationPath, integrationBranch, worktreeCreated, token).ConfigureAwait(false);
-                    worktreeCreated = false;
-                    return;
-                }
-
-                try
-                {
-                    verifiedCommit = await VerifyIntegrationAsync(merged[0], host, integrationPath, token).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
-                {
-                    if (HarborGone(host))
-                    {
-                        await FallBackToSingleAsync(merged, host, state, "the Harbor disconnected during verification", integrationPath, integrationBranch, worktreeCreated, token).ConfigureAwait(false);
-                        worktreeCreated = false;
-                        return;
-                    }
-
-                    // Bisect: land each half on its own; the half with the failing entry splits again.
-                    _Logging.Info(_Header + "batch of " + merged.Count + " failed verification (" + ex.Message + "); splitting it");
-                    await CleanupWorktreeAsync(host, host.RepoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
-                    worktreeCreated = false;
-                    int half = merged.Count / 2;
-                    await LandBatchAsync(merged.Take(half).ToList(), host, state, 0, token).ConfigureAwait(false);
-                    await LandBatchAsync(merged.Skip(half).ToList(), host, state, 0, token).ConfigureAwait(false);
-                    return;
-                }
-
-                MergeQueuePushResult push;
-                try
-                {
-                    await HostGit(host).ValidatePublishedAncestryAsync(integrationPath, host.RepoPath, first.TargetBranch, verifiedCommit, token).ConfigureAwait(false);
-                    foreach (MergeEntry entry in merged)
-                    {
-                        if (!await PrepareLandingAsync(entry, verifiedCommit, token).ConfigureAwait(false))
-                            throw new InvalidOperationException("merge entry " + entry.Id + " changed before the batch was published");
-                    }
-                    push = await PushVerifiedAsync(host, verifiedCommit, first.TargetBranch, token).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
-                {
-                    await FallBackToSingleAsync(StillTesting(merged), host, state, "publishing the batch failed: " + ex.Message, integrationPath, integrationBranch, worktreeCreated, token).ConfigureAwait(false);
-                    worktreeCreated = false;
-                    return;
-                }
-
-                await CleanupWorktreeAsync(host, host.RepoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
-                worktreeCreated = false;
-                if (push.Outcome == MergeQueuePushOutcomeEnum.NonFastForward && requeues < _Settings.MergeQueueRequeueLimit)
-                {
-                    List<MergeEntry> requeued = new List<MergeEntry>();
-                    foreach (MergeEntry entry in merged)
-                        if (await RequeueAfterTargetMovedAsync(entry, host, state, requeues, token).ConfigureAwait(false)) requeued.Add(entry);
-                    await LandBatchAsync(await MarkTestingAsync(requeued, token).ConfigureAwait(false), host, state, requeues + 1, token).ConfigureAwait(false);
-                    return;
-                }
-
-                if (push.Outcome != MergeQueuePushOutcomeEnum.Pushed)
-                {
-                    if (push.Outcome == MergeQueuePushOutcomeEnum.NonFastForward) state.MarkStale(host);
-                    string reason = push.Outcome == MergeQueuePushOutcomeEnum.NonFastForward
-                        ? "Landing failed: " + first.TargetBranch + " moved before the batch push " + (requeues + 1) + " time(s) in a row (mergeQueueRequeueLimit "
-                            + _Settings.MergeQueueRequeueLimit + "); the push was not a fast-forward. " + push.Message
-                        : "Landing failed: the remote refused the batch push: " + push.Message;
-                    foreach (MergeEntry entry in merged) await FailLandingAsync(entry, reason.Trim(), null, targetCommit, token).ConfigureAwait(false);
-                    return;
-                }
-
-                foreach (MergeEntry entry in merged) await CompleteLandedEntryAsync(entry, token).ConfigureAwait(false);
-                _Logging.Info(_Header + "landed a batch of " + merged.Count + " entries as " + verifiedCommit);
-            }
-            finally
-            {
-                if (worktreeCreated) await CleanupWorktreeAsync(host, host.RepoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
-                _ActiveIntegrationBranches.TryRemove(integrationBranch, out byte _);
-            }
-        }
-
-        private static List<MergeEntry> StillTesting(List<MergeEntry> entries)
-        {
-            return entries.Where(e => e.Status == MergeStatusEnum.Testing).ToList();
-        }
-
-        // Something other than a failing check went wrong with the batch: land each remaining entry on its own, where
-        // the failure is classified as it would be without batching. A Harbor that went away leaves them Queued.
-        private async Task FallBackToSingleAsync(List<MergeEntry> entries, MergeQueueHost host, MergeQueueGroupState state, string reason, string integrationPath, string integrationBranch, bool worktreeCreated, CancellationToken token)
-        {
-            _Logging.Warn(_Header + "batch of " + entries.Count + " entries: " + reason + "; landing them one at a time");
-            if (worktreeCreated) await CleanupWorktreeAsync(host, host.RepoPath, integrationPath, integrationBranch, token).ConfigureAwait(false);
-            foreach (MergeEntry entry in entries)
-            {
-                if (HarborGone(host))
-                {
-                    await WaitForHarborAsync(entry, await HarborWaitReasonAsync(entry, host.HarborId!, host.RepoPath, token).ConfigureAwait(false), token).ConfigureAwait(false);
-                    continue;
-                }
-                await ProcessResolvedEntryAsync(entry, host, state, token).ConfigureAwait(false);
-            }
         }
 
         #endregion

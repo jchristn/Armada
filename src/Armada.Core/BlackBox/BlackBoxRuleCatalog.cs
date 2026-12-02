@@ -624,8 +624,8 @@ namespace Armada.Core.BlackBox
                     "A merge entry is enqueued only for a vessel whose repository resolves, and a resolution failure is repaired and retried.",
                     "Services.MergeQueueProcessing",
                     "Remove the bare clone of a vessel with a queued entry and assert the queue recreates it and lands the entry.",
-                    new[] { "src/Armada.Core/Services/MergeQueueService.cs:GetRepoPathAsync", "src/Armada.Core/Services/MergeQueueService.cs:ResolveHostAsync", D.MergeQueue },
-                    BlackBoxRuleChange.Of("Repair repository resolution in the merge queue", "MergeQueueService.GetRepoPathAsync should recreate a missing bare clone from the vessel's repository URL (or wait for the owning Harbor) and retry the entry instead of failing it.", "Services.MergeQueueProcessing: an entry whose bare clone is missing is processed after the queue recreates the clone.", BlackBoxSeverityEnum.Medium, "src/Armada.Core/Services/MergeQueueService.cs:GetRepoPathAsync"))));
+                    new[] { "src/Armada.Core/Services/MergeQueueHostResolver.cs:GetRepoPathAsync", "src/Armada.Core/Services/MergeQueueHostResolver.cs:ResolveHostAsync", D.MergeQueue },
+                    BlackBoxRuleChange.Of("Repair repository resolution in the merge queue", "MergeQueueService.GetRepoPathAsync should recreate a missing bare clone from the vessel's repository URL (or wait for the owning Harbor) and retry the entry instead of failing it.", "Services.MergeQueueProcessing: an entry whose bare clone is missing is processed after the queue recreates the clone.", BlackBoxSeverityEnum.Medium, "src/Armada.Core/Services/MergeQueueHostResolver.cs:GetRepoPathAsync"))));
 
             rules.Add(new BlackBoxRule("BBX-MQ-006", "Merge queue push failed", r => BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.QueuePush)
                 .In(BlackBoxPhaseEnum.MergeQueue)
@@ -995,7 +995,7 @@ namespace Armada.Core.BlackBox
                     "Work on a Harbor-hosted dock waits (bounded) for the Harbor to reconnect and resumes; a lost link never fails a mission by itself.",
                     "Services.HarborLinkResilience",
                     "Disconnect the Harbor of {missionId|a mission} during landing, reconnect it, and assert the landing resumes and succeeds.",
-                    new[] { "src/Armada.Core/Services/MergeQueueService.cs:WaitForHarborAsync", D.LandingHandler, "src/Armada.Core/Services/AdmiralService.cs:WithinTransientOutageGrace" },
+                    new[] { "src/Armada.Core/Services/MergeQueueHostResolver.cs:WaitForHarborAsync", D.LandingHandler, "src/Armada.Core/Services/AdmiralService.cs:WithinTransientOutageGrace" },
                     BlackBoxRuleChange.Of("Wait for the Harbor to reconnect and resume instead of failing", "When the Harbor that owns the dock is disconnected, park the landing (or the run) as waiting on the Harbor, resume it when the link reconnects within a grace window, and only then fail with the Harbor named.", "Services.HarborLinkResilience: a landing that starts while the Harbor is offline waits and lands after it reconnects.", BlackBoxSeverityEnum.Medium, D.LandingHandler))));
 
             rules.Add(new BlackBoxRule("BBX-DISP-001", "No eligible captain", r =>

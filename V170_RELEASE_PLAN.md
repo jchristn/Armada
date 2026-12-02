@@ -339,10 +339,20 @@ full suite must stay at 0 failed after each item.
   resolve their targets per call, because those are built after the Admiral. Test doubles: `TestAgentProcessMonitor`,
   `TestLandingHost`, `TestCaptainLoginVerifier`. Phase 1 full suite before the change: 8,274 total, 0 failed, 28
   skipped; the 17 affected suites after it: 371/371.
-- [ ] **R17-3.2** Split the five large files below 1,500 lines each into collaborating classes, one per file, no
+- [x] **R17-3.2** Split the five large files below 1,500 lines each into collaborating classes, one per file, no
   partial classes: `AdmiralService` (3,384 lines; health phases move to one class per phase group),
   `ArmadaServer` (2,872; composition root separate from route registration), `AgentLifecycleHandler` (2,472),
   `GitService` (2,352; follows R17-3.3), `MergeQueueService` (2,005). Record before and after line counts.
+  Evidence (lines before, after; collaborators, each its own file sharing the owner's state through internal
+  accessors): `AdmiralService` 3,344 to 1,299 (`AdmiralProcessExitHandler`, `AdmiralCaptainHealthCheck`,
+  `AdmiralRecoveryPhases`); `ArmadaServer` 2,907 to 1,317, composition root only (`ArmadaServerComponents` holds the
+  composed services; `ArmadaServerRoutes`, `ArmadaServerMcp`, `ArmadaServerRequestHistory`, `ArmadaServerEvents`,
+  `ArmadaServerMaintenance`); `AgentLifecycleHandler` 2,491 to 1,454 (`AgentLaunchPlacement`, `AgentModelValidator`,
+  `AgentProcessLiveness`, plus the nested `PendingLaunchInfo` and `LaunchExecutorResolution` as files); `GitService`
+  2,437 to 1,110, still implementing the four R17-3.3 interfaces with one-line forwarders (`GitProcessRunner`,
+  `GitMergeOperations`, `GitWorktreeProvisioner`, `GitHistoryReader`); `MergeQueueService` 2,005 to 1,188
+  (`MergeQueueBatchLander`, `MergeQueueGitRunner`, `MergeQueueBranchCleanup`, `MergeQueueHostResolver`). No partial
+  classes; black box source pointers and capture-site rows follow the moved methods; build warning-free.
 - [x] **R17-3.3** Split `IGitService` (54 async methods at plan time) into interfaces of at most 20 members by job:
   dock and worktree operations, landing and branch operations, remote and fetch operations, repository inspection.
   `GitService` may implement several; consumers depend only on what they use. Remove the default interface methods
