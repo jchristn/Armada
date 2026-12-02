@@ -1018,7 +1018,7 @@ namespace Armada.Core.Services
         /// </summary>
         private TimeSpan LeaseDuration => TimeSpan.FromSeconds(_Settings.MergeQueueLeaseSeconds);
 
-        private async Task<bool> ReconcileMissionStatusAsync(string? missionId, MissionStatusEnum targetStatus, string reason, CancellationToken token, string? tenantId = null, MergeQueueFailure? failure = null, Exception? exception = null)
+        internal async Task<bool> ReconcileMissionStatusAsync(string? missionId, MissionStatusEnum targetStatus, string reason, CancellationToken token, string? tenantId = null, MergeQueueFailure? failure = null, Exception? exception = null)
         {
             if (String.IsNullOrEmpty(missionId)) return false;
 

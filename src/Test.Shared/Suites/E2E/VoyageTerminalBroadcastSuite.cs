@@ -96,11 +96,7 @@ namespace Test.Shared.Suites.E2E
 
         private static DatabaseDriver ServerDatabase(ArmadaServer server)
         {
-            FieldInfo? field = typeof(ArmadaServer).GetField("_Database", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null) throw new InvalidOperationException("The server database field is not available.");
-            DatabaseDriver? database = field.GetValue(server) as DatabaseDriver;
-            if (database == null) throw new InvalidOperationException("The server database is not available.");
-            return database;
+            return server.Database ?? throw new InvalidOperationException("The server database is not available.");
         }
 
         private static async Task<Voyage> CreateInProgressVoyageAsync(

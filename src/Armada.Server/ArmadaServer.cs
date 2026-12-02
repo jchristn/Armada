@@ -91,6 +91,46 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// The database driver (tests read and seed state through the server's own driver).
+        /// </summary>
+        internal DatabaseDriver Database
+        {
+            get { return _Database; }
+        }
+
+        /// <summary>
+        /// The WebSocket hub (tests inspect connected clients and output queues).
+        /// </summary>
+        internal ArmadaWebSocketHub WebSocketHub
+        {
+            get { return _WebSocketHub; }
+        }
+
+        /// <summary>
+        /// The Harbor connection manager.
+        /// </summary>
+        internal HarborConnectionManager HarborConnections
+        {
+            get { return _HarborConnectionManager; }
+        }
+
+        /// <summary>
+        /// The usage capture service.
+        /// </summary>
+        internal Armada.Core.Services.UsageCaptureService UsageCapture
+        {
+            get { return _UsageCapture; }
+        }
+
+        /// <summary>
+        /// The usage capture scheduler.
+        /// </summary>
+        internal Armada.Core.Services.UsageCaptureScheduler UsageCaptureScheduler
+        {
+            get { return _UsageCaptureScheduler; }
+        }
+
+        /// <summary>
         /// MCP tool names registered on the HTTP MCP server, in registration order (populated by <see cref="StartAsync"/>).
         /// Used by the authorization coverage test to prove every tool has a declared requirement.
         /// </summary>

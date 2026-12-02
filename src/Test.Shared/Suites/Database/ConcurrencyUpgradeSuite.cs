@@ -29,7 +29,7 @@ namespace Test.Shared.Suites.Database
                 new(suite,"runtime_context_owner", "Mission runtime clocks and recovery budgets are guarded by execution ownership", async ct =>
                 {
                     using TestDatabase f = await TestDatabaseHelper.CreateDatabaseAsync();
-                    var db = f.Driver;
+                    DatabaseDriver db = f.Driver;
                     Captain captain = await db.Captains.CreateAsync(new Captain("runtime owner"), ct);
                     Mission mission = await db.Missions.CreateAsync(new Mission("runtime context"), ct);
                     AssertTrue(await db.Captains.TryClaimAsync(captain.Id, mission.Id, null, ct));
@@ -83,11 +83,10 @@ namespace Test.Shared.Suites.Database
                     _ => "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER NOT NULL PRIMARY KEY,description TEXT NOT NULL,applied_utc TIMESTAMP NOT NULL);",
                 };
                 await Execute(connection, ddl, ct);
-                MethodInfo apply = db.GetType().GetMethod("ExecuteMigrationAsync", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)!;
                 foreach (SchemaMigration migration in db.GetMigrationsForVerification().Where(m => m.Version <= 116))
                 {
                     using DbTransaction tx = await connection.BeginTransactionAsync(ct);
-                    await (Task)apply.Invoke(db, new object[] { connection, tx, migration, ct })!;
+                    await db.ApplyMigrationAsync(connection, tx, migration, ct);
                     using DbCommand record = connection.CreateCommand(); record.Transaction = tx;
                     record.CommandText = "INSERT INTO schema_migrations(version,description,applied_utc) VALUES(@version,@description,@utc);";
                     Add(record, "@version", migration.Version); Add(record, "@description", migration.Description);
@@ -111,13 +110,12 @@ namespace Test.Shared.Suites.Database
             if (interruptedPhase.HasValue)
             {
                 using DbConnection connection = Connection(isolated); await connection.OpenAsync(ct);
-                MethodInfo apply = db.GetType().GetMethod("ExecuteMigrationAsync", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)!;
                 foreach (SchemaMigration migration in db.GetMigrationsForVerification().Where(m => m.Version > 116 && m.Version <= interruptedPhase.Value))
                 {
                     using DbTransaction tx = await connection.BeginTransactionAsync(ct);
                     bool partial = migration.Version == interruptedPhase.Value;
                     SchemaMigration step = partial ? new SchemaMigration(migration.Version, "Interrupted DDL", migration.Statements.Take(migration.Statements.Count - 1).ToArray()) : migration;
-                    await (Task)apply.Invoke(db, new object[] { connection, tx, step, ct })!;
+                    await db.ApplyMigrationAsync(connection, tx, step, ct);
                     if (!partial)
                     {
                         using DbCommand record = connection.CreateCommand(); record.Transaction = tx;

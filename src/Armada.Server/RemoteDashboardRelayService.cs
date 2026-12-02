@@ -102,6 +102,8 @@ namespace Armada.Server
         private readonly ArmadaSettings _Settings;
         private readonly Func<string, object?, CancellationToken, Task> _PublishEventAsync;
         private readonly HttpClient _HttpClient;
+        internal ConcurrentDictionary<string, RelayWebSocketSession> WebSocketSessions => _WebSocketSessions;
+
         private readonly ConcurrentDictionary<string, RelayWebSocketSession> _WebSocketSessions = new ConcurrentDictionary<string, RelayWebSocketSession>(StringComparer.Ordinal);
 
         private static readonly HashSet<string> _BlockedRequestHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -616,7 +618,7 @@ namespace Armada.Server
             return builder.Uri;
         }
 
-        private string ResolveLoopbackHost()
+        internal string ResolveLoopbackHost()
         {
             string configuredHost = (_Settings.Rest.Hostname ?? String.Empty).Trim();
             if (String.IsNullOrWhiteSpace(configuredHost) ||
@@ -663,56 +665,6 @@ namespace Armada.Server
             catch
             {
                 return Array.Empty<byte>();
-            }
-        }
-
-        private sealed class RelayWebSocketSession : IDisposable
-        {
-            public RelayWebSocketSession(string proxySocketId, ClientWebSocket socket)
-            {
-                ProxySocketId = proxySocketId;
-                Socket = socket;
-                Cancellation = new CancellationTokenSource();
-            }
-
-            public string ProxySocketId { get; }
-
-            public ClientWebSocket Socket { get; }
-
-            public SemaphoreSlim SendLock { get; } = new SemaphoreSlim(1, 1);
-
-            public CancellationTokenSource Cancellation { get; }
-
-            public CancellationToken Token => Cancellation.Token;
-
-            public Task? ReceiveTask { get; set; }
-
-            private int _Disposed = 0;
-            private int _Closing = 0;
-
-            public bool TryBeginClose() => Interlocked.Exchange(ref _Closing, 1) == 0;
-
-            public void Cancel()
-            {
-                try
-                {
-                    Cancellation.Cancel();
-                }
-                catch
-                {
-                }
-            }
-
-            public void Dispose()
-            {
-                if (Interlocked.Exchange(ref _Disposed, 1) != 0)
-                {
-                    return;
-                }
-
-                SendLock.Dispose();
-                Cancellation.Dispose();
-                Socket.Dispose();
             }
         }
 

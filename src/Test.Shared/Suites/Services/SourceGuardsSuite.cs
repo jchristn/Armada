@@ -123,6 +123,28 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("no_private_reflection_in_tests", "Tests call internal members directly instead of reaching private Armada members through reflection (R17-3.5)", () =>
+            {
+                List<string> offenders = new List<string>();
+                foreach (SourceFile file in Sources(new[] { "Test.Shared" }))
+                {
+                    if (_PrivateReflectionAllowed.Contains(file.Relative)) continue;
+                    if (file.Relative == "Test.Shared/Suites/Services/SourceGuardsSuite.cs") continue;
+                    for (int i = 0; i < file.Code.Length; i++)
+                        if (_PrivateReflection.IsMatch(file.Code[i])) offenders.Add(file.Location(i));
+                }
+
+                AssertEqual(0, offenders.Count, "non-public reflection in tests (make the member internal; Test.Shared sees internals):\n" + String.Join("\n", offenders));
+                string flag = "BindingFlags." + "NonPublic";
+                AssertTrue(_PrivateReflection.IsMatch("typeof(X).GetMethod(\"Y\", " + flag + " | BindingFlags.Instance)"), "the scan recognizes non-public binding flags");
+                AssertTrue(_PrivateReflection.IsMatch("typeof(X).GetField(\"_Y\")"), "the scan recognizes a private field by name");
+                AssertTrue(_PrivateReflection.IsMatch("typeof(X).GetNested" + "Type(\"Y\")"), "the scan recognizes a nested type lookup");
+                AssertFalse(_PrivateReflection.IsMatch("typeof(X).GetProperty(\"Name\")"), "public property lookup is not flagged");
+                foreach (string allowed in _PrivateReflectionAllowed)
+                    AssertTrue(File.Exists(Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", allowed)), "allowlisted file exists: " + allowed);
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("runtime_switches_cover_antigravity", "Every switch over AgentRuntimeEnum has an Antigravity arm, so the runtime never falls through to a default by accident", () =>
             {
                 List<string> offenders = new List<string>();
@@ -256,6 +278,16 @@ namespace Test.Shared.Suites.Services
             "Armada.Benchmark", "Armada.Client", "Armada.Core", "Armada.Gate", "Armada.Harbor", "Armada.Helm", "Armada.LoadGenerator",
             "Armada.PerfSeed", "Armada.Proxy", "Armada.Publisher", "Armada.Runtimes", "Armada.Server", "Armada.Tui",
             "Test.Automated", "Test.Nunit", "Test.Shared", "Test.Smoke", "Test.Xunit"
+        };
+
+        // Non-public binding flags, a member looked up by a private-field name, or a nested type looked up by name.
+        private static readonly Regex _PrivateReflection = new Regex(@"BindingFlags\.NonPublic|\.Get(Field|Property|Method)\(\s*""_|\.GetNestedType\(", RegexOptions.Compiled);
+
+        // Files whose reflection is the subject of the test, with why.
+        private static readonly HashSet<string> _PrivateReflectionAllowed = new HashSet<string>(StringComparer.Ordinal)
+        {
+            // Scans every field of the tenants screen to prove a generated secret is not kept in any of them.
+            "Test.Shared/Suites/Tui/ActivitySystem/TuiAdminSuite.cs"
         };
 
         private static readonly Regex _PartialDeclaration = new Regex(@"^\s*((public|internal|private|protected|sealed|static|abstract|readonly|unsafe|file)\s+)*partial\s+(class|record|struct|interface)\s+\w+", RegexOptions.Compiled);

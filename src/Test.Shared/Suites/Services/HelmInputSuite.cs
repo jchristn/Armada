@@ -244,12 +244,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("claude_agent_definition_uses_subagent_tools_field", "The generated Claude Code agent restricts tools with the subagent 'tools' field", TestTags.Positive, () =>
             {
-                // McpConfigHelper is internal to Helm; read the generated definition through reflection.
-                Type? helper = typeof(McpStdioToolSet).Assembly.GetType("Armada.Helm.Commands.McpConfigHelper");
-                AssertNotNull(helper, "McpConfigHelper type");
-                System.Reflection.MethodInfo? generate = helper!.GetMethod("GenerateAgentDefinition", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
-                AssertNotNull(generate, "GenerateAgentDefinition method");
-                string definition = (string)generate!.Invoke(null, null)!;
+                string definition = Armada.Helm.Commands.McpConfigHelper.GenerateAgentDefinition();
 
                 Dictionary<string, string> frontmatter = ParseFrontmatter(definition);
                 HashSet<string> supported = new HashSet<string>(StringComparer.Ordinal) { "name", "description", "tools", "disallowedTools", "model", "permissionMode", "maxTurns", "skills", "mcpServers", "hooks", "memory", "background", "effort", "isolation", "color" };

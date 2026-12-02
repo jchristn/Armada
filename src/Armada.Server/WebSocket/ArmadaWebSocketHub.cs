@@ -47,6 +47,16 @@ namespace Armada.Server.WebSocket
         public int ConnectionCount => _Clients.Count;
 
         /// <summary>
+        /// Connected clients by connection id (tests register and inspect clients).
+        /// </summary>
+        internal ConcurrentDictionary<Guid, WebSocketClientState> Clients => _Clients;
+
+        /// <summary>
+        /// Per-client output queues by connection id.
+        /// </summary>
+        internal ConcurrentDictionary<Guid, WebSocketClientOutputQueue> OutputQueues => _OutputQueues;
+
+        /// <summary>
         /// Looks up a running mission's current captain activity (see <see cref="MissionActivityTracker"/>), so
         /// <c>mission.changed</c> events carry it; null when not set or when the captain reports none.
         /// </summary>
@@ -703,7 +713,7 @@ namespace Armada.Server.WebSocket
             return credentials;
         }
 
-        private async Task HandleMessageAsync(WebSocketClientState client, string body)
+        internal async Task HandleMessageAsync(WebSocketClientState client, string body)
         {
             WebSocketRouteMessage? routeMessage = null;
             try

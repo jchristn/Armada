@@ -170,55 +170,29 @@ namespace Test.Shared.Suites.Services
             return logging;
         }
 
-        private static MethodInfo RequireForwardMethod()
-        {
-            MethodInfo? method = typeof(ArmadaTelemetryHost).GetMethod(
-                "ForwardLogEntry",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            AssertNotNull(method, "ForwardLogEntry is the log export path");
-            return method!;
-        }
-
         private static void SetExportSink(ArmadaTelemetryHost host, CaptureLogger sink)
         {
-            FieldInfo? field = typeof(ArmadaTelemetryHost).GetField(
-                "_LokiLogger",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            AssertNotNull(field, "the export sink is the telemetry logger");
-            field!.SetValue(host, sink);
+            host.ExportLogger = sink;
         }
 
         private static void InvokeForward(ArmadaTelemetryHost host, LogEntry entry)
         {
-            MethodInfo method = RequireForwardMethod();
-            method.Invoke(host, new object[] { entry });
+            host.ForwardLogEntry(entry);
         }
 
         private static Action<LogEntry> CreateForwarder(ArmadaTelemetryHost host)
         {
-            MethodInfo method = RequireForwardMethod();
-            Delegate handler = Delegate.CreateDelegate(typeof(Action<LogEntry>), host, method);
-            return (Action<LogEntry>)handler;
+            return host.ForwardLogEntry;
         }
 
         private static void SetForwarder(ArmadaTelemetryHost host, Action<LogEntry> forwarder)
         {
-            FieldInfo? field = typeof(ArmadaTelemetryHost).GetField(
-                "_MessageForwarder",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            AssertNotNull(field, "Dispose removes the stored export handler");
-            field!.SetValue(host, forwarder);
+            host.MessageForwarder = forwarder;
         }
 
         private static long ReadForwardingFailures(ArmadaTelemetryHost host)
         {
-            PropertyInfo? property = typeof(ArmadaTelemetryHost).GetProperty(
-                "LogForwardingFailures",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            AssertNotNull(property, "forwarding failures are counted on the telemetry host");
-            object? value = property!.GetValue(host);
-            AssertNotNull(value, "the forwarding failure count has a value");
-            return (long)value!;
+            return host.LogForwardingFailures;
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)

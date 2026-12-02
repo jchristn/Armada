@@ -40,13 +40,11 @@ namespace Test.Shared.Suites.E2E
                         await subscriber.SendAsync(new { Route = "subscribe" }).ConfigureAwait(false);
                         AssertNotNull(await subscriber.WaitForAsync(m => E2eWebSocketFrame.IsType(m, "status.snapshot")).ConfigureAwait(false), "capture attached and sees subscribe reply before commit");
                     }
-                    UsageCaptureService capture = (UsageCaptureService)typeof(ArmadaServer).GetField("_UsageCapture", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(fx.Server)!;
+                    UsageCaptureService capture = fx.Server.UsageCapture;
                     UsageCaptureGroup group = new UsageCaptureGroup { TenantId = owner.TenantId, HostId = "usage-event-host", Runtime = AgentRuntimeEnum.Codex, GroupKey = "usage-event-" + Guid.NewGuid().ToString("N") };
                     UsageProbeResult probe = new UsageProbeResult { Provider = "openai", AccountKey = "event-account-" + Guid.NewGuid().ToString("N"), CapturedUtc = DateTime.UtcNow, Status = UsageSnapshotStatusEnum.Ok, RawExcerpt = "diagnostic-must-not-be-in-event", Windows = new List<UsageWindow> { new UsageWindow { Name = "daily", UsedPercent = 42 } } };
                     // Exercise the production persistence/notification path without invoking an external provider CLI.
-                    MethodInfo commit = typeof(UsageCaptureService).GetMethod("CommitAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                    Task<UsageSnapshot> pending = (Task<UsageSnapshot>)commit.Invoke(capture, new object?[] { group, new List<string>(), probe, null, DateTime.UtcNow, CancellationToken.None, null })!;
-                    UsageSnapshot snapshot = await pending.ConfigureAwait(false);
+                    UsageSnapshot snapshot = await capture.CommitAsync(group, new List<string>(), probe, null, DateTime.UtcNow, CancellationToken.None, null).ConfigureAwait(false);
                     string? frame = await socket.WaitForAsync(m => E2eWebSocketFrame.IsType(m, "usage.snapshot") && m.Contains(snapshot.Id, StringComparison.Ordinal)).ConfigureAwait(false);
                     AssertNotNull(frame, "regular user sees own tenant observation");
                     AssertFalse(frame!.Contains(probe.RawExcerpt!, StringComparison.Ordinal), "event excludes diagnostic excerpt");

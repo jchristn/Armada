@@ -562,11 +562,7 @@ namespace Test.Shared.Suites.E2E
 
         private static ArmadaWebSocketHub Hub(E2EServerFixture fx)
         {
-            FieldInfo? field = typeof(ArmadaServer).GetField("_WebSocketHub", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null) throw new InvalidOperationException("The WebSocket hub is not available.");
-            ArmadaWebSocketHub? hub = field.GetValue(fx.Server) as ArmadaWebSocketHub;
-            if (hub == null) throw new InvalidOperationException("The WebSocket hub is not available.");
-            return hub;
+            return fx.Server.WebSocketHub ?? throw new InvalidOperationException("The WebSocket hub is not available.");
         }
 
         private static void BroadcastMissionActivity(ArmadaWebSocketHub hub, string? tenantId, string? userId, string missionId, string? voyageId, RuntimeActivity activity)

@@ -304,7 +304,7 @@ namespace Test.Shared.Suites.Services
                     PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
                     AssertContains("## Conversation scope", row!.Content, "new installs get the scope guidance");
 
-                    string previous = (string)typeof(PromptTemplateService).GetField("_AskSystemPreviousDefault", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+                    string previous = PromptTemplateService._AskSystemPreviousDefault;
                     AssertFalse(previous.Contains("## Conversation scope"), "previous default lacks the guidance");
                     row.Content = previous;
                     await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
@@ -337,7 +337,7 @@ namespace Test.Shared.Suites.Services
                     AssertContains("annotate_blackbox", row.Content);
                     AssertFalse(row.Content.Contains('\u2014'), "no em-dashes in the prompt");
 
-                    string recap = (string)typeof(PromptTemplateService).GetField("_AskSystemRecapDefault", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+                    string recap = PromptTemplateService._AskSystemRecapDefault;
                     AssertFalse(recap.Contains(Armada.Core.Services.Ask.AskBlackBoxGuidance.Heading), "the previous default lacks the section");
                     row.Content = recap;
                     await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
@@ -368,9 +368,8 @@ namespace Test.Shared.Suites.Services
                     AssertContains("dotnet --list-sdks", ask.Content, "the multi-target example");
                     AssertContains("You cannot ask the operator questions during a mission", rules!.Content, "new installs: missions decide");
 
-                    System.Reflection.BindingFlags privateStatic = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
-                    string askScope = (string)typeof(PromptTemplateService).GetField("_AskSystemScopeDefault", privateStatic)!.GetValue(null)!;
-                    string rulesLegacy = (string)typeof(PromptTemplateService).GetField("_MissionRulesLegacyDefault", privateStatic)!.GetValue(null)!;
+                    string askScope = PromptTemplateService._AskSystemScopeDefault;
+                    string rulesLegacy = PromptTemplateService._MissionRulesLegacyDefault;
                     AssertFalse(askScope.Contains("## Making decisions"), "the earlier Ask default lacks the guidance");
                     AssertFalse(rulesLegacy.Contains("You cannot ask the operator"), "the earlier rules lack the guidance");
 
@@ -405,7 +404,7 @@ namespace Test.Shared.Suites.Services
                     AssertContains("## Prefer dispatching work", ask!.Content, "new installs favor dispatch");
                     AssertFalse(ask.Content.Contains("or dispatch work unless the operator explicitly asks"), "the old dispatch restriction is gone");
 
-                    string decisions = (string)typeof(PromptTemplateService).GetField("_AskSystemDecisionsDefault", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+                    string decisions = PromptTemplateService._AskSystemDecisionsDefault;
                     AssertFalse(decisions.Contains("## Prefer dispatching work"), "the earlier default lacks the guidance");
 
                     ask.Content = decisions;
@@ -432,7 +431,7 @@ namespace Test.Shared.Suites.Services
                     PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("ask.system").ConfigureAwait(false);
                     AssertContains("- When work completes, reiterate what was done", ask!.Content, "new installs recap completed work");
 
-                    string dispatch = (string)typeof(PromptTemplateService).GetField("_AskSystemDispatchDefault", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+                    string dispatch = PromptTemplateService._AskSystemDispatchDefault;
                     AssertFalse(dispatch.Contains("When work completes"), "the earlier default lacks the guidance");
 
                     ask.Content = dispatch;
@@ -449,8 +448,7 @@ namespace Test.Shared.Suites.Services
                 {
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                    Dictionary<string, string> previous = (Dictionary<string, string>)typeof(PromptTemplateService).GetField("_PreviousPersonaContents", flags)!.GetValue(service)!;
+                    Dictionary<string, string> previous = service._PreviousPersonaContents;
                     foreach (KeyValuePair<string, string> entry in previous)
                     {
                         PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(entry.Key).ConfigureAwait(false))!;
@@ -462,7 +460,7 @@ namespace Test.Shared.Suites.Services
                     {
                         PromptTemplate legacy = (await testDb.Driver.PromptTemplates.ReadByNameAsync(entry.Key).ConfigureAwait(false))!;
                         string recall = entry.Key == "persona.recorder" ? String.Empty
-                            : (string)typeof(PromptTemplateService).GetField("_MemoryRecallGuidance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetRawConstantValue()!;
+                            : PromptTemplateService._MemoryRecallGuidance;
                         legacy.Content = PersonaPromptImprovements.Apply(entry.Key, entry.Value + recall);
                         await testDb.Driver.PromptTemplates.UpdateAsync(legacy).ConfigureAwait(false);
                     }

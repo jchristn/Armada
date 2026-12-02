@@ -249,12 +249,7 @@ namespace Test.Shared.Suites.Services
 
         private static string GetMissionServiceFallback(MissionService service, string templateName)
         {
-            MethodInfo? method = typeof(MissionInstructionWriter).GetMethod(
-                "GetHardcodedFallback",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            if (method == null) throw new InvalidOperationException("Could not find GetHardcodedFallback.");
-
-            return (string?)method.Invoke(service.Context.MissionInstructionWriter, new object[] { templateName }) ?? String.Empty;
+            return service.Context.MissionInstructionWriter.GetHardcodedFallback(templateName) ?? String.Empty;
         }
 
         private static string? ParseStructuredJudgeVerdictSignal(string line)

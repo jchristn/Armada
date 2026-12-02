@@ -2441,20 +2441,12 @@ namespace Test.Shared.Suites.Services
 
         private static bool GetRetryDispatchNeeded(AdmiralService service)
         {
-            FieldInfo? field = typeof(AdmiralService).GetField(
-                "_RetryDispatchNeeded",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null) throw new InvalidOperationException("Could not find _RetryDispatchNeeded field.");
-            return (bool)field!.GetValue(service)!;
+            return service.RetryDispatchNeeded;
         }
 
         private static void SetRetryDispatchNeeded(AdmiralService service, bool value)
         {
-            FieldInfo? field = typeof(AdmiralService).GetField(
-                "_RetryDispatchNeeded",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null) throw new InvalidOperationException("Could not find _RetryDispatchNeeded field.");
-            field!.SetValue(service, value);
+            service.RetryDispatchNeeded = value;
         }
 
         private static LoggingModule CreateLogging()

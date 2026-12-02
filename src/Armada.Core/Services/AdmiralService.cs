@@ -101,6 +101,29 @@ namespace Armada.Core.Services
         public AdmiralHosts Hosts => _Hosts;
 
         /// <summary>
+        /// Memory and disk probe consulted before a launch (tests substitute a starved probe).
+        /// </summary>
+        internal ISystemResourceProbe ResourceProbe
+        {
+            get => _ResourceProbe;
+            set => _ResourceProbe = value ?? throw new ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>
+        /// Whether the next health check retries dispatch of Pending work.
+        /// </summary>
+        internal bool RetryDispatchNeeded
+        {
+            get => _RetryDispatchNeeded;
+            set => _RetryDispatchNeeded = value;
+        }
+
+        /// <summary>
+        /// The captain link monitor (stop confirmation and unreachable captains).
+        /// </summary>
+        internal CaptainLinkMonitor LinkMonitor => _LinkMonitor;
+
+        /// <summary>
         /// Time source. In-process waits and windows (the wait for a fast-exiting captain's launch to be recorded, the
         /// crash-loop window) are measured on its monotonic clock, never its wall clock, so a wall-clock jump (the host
         /// sleeping and waking, an NTP step) cannot end a wait early or empty a window. Defaults to
@@ -200,6 +223,7 @@ namespace Armada.Core.Services
         /// <param name="voyages">Voyage service.</param>
         /// <param name="docks">Dock service.</param>
         /// <param name="escalation">Optional escalation service.</param>
+        /// <param name="hosts">Host services (process tracking, landing, notifications, login verification, tunnel status), or null for none (R17-3.1).</param>
         public AdmiralService(
             LoggingModule logging,
             DatabaseDriver database,
@@ -1893,7 +1917,7 @@ namespace Armada.Core.Services
         /// scarce captain is freed so a forgotten review cannot pin capacity forever. Fires once per
         /// overdue mission (the deadline is cleared after handling).
         /// </summary>
-        private async Task RecoverOverdueReviewsAsync(CancellationToken token)
+        internal async Task RecoverOverdueReviewsAsync(CancellationToken token)
         {
             try
             {
@@ -1958,7 +1982,7 @@ namespace Armada.Core.Services
         // most MergeQueueRequeueLimit times (RS-9.1; counted from events so a restart does not reset it); after that, or
         // without a branch, it is flagged LandingFailed for the operator. Found in 1.7.0: an Admiral restarted while a
         // MergeAndPush Judge was fetching under the vessel lock left the mission WorkProduced, holding its voyage open.
-        private async Task FlagMissingLandingHandoffsAsync(DateTime utcNow, CancellationToken token)
+        internal async Task FlagMissingLandingHandoffsAsync(DateTime utcNow, CancellationToken token)
         {
             List<Mission> produced = await _Database.Missions.EnumerateByStatusAsync(MissionStatusEnum.WorkProduced, token).ConfigureAwait(false);
             foreach (Mission mission in produced)
@@ -2145,7 +2169,7 @@ namespace Armada.Core.Services
             }
         }
 
-        private async Task RecoverOrphanedMissionAsync(Mission mission, CancellationToken token)
+        internal async Task RecoverOrphanedMissionAsync(Mission mission, CancellationToken token)
         {
             {
                 // A claimed exit clears ProcessId before checking the stage or relaunching. It is not evidence
@@ -3005,7 +3029,7 @@ namespace Armada.Core.Services
             await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
         }
 
-        private async Task HaltVoyageAsync(string voyageId, string failedMissionId, string failureReason, CancellationToken token)
+        internal async Task HaltVoyageAsync(string voyageId, string failedMissionId, string failureReason, CancellationToken token)
         {
             Voyage? voyage = await _Database.Voyages.ReadAsync(voyageId, token).ConfigureAwait(false);
             if (voyage == null) return;

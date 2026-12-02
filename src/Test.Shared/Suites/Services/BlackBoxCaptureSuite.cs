@@ -259,8 +259,9 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
-                System.Reflection.MethodInfo? method = typeof(MissionScopeGuard).GetMethod("TryFailMissionForScopeViolationAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                AssertNotNull(method, "reference site exists");
+                // The reference site is the scope guard's failure path; this compiles only while it exists (R17-3.4).
+                Func<MissionScopeGuard, Mission, Dock, CancellationToken, Task<bool>> site = (guard, mission, dock, token) => guard.TryFailMissionForScopeViolationAsync(mission, dock, token);
+                AssertNotNull(site, "reference site exists");
                 System.Reflection.PropertyInfo? prop = typeof(MissionService).GetProperty("BlackBox");
                 AssertNotNull(prop, "MissionService.BlackBox property");
                 AssertEqual(typeof(IBlackBoxCapture), prop!.PropertyType, "typed as IBlackBoxCapture");

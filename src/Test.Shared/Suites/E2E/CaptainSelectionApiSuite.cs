@@ -39,8 +39,8 @@ namespace Test.Shared.Suites.E2E
                     using (InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(directory, settings).ConfigureAwait(false))
                     {
                         owner = await E2ETenantUser.CreateAsync(server.Client, "retained-owner", false).ConfigureAwait(false);
-                        ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(server)!;
-                        DatabaseDriver database = (DatabaseDriver)typeof(ArmadaServer).GetField("_Database", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(runtime)!;
+                        ArmadaServer runtime = server.Server!;
+                        DatabaseDriver database = runtime.Database;
                         Mission mission = await database.Missions.CreateAsync(new Mission("retained selection") { TenantId = owner.TenantId, UserId = owner.UserId }, token).ConfigureAwait(false);
                         missionId = mission.Id;
                         UsageSnapshot raw = new UsageSnapshot { TenantId = owner.TenantId, HostId = "host", AccountKey = "private-retention-account", CapturedUtc = DateTime.UtcNow.AddDays(-120),
@@ -70,8 +70,8 @@ namespace Test.Shared.Suites.E2E
                         CaptainSelectionDecisionDetail detail = await JsonHelper.DeserializeAsync<CaptainSelectionDecisionDetail>(reply).ConfigureAwait(false);
                         AssertEqual(missionId, detail.Decision.MissionId); AssertEqual("Retained captain", detail.Candidates.Objects.Single().CaptainName);
                         AssertEqual(56d, detail.Candidates.Objects.Single().AvailablePercent); AssertFalse(detail.Candidates.Objects.Single().CaptainAvailable);
-                        ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(restarted)!;
-                        DatabaseDriver database = (DatabaseDriver)typeof(ArmadaServer).GetField("_Database", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(runtime)!;
+                        ArmadaServer runtime = restarted.Server!;
+                        DatabaseDriver database = runtime.Database;
                         CaptainSelectionWindowRecord window = (await database.CaptainSelections.ReadWindowsAsync(owner.TenantId, decisionId, candidateId, owner.UserId, owner.UserId, token).ConfigureAwait(false)).Single();
                         AssertEqual(snapshotId, window.SnapshotId); AssertEqual(44d, window.UsedPercent); AssertNull(window.Unit);
                         AssertNull(await database.UsageSnapshots.ReadAsync(snapshotId, owner.TenantId, token).ConfigureAwait(false));
@@ -118,8 +118,8 @@ namespace Test.Shared.Suites.E2E
                     string directory = TestTemp.NewDirectory("selection-recovery-api");
                     using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(directory,
                         new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(directory, "armada.db") }).ConfigureAwait(false);
-                    ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(server)!;
-                    DatabaseDriver database = (DatabaseDriver)typeof(ArmadaServer).GetField("_Database", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(runtime)!;
+                    ArmadaServer runtime = server.Server!;
+                    DatabaseDriver database = runtime.Database;
                     E2ETenantUser admin = await E2ETenantUser.CreateAsync(server.Client, "recovery-admin").ConfigureAwait(false);
                     E2ETenantUser viewer = await E2ETenantUser.CreateAsync(server.Client, "recovery-viewer", false, admin.TenantId).ConfigureAwait(false);
                     E2ETenantUser foreign = await E2ETenantUser.CreateAsync(server.Client, "recovery-foreign").ConfigureAwait(false);
@@ -160,8 +160,8 @@ namespace Test.Shared.Suites.E2E
                     string directory = TestTemp.NewDirectory("selection-inputs-api");
                     using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(directory,
                         new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(directory, "armada.db") }).ConfigureAwait(false);
-                    ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(server)!;
-                    DatabaseDriver database = (DatabaseDriver)typeof(ArmadaServer).GetField("_Database", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(runtime)!;
+                    ArmadaServer runtime = server.Server!;
+                    DatabaseDriver database = runtime.Database;
                     Mission mission = await database.Missions.CreateAsync(new Mission("selection inputs") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId }, token).ConfigureAwait(false);
                     CaptainSelectionRecordSet records = new CaptainSelectionRecordSet { Policy = CaptainSelectionPolicyRevision.FromSettings(Constants.DefaultTenantId, new UsageSelectionSettings()) };
                     records.Decision.TenantId = Constants.DefaultTenantId; records.Decision.UserId = Constants.DefaultUserId; records.Decision.MissionId = mission.Id;
@@ -256,8 +256,8 @@ namespace Test.Shared.Suites.E2E
                     string directory = TestTemp.NewDirectory("selection-explained-api");
                     using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(directory,
                         new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(directory, "armada.db") }).ConfigureAwait(false);
-                    ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(server)!;
-                    DatabaseDriver database = (DatabaseDriver)typeof(ArmadaServer).GetField("_Database", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(runtime)!;
+                    ArmadaServer runtime = server.Server!;
+                    DatabaseDriver database = runtime.Database;
                     E2ETenantUser owner = await E2ETenantUser.CreateAsync(server.Client, "selection-explained", false).ConfigureAwait(false);
                     using HttpClient caller = owner.CreateClient(server.BaseUrl);
                     Mission mission = await database.Missions.CreateAsync(new Mission("explained") { TenantId = owner.TenantId, UserId = owner.UserId }, token).ConfigureAwait(false);
@@ -299,8 +299,8 @@ namespace Test.Shared.Suites.E2E
                     string directory = TestTemp.NewDirectory("selection-history-api");
                     using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(directory,
                         new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(directory, "armada.db") }).ConfigureAwait(false);
-                    ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(server)!;
-                    DatabaseDriver database = (DatabaseDriver)typeof(ArmadaServer).GetField("_Database", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(runtime)!;
+                    ArmadaServer runtime = server.Server!;
+                    DatabaseDriver database = runtime.Database;
                     E2ETenantUser owner = await E2ETenantUser.CreateAsync(server.Client, "selection-owner", false).ConfigureAwait(false);
                     E2ETenantUser peer = await E2ETenantUser.CreateAsync(server.Client, "selection-peer", false, owner.TenantId).ConfigureAwait(false);
                     E2ETenantUser foreign = await E2ETenantUser.CreateAsync(server.Client, "selection-foreign").ConfigureAwait(false);

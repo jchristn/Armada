@@ -186,7 +186,7 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private async Task<HostCommandResult> RunStageCommandAsync(IHostCommandExecutor executor, bool windows, string workingDirectory, string command, DateTime deadline, CancellationToken token)
+        internal async Task<HostCommandResult> RunStageCommandAsync(IHostCommandExecutor executor, bool windows, string workingDirectory, string command, DateTime deadline, CancellationToken token)
         {
             if (DateTime.UtcNow >= deadline) return new HostCommandResult { TimedOut = true };
             return await executor.RunAsync(new HostCommandRequest
@@ -229,7 +229,7 @@ namespace Armada.Core.Services
             }
         }
 
-        private async Task<bool?> FailsOnBaseCommitAsync(IHostCommandExecutor executor, bool windows, string vesselId, string worktree, string baseCommit, string command, DateTime deadline, CancellationToken token)
+        internal async Task<bool?> FailsOnBaseCommitAsync(IHostCommandExecutor executor, bool windows, string vesselId, string worktree, string baseCommit, string command, DateTime deadline, CancellationToken token)
         {
             string key = vesselId + "|" + baseCommit + "|" + command;
             if (_BaseCommitCheckFailures.TryGetValue(key, out bool known)) return known;

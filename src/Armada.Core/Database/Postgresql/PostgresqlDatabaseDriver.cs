@@ -269,6 +269,12 @@ namespace Armada.Core.Database.Postgresql
         }
 
         /// <inheritdoc />
+        internal override Task ApplyMigrationAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction transaction, SchemaMigration migration, CancellationToken token)
+        {
+            return ExecuteMigrationAsync((NpgsqlConnection)connection, (NpgsqlTransaction)transaction, migration, token);
+        }
+
+        /// <inheritdoc />
         internal override async Task ReplayMigrationsAsync(CancellationToken token = default)
         {
             int version = await GetSchemaVersionAsync(token).ConfigureAwait(false);

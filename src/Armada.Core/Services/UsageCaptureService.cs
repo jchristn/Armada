@@ -650,7 +650,7 @@ namespace Armada.Core.Services
             return parsed;
         }
 
-        private async Task<UsageSnapshot> CommitAsync(UsageCaptureGroup group, List<string> memberCaptainIds, UsageProbeResult probe, string? triggeringCaptainId, DateTime receivedUtc, CancellationToken token, DateTime? probeStartedUtc = null)
+        internal async Task<UsageSnapshot> CommitAsync(UsageCaptureGroup group, List<string> memberCaptainIds, UsageProbeResult probe, string? triggeringCaptainId, DateTime receivedUtc, CancellationToken token, DateTime? probeStartedUtc = null)
         {
             using UsageTelemetryOperation telemetry = UsageTelemetry.Start("storage", group.Runtime.ToString());
             UsageSnapshot snapshot = new UsageSnapshot

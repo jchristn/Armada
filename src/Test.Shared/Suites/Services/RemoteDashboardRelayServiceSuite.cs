@@ -54,12 +54,7 @@ namespace Test.Shared.Suites.Services
                     CreateSettings(7890, "localhost"),
                     (_, _, _) => Task.CompletedTask);
 
-                MethodInfo? resolveLoopbackHost = typeof(RemoteDashboardRelayService).GetMethod(
-                    "ResolveLoopbackHost",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
-
-                AssertNotNull(resolveLoopbackHost);
-                AssertEqual(IPAddress.Loopback.ToString(), resolveLoopbackHost!.Invoke(service, null)?.ToString(), "localhost should normalize to IPv4 loopback for self-relay traffic");
+                AssertEqual(IPAddress.Loopback.ToString(), service.ResolveLoopbackHost(), "localhost should normalize to IPv4 loopback for self-relay traffic");
             }));
 
             cases.Add(CaseAsync("handle_async_relays_http_methods_bodies_and_errors", "HandleAsync RelaysHttpMethodsBodiesAndErrors", TestTags.Positive, async () =>
@@ -318,16 +313,13 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("web_socket_shutdown_has_one_owner", "WebSocket ShutdownHasOneOwner", TestTags.Reliability, async () =>
             {
                 // Exercise the same session reached by service shutdown and receive-loop cleanup.
-                Type sessionType = typeof(RemoteDashboardRelayService).GetNestedType("RelayWebSocketSession", BindingFlags.NonPublic)!;
                 using ClientWebSocket socket = new ClientWebSocket();
-                using IDisposable session = (IDisposable)Activator.CreateInstance(sessionType, "shutdown-race", socket)!;
-                MethodInfo beginClose = sessionType.GetMethod("TryBeginClose")!;
-                AssertNotNull(beginClose, "session must arbitrate concurrent close ownership");
+                using RelayWebSocketSession session = new RelayWebSocketSession("shutdown-race", socket);
                 Task<bool>[] contenders = Enumerable.Range(0, 32)
-                    .Select(_ => Task.Run(() => (bool)beginClose.Invoke(session, null)!)).ToArray();
+                    .Select(_ => Task.Run(() => session.TryBeginClose())).ToArray();
                 bool[] owners = await Task.WhenAll(contenders).ConfigureAwait(false);
                 AssertEqual(1, owners.Count(owner => owner), "exactly one shutdown path may close/dispose the stream");
-                AssertFalse((bool)beginClose.Invoke(session, null)!, "late receive-loop cleanup must not close again");
+                AssertFalse(session.TryBeginClose(), "late receive-loop cleanup must not close again");
             }));
 
             cases.Add(CaseAsync("handle_async_error_event_frame_finds_no_session", "HandleAsync ErrorEventFrameFindsNoSession", TestTags.Negative, async () =>
@@ -525,24 +517,8 @@ namespace Test.Shared.Suites.Services
 
         private static Task RequireReceiveTask(RemoteDashboardRelayService service, string proxySocketId)
         {
-            FieldInfo? sessionsField = typeof(RemoteDashboardRelayService).GetField(
-                "_WebSocketSessions",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            AssertNotNull(sessionsField, "the relay session map must exist");
-            object? sessions = sessionsField!.GetValue(service);
-            AssertNotNull(sessions, "the relay session map must be present");
-
-            MethodInfo? tryGetValue = sessions!.GetType().GetMethod("TryGetValue");
-            AssertNotNull(tryGetValue, "the session map must support lookup");
-            object?[] args = new object?[] { proxySocketId, null };
-            object? found = tryGetValue!.Invoke(sessions, args);
-            AssertTrue(found is bool present && present, "the relay session must be registered");
-
-            object? session = args[1];
-            AssertNotNull(session, "the relay session instance must be present");
-            PropertyInfo? receiveTaskProperty = session!.GetType().GetProperty("ReceiveTask");
-            AssertNotNull(receiveTaskProperty, "the receive loop task must be readable");
-            Task? receiveTask = receiveTaskProperty!.GetValue(session) as Task;
+            AssertTrue(service.WebSocketSessions.TryGetValue(proxySocketId, out RelayWebSocketSession? session), "the relay session must be registered");
+            Task? receiveTask = session!.ReceiveTask;
             AssertNotNull(receiveTask, "the receive loop must be running");
             return receiveTask!;
         }

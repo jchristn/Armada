@@ -932,7 +932,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Returns hardcoded prompt section content as a fallback when the template service is unavailable.
         /// </summary>
-        private string GetHardcodedFallback(string templateName)
+        internal string GetHardcodedFallback(string templateName)
         {
             switch (templateName)
             {

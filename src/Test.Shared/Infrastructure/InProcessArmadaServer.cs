@@ -46,6 +46,14 @@ namespace Test.Shared.Infrastructure
             get { return _Server != null; }
         }
 
+        /// <summary>
+        /// The running server, or null before start and after stop.
+        /// </summary>
+        public ArmadaServer? Server
+        {
+            get { return _Server; }
+        }
+
         #endregion
 
         #region Private-Members

@@ -69,6 +69,25 @@ namespace Armada.Server
         /// </summary>
         public Func<string, string, string?, string?, string?, string?, string?, string?, object?, Task>? EmitPayloadEventAsync { get; set; } = null;
 
+        #region Internal-Members
+
+        /// <summary>Captain id by agent process id. Lock this map (it also guards the mission map) before use.</summary>
+        internal Dictionary<int, string> ProcessToCaptain => _ProcessToCaptain;
+
+        /// <summary>Mission id by agent process id; guarded by the lock on <see cref="ProcessToCaptain"/>.</summary>
+        internal Dictionary<int, string> ProcessToMission => _ProcessToMission;
+
+        /// <summary>Buffered agent output by mission id.</summary>
+        internal System.Collections.Concurrent.ConcurrentDictionary<string, BoundedTextBuffer> MissionOutput => _MissionOutput;
+
+        /// <summary>Final message file path by mission id.</summary>
+        internal System.Collections.Concurrent.ConcurrentDictionary<string, string> MissionFinalMessageFiles => _MissionFinalMessageFiles;
+
+        /// <summary>Process liveness heartbeat loops by process id.</summary>
+        internal System.Collections.Concurrent.ConcurrentDictionary<int, CancellationTokenSource> ProcessHeartbeatLoops => _ProcessHeartbeatLoops;
+
+        #endregion
+
         #region Private-Members
 
         private string _Header = "[AgentLifecycle] ";
@@ -1429,7 +1448,7 @@ namespace Armada.Server
         /// Start a periodic heartbeat loop for a tracked process so telemetry stays fresh
         /// even when the runtime is busy but not emitting output.
         /// </summary>
-        private void StartProcessLivenessHeartbeat(int processId, string captainId, string missionId)
+        internal void StartProcessLivenessHeartbeat(int processId, string captainId, string missionId)
         {
             CancellationTokenSource cts = new CancellationTokenSource();
             CancellationToken token = cts.Token;
@@ -1489,7 +1508,7 @@ namespace Armada.Server
         /// <summary>
         /// Stop the periodic heartbeat loop for a tracked process.
         /// </summary>
-        private void StopProcessLivenessHeartbeat(int processId)
+        internal void StopProcessLivenessHeartbeat(int processId)
         {
             if (_ProcessHeartbeatLoops.TryRemove(processId, out CancellationTokenSource? cts))
             {

@@ -6,7 +6,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// A commit read by <see cref="Armada.Core.Services.Interfaces.IGitService.GetCommitRangeAsync"/>: identity, author,
+    /// A commit read by <see cref="Armada.Core.Services.Interfaces.IRepositoryInspector.GetCommitRangeAsync"/>: identity, author,
     /// dates, subject, parsed trailers and changed paths.
     /// </summary>
     public class GitCommitInfo

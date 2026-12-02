@@ -59,11 +59,10 @@ namespace Test.Shared.Suites.Database
                     _ => "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER NOT NULL PRIMARY KEY,description TEXT NOT NULL,applied_utc TIMESTAMP NOT NULL);",
                 };
                 await ExecuteAsync(connection, ddl, ct);
-                MethodInfo apply = db.GetType().GetMethod("ExecuteMigrationAsync", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)!;
                 foreach (SchemaMigration migration in db.GetMigrationsForVerification().Where(m => m.Version < 133))
                 {
                     using DbTransaction tx = await connection.BeginTransactionAsync(ct);
-                    await (Task)apply.Invoke(db, new object[] { connection, tx, migration, ct })!;
+                    await db.ApplyMigrationAsync(connection, tx, migration, ct);
                     using DbCommand record = connection.CreateCommand();
                     record.Transaction = tx;
                     record.CommandText = "INSERT INTO schema_migrations(version,description,applied_utc) VALUES(@version,@description,@utc);";

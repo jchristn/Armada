@@ -137,7 +137,7 @@ namespace Armada.Core.Services.Interfaces
         /// and the commits in the range. VesselId is left empty for the caller.
         /// </summary>
         /// <param name="repoPath">Repository path (bare repository or working tree).</param>
-        /// <param name="branch">Branch name (resolved as by <see cref="ResolveBranchTipAsync"/>).</param>
+        /// <param name="branch">Branch name (resolved as by <see cref="IRemoteGitOperations.ResolveBranchTipAsync"/>).</param>
         /// <param name="fromDate">First calendar day (time of day ignored).</param>
         /// <param name="toDate">Last calendar day, inclusive (time of day ignored).</param>
         /// <param name="utcOffsetMinutes">UTC offset in minutes to bucket days in (-840 to 840).</param>
@@ -154,7 +154,7 @@ namespace Armada.Core.Services.Interfaces
         /// <see cref="Armada.Core.Constants.VesselHistoryMaxFilesPerCommit"/>.
         /// </summary>
         /// <param name="repoPath">Repository path (bare repository or working tree).</param>
-        /// <param name="tipSha">Full SHA of the tip commit (from <see cref="ResolveBranchTipAsync"/>); pinning it keeps paging stable while the branch moves.</param>
+        /// <param name="tipSha">Full SHA of the tip commit (from <see cref="IRemoteGitOperations.ResolveBranchTipAsync"/>); pinning it keeps paging stable while the branch moves.</param>
         /// <param name="untilUnixSeconds">Inclusive upper bound on committer dates in Unix seconds, or null for none.</param>
         /// <param name="skip">Commits to skip (returned by earlier pages).</param>
         /// <param name="limit">Page size, 1 or more.</param>

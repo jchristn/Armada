@@ -1501,15 +1501,8 @@ namespace Test.Shared.Suites.Services
 
         private static void RegisterTrackedProcess(AgentLifecycleHandler handler, int processId, string captainId, string missionId)
         {
-            FieldInfo captainField = typeof(AgentLifecycleHandler).GetField("_ProcessToCaptain", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("Could not find _ProcessToCaptain field");
-            FieldInfo missionField = typeof(AgentLifecycleHandler).GetField("_ProcessToMission", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("Could not find _ProcessToMission field");
-
-            Dictionary<int, string> captainMap = (Dictionary<int, string>)(captainField.GetValue(handler)
-                ?? throw new InvalidOperationException("Captain process map was null"));
-            Dictionary<int, string> missionMap = (Dictionary<int, string>)(missionField.GetValue(handler)
-                ?? throw new InvalidOperationException("Mission process map was null"));
+            Dictionary<int, string> captainMap = handler.ProcessToCaptain;
+            Dictionary<int, string> missionMap = handler.ProcessToMission;
 
             lock (captainMap)
             {
@@ -1520,12 +1513,7 @@ namespace Test.Shared.Suites.Services
 
         private static void SeedMissionOutput(AgentLifecycleHandler handler, string missionId, string output)
         {
-            FieldInfo outputField = typeof(AgentLifecycleHandler).GetField("_MissionOutput", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("Could not find _MissionOutput field");
-
-            System.Collections.Concurrent.ConcurrentDictionary<string, BoundedTextBuffer> outputMap =
-                (System.Collections.Concurrent.ConcurrentDictionary<string, BoundedTextBuffer>)(outputField.GetValue(handler)
-                ?? throw new InvalidOperationException("Mission output map was null"));
+            System.Collections.Concurrent.ConcurrentDictionary<string, BoundedTextBuffer> outputMap = handler.MissionOutput;
 
             BoundedTextBuffer buffer = new BoundedTextBuffer(262144);
             buffer.Append(output);
@@ -1534,36 +1522,22 @@ namespace Test.Shared.Suites.Services
 
         private static void RegisterFinalMessageArtifact(AgentLifecycleHandler handler, string missionId, string artifactPath)
         {
-            FieldInfo artifactField = typeof(AgentLifecycleHandler).GetField("_MissionFinalMessageFiles", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("Could not find _MissionFinalMessageFiles field");
-
-            System.Collections.Concurrent.ConcurrentDictionary<string, string> artifactMap =
-                (System.Collections.Concurrent.ConcurrentDictionary<string, string>)(artifactField.GetValue(handler)
-                ?? throw new InvalidOperationException("Mission final message map was null"));
-
-            artifactMap[missionId] = artifactPath;
+            handler.MissionFinalMessageFiles[missionId] = artifactPath;
         }
 
         private static void StartTrackedProcessHeartbeat(AgentLifecycleHandler handler, int processId, string captainId, string missionId)
         {
-            MethodInfo method = typeof(AgentLifecycleHandler).GetMethod("StartProcessLivenessHeartbeat", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("Could not find StartProcessLivenessHeartbeat method");
-            method.Invoke(handler, new object[] { processId, captainId, missionId });
+            handler.StartProcessLivenessHeartbeat(processId, captainId, missionId);
         }
 
         private static void StopTrackedProcessHeartbeat(AgentLifecycleHandler handler, int processId)
         {
-            MethodInfo method = typeof(AgentLifecycleHandler).GetMethod("StopProcessLivenessHeartbeat", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("Could not find StopProcessLivenessHeartbeat method");
-            method.Invoke(handler, new object[] { processId });
+            handler.StopProcessLivenessHeartbeat(processId);
         }
 
         private static System.Collections.Concurrent.ConcurrentDictionary<int, CancellationTokenSource> GetProcessHeartbeatLoops(AgentLifecycleHandler handler)
         {
-            FieldInfo field = typeof(AgentLifecycleHandler).GetField("_ProcessHeartbeatLoops", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("Could not find _ProcessHeartbeatLoops field");
-            return (System.Collections.Concurrent.ConcurrentDictionary<int, CancellationTokenSource>)(field.GetValue(handler)
-                ?? throw new InvalidOperationException("Process heartbeat loop map was null"));
+            return handler.ProcessHeartbeatLoops;
         }
 
         private static Process StartSilentProcess()

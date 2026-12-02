@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.Services
                 Dock dock = await t.Driver.Docks.CreateAsync(new Dock(vessel.Id) { CaptainId = captain.Id, WorktreePath = TestTemp.NewDirectory("bb_assign_dock"), BranchName = "armada/bb/assign", Active = true }).ConfigureAwait(false);
                 Mission mission = await t.Driver.Missions.CreateAsync(new Mission("assignment failure") { VesselId = vessel.Id, CaptainId = captain.Id, DockId = dock.Id, Status = MissionStatusEnum.Assigned, BranchName = "armada/bb/assign" }).ConfigureAwait(false);
 
-                await InvokeAsync(s.Missions.Context.MissionLauncher, "FailAssignmentAsync", mission, captain, dock, "The captain's runtime is misconfigured.", BlackBoxStepEnum.AssignmentFailed, new MissionLaunchConfigurationException("runtime misconfigured")).ConfigureAwait(false);
+                await s.Missions.Context.MissionLauncher.FailAssignmentAsync(mission, captain, dock, "The captain's runtime is misconfigured.", BlackBoxStepEnum.AssignmentFailed, new MissionLaunchConfigurationException("runtime misconfigured")).ConfigureAwait(false);
                 BlackBoxEntry first = await CurrentAsync(t.Driver, mission.Id).ConfigureAwait(false);
                 AssertEntry(first, BlackBoxPhaseEnum.Dispatch, BlackBoxStepEnum.AssignmentFailed, MissionFailureKindEnum.Infra, "Assigned", "Failed");
                 AssertEqual(captain.Id, first.CaptainId, "captain cleared on the mission is still on the entry");
@@ -114,7 +114,7 @@ namespace Test.Shared.Suites.Services
 
                 // ResetForRestart erases the live failure fields; the entry and the pointer survive.
                 Mission reloaded = (await t.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
-                typeof(MissionReviewService).GetMethod("ResetForRestart", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new object?[] { reloaded, reloaded.BranchName });
+                MissionReviewService.ResetForRestart(reloaded, reloaded.BranchName);
                 await t.Driver.Missions.UpdateAsync(reloaded).ConfigureAwait(false);
                 Mission reset = (await t.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
                 AssertNull(reset.FailureReason, "restart clears the reason");
@@ -125,7 +125,7 @@ namespace Test.Shared.Suites.Services
                 reset.Status = MissionStatusEnum.Assigned; reset.CaptainId = captain.Id; reset.DockId = dock.Id;
                 await t.Driver.Missions.UpdateAsync(reset).ConfigureAwait(false);
                 dock.Active = true; await t.Driver.Docks.UpdateAsync(dock).ConfigureAwait(false);
-                await InvokeAsync(s.Missions.Context.MissionLauncher, "FailAssignmentAsync", reset, captain, dock, "Harbor dock missing.", BlackBoxStepEnum.HarborUnavailable, new HarborDockNotFoundException("hbr_x", "/tmp/x", "Harbor dock missing.")).ConfigureAwait(false);
+                await s.Missions.Context.MissionLauncher.FailAssignmentAsync(reset, captain, dock, "Harbor dock missing.", BlackBoxStepEnum.HarborUnavailable, new HarborDockNotFoundException("hbr_x", "/tmp/x", "Harbor dock missing.")).ConfigureAwait(false);
                 BlackBoxEntry second = await CurrentAsync(t.Driver, mission.Id).ConfigureAwait(false);
                 AssertEqual(2, second.Attempt);
                 AssertEqual(first.Id, second.SupersedesId);
@@ -189,7 +189,7 @@ namespace Test.Shared.Suites.Services
                 mission.DockId = dock.Id;
                 await t.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                 git.ChangedFilesSinceResult = new List<string> { "src/in.cs", "src/out.cs" };
-                bool failed = await InvokeAsync<bool>(s.Missions.Context.MissionScopeGuard, "TryFailMissionForScopeViolationAsync", mission, stored, CancellationToken.None).ConfigureAwait(false);
+                bool failed = await s.Missions.Context.MissionScopeGuard.TryFailMissionForScopeViolationAsync(mission, stored, CancellationToken.None).ConfigureAwait(false);
                 AssertTrue(failed, "scope check ran from the durable start commit");
                 BlackBoxEntry entry = await CurrentAsync(t.Driver, mission.Id).ConfigureAwait(false);
                 AssertEqual(BlackBoxStepEnum.ScopeViolation, entry.Step);
@@ -243,7 +243,7 @@ namespace Test.Shared.Suites.Services
                     Mission upstream = await t.Driver.Missions.CreateAsync(new Mission("upstream") { VoyageId = voyage.Id, Status = MissionStatusEnum.Failed, FailureKind = MissionFailureKindEnum.Crash, FailureReason = "crashed" }).ConfigureAwait(false);
                     Mission dependent = await t.Driver.Missions.CreateAsync(new Mission("dependent") { VoyageId = voyage.Id, Status = MissionStatusEnum.Pending, DependsOnMissionId = upstream.Id }).ConfigureAwait(false);
 
-                    await InvokeAsync(s.Missions.Context.MissionHandoffService, "CancelDependentPipelineStagesAsync", upstream, CancellationToken.None).ConfigureAwait(false);
+                    await s.Missions.Context.MissionHandoffService.CancelDependentPipelineStagesAsync(upstream, CancellationToken.None).ConfigureAwait(false);
                     BlackBoxEntry entry = await CurrentAsync(t.Driver, dependent.Id).ConfigureAwait(false);
                     AssertEntry(entry, BlackBoxPhaseEnum.Handoff, BlackBoxStepEnum.DependencyCancelled, MissionFailureKindEnum.DependencyFailed, "Pending", block ? "Blocked" : "Cancelled");
                     BlackBoxRecord record = await bb.Pipeline.LoadRecordAsync(entry).ConfigureAwait(false);
@@ -289,7 +289,7 @@ namespace Test.Shared.Suites.Services
                 string failedEntry = (await bb.Capture.RecordMissionFailureAsync(failed, MissionStatusEnum.InProgress, BlackBoxStepEnum.ProcessCrash).ConfigureAwait(false))!;
                 Mission sibling = await t.Driver.Missions.CreateAsync(new Mission("sibling") { VoyageId = voyage.Id, Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
 
-                await InvokeAsync(s.Admiral, "HaltVoyageAsync", voyage.Id, failed.Id, "boom", CancellationToken.None).ConfigureAwait(false);
+                await s.Admiral.HaltVoyageAsync(voyage.Id, failed.Id, "boom", CancellationToken.None).ConfigureAwait(false);
                 AssertEntry(await CurrentAsync(t.Driver, sibling.Id).ConfigureAwait(false), BlackBoxPhaseEnum.Handoff, BlackBoxStepEnum.DependencyCancelled, MissionFailureKindEnum.DependencyFailed, "Pending", "Cancelled");
                 BlackBoxEntry voyageEntry = (await t.Driver.BlackBoxEntries.ReadCurrentByVoyageAsync(voyage.Id).ConfigureAwait(false))!;
                 AssertEqual(BlackBoxStepEnum.Halted, voyageEntry.Step);
@@ -453,7 +453,7 @@ namespace Test.Shared.Suites.Services
                     };
                     if (pair.Key == MergeQueueFailureStepEnum.Merge) failure.ConflictedFiles = new List<string> { "lib/x.cs" };
                     Exception? ex = pair.Key == MergeQueueFailureStepEnum.Verification ? new LandingVerificationException("tests failed", "Failed", "dotnet test", 1, "abc", false) : null;
-                    await InvokeAsync(queue, "ReconcileMissionStatusAsync", mission.Id, MissionStatusEnum.LandingFailed, failure.Reason, CancellationToken.None, null, failure, ex).ConfigureAwait(false);
+                    await queue.ReconcileMissionStatusAsync(mission.Id, MissionStatusEnum.LandingFailed, failure.Reason, CancellationToken.None, null, failure, ex).ConfigureAwait(false);
 
                     BlackBoxEntry entry = await CurrentAsync(t.Driver, mission.Id).ConfigureAwait(false);
                     AssertEntry(entry, BlackBoxPhaseEnum.MergeQueue, pair.Value, failure.Kind, "WorkProduced", "LandingFailed");
@@ -469,7 +469,7 @@ namespace Test.Shared.Suites.Services
                 }
 
                 Mission landed = await t.Driver.Missions.CreateAsync(new Mission("landed") { Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
-                await InvokeAsync(queue, "ReconcileMissionStatusAsync", landed.Id, MissionStatusEnum.Complete, "landed", CancellationToken.None, null, null, null).ConfigureAwait(false);
+                await queue.ReconcileMissionStatusAsync(landed.Id, MissionStatusEnum.Complete, "landed", CancellationToken.None, null, null, null).ConfigureAwait(false);
                 AssertEqual(0L, await CountAsync(t.Driver, landed.Id).ConfigureAwait(false), "a landed entry is not a failure");
             }));
 
@@ -566,7 +566,7 @@ namespace Test.Shared.Suites.Services
                 ArmadaSettings settings = Settings();
                 settings.MinAvailableMemoryBytesForLaunch = 1024L * 1024 * 1024;
                 Services s = Services.Create(t.Driver, settings, null, new StubGitService());
-                typeof(AdmiralService).GetField("_ResourceProbe", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(s.Admiral, new StarvedProbe());
+                s.Admiral.ResourceProbe = new StarvedProbe();
                 Vessel vessel = await VesselAsync(t.Driver).ConfigureAwait(false);
                 Mission a = await t.Driver.Missions.CreateAsync(new Mission("waits a") { Status = MissionStatusEnum.Pending, VesselId = vessel.Id }).ConfigureAwait(false);
                 Mission b = await t.Driver.Missions.CreateAsync(new Mission("waits b") { Status = MissionStatusEnum.Pending, VesselId = vessel.Id }).ConfigureAwait(false);
@@ -838,21 +838,6 @@ namespace Test.Shared.Suites.Services
             while (dir != null && !File.Exists(Path.Combine(dir.FullName, "src", "Armada.sln"))) dir = dir.Parent;
             if (dir == null) throw new InvalidOperationException("The repository root (src/Armada.sln) was not found above " + AppContext.BaseDirectory);
             return dir.FullName;
-        }
-
-        private static async Task InvokeAsync(object target, string method, params object?[] args)
-        {
-            await InvokeAsync<object>(target, method, args).ConfigureAwait(false);
-        }
-
-        private static async Task<T> InvokeAsync<T>(object target, string method, params object?[] args)
-        {
-            MethodInfo info = target.GetType().GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-                .First(m => m.Name == method && m.GetParameters().Length == args.Length);
-            Task task = (Task)info.Invoke(target, args)!;
-            await task.ConfigureAwait(false);
-            PropertyInfo? result = task.GetType().GetProperty("Result");
-            return result != null && result.PropertyType != typeof(void) && typeof(T) != typeof(object) ? (T)result.GetValue(task)! : default!;
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<Task> body)

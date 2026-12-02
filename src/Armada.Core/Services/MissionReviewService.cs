@@ -426,7 +426,7 @@ namespace Armada.Core.Services
             return latest ?? mission;
         }
 
-        private static void ResetForRestart(Mission mission, string? branchName)
+        internal static void ResetForRestart(Mission mission, string? branchName)
         {
             // A restarted Architect fans out again, and that new fan-out must be recoverable too.
             mission.FanOutCompletedUtc = null;

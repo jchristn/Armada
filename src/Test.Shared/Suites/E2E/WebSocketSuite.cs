@@ -2737,9 +2737,7 @@ namespace Test.Shared.Suites.E2E
                     SlowClientAdmiralProxy.Create(failStatus),
                     database,
                     new RecordingMergeQueueService());
-                FieldInfo? clientsField = typeof(ArmadaWebSocketHub).GetField("_Clients", BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert(clientsField != null, "The hub client map must be present.");
-                ConcurrentDictionary<Guid, WebSocketClientState> clients = (ConcurrentDictionary<Guid, WebSocketClientState>)clientsField.GetValue(hub)!;
+                ConcurrentDictionary<Guid, WebSocketClientState> clients = hub.Clients;
                 return new DeliveryHarness(hub, clients);
             }
 
@@ -2775,15 +2773,7 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 Assert(client != null, "The command client must be registered.");
-                MethodInfo? method = typeof(ArmadaWebSocketHub).GetMethod(
-                    "HandleMessageAsync",
-                    BindingFlags.Instance | BindingFlags.NonPublic,
-                    null,
-                    new Type[] { typeof(WebSocketClientState), typeof(string) },
-                    null);
-                Assert(method != null, "HandleMessageAsync must be present.");
-                object? result = method.Invoke(Hub, new object[] { client, body });
-                Task handler = (Task)result!;
+                Task handler = Hub.HandleMessageAsync(client!, body);
                 _Operations.Add(handler);
                 return handler;
             }
@@ -2823,20 +2813,9 @@ namespace Test.Shared.Suites.E2E
                     catch (Exception ex) { _ = ex.Message; }
                 }
 
-                FieldInfo? queuesField = typeof(ArmadaWebSocketHub).GetField("_OutputQueues", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (queuesField != null)
+                foreach (KeyValuePair<Guid, WebSocketClientOutputQueue> entry in Hub.OutputQueues)
                 {
-                    object? value = queuesField.GetValue(Hub);
-                    if (value is System.Collections.IEnumerable queues)
-                    {
-                        foreach (object entry in queues)
-                        {
-                            PropertyInfo? valueProperty = entry.GetType().GetProperty("Value");
-                            if (valueProperty == null) continue;
-                            IDisposable? queue = valueProperty.GetValue(entry) as IDisposable;
-                            if (queue != null) queue.Dispose();
-                        }
-                    }
+                    entry.Value.Dispose();
                 }
             }
 

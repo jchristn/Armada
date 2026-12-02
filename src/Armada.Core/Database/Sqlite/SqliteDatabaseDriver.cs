@@ -478,6 +478,12 @@ namespace Armada.Core.Database.Sqlite
         }
 
         /// <inheritdoc />
+        internal override Task ApplyMigrationAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction transaction, SchemaMigration migration, CancellationToken token)
+        {
+            return ExecuteMigrationAsync((SqliteConnection)connection, (SqliteTransaction)transaction, migration, token);
+        }
+
+        /// <inheritdoc />
         internal override async Task ReplayMigrationsAsync(CancellationToken token = default)
         {
             int version = await GetSchemaVersionAsync(token).ConfigureAwait(false);

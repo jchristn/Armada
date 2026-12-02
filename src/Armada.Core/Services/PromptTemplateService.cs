@@ -52,7 +52,7 @@ namespace Armada.Core.Services
         private DatabaseDriver _Database;
         private LoggingModule _Logging;
         private Dictionary<string, EmbeddedTemplate> _EmbeddedDefaults;
-        private Dictionary<string, string> _PreviousPersonaContents = new Dictionary<string, string>(StringComparer.Ordinal);
+        internal Dictionary<string, string> _PreviousPersonaContents = new Dictionary<string, string>(StringComparer.Ordinal);
 
         #endregion
 
@@ -160,7 +160,7 @@ namespace Armada.Core.Services
         /// The built-in mission rules before the decision-making rules were added. Used to upgrade an untouched built-in
         /// template in place.
         /// </summary>
-        private const string _MissionRulesLegacyDefault =
+        internal const string _MissionRulesLegacyDefault =
             "## Rules\n" +
             "- Work only within this worktree directory\n" +
             "- Stay strictly within the mission scope and listed files\n" +
@@ -194,7 +194,7 @@ namespace Armada.Core.Services
         /// The Ask Armada system prompt before the black box guidance was added. Used to upgrade an untouched built-in
         /// template in place.
         /// </summary>
-        private const string _AskSystemRecapDefault =
+        internal const string _AskSystemRecapDefault =
             "You are an AI captain in Armada's \"Ask Armada\" chat.\n" +
             "\n" +
             "## What you can do\n" +
@@ -274,7 +274,7 @@ namespace Armada.Core.Services
         /// The Ask Armada system prompt before the completion-recap guidance was added. Used to upgrade an untouched
         /// built-in template in place.
         /// </summary>
-        private const string _AskSystemDispatchDefault =
+        internal const string _AskSystemDispatchDefault =
             "You are an AI captain in Armada's \"Ask Armada\" chat.\n" +
             "\n" +
             "## What you can do\n" +
@@ -314,7 +314,7 @@ namespace Armada.Core.Services
         /// The Ask Armada system prompt before the dispatch-first guidance was added. Used to upgrade an untouched
         /// built-in template in place.
         /// </summary>
-        private const string _AskSystemDecisionsDefault =
+        internal const string _AskSystemDecisionsDefault =
             "You are an AI captain in Armada's \"Ask Armada\" chat.\n" +
             "\n" +
             "## What you can do\n" +
@@ -347,7 +347,7 @@ namespace Armada.Core.Services
         /// The Ask Armada system prompt before the decision-making guidance was added. Used to upgrade an untouched
         /// built-in template in place.
         /// </summary>
-        private const string _AskSystemScopeDefault =
+        internal const string _AskSystemScopeDefault =
             "You are an AI captain in Armada's \"Ask Armada\" chat.\n" +
             "\n" +
             "## What you can do\n" +
@@ -375,7 +375,7 @@ namespace Armada.Core.Services
         /// The Ask Armada system prompt before the conversation-scope guidance was added. Used to upgrade an
         /// untouched built-in template in place.
         /// </summary>
-        private const string _AskSystemPreviousDefault =
+        internal const string _AskSystemPreviousDefault =
             "You are an AI captain in Armada's \"Ask Armada\" chat.\n" +
             "\n" +
             "## What you can do\n" +
@@ -414,7 +414,7 @@ namespace Armada.Core.Services
         /// Guidance appended to every working persona template so agents recall the vessel's durable memory
         /// before acting. The Recorder writes memory; everyone else should read it.
         /// </summary>
-        private const string _MemoryRecallGuidance =
+        internal const string _MemoryRecallGuidance =
             "\n" +
             "## Recall Existing Memory\n" +
             "Before you start, recall what is already known about this vessel. Read the vessel model context " +

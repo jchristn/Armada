@@ -47,7 +47,7 @@ namespace Test.Shared.Suites.Services
                         Mission mission = await db.Missions.CreateAsync(new Mission("held assignment") { CaptainId = captain.Id, Status = MissionStatusEnum.InProgress, ProcessId = captain.ProcessId }).ConfigureAwait(false);
                         captain.Assignment = mission;
                         await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
-                        IAdmiralService admiral = (IAdmiralService)typeof(Armada.Server.ArmadaServer).GetField("_Admiral", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(fx.Server)!;
+                        IAdmiralService admiral = fx.Server.Admiral;
                         Func<Captain, Task>? originalStop = admiral.Captains.OnStopAgent;
                         int logicalStops = 0;
                         admiral.Captains.OnStopAgent = held =>
@@ -140,7 +140,7 @@ namespace Test.Shared.Suites.Services
                     {
                         TenantId = otherTenant.Id, UserId = otherUser.Id, CaptainId = other.Id, ObjectiveId = foreignObjective.Id, VesselId = foreignVessel.Id, Status = ObjectiveRefinementSessionStatusEnum.Active
                     }).ConfigureAwait(false);
-                    IAdmiralService admiral = (IAdmiralService)typeof(Armada.Server.ArmadaServer).GetField("_Admiral", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(fx.Server)!;
+                    IAdmiralService admiral = fx.Server.Admiral;
                     Func<Captain, Task>? originalStop = admiral.Captains.OnStopAgent;
                     List<string> stopped = new List<string>();
                     admiral.Captains.OnStopAgent = held => { stopped.Add(held.Id); return Task.CompletedTask; };

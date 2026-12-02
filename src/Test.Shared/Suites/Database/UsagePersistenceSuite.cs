@@ -1007,16 +1007,12 @@ namespace Test.Shared.Suites.Database
                 // Reuse the provider's executor (including duplicate-column guards). Reflection is confined to fixture
                 // construction so production initialization
                 // remains unchanged and the upgrade itself always uses InitializeAsync.
-                MethodInfo executor = driver.GetType().GetMethod("ExecuteMigrationAsync", BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance)
-                    ?? throw new InvalidOperationException("Provider migration executor missing");
                 foreach (SchemaMigration migration in driver.GetMigrationsForVerification())
                 {
                     if (migration.Version > maximumVersion) continue;
                     using (DbTransaction transaction = await connection.BeginTransactionAsync(token).ConfigureAwait(false))
                     {
-                        Task execution = (Task)(executor.Invoke(executor.IsStatic ? null : driver, new object[] { connection, transaction, migration, token })
-                            ?? throw new InvalidOperationException("Provider migration executor returned no task"));
-                        await execution.ConfigureAwait(false);
+                        await driver.ApplyMigrationAsync(connection, transaction, migration, token).ConfigureAwait(false);
                         using (DbCommand record = connection.CreateCommand())
                         {
                             record.Transaction = transaction;

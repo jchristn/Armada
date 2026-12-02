@@ -12,7 +12,7 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
-        /// Largest limit <see cref="Armada.Core.Services.Interfaces.IGitService.GetCommitRangeAsync"/> accepts.
+        /// Largest limit <see cref="Armada.Core.Services.Interfaces.IRepositoryInspector.GetCommitRangeAsync"/> accepts.
         /// </summary>
         public const int MaxLimit = 500;
 

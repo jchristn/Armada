@@ -1005,7 +1005,7 @@ namespace Armada.Core.Services
             _Logging.Warn(_Header + "mission " + mission.Id + ": dock provisioning failed " + record.ConsecutiveIdentical + " time(s) in a row; next attempt in " + seconds.ToString("0") + "s");
         }
 
-        private async Task FailAssignmentAsync(Mission mission, Captain captain, Dock? dock, string reason, BlackBoxStepEnum step, Exception? exception = null)
+        internal async Task FailAssignmentAsync(Mission mission, Captain captain, Dock? dock, string reason, BlackBoxStepEnum step, Exception? exception = null)
         {
             if (!await _Context.MissionUsageSelector.OwnsSelectionCleanupAsync(mission).ConfigureAwait(false)) return;
             bool failed = false;

@@ -963,6 +963,21 @@ namespace Armada.Core.Database
         internal abstract IReadOnlyList<SchemaMigration> GetMigrationsForVerification();
 
         /// <summary>
+        /// Apply one migration on a caller's connection and transaction through the provider's own per-statement path
+        /// (upgrade tests build an old schema step by step, R17-3.4).
+        /// </summary>
+        /// <param name="connection">Open connection of this provider.</param>
+        /// <param name="transaction">Transaction on that connection.</param>
+        /// <param name="migration">Migration to apply.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="NotSupportedException">Thrown by a driver that does not apply migrations itself.</exception>
+        internal virtual Task ApplyMigrationAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction transaction, SchemaMigration migration, CancellationToken token)
+        {
+            throw new NotSupportedException("This driver does not apply migrations.");
+        }
+
+        /// <summary>
         /// Re-execute the statements of every defined migration, in order, through the same per-statement path
         /// <see cref="InitializeAsync"/> uses, without recording anything in schema_migrations. Used to verify
         /// that every migration is idempotent (safe to re-run against a schema that already contains it).

@@ -42,6 +42,24 @@ namespace Armada.Server
         /// </summary>
         public long LogForwardingFailures => Interlocked.Read(ref _LogForwardingFailures);
 
+        /// <summary>
+        /// The logger log entries are exported to (tests substitute a capturing sink).
+        /// </summary>
+        internal Microsoft.Extensions.Logging.ILogger? ExportLogger
+        {
+            get => _LokiLogger;
+            set => _LokiLogger = value;
+        }
+
+        /// <summary>
+        /// The handler subscribed to log messages; Dispose unsubscribes it.
+        /// </summary>
+        internal Action<LogEntry>? MessageForwarder
+        {
+            get => _MessageForwarder;
+            set => _MessageForwarder = value;
+        }
+
         #endregion
 
         #region Private-Members
@@ -163,7 +181,7 @@ namespace Armada.Server
         /// structured value, without the exception object, so the text is never parsed as a message template.
         /// A forwarding failure is counted and is not written back through the same logging module.
         /// </summary>
-        private void ForwardLogEntry(LogEntry entry)
+        internal void ForwardLogEntry(LogEntry entry)
         {
             if (entry == null) return;
             Microsoft.Extensions.Logging.ILogger? logger = _LokiLogger;

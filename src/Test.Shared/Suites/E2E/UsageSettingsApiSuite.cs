@@ -39,10 +39,10 @@ namespace Test.Shared.Suites.E2E
                     string dir = TestTemp.NewDirectory("idle_usage_harbor");
                     using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dir,
                         new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dir, "armada.db") }, settings => settings.UsageCapture.Enabled = true).ConfigureAwait(false);
-                    ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(server)!;
-                    DatabaseDriver database = (DatabaseDriver)typeof(ArmadaServer).GetField("_Database", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(runtime)!;
-                    HarborConnectionManager manager = (HarborConnectionManager)typeof(ArmadaServer).GetField("_HarborConnectionManager", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(runtime)!;
-                    UsageCaptureScheduler scheduler = (UsageCaptureScheduler)typeof(ArmadaServer).GetField("_UsageCaptureScheduler", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(runtime)!;
+                    ArmadaServer runtime = server.Server!;
+                    DatabaseDriver database = runtime.Database;
+                    HarborConnectionManager manager = runtime.HarborConnections;
+                    UsageCaptureScheduler scheduler = runtime.UsageCaptureScheduler;
                     LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
                     IdleUsageProbe probe = new IdleUsageProbe();
                     using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(manager, "hbr_idle_usage", Constants.SystemTenantId, Constants.SystemUserId, new AgentRuntimeFactory(logging), new string[] { "usage-probe", "ClaudeCode" }, logging, usageProbe: probe).ConfigureAwait(false);
@@ -112,8 +112,8 @@ namespace Test.Shared.Suites.E2E
                     using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dir,
                         new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dir, "armada.db") }).ConfigureAwait(false);
                     UsageCaptureSettings live = server.Settings.UsageCapture;
-                    ArmadaServer runtime = (ArmadaServer)typeof(InProcessArmadaServer).GetField("_Server", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(server)!;
-                    UsageCaptureService capture = (UsageCaptureService)typeof(ArmadaServer).GetField("_UsageCapture", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(runtime)!;
+                    ArmadaServer runtime = server.Server!;
+                    UsageCaptureService capture = runtime.UsageCapture;
                     long generation = capture.Generation;
                     using (HttpResponseMessage response = await server.Client.PutAsync("/api/v1/settings",
                         JsonHelper.ToJsonContent(new { UsageCapture = new { Enabled = true } }), ct).ConfigureAwait(false))

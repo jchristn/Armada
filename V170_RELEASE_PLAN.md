@@ -358,13 +358,25 @@ full suite must stay at 0 failed after each item.
   `MissionScopeGuard`, `StageOutcomeService` and `WebSocketCommandHandler` on `IRepositoryInspector`,
   `IntegrationBarrierService` on `ILandingGitOperations`, `LandingIntegrityService` on `IDockGitOperations`. Consumers
   that use two or more parts keep `IGitService`. Affected suites 555/555.
-- [ ] **R17-3.4** No reflection into private Armada members from tests. 26 files in `Test.Shared` use
+- [x] **R17-3.4** No reflection into private Armada members from tests. 26 files in `Test.Shared` use
   `BindingFlags.NonPublic` or `GetMethod("...")` at plan time (for example `StageCheckResumeSafetySuite` calling
   `FlagMissingLandingHandoffsAsync` by name). `Armada.Core` already has `InternalsVisibleTo Include="Test.Shared"`:
   make the targets `internal` (or extract a small seam) and call them directly. Keep reflection only where it tests
-  reflection itself (serialization contracts, API surface generation) and list those in an allowlist.
-- [ ] **R17-3.5** Source guard: `Services.SourceGuards` fails when a `Test.Shared` file outside the allowlist uses
-  non-public reflection on an `Armada.*` type.
+  reflection itself (serialization contracts, API surface generation) and list those in an allowlist. Evidence: 25 of
+  the 26 files now call members directly. Targets made `internal` (Core, Server and Helm already grant Test.Shared):
+  Admiral health phases (`FlagMissingLandingHandoffsAsync`, `RecoverOrphanedMissionAsync`, `RecoverOverdueReviewsAsync`,
+  `HaltVoyageAsync`), `StageCheckRunner`, `MissionLauncher`, `MergeQueueService`, `MissionReviewService`,
+  `UsageCaptureService.CommitAsync`, the WebSocket hub's message handler, prompt template defaults, the telemetry
+  forwarder; small internal accessors for state tests seed or read (`ArmadaServer.Database`/`WebSocketHub`/
+  `HarborConnections`/`UsageCapture`/`UsageCaptureScheduler`, `AdmiralService.ResourceProbe`/`RetryDispatchNeeded`/
+  `LinkMonitor`, the lifecycle handler's process maps, `InProcessArmadaServer.Server`). Upgrade tests use one internal
+  `DatabaseDriver.ApplyMigrationAsync` instead of each provider's private executor. The relay's nested session class
+  moved to its own internal file (`RelayWebSocketSession`). Allowlist: `TuiAdminSuite` only, which scans every field
+  of a screen to prove a secret is not kept. Affected suites 606/606; upgrade suites on PostgreSQL 47/47.
+- [x] **R17-3.5** Source guard: `Services.SourceGuards` fails when a `Test.Shared` file outside the allowlist uses
+  non-public reflection on an `Armada.*` type. Evidence: `Services.SourceGuards` `no_private_reflection_in_tests` flags
+  `BindingFlags.NonPublic`, a member looked up by a private-field name, and nested type lookups, outside
+  `_PrivateReflectionAllowed`; a planted call in `ReviewGateSuite` fails it with the file and line.
 - [ ] **R17-3.6** Real-git fixture. Most suites run on a stub whose fetch does nothing, which is why the shared-clone
   race survived 8,000 tests. Add a fixture that creates a bare origin, a shared Armada clone and several vessels on it
   under `TestTemp`, using the real `GitService`. First suites: concurrent landing from three vessels on one clone
