@@ -33,7 +33,7 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 86 | 0 |
 | CLI commands | 126 | 0 |
-| Settings keys | 394 | 12 |
+| Settings keys | 398 | 12 |
 
 ## REST API
 
@@ -983,16 +983,16 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `merge.batch_purged` | tenant | generic |
 | `merge.purged` | tenant | generic |
 | `mission.activity` | tenant | `id`, `voyageId`, `activity` |
-| `mission.attempt_changed` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `persona`, `tier`, `escalationCount`, `escalatedFromCaptainId`, `escalatedFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts` |
+| `mission.attempt_changed` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `persona`, `tier`, `escalationCount`, `escalatedFromCaptainId`, `escalatedFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts`, `modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries` |
 | `mission.batch_deleted` | tenant | generic |
 | `mission.changed` | tenant | `id`, `title`, `status`, `voyageId`, `activity`, `persona`, `mode`, `captainId`, `tier`, `escalationCount`, `redispatchAttempts`, `outputRepairAttempts` |
 | `mission.completed` | tenant | generic |
 | `mission.deleted` | tenant | generic |
-| `mission.escalated` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `persona`, `tier`, `escalationCount`, `escalatedFromCaptainId`, `escalatedFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts` |
+| `mission.escalated` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `persona`, `tier`, `escalationCount`, `escalatedFromCaptainId`, `escalatedFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts`, `modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries` |
 | `mission.landing_failed` | tenant | generic |
 | `mission.manual_complete_no_dock` | tenant | generic |
 | `mission.pull_request_open` | tenant | generic |
-| `mission.repaired` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `persona`, `tier`, `escalationCount`, `escalatedFromCaptainId`, `escalatedFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts` |
+| `mission.repaired` | tenant | `MissionAttemptChange` + `missionId`, `voyageId`, `status`, `captainId`, `persona`, `tier`, `escalationCount`, `escalatedFromCaptainId`, `escalatedFromModel`, `redispatchAttempts`, `outputRepairAttempts`, `noOpRedispatchAttempts`, `stallRecoveryAttempts`, `modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries` |
 | `mission.restarted` | tenant | generic |
 | `mission.review_approved` | tenant | generic |
 | `mission.review_denied` | tenant | generic |
@@ -1355,17 +1355,21 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `loginRateLimit.maxFailuresPerAddress` | int | `50` |  |
 | `loginRateLimit.maxLockoutMinutes` | int | `1440` |  |
 | `loginRateLimit.windowMinutes` | int | `15` |  |
+| `maxAdmiralRestartRecoveries` | int | `5` |  |
 | `maxCaptains` | int | `0` |  |
 | `maxConcurrentMissions` | int | `0` |  |
 | `maxEscalations` | int | `2` |  |
+| `maxHostLostRecoveries` | int | `3` |  |
 | `maxIdenticalProvisionFailures` | int | `8` |  |
 | `maxLandingRetries` | int | `3` |  |
 | `maxLogFileCount` | int | `5` |  |
 | `maxLogFileSizeBytes` | long | `10485760` |  |
 | `maxMissionRecoveryAttempts` | int | `2` |  |
 | `maxMissionRuntimeMinutes` | int | `240` |  |
+| `maxModelTimeoutRecoveries` | int | `3` |  |
 | `maxNoOpRedispatchAttempts` | int | `1` |  |
 | `maxOutputRepairAttempts` | int | `1` |  |
+| `maxProcessExitRecoveries` | int | `3` |  |
 | `maxRecoveryAttempts` | int | `3` |  |
 | `mcp` | object |  |  |
 | `mcp.allowUnauthenticatedLoopback` | bool | `true` |  |

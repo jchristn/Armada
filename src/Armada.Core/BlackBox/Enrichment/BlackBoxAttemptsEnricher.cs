@@ -132,6 +132,10 @@ namespace Armada.Core.BlackBox.Enrichment
                 record.Subject.RedispatchAttempts = mission.RedispatchAttempts;
                 record.Subject.OutputRepairAttempts = mission.OutputRepairAttempts;
                 record.Subject.NoOpRedispatchAttempts = mission.NoOpRedispatchAttempts;
+                record.Subject.ModelTimeoutRecoveries = mission.ModelTimeoutRecoveries;
+                record.Subject.ProcessExitRecoveries = mission.ProcessExitRecoveries;
+                record.Subject.AdmiralRestartRecoveries = mission.AdmiralRestartRecoveries;
+                record.Subject.HostLostRecoveries = mission.HostLostRecoveries;
                 record.Subject.IsRescue = record.Subject.IsRescue || mission.IsRescue;
                 record.Subject.ParentMissionId ??= mission.ParentMissionId;
                 record.Subject.RescueOfMissionId ??= mission.RescueOfMissionId;

@@ -40,7 +40,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "get_mission_attempts",
-                "Get a mission's attempt history: its recovery counters (redispatchAttempts, outputRepairAttempts, noOpRedispatchAttempts, stallRecoveryAttempts), escalation state (escalationCount, escalatedFromCaptainId, escalatedFromModel, tier, reworkEscalated), persona and mode, and every recorded attempt oldest first with captain, model, disposition (Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, Pending), failureKind, runtimeFailureKind, contractRepairKind, isRepair, escalated, nextCaptainId, judgeVerdict and timing.",
+                "Get a mission's attempt history: its recovery counters (redispatchAttempts, outputRepairAttempts, noOpRedispatchAttempts, stallRecoveryAttempts, and per cause modelTimeoutRecoveries, processExitRecoveries, admiralRestartRecoveries, hostLostRecoveries), escalation state (escalationCount, escalatedFromCaptainId, escalatedFromModel, tier, reworkEscalated), persona and mode, and every recorded attempt oldest first with captain, model, disposition (Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, Pending), failureKind, runtimeFailureKind, contractRepairKind, isRepair, escalated, nextCaptainId, judgeVerdict and timing.",
                 new
                 {
                     type = "object",

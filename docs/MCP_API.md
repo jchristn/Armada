@@ -1973,7 +1973,8 @@ Pipeline reliability reads, with the same rules and shapes as [REST_API.md](REST
 |---|---|---|---|
 | `missionId` | string | Yes | Mission ID (`msn_`) |
 
-**Response:** `MissionAttemptHistory`: the recovery counters, escalation state, persona and mode, and every attempt
+**Response:** `MissionAttemptHistory`: the recovery counters (including, from 1.7.0, recoveries per cause:
+`modelTimeoutRecoveries`, `processExitRecoveries`, `admiralRestartRecoveries`, `hostLostRecoveries`), escalation state, persona and mode, and every attempt
 oldest first (captain, model, disposition, failure kind, runtime failure kind, contract repair kind, `isRepair`,
 `escalated`, `nextCaptainId`, Judge verdict, timing). `NotFound` when the mission is missing or out of scope.
 

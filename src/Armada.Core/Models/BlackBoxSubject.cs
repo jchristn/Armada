@@ -176,6 +176,26 @@ namespace Armada.Core.Models
         public int? NoOpRedispatchAttempts { get; set; } = null;
 
         /// <summary>
+        /// Recoveries spent on model timeouts (R17-2.4), or null when unknown.
+        /// </summary>
+        public int? ModelTimeoutRecoveries { get; set; } = null;
+
+        /// <summary>
+        /// Recoveries spent on agent process exits (R17-2.4), or null when unknown.
+        /// </summary>
+        public int? ProcessExitRecoveries { get; set; } = null;
+
+        /// <summary>
+        /// Recoveries spent on Admiral restarts (R17-2.4), or null when unknown.
+        /// </summary>
+        public int? AdmiralRestartRecoveries { get; set; } = null;
+
+        /// <summary>
+        /// Recoveries spent on losing the Harbor running the stage (R17-2.4), or null when unknown.
+        /// </summary>
+        public int? HostLostRecoveries { get; set; } = null;
+
+        /// <summary>
         /// Rescue chain: the mission's rescue predecessors by RescueOfMissionId, nearest first; null when not analyzed.
         /// </summary>
         [CollectionBound(BlackBoxLimits.MaxAttempts, Reason = "Walked at most MaxAttempts parents")]

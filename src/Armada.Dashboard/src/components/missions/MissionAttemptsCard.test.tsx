@@ -76,6 +76,15 @@ describe('MissionAttemptsCard', () => {
     expect(screen.getByText('Attempts (2)')).toBeInTheDocument();
   });
 
+  it('lists recoveries per cause, and only the causes that were spent (R17-2.9)', async () => {
+    vi.mocked(getMissionAttempts).mockResolvedValue({ ...history(), modelTimeoutRecoveries: 2, admiralRestartRecoveries: 1, processExitRecoveries: 0 });
+    render(<MemoryRouter><MissionAttemptsCard missionId="msn_1" /></MemoryRouter>);
+    expect(await screen.findByText(/Model timeouts: 2/)).toBeInTheDocument();
+    expect(screen.getByText(/Admiral restarts: 1/)).toBeInTheDocument();
+    expect(screen.queryByText(/Process exits:/)).toBeNull();
+    expect(screen.queryByText(/Host losses:/)).toBeNull();
+  });
+
   it('is hidden when the mission has no attempts or the read fails', async () => {
     vi.mocked(getMissionAttempts).mockResolvedValue(history(0));
     const { container, rerender } = render(<MemoryRouter><MissionAttemptsCard missionId="msn_1" /></MemoryRouter>);

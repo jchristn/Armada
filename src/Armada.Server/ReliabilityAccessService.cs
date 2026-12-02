@@ -96,6 +96,10 @@ namespace Armada.Server
                 OutputRepairAttempts = mission.OutputRepairAttempts,
                 NoOpRedispatchAttempts = mission.NoOpRedispatchAttempts,
                 StallRecoveryAttempts = mission.StallRecoveryAttempts,
+                ModelTimeoutRecoveries = mission.ModelTimeoutRecoveries,
+                ProcessExitRecoveries = mission.ProcessExitRecoveries,
+                AdmiralRestartRecoveries = mission.AdmiralRestartRecoveries,
+                HostLostRecoveries = mission.HostLostRecoveries,
                 Attempts = outcomes
                     .OrderBy(o => o.StartedUtc ?? o.EndedUtc)
                     .ThenBy(o => o.CreatedUtc)

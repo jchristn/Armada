@@ -5521,6 +5521,11 @@ export interface MissionAttemptHistory {
   outputRepairAttempts: number;
   noOpRedispatchAttempts: number;
   stallRecoveryAttempts: number;
+  /** Recoveries per cause (1.7.0, R17-2.4); absent on older servers. */
+  modelTimeoutRecoveries?: number;
+  processExitRecoveries?: number;
+  admiralRestartRecoveries?: number;
+  hostLostRecoveries?: number;
   attempts: MissionAttempt[];
 }
 

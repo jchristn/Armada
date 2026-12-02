@@ -11,7 +11,9 @@ All notable changes to Armada are documented in this file.
 - **Recovery allowance per cause.** `MaxModelTimeoutRecoveries` (default 3), `MaxProcessExitRecoveries` (3),
   `MaxAdmiralRestartRecoveries` (5) and `MaxHostLostRecoveries` (3) sit beside `MaxNoOpRedispatchAttempts`, and each
   mission counts its recoveries per cause (migration 151). `PUT /api/v1/settings` refuses an out-of-range value with
-  `400`. See docs/RECOVERY.md.
+  `400`. See docs/RECOVERY.md. The counts appear in mission detail on the dashboard, in the TUI, in
+  `armada mission show` and `armada mission attempts`, in `GET /api/v1/missions/{id}/attempts`, MCP
+  `get_mission_attempts`, the WebSocket attempt events and black box records.
 
 ### Removed
 

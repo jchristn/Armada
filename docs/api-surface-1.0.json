@@ -13915,7 +13915,7 @@
           "required": true
         }
       ],
-      "description": "Get a mission's attempt history: its recovery counters (redispatchAttempts, outputRepairAttempts, noOpRedispatchAttempts, stallRecoveryAttempts), escalation state (escalationCount, escalatedFromCaptainId, escalatedFromModel, tier, reworkEscalated), persona and mode, and every recorded attempt oldest first with captain, model, disposition (Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, Pending), failureKind, runtimeFailureKind, contractRepairKind, isRepair, escalated, nextCaptainId, judgeVerdict and timing.",
+      "description": "Get a mission's attempt history: its recovery counters (redispatchAttempts, outputRepairAttempts, noOpRedispatchAttempts, stallRecoveryAttempts, and per cause modelTimeoutRecoveries, processExitRecoveries, admiralRestartRecoveries, hostLostRecoveries), escalation state (escalationCount, escalatedFromCaptainId, escalatedFromModel, tier, reworkEscalated), persona and mode, and every recorded attempt oldest first with captain, model, disposition (Completed, Relaunched, OutputRepair, Escalated, Failed, Interrupted, Cancelled, Pending), failureKind, runtimeFailureKind, contractRepairKind, isRepair, escalated, nextCaptainId, judgeVerdict and timing.",
       "experimental": false
     },
     {
@@ -20291,7 +20291,11 @@
           "redispatchAttempts",
           "outputRepairAttempts",
           "noOpRedispatchAttempts",
-          "stallRecoveryAttempts"
+          "stallRecoveryAttempts",
+          "modelTimeoutRecoveries",
+          "processExitRecoveries",
+          "admiralRestartRecoveries",
+          "hostLostRecoveries"
         ],
         "generic": false
       },
@@ -20379,7 +20383,11 @@
           "redispatchAttempts",
           "outputRepairAttempts",
           "noOpRedispatchAttempts",
-          "stallRecoveryAttempts"
+          "stallRecoveryAttempts",
+          "modelTimeoutRecoveries",
+          "processExitRecoveries",
+          "admiralRestartRecoveries",
+          "hostLostRecoveries"
         ],
         "generic": false
       },
@@ -20446,7 +20454,11 @@
           "redispatchAttempts",
           "outputRepairAttempts",
           "noOpRedispatchAttempts",
-          "stallRecoveryAttempts"
+          "stallRecoveryAttempts",
+          "modelTimeoutRecoveries",
+          "processExitRecoveries",
+          "admiralRestartRecoveries",
+          "hostLostRecoveries"
         ],
         "generic": false
       },
@@ -32926,6 +32938,12 @@
       "experimental": false
     },
     {
+      "key": "maxAdmiralRestartRecoveries",
+      "type": "int",
+      "default": "5",
+      "experimental": false
+    },
+    {
       "key": "maxCaptains",
       "type": "int",
       "default": "0",
@@ -32941,6 +32959,12 @@
       "key": "maxEscalations",
       "type": "int",
       "default": "2",
+      "experimental": false
+    },
+    {
+      "key": "maxHostLostRecoveries",
+      "type": "int",
+      "default": "3",
       "experimental": false
     },
     {
@@ -32980,6 +33004,12 @@
       "experimental": false
     },
     {
+      "key": "maxModelTimeoutRecoveries",
+      "type": "int",
+      "default": "3",
+      "experimental": false
+    },
+    {
       "key": "maxNoOpRedispatchAttempts",
       "type": "int",
       "default": "1",
@@ -32989,6 +33019,12 @@
       "key": "maxOutputRepairAttempts",
       "type": "int",
       "default": "1",
+      "experimental": false
+    },
+    {
+      "key": "maxProcessExitRecoveries",
+      "type": "int",
+      "default": "3",
       "experimental": false
     },
     {

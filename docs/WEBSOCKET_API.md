@@ -397,14 +397,19 @@ it sees for a mission after a restart sends none. Not recorded as events; the at
     "redispatchAttempts": 2,
     "outputRepairAttempts": 1,
     "noOpRedispatchAttempts": 0,
-    "stallRecoveryAttempts": 0
+    "stallRecoveryAttempts": 0,
+    "modelTimeoutRecoveries": 1,
+    "processExitRecoveries": 0,
+    "admiralRestartRecoveries": 1,
+    "hostLostRecoveries": 0
   },
   "timestamp": "2026-11-26T12:35:00.000Z"
 }
 ```
 
 The payload is `MissionAttemptChange` (`Armada.Core.Models`); the fields mean the same as on
-[mission.changed](#missionchanged) and in `MissionAttemptHistory`.
+[mission.changed](#missionchanged) and in `MissionAttemptHistory`. The four `*Recoveries` fields (1.7.0) count
+recoveries per cause; a client written for 1.6 can ignore them.
 
 ---
 

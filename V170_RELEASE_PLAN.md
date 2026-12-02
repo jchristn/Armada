@@ -337,8 +337,14 @@ consolidation and the budget change ship together.
 - [ ] **R17-2.8** Regression tests for the three bugs that lived in the gaps (held battery task slot, lost landing in
   each of MergeAndPush, LocalMerge, PullRequest and MergeQueue, review scratch in the dock) run against the new owner,
   including the review-scratch path end to end through `MissionLandingHandler` (it has unit coverage only today).
-- [ ] **R17-2.9** Surfaces: mission detail on the dashboard, TUI and `armada mission show` list attempts per cause.
+- [x] **R17-2.9** Surfaces: mission detail on the dashboard, TUI and `armada mission show` list attempts per cause.
   REST and MCP mission payloads gain the per-cause counts as optional fields. Black box records carry the cause.
+  Evidence: `Mission`, `MissionAttemptHistory` (`GET /api/v1/missions/{id}/attempts`, MCP `get_mission_attempts`) and
+  `MissionAttemptChange` (WebSocket attempt events) carry `ModelTimeoutRecoveries`, `ProcessExitRecoveries`,
+  `AdmiralRestartRecoveries`, `HostLostRecoveries`; `armada mission show` and `armada mission attempts` print them;
+  the TUI attempts view and the dashboard attempts card list them; `BlackBoxSubject` records them. The cause that ran
+  out is named in the failure reason the record captures. API surface regenerated. Tests:
+  `Client.Contract.Reliability.attempts_and_summary`, `MissionAttemptsCard.test.tsx` (per-cause case).
 
 ## Phase 3: Structural cleanup (report 8.2 to 8.5)
 

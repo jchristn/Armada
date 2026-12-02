@@ -75,6 +75,26 @@ namespace Armada.Core.Models
         public int StallRecoveryAttempts { get; set; } = 0;
 
         /// <summary>
+        /// Recoveries spent on model timeouts (R17-2.4).
+        /// </summary>
+        public int ModelTimeoutRecoveries { get; set; } = 0;
+
+        /// <summary>
+        /// Recoveries spent on agent process exits (R17-2.4).
+        /// </summary>
+        public int ProcessExitRecoveries { get; set; } = 0;
+
+        /// <summary>
+        /// Recoveries spent on Admiral restarts (R17-2.4).
+        /// </summary>
+        public int AdmiralRestartRecoveries { get; set; } = 0;
+
+        /// <summary>
+        /// Recoveries spent on losing the Harbor running the stage (R17-2.4).
+        /// </summary>
+        public int HostLostRecoveries { get; set; } = 0;
+
+        /// <summary>
         /// Build the payload from a mission.
         /// </summary>
         /// <param name="mission">Mission.</param>
@@ -97,7 +117,11 @@ namespace Armada.Core.Models
                 RedispatchAttempts = mission.RedispatchAttempts,
                 OutputRepairAttempts = mission.OutputRepairAttempts,
                 NoOpRedispatchAttempts = mission.NoOpRedispatchAttempts,
-                StallRecoveryAttempts = mission.StallRecoveryAttempts
+                StallRecoveryAttempts = mission.StallRecoveryAttempts,
+                ModelTimeoutRecoveries = mission.ModelTimeoutRecoveries,
+                ProcessExitRecoveries = mission.ProcessExitRecoveries,
+                AdmiralRestartRecoveries = mission.AdmiralRestartRecoveries,
+                HostLostRecoveries = mission.HostLostRecoveries
             };
         }
     }

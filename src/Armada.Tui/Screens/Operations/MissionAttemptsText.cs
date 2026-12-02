@@ -34,6 +34,10 @@ namespace Armada.Tui.Screens.Operations
             doc.Field("Output repairs", history.OutputRepairAttempts.ToString(CultureInfo.InvariantCulture));
             doc.Field("No-op redispatches", history.NoOpRedispatchAttempts.ToString(CultureInfo.InvariantCulture));
             doc.Field("Stall recoveries", history.StallRecoveryAttempts.ToString(CultureInfo.InvariantCulture));
+            doc.Field("Model timeouts", history.ModelTimeoutRecoveries.ToString(CultureInfo.InvariantCulture));
+            doc.Field("Process exits", history.ProcessExitRecoveries.ToString(CultureInfo.InvariantCulture));
+            doc.Field("Admiral restarts", history.AdmiralRestartRecoveries.ToString(CultureInfo.InvariantCulture));
+            doc.Field("Host losses", history.HostLostRecoveries.ToString(CultureInfo.InvariantCulture));
 
             doc.Section("Attempts", history.Attempts.Count.ToString(CultureInfo.InvariantCulture));
             if (history.Attempts.Count == 0)

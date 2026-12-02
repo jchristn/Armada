@@ -35,6 +35,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(history.MissionId)}[/] {Markup.Escape(history.Status.ToString())}, persona {Markup.Escape(history.Persona ?? "-")}, mode {Markup.Escape(history.Mode.ToString())}, tier {Markup.Escape(history.Tier?.ToString() ?? "-")}");
             AnsiConsole.MarkupLine($"Escalations {history.EscalationCount}" + (String.IsNullOrEmpty(history.EscalatedFromModel) ? "" : " (from " + Markup.Escape(history.EscalatedFromModel!) + ")")
                 + $", redispatches {history.RedispatchAttempts}, output repairs {history.OutputRepairAttempts}, no-op redispatches {history.NoOpRedispatchAttempts}, stall recoveries {history.StallRecoveryAttempts}");
+            AnsiConsole.MarkupLine($"Recoveries by cause: model timeouts {history.ModelTimeoutRecoveries}, process exits {history.ProcessExitRecoveries}, Admiral restarts {history.AdmiralRestartRecoveries}, host losses {history.HostLostRecoveries}, no-op {history.NoOpRedispatchAttempts}");
             if (history.Attempts.Count == 0)
             {
                 AnsiConsole.MarkupLine("[gold1]No attempts recorded yet.[/]");

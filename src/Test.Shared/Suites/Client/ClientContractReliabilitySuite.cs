@@ -46,6 +46,9 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(1, history.EscalationCount, "escalation count");
                 AssertEqual(open, history.EscalatedFromModel, "escalated from");
                 AssertEqual(1, history.OutputRepairAttempts, "repair counter");
+                AssertEqual(2, history.ModelTimeoutRecoveries, "R17-2.9: model timeouts per cause");
+                AssertEqual(1, history.AdmiralRestartRecoveries, "R17-2.9: Admiral restarts per cause");
+                AssertEqual(0, history.ProcessExitRecoveries, "R17-2.9: process exits per cause");
                 AssertEqual(3, history.Attempts.Count, "three attempts");
                 AssertEqual(open, history.Attempts[0].Model, "oldest first");
                 AssertTrue(history.Attempts[0].IsRepair, "output repair attempt");
@@ -130,7 +133,9 @@ namespace Test.Shared.Suites.Client
                     Status = MissionStatusEnum.Complete,
                     EscalationCount = 1,
                     EscalatedFromModel = openModel,
-                    OutputRepairAttempts = 1
+                    OutputRepairAttempts = 1,
+                    ModelTimeoutRecoveries = 2,
+                    AdmiralRestartRecoveries = 1
                 }).ConfigureAwait(false);
 
                 DateTime start = DateTime.UtcNow.AddMinutes(-30);

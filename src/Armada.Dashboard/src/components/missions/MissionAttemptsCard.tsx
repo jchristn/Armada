@@ -40,6 +40,11 @@ export default function MissionAttemptsCard({ missionId, revision }: MissionAtte
   if (history.outputRepairAttempts > 0) counters.push(t('Output repairs: {{count}}', { count: history.outputRepairAttempts }));
   if (history.noOpRedispatchAttempts > 0) counters.push(t('No-op reruns: {{count}}', { count: history.noOpRedispatchAttempts }));
   if (history.stallRecoveryAttempts > 0) counters.push(t('Stall recoveries: {{count}}', { count: history.stallRecoveryAttempts }));
+  // Recoveries per cause (R17-2.9): each cause spends its own allowance.
+  if ((history.modelTimeoutRecoveries ?? 0) > 0) counters.push(t('Model timeouts: {{count}}', { count: history.modelTimeoutRecoveries }));
+  if ((history.processExitRecoveries ?? 0) > 0) counters.push(t('Process exits: {{count}}', { count: history.processExitRecoveries }));
+  if ((history.admiralRestartRecoveries ?? 0) > 0) counters.push(t('Admiral restarts: {{count}}', { count: history.admiralRestartRecoveries }));
+  if ((history.hostLostRecoveries ?? 0) > 0) counters.push(t('Host losses: {{count}}', { count: history.hostLostRecoveries }));
 
   return (
     <div className="card mission-attempts-card" style={{ marginBottom: '1rem' }} data-testid="mission-attempts">
