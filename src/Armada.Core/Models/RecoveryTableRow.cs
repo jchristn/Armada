@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One row of the recovery decision table (R17-2.2): the situations it covers, the action, the event it emits and
@@ -16,18 +17,23 @@ namespace Armada.Core.Models
         public string Name { get; }
 
         /// <summary>Statuses the row covers.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public IReadOnlyCollection<MissionStatusEnum> Statuses { get; }
 
         /// <summary>Landing modes the row covers.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public IReadOnlyCollection<LandingModeEnum> LandingModes { get; }
 
         /// <summary>Causes the row covers.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public IReadOnlyCollection<RecoveryCauseEnum> Causes { get; }
 
         /// <summary>Allowance states the row covers.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public IReadOnlyCollection<RecoveryBudgetStateEnum> Budgets { get; }
 
         /// <summary>Stage kinds the row covers.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public IReadOnlyCollection<RecoveryPersonaKindEnum> PersonaKinds { get; }
 
         /// <summary>What to do.</summary>

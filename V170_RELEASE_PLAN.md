@@ -420,7 +420,7 @@ full suite must stay at 0 failed after each item.
   non-public reflection on an `Armada.*` type. Evidence: `Services.SourceGuards` `no_private_reflection_in_tests` flags
   `BindingFlags.NonPublic`, a member looked up by a private-field name, and nested type lookups, outside
   `_PrivateReflectionAllowed`; a planted call in `ReviewGateSuite` fails it with the file and line.
-- [ ] **R17-3.6** Real-git fixture. Most suites run on a stub whose fetch does nothing, which is why the shared-clone
+- [x] **R17-3.6** Real-git fixture. Most suites run on a stub whose fetch does nothing, which is why the shared-clone
   race survived 8,000 tests. Add a fixture that creates a bare origin, a shared Armada clone and several vessels on it
   under `TestTemp`, using the real `GitService`. First suites: concurrent landing from three vessels on one clone
   (every landing mode), a health-check fetch during landing (R17-1.3), post-merge PR sync during landing, and an
@@ -434,7 +434,12 @@ full suite must stay at 0 failed after each item.
   non-fast-forward; `MissionLandingHandler.LandingLockKey` now keys by host, clone and target branch (the MergeAndPush
   case fails without it). The health-check fetch case is R17-1.3's `Services.SharedCloneLock`
   `landing_during_health_fetch_never_collides` (31 s, its 50 required repetitions counted under R17-1.3, not this
-  budget). Remaining: the Admiral-restart-mid-landing case for each mode, resumed by the R17-2.3 owner, after Phase 2.
+  budget). Done: `restart_mid_landing_resumed_<mode>` for MergeAndPush, LocalMerge, PullRequest, MergeQueue and None.
+  Two vessels land, the third's landing is cut off, and a fresh Admiral's recovery owner resumes it through the real
+  `MissionLandingHandler` (MergeQueue: requeued, then one real queue pass); each spends one Admiral restart and lands
+  (PullRequest: PullRequestOpen with the branch pushed; None: untouched, nothing spent). `Services.SharedCloneLanding`
+  is 11/11 in 43 s on macOS. `full.yml` runs every Test.Automated suite on Windows, macOS and Linux; the Windows and
+  Linux runs are verified when the branch reaches CI (Phase 8), since nothing is pushed before then.
 
 ## Phase 4: Stage budgets and timeout controls (report 6.1, 6.3)
 

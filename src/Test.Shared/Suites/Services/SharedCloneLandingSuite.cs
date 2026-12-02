@@ -105,6 +105,87 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(before, after, "origin main did not move");
             }));
 
+            foreach (LandingModeEnum landingMode in new[] { LandingModeEnum.MergeAndPush, LandingModeEnum.LocalMerge, LandingModeEnum.PullRequest, LandingModeEnum.MergeQueue, LandingModeEnum.None })
+            {
+                LandingModeEnum mode = landingMode;
+                cases.Add(CaseAsync("restart_mid_landing_resumed_" + mode, "An Admiral restart cuts off a " + mode + " landing on a shared clone; after the restart the recovery owner resumes it with the real landing handler", async () =>
+                {
+                    using LandingScenario scenario = await LandingScenario.CreateAsync(mode).ConfigureAwait(false);
+                    // Before the restart: two vessels land; the third vessel's landing is cut off and stays WorkProduced.
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Mission landed = (await scenario.Database.Missions.ReadAsync(scenario.Missions[i].Id).ConfigureAwait(false))!;
+                        await scenario.Landing.HandleMissionCompleteAsync(landed, scenario.Docks[i]).ConfigureAwait(false);
+                    }
+                    Mission cut = scenario.Missions[2];
+                    await scenario.Database.Events.CreateAsync(StageCheckEvents.Build(cut, new Captain("check", AgentRuntimeEnum.Mux),
+                        new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
+                    string originBefore = await SharedCloneGitFixture.RunGitAsync(scenario.Git.OriginPath, CancellationToken.None, "rev-parse", "main").ConfigureAwait(false);
+
+                    // After the restart: a fresh Admiral whose landing host runs the real handler for the lost landing.
+                    LoggingModule logging = new LoggingModule();
+                    logging.Settings.EnableConsole = false;
+                    StubGitService stub = new StubGitService();
+                    DockService docks = new DockService(logging, scenario.Database, scenario.Settings, stub);
+                    CaptainService captains = new CaptainService(logging, scenario.Database, scenario.Settings, stub, docks);
+                    int resumes = 0;
+                    TestLandingHost host = new TestLandingHost
+                    {
+                        ResumeLanding = async (id, ct) =>
+                        {
+                            resumes++;
+                            Mission lost = (await scenario.Database.Missions.ReadAsync(id, ct).ConfigureAwait(false))!;
+                            await scenario.Landing.HandleMissionCompleteAsync(lost, scenario.Docks[2]).ConfigureAwait(false);
+                            return (await scenario.Database.Missions.ReadAsync(id, ct).ConfigureAwait(false))!.Status == MissionStatusEnum.Complete;
+                        }
+                    };
+                    AdmiralService admiral = new AdmiralService(logging, scenario.Database, scenario.Settings, captains,
+                        new MissionService(logging, scenario.Database, scenario.Settings, docks, captains), new VoyageService(logging, scenario.Database), docks,
+                        hosts: new Armada.Core.Services.Hosting.AdmiralHosts { Landing = host });
+                    await admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), CancellationToken.None).ConfigureAwait(false);
+                    if (mode == LandingModeEnum.MergeQueue) await scenario.MergeQueue.ProcessQueueAsync().ConfigureAwait(false);
+
+                    Mission after = (await scenario.Database.Missions.ReadAsync(cut.Id).ConfigureAwait(false))!;
+                    string log = await SharedCloneGitFixture.RunGitAsync(scenario.Git.OriginPath, CancellationToken.None, "log", "--format=%s", "main").ConfigureAwait(false);
+                    if (mode == LandingModeEnum.None)
+                    {
+                        AssertEqual(MissionStatusEnum.WorkProduced, after.Status, "None waits for a person");
+                        AssertEqual(0, resumes, "nothing is run");
+                        AssertEqual(0, after.AdmiralRestartRecoveries, "nothing spent");
+                        AssertEqual(originBefore, await SharedCloneGitFixture.RunGitAsync(scenario.Git.OriginPath, CancellationToken.None, "rev-parse", "main").ConfigureAwait(false), "origin untouched");
+                        return;
+                    }
+
+                    AssertEqual(1, after.AdmiralRestartRecoveries, "one Admiral restart spent");
+                    AssertTrue(after.Status != MissionStatusEnum.LandingFailed, "the lost landing is not failed: " + after.FailureReason);
+                    if (mode == LandingModeEnum.PullRequest)
+                    {
+                        AssertEqual(MissionStatusEnum.PullRequestOpen, after.Status, after.FailureReason ?? "");
+                        string remote = await SharedCloneGitFixture.RunGitAsync(scenario.Git.OriginPath, CancellationToken.None, "rev-parse", "refs/heads/" + scenario.Git.DockBranches[2]).ConfigureAwait(false);
+                        AssertFalse(String.IsNullOrWhiteSpace(remote), "the branch is pushed for its pull request");
+                        return;
+                    }
+
+                    if (mode == LandingModeEnum.MergeQueue)
+                    {
+                        List<MergeEntry> entries = (await scenario.MergeQueue.ListAsync().ConfigureAwait(false)).Where(e => e.MissionId == cut.Id).ToList();
+                        AssertEqual(1, entries.Count, "the lost handoff is enqueued once");
+                        AssertEqual(MergeStatusEnum.Landed, entries[0].Status, entries[0].TestOutput ?? "");
+                    }
+                    else
+                    {
+                        AssertEqual(MissionStatusEnum.Complete, after.Status, after.FailureReason ?? "");
+                        AssertEqual(1, resumes, "the landing ran once");
+                    }
+
+                    // LocalMerge merges into the vessels' checkout; the other modes publish to origin.
+                    string landedLog = mode == LandingModeEnum.LocalMerge
+                        ? await SharedCloneGitFixture.RunGitAsync(scenario.WorkingDirectory!, CancellationToken.None, "log", "--format=%s", "HEAD").ConfigureAwait(false)
+                        : log;
+                    AssertContains("work of vessel 2", landedLog, "the resumed landing's commit is on the target");
+                }));
+            }
+
             cases.Add(CaseAsync("post_merge_checkout_sync_during_landing", "The post-merge checkout sync fetches into the vessels' checkout while three MergeAndPush landings validate in it; all land and the checkout follows origin", async () =>
             {
                 using LandingScenario scenario = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, withCheckout: true).ConfigureAwait(false);

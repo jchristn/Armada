@@ -5842,6 +5842,34 @@
             "null"
           ]
         },
+        "modelTimeoutRecoveries": {
+          "description": "Recoveries spent on model timeouts (R17-2.4), or null when unknown.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "processExitRecoveries": {
+          "description": "Recoveries spent on agent process exits (R17-2.4), or null when unknown.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "admiralRestartRecoveries": {
+          "description": "Recoveries spent on Admiral restarts (R17-2.4), or null when unknown.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "hostLostRecoveries": {
+          "description": "Recoveries spent on losing the Harbor running the stage (R17-2.4), or null when unknown.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "rescueChain": {
           "description": "Rescue chain: the mission's rescue predecessors by RescueOfMissionId, nearest first; null when not analyzed.",
           "type": [
