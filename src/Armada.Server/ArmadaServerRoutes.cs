@@ -1,0 +1,598 @@
+namespace Armada.Server
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Runtime.CompilerServices;
+    using System.Text.Json;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core;
+    using Armada.Core.Authorization;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
+    using Armada.Core.Services.Interfaces;
+    using Armada.Core.Settings;
+    using Armada.Core.Storage;
+    using Armada.Runtimes;
+    using Armada.Server.Hosting;
+    using Armada.Server.Mcp;
+    using Armada.Server.Mcp.Tools;
+    using Armada.Server.Routes;
+    using Armada.Server.WebSocket;
+    using ArmadaConstants = Armada.Core.Constants;
+    using SyslogLogging;
+    using Voltaic;
+    using Voltaic.Core;
+    using Voltaic.Mcp;
+    using WatsonWebserver;
+    using WatsonWebserver.Core;
+    using WatsonWebserver.Core.OpenApi;
+
+    /// <summary>
+    /// The Admiral's REST surface: route registration, per-route authentication and authorization, experimental
+    /// route marking, CORS and the dashboard. Split from ArmadaServer so the composition root stays separate (R17-3.2).
+    /// Thread safety: route handlers run concurrently; shared state lives on the server.
+    /// </summary>
+    internal sealed class ArmadaServerRoutes
+    {
+        #region Private-Members
+
+        private readonly string _Header = "[ArmadaServerRoutes] ";
+        private readonly ArmadaServer _Server;
+        private readonly ArmadaServerComponents _Components;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="admiral">The Admiral service whose state and collaborators this class shares.</param>
+        /// <exception cref="ArgumentNullException">Thrown when admiral is null.</exception>
+        internal ArmadaServerRoutes(ArmadaServer admiral)
+        {
+            _Server = admiral ?? throw new ArgumentNullException(nameof(admiral));
+            _Components = admiral.Components;
+        }
+
+        #endregion
+
+        #region Internal-Methods
+
+        internal void RegisterRoutes()
+        {
+            Func<WatsonWebserver.Core.HttpContextBase, Task<AuthContext>> authenticate = AuthenticateRequestAsync;
+
+            // Authentication & identity
+            new AuthRoutes(_Components.SessionTokenService, _Components.AuthenticationService, _Components.Database, _Components.Settings, ArmadaServer.JsonOptions, new DefaultCredentialService(_Components.Database, _Components.Logging), _Components.LoginRateLimiter)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Tenants, users, credentials
+            new TenantRoutes(_Components.Database, ArmadaServer.JsonOptions) { BlackBoxHooks = _Components.BlackBox?.Hooks }
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Status, health, doctor, settings, server control
+            RebuildSlotManager slotManager = new RebuildSlotManager(Path.Combine(_Components.Settings.DataDirectory, "bin"), retentionCount: _Components.Settings.RebuildSlotRetentionCount);
+            ServerRebuildService rebuildService = new ServerRebuildService(_Components.Database, _Components.Settings, slotManager, new LocalHostCommandExecutor(), _Components.Logging, () => _Server.Stop(), _Components.HarborConnectionManager);
+            new StatusRoutes(_Components.Database, _Components.Settings, _Components.Admiral, () => _Server.Stop(), _Components.StartUtc, ArmadaServer.JsonOptions, _Components.Logging, slotManager, rebuildService, _Components.RemoteTunnel.GetStatus, _Components.RemoteTunnel.ReloadAsync, () => _Server.RestartOverride?.Invoke())
+            {
+                RuntimeLogins = _Components.RuntimeLoginAccess,
+                BlackBox = _Components.BlackBox,
+                UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
+                RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
+                OnWeathertopSettingsChanged = () => _Components.UsagePricing?.Reconfigure(),
+                OnUsageCaptureSettingsChanged = async () =>
+                {
+                    _Components.UsageCapture.Invalidate();
+                    await _Components.UsageCaptureScheduler.RebuildAsync().ConfigureAwait(false);
+                }
+            }
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            new StorageRoutes(_Components.StorageInventory, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Fleets
+            new FleetRoutes(_Components.Database, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Vessels
+            VesselContextService vesselContextService = new VesselContextService(_Components.Database, _Components.RuntimeFactory, _Components.Docks, _Components.PromptTemplateService, _Components.Logging);
+            vesselContextService.LaunchRouter = _Components.LaunchRouter;
+            vesselContextService.PlaceDockAsync = _Components.AgentLifecycle.ResolveDockPlacementAsync;
+            new VesselRoutes(_Components.Database, _Components.VesselReadinessService, _Components.LandingPreviewService, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions, _Components.Docks, vesselContextService, _Components.Git, _Components.Settings, _Components.VesselService, _Components.ManualLandingReconciler, _Components.VesselHosts, _Components.Admiral)
+                { BlackBox = _Components.BlackBox?.Capture, BlackBoxHooks = _Components.BlackBox?.Hooks }
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Vessel import (bulk onboarding)
+            new VesselImportRoutes(_Components.VesselImportService, _Components.FleetCategorizationService, _Components.Logging)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Workspace
+            new WorkspaceRoutes(_Components.Database, _Components.Workspace, ArmadaServer.JsonOptions, _Components.VesselHosts)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Workflow profiles
+            new WorkflowProfileRoutes(_Components.Database, _Components.WorkflowProfileService, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Project profiles
+            new ProjectProfileRoutes(_Components.Database, _Components.ProjectProfileService, _Components.PromptTemplateService, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Skills directory
+            new SkillRoutes(_Components.Database, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Ask Armada assistant
+            new AskRoutes(_Components.CaptainChat, ArmadaServer.JsonOptions, _Components.AskThreads, _Components.AskTurns, _Components.AskActions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Needs-you inbox
+            new InboxRoutes(new InboxService(_Components.Database, _Components.Logging, _Components.Settings), ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // CLI tool permissions (requests, decisions, rules, captain and thread policies)
+            new CliPermissionRoutes(_Components.CliPermissions, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Stage outcomes and failure-cause rules
+            new StageOutcomeRoutes(_Components.StageOutcomeAccess, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Handoff artifacts (one per stage attempt, delivered to the next stage within a budget)
+            new HandoffArtifactRoutes(new HandoffArtifactAccessService(_Components.Database))
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Stage submissions (plans, verdicts and results submitted through the submit tools)
+            new StageSubmissionRoutes(new StageSubmissionAccessService(_Components.Database, _Components.Logging, _Components.Settings.Concurrency.MaxHierarchyDepth))
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Evaluate (probe-only Quick model probes) and its runs
+            new ModelProbeRoutes(_Components.ModelProbeAccess, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Model profiles (the model as served, with immutable revisions; advisory)
+            new ModelProfileRoutes(_Components.ModelProfileAccess, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Model alerts (scorecard thresholds crossed, with suggested actions; advisory)
+            new ModelAlertRoutes(_Components.ModelAlertAccess, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Fixture battery packs and runs
+            new BatteryRoutes(_Components.BatteryAccess, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Pipeline reliability: mission attempt history, reliability summary, acceptance gate reports
+            new ReliabilityRoutes(new ReliabilityAccessService(_Components.Database, new GateReportStore(_Components.Settings.DataDirectory)), ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Push notification devices (mobile apps)
+            new PushRoutes(_Components.PushDevices, _Components.PushNotifications!, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Objectives
+            new ObjectiveRoutes(_Components.ObjectiveService, _Components.GitHubIntegrationService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            new ObjectiveRefinementRoutes(_Components.Database, _Components.ObjectiveRefinementSessions, _Components.ObjectiveService, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Environments
+            new EnvironmentRoutes(_Components.EnvironmentService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Model endpoints (embedding/inference)
+            new ModelEndpointRoutes(_Components.ModelEndpointService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            new MemoryRoutes(new MemoryService(_Components.Database, _Components.Logging))
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Harbors (host runners)
+            new HarborRoutes(_Components.HarborService, _Components.HarborConnectionManager, _Components.Database, _Components.HarborMetricsService, _Components.HarborJobControl)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Structured check runs
+            new CheckRunRoutes(_Components.Database, _Components.CheckRunService, _Components.GitHubIntegrationService, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Releases
+            new ReleaseRoutes(_Components.ReleaseService, _Components.ObjectiveService, _Components.GitHubIntegrationService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Deployments
+            new DeploymentRoutes(_Components.DeploymentService, _Components.ObjectiveService, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Incidents
+            new IncidentRoutes(_Components.IncidentService, _Components.ObjectiveService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Runbooks
+            new RunbookRoutes(_Components.RunbookService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Request history
+            new RequestHistoryRoutes(_Components.Database, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Token usage
+            new UsageRoutes(_Components.UsageAccess, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new CaptainSelectionRoutes(new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new RuntimeLoginRoutes(_Components.RuntimeLoginAccess, new CaptainSelectionAccessService(_Components.Database, _Components.MissionService, _Components.Settings), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new TokenUsageRoutes(_Components.Database, ArmadaServer.JsonOptions, _Components.UsagePricing)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Cross-entity history
+            new HistoryRoutes(_Components.HistoricalTimelineService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Voyages
+            new VoyageRoutes(_Components.Database, _Components.Admiral, _Server.Events.EmitEventAsync, _Components.WebSocketHub, _Components.Logging, _Components.ObjectiveService, ArmadaServer.JsonOptions, _Components.MissionService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Mission tree, waits and concurrency reports
+            new ConcurrencyRoutes(_Components.Database).Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Missions
+            new MissionRoutes(_Components.Database, _Components.Admiral, _Components.MissionService, _Components.Settings, _Components.Git, _Components.LandingService, _Components.LandingPreviewService, _Components.GitHubIntegrationService, _Server.Events.EmitEventAsync, _Components.MissionLanding.HandleMissionCompleteAsync, _Components.WebSocketHub, _Components.Logging, ArmadaServer.JsonOptions)
+                { MissionActivityLookup = _Components.AgentLifecycle.MissionActivity.Get, DockHosts = new DockHostResolver(_Components.Git, _Components.Logging, _Components.HarborConnectionManager), BlackBox = _Components.BlackBox?.Capture, BlackBoxHooks = _Components.BlackBox?.Hooks }
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Black box prevention, forensics and operations reads. Registered before BlackBoxRoutes so the literal
+            // /api/v1/blackbox/recovery-stats is matched before GET /api/v1/blackbox/{id}.
+            if (_Components.BlackBox != null) new BlackBoxInsightRoutes(_Components.BlackBox.Insights.Service).Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Mission and voyage black box
+            new BlackBoxRoutes(_Components.BlackBox?.Service, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Captains
+            new CaptainRoutes(_Components.Database, _Components.Admiral, _Components.Settings, _Components.AgentLifecycle, _Components.CaptainTools, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions, _Components.PlanningSessions, _Components.ObjectiveRefinementSessions)
+            {
+                HarborUpdates = new CaptainHarborUpdateResolver(_Components.Database, _Components.HarborConnectionManager),
+                RuntimeLogins = _Components.RuntimeLoginAccess,
+                OnUsageCaptureConfigurationChanged = async () =>
+                {
+                    _Components.UsageCapture.Invalidate();
+                    await _Components.UsageCaptureScheduler.RebuildAsync().ConfigureAwait(false);
+                }
+            }
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Runtime helpers
+            new RuntimeRoutes(_Components.Logging, new MuxHostResolver(_Components.Settings, _Components.Database, () => _Components.HarborConnectionManager, _Components.Logging), _Server.AdmiralRuntimeDetector)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Planning sessions
+            new PlanningSessionRoutes(_Components.Database, _Components.PlanningSessions, _Components.ObjectiveService, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Docks
+            new DockRoutes(_Components.Database, _Components.Docks, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Signals
+            new SignalRoutes(_Components.Database, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Events
+            new EventRoutes(_Components.Database, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Merge queue
+            new MergeQueueRoutes(_Components.Database, _Components.MergeQueue, _Server.Events.EmitEventAsync, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Background jobs
+            new Routes.JobRoutes(_Components.Database, _Components.JobService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Fleet actions and runs
+            new FleetActionRoutes(_Components.FleetActionService, ArmadaServer.JsonOptions, _Components.Logging)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Vessel health
+            new VesselHealthRoutes(_Components.VesselHealthService)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Vessel cleanup inventory and garbage collection
+            new VesselCleanupRoutes(_Components.Database, new VesselCleanupService(_Components.Database, _Components.Settings, _Components.Docks, new DockHostResolver(_Components.Git, _Components.Logging, _Components.HarborConnectionManager), _Components.Logging))
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Prompt templates
+            new PromptTemplateRoutes(_Components.Database, _Components.PromptTemplateService, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Playbooks
+            new PlaybookRoutes(_Components.Database, _Components.Logging, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Personas
+            new PersonaRoutes(_Components.Database, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Pipelines
+            new PipelineRoutes(_Components.Database, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
+            // Backup & restore
+            new BackupRoutes(_Components.Database, _Components.Settings, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+        }
+
+        /// <summary>
+        /// Mark every route listed in <see cref="Armada.Core.ApiSurface.ExperimentalSurface"/> in the OpenAPI document: the
+        /// summary gets the experimental prefix and the route gets the Experimental tag.
+        /// </summary>
+        internal void MarkExperimentalRoutes()
+        {
+            foreach (WatsonWebserver.Core.Routing.RoutingGroup group in new WatsonWebserver.Core.Routing.RoutingGroup[] { _Components.App.Routes.PreAuthentication, _Components.App.Routes.PostAuthentication })
+            {
+                foreach (WatsonWebserver.Core.Routing.StaticRoute route in group.Static.GetAll())
+                    MarkExperimentalRoute(route.Method.ToString(), route.Path.Length > 1 ? route.Path.TrimEnd('/') : route.Path, route.OpenApiMetadata);
+                foreach (WatsonWebserver.Core.Routing.ParameterRoute route in group.Parameter.GetAll())
+                    MarkExperimentalRoute(route.Method.ToString(), route.Path, route.OpenApiMetadata);
+            }
+        }
+
+        internal static void MarkExperimentalRoute(string method, string template, OpenApiRouteMetadata? metadata)
+        {
+            if (metadata == null) return;
+            string? replacement = Armada.Core.ApiSurface.DeprecatedSurface.RouteReplacement(method, template);
+            if (replacement != null)
+            {
+                metadata.Deprecated = true;
+                metadata.Summary = Armada.Core.ApiSurface.DeprecatedSurface.Mark(metadata.Summary, replacement);
+            }
+
+            if (!Armada.Core.ApiSurface.ExperimentalSurface.IsExperimentalRoute(method, template)) return;
+            metadata.Summary = Armada.Core.ApiSurface.ExperimentalSurface.Mark(metadata.Summary);
+            if (metadata.Tags == null) metadata.Tags = new List<string>();
+            if (!metadata.Tags.Contains(Armada.Core.ApiSurface.ExperimentalSurface.Tag)) metadata.Tags.Add(Armada.Core.ApiSurface.ExperimentalSurface.Tag);
+        }
+
+        /// <summary>
+        /// Resolve the route template Watson will dispatch this request to (static routes first, then parameter routes,
+        /// mirroring Watson's own order), or null when the request falls through to the default route (dashboard files).
+        /// </summary>
+        internal string? ResolveRegisteredRouteTemplate(HttpContextBase ctx)
+        {
+            string requestPath = ctx.Request.Url.RawWithoutQuery ?? "/";
+            string normalizedPath = ctx.Request.Url.NormalizedRawWithoutQuery ?? requestPath;
+            foreach (WatsonWebserver.Core.Routing.RoutingGroup group in new WatsonWebserver.Core.Routing.RoutingGroup[] { _Components.App.Routes.PreAuthentication, _Components.App.Routes.PostAuthentication })
+            {
+                if (group.Static.MatchNormalized(ctx.Request.Method, normalizedPath, out WatsonWebserver.Core.Routing.StaticRoute staticRoute) != null && staticRoute != null)
+                    return staticRoute.Path;
+                if (group.Parameter.Match(ctx.Request.Method, requestPath, out System.Collections.Specialized.NameValueCollection _, out WatsonWebserver.Core.Routing.ParameterRoute parameterRoute) != null && parameterRoute != null)
+                    return parameterRoute.Path;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Enforce the declared requirement of the route this request will reach. Undeclared routes fail closed to
+        /// AdminOnly. Sends 401/403 and ends the request when the caller is not authorized.
+        /// </summary>
+        internal async Task AuthorizeRegisteredRouteAsync(HttpContextBase ctx)
+        {
+            if (ctx.Request.Method == WatsonWebserver.Core.HttpMethod.OPTIONS) return;
+
+            // Retired whole-collection routes answer 410 Gone with the paged replacement, before a parameter route such as
+            // GET /api/v1/signals/{id} could take the request (DEPRECATION.md, Removed).
+            Armada.Core.ApiSurface.RetiredRouteMatch? retired = Armada.Core.ApiSurface.RetiredSurface.Match(ctx.Request.Method.ToString(), ctx.Request.Url.RawWithoutQuery);
+            if (retired != null)
+            {
+                ApplyCorsHeaders(ctx);
+                ctx.Response.StatusCode = 410;
+                ctx.Response.ContentType = "application/json";
+                ApiErrorResponse gone = new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = Armada.Core.ApiSurface.RetiredSurface.GoneMessage(retired) };
+                await ctx.Response.Send(_Components.App.Serializer.SerializeJson(gone, false)).ConfigureAwait(false);
+                return;
+            }
+
+            string? template = ResolveRegisteredRouteTemplate(ctx);
+            if (template == null) return;
+
+            string method = ctx.Request.Method.ToString().ToUpperInvariant();
+            AuthorizationRequirement requirement;
+            if (!RouteAuthorizationRegistry.TryGetByTemplate(method, template, out AuthorizationRequirement? declared) || declared == null)
+            {
+                _Components.Logging.Warn(_Header + "route " + method + " " + template + " has no declared authorization requirement; treating it as AdminOnly");
+                requirement = new AuthorizationRequirement("Undeclared", ResourceOperationEnum.Admin, PermissionLevel.AdminOnly);
+            }
+            else
+            {
+                requirement = declared;
+            }
+
+            if (requirement.Level == PermissionLevel.NoAuthRequired) return;
+
+            // A client address locked out after repeated failed authentications cannot present a guessable credential
+            // (bearer token, API key) until the lockout ends.
+            if (AuthRoutes.PresentsGuessableCredential(ctx))
+            {
+                TimeSpan? retryAfter = _Components.LoginRateLimiter.CheckAddress(AuthRoutes.ClientAddress(ctx));
+                if (retryAfter != null)
+                {
+                    ApiErrorResponse limited = AuthRoutes.TooManyAttempts(ctx, retryAfter.Value);
+                    ApplyCorsHeaders(ctx);
+                    ctx.Response.ContentType = "application/json";
+                    await ctx.Response.Send(_Components.App.Serializer.SerializeJson(limited, false)).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            AuthContext auth = await AuthenticateRequestAsync(ctx).ConfigureAwait(false);
+            if (!_Components.AuthorizationService.IsAuthorized(auth, requirement))
+            {
+                ctx.Response.StatusCode = auth.IsAuthenticated ? 403 : 401;
+                ctx.Response.ContentType = "application/json";
+                ApiErrorResponse denied = new ApiErrorResponse
+                {
+                    Error = auth.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized,
+                    Message = auth.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required"
+                };
+                await ctx.Response.Send(_Components.App.Serializer.SerializeJson(denied, false)).ConfigureAwait(false);
+                return;
+            }
+        }
+
+        internal async Task<AuthContext> AuthenticateRequestAsync(WatsonWebserver.Core.HttpContextBase ctx)
+        {
+            // The central authorization check in PreRouting authenticates once per request; route handlers reuse it.
+            if (_Components.RequestAuthContexts.TryGetValue(ctx, out AuthContext? cached) && cached != null) return cached;
+
+            string? authHeader = ctx.Request.Headers.Get("Authorization");
+            string? tokenHeader = ctx.Request.Headers.Get("X-Token");
+            string? apiKeyHeader = ctx.Request.Headers.Get("X-Api-Key");
+            AuthContext result = await _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader).ConfigureAwait(false);
+            if (!result.IsAuthenticated && (!String.IsNullOrEmpty(authHeader) || !String.IsNullOrEmpty(apiKeyHeader)))
+                _Components.LoginRateLimiter?.RecordAddressFailure(AuthRoutes.ClientAddress(ctx));
+
+            // Thread-scoped Ask Armada tokens and mission-scoped captain tokens are minted for a captain's MCP connection
+            // only; never accept them on REST.
+            if (!String.IsNullOrEmpty(result.AskThreadId) || !String.IsNullOrEmpty(result.MissionId)) result = new AuthContext();
+            _Components.RequestAuthContexts.Remove(ctx);
+            _Components.RequestAuthContexts.Add(ctx, result);
+            return result;
+        }
+
+        internal static bool IsDashboardWebSocketUpgrade(HttpContextBase ctx)
+        {
+            string path = ctx.Request.Url.RawWithoutQuery ?? String.Empty;
+            if (!String.Equals(path.TrimEnd('/'), "/ws", StringComparison.OrdinalIgnoreCase)) return false;
+            string? upgrade = ctx.Request.Headers.Get("Upgrade");
+            return !String.IsNullOrEmpty(upgrade) && upgrade.IndexOf("websocket", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        internal void InitializeDashboard()
+        {
+            // Check for explicit DashboardPath setting
+            if (!String.IsNullOrEmpty(_Components.Settings.DashboardPath))
+            {
+                string path = _Components.Settings.DashboardPath;
+                if (!Path.IsPathRooted(path))
+                    path = Path.Combine(_Components.Settings.DataDirectory, path);
+
+                if (Directory.Exists(path))
+                {
+                    Dashboard.StaticFileHandler.SetExternalPath(path);
+                    _Components.Logging.Debug(_Header + "dashboard serving from external path: " + path);
+                    return;
+                }
+                else
+                {
+                    _Components.Logging.Warn(_Header + "configured DashboardPath not found: " + path + ", trying auto-detection");
+                }
+            }
+
+            // Auto-detect: check for a 'dashboard' directory in the data directory
+            string dashboardInData = Path.Combine(_Components.Settings.DataDirectory, "dashboard");
+            if (Directory.Exists(dashboardInData) && File.Exists(Path.Combine(dashboardInData, "index.html")))
+            {
+                Dashboard.StaticFileHandler.SetExternalPath(dashboardInData);
+                _Components.Logging.Debug(_Header + "dashboard auto-detected at: " + dashboardInData);
+                return;
+            }
+
+            // Auto-detect: check next to the server executable. Assembly.Location is empty in a single-file publish
+            // (the packaged servers), where the application base directory is the executable's folder.
+            string assemblyLocation = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            string? exeDir = !String.IsNullOrEmpty(assemblyLocation)
+                ? Path.GetDirectoryName(assemblyLocation)
+                : AppContext.BaseDirectory;
+            if (!String.IsNullOrEmpty(exeDir))
+            {
+                string dashboardNextToExe = Path.Combine(exeDir, "dashboard");
+                if (Directory.Exists(dashboardNextToExe) && File.Exists(Path.Combine(dashboardNextToExe, "index.html")))
+                {
+                    Dashboard.StaticFileHandler.SetExternalPath(dashboardNextToExe);
+                    _Components.Logging.Debug(_Header + "dashboard auto-detected at: " + dashboardNextToExe);
+                    return;
+                }
+            }
+
+            // Fallback: use embedded wwwroot resources (legacy dashboard, not the React dashboard)
+            _Components.Logging.Debug(_Header + "using embedded legacy dashboard because no external React dashboard was found");
+        }
+
+        internal static void ApplyCorsHeaders(HttpContextBase ctx)
+        {
+            if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Allow-Origin"))
+                ctx.Response.Headers.Add("Access-Control-Allow-Origin", "*");
+            if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Allow-Methods"))
+                ctx.Response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+            if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Allow-Headers"))
+                ctx.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, X-Api-Key, X-Token, Authorization");
+            if (!ctx.Response.Headers.AllKeys.Contains("Access-Control-Expose-Headers"))
+                ctx.Response.Headers.Add("Access-Control-Expose-Headers", "Retry-After");
+        }
+
+        /// <summary>
+        /// Default route used when no other route matches. Serves the static dashboard
+        /// assets, the SPA index fallback, and a JSON 404 for anything else.
+        /// </summary>
+        internal async Task DashboardDefaultRouteAsync(HttpContextBase ctx)
+        {
+            UrlPathCanonicalizationResult canonical = UrlPathCanonicalizer.Canonicalize(ctx.Request.Url.RawWithoutQuery);
+
+            // Redirect root to dashboard
+            if (String.IsNullOrEmpty(ctx.Request.Url.RawWithoutQuery) || (canonical.Success && canonical.Segments.Count == 0))
+            {
+                ctx.Response.StatusCode = 302;
+                ctx.Response.Headers.Add("Location", "/dashboard");
+                await ctx.Response.Send().ConfigureAwait(false);
+                return;
+            }
+
+            // Serve dashboard static files
+            if (canonical.StartsWithSegments("dashboard"))
+            {
+                if (Dashboard.StaticFileHandler.TryGetFile(canonical.Path, out byte[] content, out string contentType))
+                {
+                    ctx.Response.ContentType = contentType;
+                    await ctx.Response.Send(content).ConfigureAwait(false);
+                    return;
+                }
+
+                // SPA fallback: serve index.html for unmatched dashboard routes
+                // (React router handles client-side routing)
+                if (Dashboard.StaticFileHandler.TryGetIndex(out byte[] indexContent, out string indexType))
+                {
+                    ctx.Response.ContentType = indexType;
+                    await ctx.Response.Send(indexContent).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            // Also serve /img/* and /assets/* at root level for the React dashboard
+            // (Vite builds reference assets from root, not /dashboard/)
+            if (canonical.Segments.Count > 1 && (canonical.StartsWithSegments("assets") || canonical.StartsWithSegments("img")))
+            {
+                string dashPath = "/dashboard" + canonical.Path;
+                if (Dashboard.StaticFileHandler.TryGetFile(dashPath, out byte[] assetContent, out string assetType))
+                {
+                    ctx.Response.ContentType = assetType;
+                    await ctx.Response.Send(assetContent).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            // 404 for everything else
+            ctx.Response.StatusCode = 404;
+            ctx.Response.ContentType = "application/json";
+            await ctx.Response.Send(_Components.App.Serializer.SerializeJson(new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }, false)).ConfigureAwait(false);
+        }
+
+        #endregion
+    }
+}

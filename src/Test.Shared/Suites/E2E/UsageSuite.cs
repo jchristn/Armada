@@ -291,13 +291,13 @@ namespace Test.Shared.Suites.E2E
                 }),
                 new TestCaseDescriptor(Suite, "captain_usage_edit_invalidates_capture", "Saved captain usage configuration changes invalidate in-flight capture and rebuild schedules", ct =>
                 {
-                    string server = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Server", "ArmadaServer.cs"));
+                    string server = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Server", "ArmadaServerRoutes.cs"));
                     int routes = server.IndexOf("new CaptainRoutes(", StringComparison.Ordinal);
                     AssertTrue(routes >= 0, "CaptainRoutes is composed");
-                    string composition = server.Substring(routes, Math.Min(600, server.Length - routes));
+                    string composition = server.Substring(routes, Math.Min(900, server.Length - routes));
                     AssertContains("OnUsageCaptureConfigurationChanged", composition, "captain routes receive the usage invalidation callback");
-                    AssertContains("_UsageCapture.Invalidate()", composition, "callback discards in-flight attempts");
-                    AssertContains("_UsageCaptureScheduler.RebuildAsync()", composition, "callback rebuilds schedules");
+                    AssertContains("_Components.UsageCapture.Invalidate()", composition, "callback discards in-flight attempts");
+                    AssertContains("_Components.UsageCaptureScheduler.RebuildAsync()", composition, "callback rebuilds schedules");
                     string routesSource = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Server", "Routes", "CaptainRoutes.cs"));
                     AssertContains("CaptainUsageCaptureValidator.ConfigurationChanged(existing, updated)", routesSource, "update detects configuration changes against the stored record");
                     return Task.CompletedTask;

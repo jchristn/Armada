@@ -1,0 +1,370 @@
+namespace Armada.Server
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using System.IO;
+    using System.Runtime.CompilerServices;
+    using System.Text.Json;
+    using Armada.Core;
+    using Armada.Core.Authorization;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
+    using Armada.Core.Services.Interfaces;
+    using Armada.Core.Settings;
+    using Armada.Core.Storage;
+    using Armada.Runtimes;
+    using Armada.Server.Hosting;
+    using Armada.Server.Mcp;
+    using Armada.Server.Mcp.Tools;
+    using Armada.Server.Routes;
+    using Armada.Server.WebSocket;
+    using ArmadaConstants = Armada.Core.Constants;
+    using SyslogLogging;
+    using Voltaic;
+    using Voltaic.Core;
+    using Voltaic.Mcp;
+    using WatsonWebserver;
+    using WatsonWebserver.Core;
+    using WatsonWebserver.Core.OpenApi;
+
+    /// <summary>
+    /// The services and state the Admiral server composes at startup, shared by <see cref="ArmadaServer"/> (the composition
+    /// root) and the collaborators that serve its routes, MCP tools, events and background loops (R17-3.2).
+    /// Thread safety: set during startup and shutdown; read from any thread afterwards.
+    /// </summary>
+    internal sealed class ArmadaServerComponents
+    {
+        #region Internal-Members
+
+        /// <summary>The server's logging.</summary>
+        internal LoggingModule Logging { get; set; } = null!;
+
+        /// <summary>The server's settings.</summary>
+        internal ArmadaSettings Settings { get; set; } = null!;
+
+        /// <summary>The server's quiet.</summary>
+        internal bool Quiet { get; set; }
+
+        /// <summary>The server's telemetry host.</summary>
+        internal ArmadaTelemetryHost? TelemetryHost { get; set; }
+
+        /// <summary>The server's database.</summary>
+        internal DatabaseDriver Database { get; set; } = null!;
+
+        /// <summary>The server's git.</summary>
+        internal IGitService Git { get; set; } = null!;
+
+        /// <summary>The server's docks.</summary>
+        internal IDockService Docks { get; set; } = null!;
+
+        /// <summary>The server's admiral.</summary>
+        internal IAdmiralService Admiral { get; set; } = null!;
+
+        /// <summary>The server's runtime factory.</summary>
+        internal AgentRuntimeFactory RuntimeFactory { get; set; } = null!;
+
+        /// <summary>The server's runtime logins.</summary>
+        internal RuntimeLoginService? RuntimeLogins { get; set; } = null;
+
+        /// <summary>The server's admiral runtime detector.</summary>
+        internal Armada.Core.Harbor.HarborRuntimeDetector AdmiralRuntimeDetector { get; set; } = new Armada.Core.Harbor.HarborRuntimeDetector();
+
+        /// <summary>The server's runtime login operations.</summary>
+        internal IRuntimeLoginOperations? RuntimeLoginOperations { get; set; } = null;
+
+        /// <summary>The server's runtime login verification.</summary>
+        internal RuntimeLoginVerificationService? RuntimeLoginVerification { get; set; } = null;
+
+        /// <summary>The server's app.</summary>
+        internal Webserver App { get; set; } = null!;
+
+        /// <summary>The server's mcp server.</summary>
+        internal McpHttpServer McpServer { get; set; } = null!;
+
+        /// <summary>The server's web socket hub.</summary>
+        internal ArmadaWebSocketHub WebSocketHub { get; set; } = null!;
+
+        /// <summary>The server's merge queue.</summary>
+        internal IMergeQueueService MergeQueue { get; set; } = null!;
+
+        /// <summary>The server's transitions.</summary>
+        internal MissionTransitions Transitions { get; set; } = null!;
+
+        /// <summary>The server's job service.</summary>
+        internal Armada.Core.Services.JobService JobService { get; set; } = null!;
+
+        /// <summary>The server's mission recovery.</summary>
+        internal Armada.Core.Services.MissionRecoveryCoordinator MissionRecovery { get; set; } = null!;
+
+        /// <summary>The server's landing service.</summary>
+        internal LandingService LandingService { get; set; } = null!;
+
+        /// <summary>The server's template service.</summary>
+        internal IMessageTemplateService TemplateService { get; set; } = null!;
+
+        /// <summary>The server's prompt template service.</summary>
+        internal IPromptTemplateService PromptTemplateService { get; set; } = null!;
+
+        /// <summary>The server's persona seed service.</summary>
+        internal PersonaSeedService PersonaSeedService { get; set; } = null!;
+
+        /// <summary>The server's log rotation.</summary>
+        internal LogRotationService LogRotation { get; set; } = null!;
+
+        /// <summary>The server's data expiry.</summary>
+        internal DataExpiryService? DataExpiry { get; set; } = null;
+
+        /// <summary>The server's retention.</summary>
+        internal RetentionService Retention { get; set; } = null!;
+
+        /// <summary>The server's storage inventory.</summary>
+        internal StorageInventoryService StorageInventory { get; set; } = null!;
+
+        /// <summary>The server's black box.</summary>
+        internal Armada.Core.BlackBox.BlackBoxRuntime? BlackBox { get; set; } = null;
+
+        /// <summary>The server's remote tunnel.</summary>
+        internal RemoteTunnelManager RemoteTunnel { get; set; } = null!;
+
+        /// <summary>The server's remote dashboard relay.</summary>
+        internal RemoteDashboardRelayService RemoteDashboardRelay { get; set; } = null!;
+
+        /// <summary>The server's planning sessions.</summary>
+        internal PlanningSessionCoordinator PlanningSessions { get; set; } = null!;
+
+        /// <summary>The server's objective refinement sessions.</summary>
+        internal ObjectiveRefinementCoordinator ObjectiveRefinementSessions { get; set; } = null!;
+
+        /// <summary>The server's workspace.</summary>
+        internal IWorkspaceService Workspace { get; set; } = null!;
+
+        /// <summary>The server's vessel hosts.</summary>
+        internal VesselHostResolver? VesselHosts { get; set; } = null;
+
+        /// <summary>The server's request history capture.</summary>
+        internal RequestHistoryCaptureService RequestHistoryCapture { get; set; } = null!;
+
+        /// <summary>The server's workflow profile service.</summary>
+        internal WorkflowProfileService WorkflowProfileService { get; set; } = null!;
+
+        /// <summary>The server's default workflow profiles.</summary>
+        internal DefaultWorkflowProfileProvisioner DefaultWorkflowProfiles { get; set; } = null!;
+
+        /// <summary>The server's project profile service.</summary>
+        internal ProjectProfileService ProjectProfileService { get; set; } = null!;
+
+        /// <summary>The server's vessel readiness service.</summary>
+        internal VesselReadinessService VesselReadinessService { get; set; } = null!;
+
+        /// <summary>The server's vessel health service.</summary>
+        internal Armada.Core.Services.Health.VesselHealthService VesselHealthService { get; set; } = null!;
+
+        /// <summary>The server's environment service.</summary>
+        internal DeploymentEnvironmentService EnvironmentService { get; set; } = null!;
+
+        /// <summary>The server's stage outcome service.</summary>
+        internal StageOutcomeService StageOutcomeService { get; set; } = null!;
+
+        /// <summary>The server's stage outcome access.</summary>
+        internal StageOutcomeAccessService StageOutcomeAccess { get; set; } = null!;
+
+        /// <summary>The server's model probe service.</summary>
+        internal ModelProbeService ModelProbeService { get; set; } = null!;
+
+        /// <summary>The server's model probe access.</summary>
+        internal ModelProbeAccessService ModelProbeAccess { get; set; } = null!;
+
+        /// <summary>The server's model profile access.</summary>
+        internal ModelProfileAccessService ModelProfileAccess { get; set; } = null!;
+
+        /// <summary>The server's model alert service.</summary>
+        internal ModelAlertService ModelAlertService { get; set; } = null!;
+
+        /// <summary>The server's model alert access.</summary>
+        internal ModelAlertAccessService ModelAlertAccess { get; set; } = null!;
+
+        /// <summary>The server's battery run service.</summary>
+        internal BatteryRunService BatteryRunService { get; set; } = null!;
+
+        /// <summary>The server's battery access.</summary>
+        internal BatteryAccessService BatteryAccess { get; set; } = null!;
+
+        /// <summary>The server's usage access.</summary>
+        internal UsageAccessService UsageAccess { get; set; } = null!;
+
+        /// <summary>The server's usage pricing.</summary>
+        internal Armada.Core.Services.Pricing.UsagePricingService? UsagePricing { get; set; } = null;
+
+        /// <summary>The server's runtime login access.</summary>
+        internal RuntimeLoginAccessService RuntimeLoginAccess { get; set; } = null!;
+
+        /// <summary>The server's check run service.</summary>
+        internal CheckRunService CheckRunService { get; set; } = null!;
+
+        /// <summary>The server's objective service.</summary>
+        internal ObjectiveService ObjectiveService { get; set; } = null!;
+
+        /// <summary>The server's release service.</summary>
+        internal ReleaseService ReleaseService { get; set; } = null!;
+
+        /// <summary>The server's deployment service.</summary>
+        internal DeploymentService DeploymentService { get; set; } = null!;
+
+        /// <summary>The server's incident service.</summary>
+        internal IncidentService IncidentService { get; set; } = null!;
+
+        /// <summary>The server's runbook service.</summary>
+        internal RunbookService RunbookService { get; set; } = null!;
+
+        /// <summary>The server's git hub integration service.</summary>
+        internal GitHubIntegrationService GitHubIntegrationService { get; set; } = null!;
+
+        /// <summary>The server's manual landing reconciler.</summary>
+        internal ManualLandingReconciler ManualLandingReconciler { get; set; } = null!;
+
+        /// <summary>The server's landing reconciler.</summary>
+        internal LandingReconciler LandingReconciler { get; set; } = null!;
+
+        /// <summary>The server's landing preview service.</summary>
+        internal LandingPreviewService LandingPreviewService { get; set; } = null!;
+
+        /// <summary>The server's historical timeline service.</summary>
+        internal HistoricalTimelineService HistoricalTimelineService { get; set; } = null!;
+
+        /// <summary>The server's model endpoint service.</summary>
+        internal ModelEndpointService ModelEndpointService { get; set; } = null!;
+
+        /// <summary>The server's harbor service.</summary>
+        internal HarborService HarborService { get; set; } = null!;
+
+        /// <summary>The server's harbor metrics recorder.</summary>
+        internal HarborMetricsRecorder HarborMetricsRecorder { get; set; } = null!;
+
+        /// <summary>The server's harbor metrics service.</summary>
+        internal HarborMetricsService HarborMetricsService { get; set; } = null!;
+
+        /// <summary>The server's harbor job control.</summary>
+        internal HarborJobControlService HarborJobControl { get; set; } = null!;
+
+        /// <summary>The server's harbor connection manager.</summary>
+        internal HarborConnectionManager HarborConnectionManager { get; set; } = null!;
+
+        /// <summary>The server's usage capture.</summary>
+        internal Armada.Core.Services.UsageCaptureService UsageCapture { get; set; } = null!;
+
+        /// <summary>The server's usage capture scheduler.</summary>
+        internal Armada.Core.Services.UsageCaptureScheduler UsageCaptureScheduler { get; set; } = null!;
+
+        /// <summary>The server's launch router.</summary>
+        internal CaptainLaunchRouter LaunchRouter { get; set; } = null!;
+
+        /// <summary>The server's harbor link endpoint.</summary>
+        internal HarborLinkEndpoint HarborLinkEndpoint { get; set; } = null!;
+
+        /// <summary>The server's vessel service.</summary>
+        internal IVesselService VesselService { get; set; } = null!;
+
+        /// <summary>The server's vessel import service.</summary>
+        internal IVesselImportService VesselImportService { get; set; } = null!;
+
+        /// <summary>The server's fleet categorization service.</summary>
+        internal IFleetCategorizationService FleetCategorizationService { get; set; } = null!;
+
+        /// <summary>The server's fleet action runner.</summary>
+        internal FleetActionRunner FleetActionRunner { get; set; } = null!;
+
+        /// <summary>The server's fleet action service.</summary>
+        internal FleetActionService FleetActionService { get; set; } = null!;
+
+        /// <summary>The server's session token service.</summary>
+        internal ISessionTokenService SessionTokenService { get; set; } = null!;
+
+        /// <summary>The server's authentication service.</summary>
+        internal IAuthenticationService AuthenticationService { get; set; } = null!;
+
+        /// <summary>The server's login rate limiter.</summary>
+        internal LoginRateLimiter LoginRateLimiter { get; set; } = null!;
+
+        /// <summary>The server's authorization service.</summary>
+        internal IAuthorizationService AuthorizationService { get; set; } = null!;
+
+        /// <summary>The server's mission service.</summary>
+        internal IMissionService MissionService { get; set; } = null!;
+
+        /// <summary>The server's usage selection configuration.</summary>
+        internal UsageSelectionConfigurationService UsageSelectionConfiguration { get; set; } = null!;
+
+        /// <summary>The server's captain tools.</summary>
+        internal CaptainToolService CaptainTools { get; set; } = null!;
+
+        /// <summary>The server's ask threads.</summary>
+        internal Armada.Core.Services.Ask.AskThreadService AskThreads { get; set; } = null!;
+
+        /// <summary>The server's ask actions.</summary>
+        internal Armada.Server.Ask.AskActionService AskActions { get; set; } = null!;
+
+        /// <summary>The server's ask turns.</summary>
+        internal Armada.Server.Ask.AskTurnCoordinator AskTurns { get; set; } = null!;
+
+        /// <summary>The server's cli permissions.</summary>
+        internal CliPermissionService CliPermissions { get; set; } = null!;
+
+        /// <summary>The server's push notifications.</summary>
+        internal Armada.Core.Services.Push.PushNotificationService? PushNotifications { get; set; } = null;
+
+        /// <summary>The server's push devices.</summary>
+        internal Armada.Core.Services.Push.PushDeviceService PushDevices { get; set; } = null!;
+
+        /// <summary>The server's ask tracker.</summary>
+        internal Armada.Server.Ask.AskWorkTracker AskTracker { get; set; } = null!;
+
+        /// <summary>The server's captain chat.</summary>
+        internal CaptainChatService CaptainChat { get; set; } = null!;
+
+        /// <summary>The server's agent lifecycle.</summary>
+        internal AgentLifecycleHandler AgentLifecycle { get; set; } = null!;
+
+        /// <summary>The server's mission landing.</summary>
+        internal MissionLandingHandler MissionLanding { get; set; } = null!;
+
+        /// <summary>The server's token source.</summary>
+        internal CancellationTokenSource TokenSource { get; set; } = new CancellationTokenSource();
+
+        /// <summary>The server's health check task.</summary>
+        internal Task HealthCheckTask { get; set; } = null!;
+
+        /// <summary>The server's usage capture task.</summary>
+        internal Task UsageCaptureTask { get; set; } = Task.CompletedTask;
+
+        /// <summary>The server's mcp listen task.</summary>
+        internal Task? McpListenTask { get; set; } = null;
+
+        /// <summary>The server's health check cycles.</summary>
+        internal int HealthCheckCycles { get; set; } = 0;
+
+        /// <summary>The server's start utc.</summary>
+        internal DateTime StartUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>The server's request auth contexts.</summary>
+        internal ConditionalWeakTable<HttpContextBase, AuthContext> RequestAuthContexts { get; set; } = new ConditionalWeakTable<HttpContextBase, AuthContext>();
+
+        /// <summary>The server's registered mcp tools.</summary>
+        internal List<string> RegisteredMcpTools { get; set; } = new List<string>();
+
+        /// <summary>The server's registered mcp tool descriptors.</summary>
+        internal List<CaptainToolSummary> RegisteredMcpToolDescriptors { get; set; } = new List<CaptainToolSummary>();
+
+        /// <summary>The server's registered mcp tools lock.</summary>
+        internal object RegisteredMcpToolsLock { get; set; } = new object();
+
+        /// <summary>The server's mcp arguments.</summary>
+        internal Armada.Server.Mcp.McpToolCallAdapter McpArguments { get; set; } = new Armada.Server.Mcp.McpToolCallAdapter();
+
+        #endregion
+    }
+}

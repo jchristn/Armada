@@ -137,7 +137,7 @@ vessel. What's missing is multi-vessel orchestration and persistence.
 | Bulk-route precedent | `POST /api/v1/vessels/delete/multiple` collects per-item skips |
 | Shell execution | `IHostCommandExecutor.RunAsync(HostCommandRequest)` with Local and Remote (Harbor) implementations; `WorkspaceService.ExecAsync` behind `POST /api/v1/workspace/vessels/{id}/exec` (tenant admin only) |
 | AI dispatch | `IAdmiralService.CreateVoyageAsync(caller, VoyageCreationRequest)`, `ValidateDispatchAsync`; one voyage targets exactly one vessel |
-| Background work | `JobService` (`EnqueueAsync`, `CancelAsync`, stale-Running reaper); `HealthCheckLoopAsync` in `ArmadaServer.cs` with every-cycle, 10-cycle and 100-cycle steps |
+| Background work | `JobService` (`EnqueueAsync`, `CancelAsync`, stale-Running reaper); `HealthCheckLoopAsync` in `ArmadaServerMaintenance.cs` with every-cycle, 10-cycle and 100-cycle steps |
 | Git facts | `IGitService.ListBranchesAsync` returns `BranchInfo` with Ahead/Behind; `GET /api/v1/vessels/{id}/git-status` (ahead/behind after fetch); `FetchAsync`, `IsRepositoryAsync` |
 | Readiness | `VesselReadinessService.EvaluateAsync` (error/warning issues) |
 | Test results | `CheckRunService` (build/test/coverage runs per vessel) |

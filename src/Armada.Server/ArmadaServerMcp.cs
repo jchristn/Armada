@@ -1,0 +1,353 @@
+namespace Armada.Server
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Runtime.CompilerServices;
+    using System.Text.Json;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core;
+    using Armada.Core.Authorization;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
+    using Armada.Core.Services.Interfaces;
+    using Armada.Core.Settings;
+    using Armada.Core.Storage;
+    using Armada.Runtimes;
+    using Armada.Server.Hosting;
+    using Armada.Server.Mcp;
+    using Armada.Server.Mcp.Tools;
+    using Armada.Server.Routes;
+    using Armada.Server.WebSocket;
+    using ArmadaConstants = Armada.Core.Constants;
+    using SyslogLogging;
+    using Voltaic;
+    using Voltaic.Core;
+    using Voltaic.Mcp;
+    using WatsonWebserver;
+    using WatsonWebserver.Core;
+    using WatsonWebserver.Core.OpenApi;
+
+    /// <summary>
+    /// The Admiral's MCP surface: tool registration and authorization, the MCP listener and its authentication.
+    /// Split from ArmadaServer (R17-3.2).
+    /// Thread safety: tool calls run concurrently; the registered tool lists are guarded by the server's lock.
+    /// </summary>
+    internal sealed class ArmadaServerMcp
+    {
+        #region Private-Members
+
+        private readonly string _Header = "[ArmadaServerMcp] ";
+        private readonly ArmadaServer _Server;
+        private readonly ArmadaServerComponents _Components;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="admiral">The Admiral service whose state and collaborators this class shares.</param>
+        /// <exception cref="ArgumentNullException">Thrown when admiral is null.</exception>
+        internal ArmadaServerMcp(ArmadaServer admiral)
+        {
+            _Server = admiral ?? throw new ArgumentNullException(nameof(admiral));
+            _Components = admiral.Components;
+        }
+
+        #endregion
+
+        #region Internal-Methods
+
+        internal void StartMcpListener()
+        {
+            // McpHttpServer.StartAsync binds its HttpListener synchronously and then loops accepting requests, so the
+            // returned task is already faulted (or completed) when the bind failed, for example because the port is in
+            // use. Running it unobserved on a background task used to swallow that failure: the Admiral logged "MCP
+            // server started" and ran without MCP. Fail startup instead, the same way a REST bind failure does.
+            Task listen;
+            try
+            {
+                listen = _Components.McpServer.StartAsync(_Components.TokenSource.Token);
+            }
+            catch (Exception ex) when (ex is System.Net.HttpListenerException || ex is System.Net.Sockets.SocketException || ex is InvalidOperationException)
+            {
+                throw new ListenerBindException("MCP", _Components.Settings.Rest.Hostname, _Components.Settings.McpPort, "MCP server could not listen on " + _Components.Settings.Rest.Hostname + ":" + _Components.Settings.McpPort + ": " + ex.Message, ex);
+            }
+
+            if (listen.IsCompleted)
+            {
+                Exception? cause = listen.Exception?.GetBaseException();
+                throw new ListenerBindException("MCP", _Components.Settings.Rest.Hostname, _Components.Settings.McpPort, "MCP server could not listen on " + _Components.Settings.Rest.Hostname + ":" + _Components.Settings.McpPort + ": "
+                    + (cause != null ? cause.Message : "the listener stopped immediately"), cause);
+            }
+
+            _Components.McpListenTask = listen.ContinueWith(t =>
+            {
+                if (t.IsFaulted && !_Components.TokenSource.IsCancellationRequested)
+                {
+                    _Components.Logging.Warn(_Header + "MCP listener on port " + _Components.Settings.McpPort + " stopped: " + t.Exception?.GetBaseException().ToString());
+                }
+            }, TaskScheduler.Default);
+        }
+
+        internal async Task<AuthenticationResult> AuthenticateMcpRequestAsync(System.Net.HttpListenerRequest request)
+        {
+            // MCP is authenticated by default (Decision D2). A presented credential must be valid; its tenant, user, and
+            // role claims flow into the tool handlers through Voltaic's ambient RpcCallContext so MCP tools are scoped
+            // per caller, matching the REST API. A request with no credential is accepted only when
+            // Mcp.AllowUnauthenticatedLoopback is on, the MCP listener is bound to a loopback hostname, and the caller
+            // connects from loopback; it then runs as the default tenant's tenant admin (the local Claude Code setup).
+            string? authHeader = request.Headers["Authorization"];
+            string? tokenHeader = request.Headers["X-Token"];
+            string? apiKeyHeader = request.Headers["X-Api-Key"];
+            bool presented = !String.IsNullOrEmpty(authHeader) || !String.IsNullOrEmpty(tokenHeader) || !String.IsNullOrEmpty(apiKeyHeader);
+
+            if (presented)
+            {
+                string? address = request.RemoteEndPoint?.Address?.ToString();
+                bool guessable = !String.IsNullOrEmpty(authHeader) || !String.IsNullOrEmpty(apiKeyHeader);
+                if (guessable)
+                {
+                    TimeSpan? retryAfter = _Components.LoginRateLimiter?.CheckAddress(address);
+                    if (retryAfter != null)
+                    {
+                        string seconds = LoginRateLimiter.ToRetryAfterSeconds(retryAfter.Value);
+                        AuthenticationResult limited = new AuthenticationResult
+                        {
+                            IsAuthenticated = false,
+                            StatusCode = 429,
+                            ErrorMessage = "Too many failed attempts; try again in " + seconds + " seconds"
+                        };
+                        limited.Headers["Retry-After"] = seconds;
+                        return limited;
+                    }
+                }
+
+                AuthContext? ctx = null;
+                try
+                {
+                    ctx = await _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _Components.Logging.Warn(_Header + "MCP caller authentication error: " + ex.Message);
+                }
+
+                if (ctx == null || !ctx.IsAuthenticated || String.IsNullOrEmpty(ctx.UserId))
+                {
+                    if (guessable) _Components.LoginRateLimiter?.RecordAddressFailure(address);
+                    return AuthenticationResult.BearerChallenge(null, "invalid_token", "Invalid or expired credential", "Invalid or expired credential.");
+                }
+
+                AuthenticationResult result = new AuthenticationResult { IsAuthenticated = true, Principal = ctx.UserId };
+                result.Claims = new Dictionary<string, string>
+                {
+                    ["tenantId"] = ctx.TenantId ?? String.Empty,
+                    ["userId"] = ctx.UserId ?? String.Empty,
+                    ["isAdmin"] = ctx.IsAdmin ? "true" : "false",
+                    ["isTenantAdmin"] = ctx.IsTenantAdmin ? "true" : "false",
+                    ["authMethod"] = ctx.AuthMethod ?? "Mcp"
+                };
+
+                // A thread-scoped token marks every tool call of this request as an Ask Armada thread call, which
+                // the tool gate turns into a proposal unless the tool is read-only or the thread auto-approves.
+                if (!String.IsNullOrEmpty(ctx.AskThreadId)) result.Claims["askThreadId"] = ctx.AskThreadId!;
+
+                // A mission-scoped token marks the caller as that mission's captain (O-20 / O-04).
+                if (!String.IsNullOrEmpty(ctx.MissionId)) result.Claims["missionId"] = ctx.MissionId!;
+                return result;
+            }
+
+            if (IsUnauthenticatedMcpAllowed(request.RemoteEndPoint?.Address))
+                return new AuthenticationResult { IsAuthenticated = true };
+
+            return AuthenticationResult.BearerChallenge(null, null, null, "Authentication required: present Authorization: Bearer <token>, X-Token, or X-Api-Key. Unauthenticated MCP is allowed only on a loopback-bound listener with Mcp.AllowUnauthenticatedLoopback enabled.");
+        }
+
+        /// <summary>
+        /// Whether an MCP request without credentials is accepted: Mcp.AllowUnauthenticatedLoopback is on, the listener
+        /// hostname is loopback, and the remote address is loopback.
+        /// </summary>
+        /// <param name="remoteAddress">Caller address.</param>
+        /// <returns>True when allowed.</returns>
+        internal bool IsUnauthenticatedMcpAllowed(System.Net.IPAddress? remoteAddress)
+        {
+            if (!_Components.Settings.Mcp.AllowUnauthenticatedLoopback) return false;
+            if (!DefaultCredentialService.IsLoopbackHostname(_Components.Settings.Rest.Hostname)) return false;
+            return remoteAddress != null && System.Net.IPAddress.IsLoopback(remoteAddress);
+        }
+
+        /// <summary>
+        /// Adapts Armada's JsonElement-based tool handler to Voltaic's RpcParameters-based
+        /// RegisterTool signature, so the tool handlers themselves do not need to change.
+        /// </summary>
+        internal void RegisterAdaptedTool(string name, string description, object inputSchema, Func<System.Text.Json.JsonElement?, Task<object>> handler)
+        {
+            // Every tool goes through the Ask Armada gate: calls made with a thread-scoped token become proposals unless
+            // read-only or auto-approved; all other calls run unchanged. The original handler is kept for in-process
+            // execution of approved proposals and quick actions.
+            handler = AuthorizeMcpTool(name, handler);
+            handler = _Components.AskActions.WrapTool(name, handler);
+            lock (_Components.RegisteredMcpToolsLock)
+            {
+                _Components.RegisteredMcpTools.Add(name);
+                _Components.RegisteredMcpToolDescriptors.Add(new CaptainToolSummary
+                {
+                    Name = name,
+                    Description = description,
+                    InputSchemaJson = System.Text.Json.JsonSerializer.Serialize(inputSchema),
+                    RegistrationSource = "Armada MCP"
+                });
+            }
+            _Components.McpArguments.Declare(name, inputSchema);
+            _Components.McpServer.RegisterTool(name, description, inputSchema, async (RpcParameters? parameters, CancellationToken callToken) =>
+            {
+                System.Text.Json.JsonElement? args = null;
+                if (parameters != null && parameters.HasValue && !string.IsNullOrEmpty(parameters.RawJson))
+                {
+                    using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(parameters.RawJson);
+                    args = doc.RootElement.Clone();
+                }
+
+                // The call's token (cancelled when the client cancels or drops the call) flows to handlers that wait,
+                // such as cli_permission_prompt. Set inside this async lambda, so it never leaks to the caller's flow.
+                McpToolHelpers.SetCallToken(callToken);
+                // An argument no tool declares is refused (UnknownArgument), and a typed tool error is sent with isError
+                // true; see McpToolCallAdapter.
+                McpToolError? unknown = _Components.McpArguments.RejectUnknownArguments(name, args, out string? ignored);
+                if (unknown != null) return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(unknown);
+                if (ignored != null) _Components.Logging.Warn(_Header + "MCP tool " + name + " was called with argument " + ignored + ", which it does not declare");
+                try
+                {
+                    return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(await handler(args).ConfigureAwait(false));
+                }
+                catch (CollectionLimitExceededException limit)
+                {
+                    // A collection over its limit is a typed InvalidArgument (Code CollectionLimitExceeded), never a
+                    // generic tool failure.
+                    return Armada.Server.Mcp.McpToolCallAdapter.ToTransportResult(McpToolError.FromException(limit));
+                }
+            });
+        }
+
+        /// <summary>
+        /// Wrap a tool handler with its declared requirement from <see cref="McpToolAuthorizationRegistry"/>, checked
+        /// against the caller of each call (the MCP request's credential, the loopback default context, or the Ask
+        /// Armada caller an approved proposal runs as). Undeclared tools fail closed to AdminOnly. A refused call returns
+        /// <see cref="McpToolError"/> with <see cref="McpToolErrorCodeEnum.Forbidden"/>.
+        /// </summary>
+        internal Func<System.Text.Json.JsonElement?, Task<object>> AuthorizeMcpTool(string name, Func<System.Text.Json.JsonElement?, Task<object>> handler)
+        {
+            if (!McpToolAuthorizationRegistry.TryGet(name, out AuthorizationRequirement? _))
+                _Components.Logging.Warn(_Header + "MCP tool " + name + " has no declared authorization requirement; treating it as AdminOnly");
+            AuthorizationRequirement requirement = McpToolAuthorizationRegistry.GetOrDefault(name);
+
+            return async (System.Text.Json.JsonElement? args) =>
+            {
+                AuthContext caller = McpToolHelpers.ResolveCallerContext();
+                if (!_Components.AuthorizationService.IsAuthorized(caller, requirement)
+                    && !await McpMissionScope.AllowsAsync(_Components.Database, caller, name, args).ConfigureAwait(false))
+                {
+                    string needed = requirement.Level == PermissionLevel.AdminOnly
+                        ? "an admin credential"
+                        : requirement.Level == PermissionLevel.TenantAdmin ? "a tenant admin or admin credential" : "an authenticated caller";
+                    // A typed refusal (ErrorCode Forbidden), like every other tool error, so clients and the Ask
+                    // Armada executor branch on the code rather than the message text.
+                    return McpToolError.Forbidden("Tool " + name + " requires " + needed + ".");
+                }
+
+                return await handler(args).ConfigureAwait(false);
+            };
+        }
+
+        internal void RegisterMcpTools()
+        {
+            McpToolRegistrar.RegisterAll(
+                RegisterAdaptedTool,
+                _Components.Database,
+                _Components.Admiral,
+                _Components.Settings,
+                _Components.Git,
+                _Components.MergeQueue,
+                _Components.Docks,
+                _Components.LandingService,
+                _Components.CheckRunService,
+                _Components.ObjectiveService,
+                _Components.PlanningSessions,
+                _Components.ObjectiveRefinementSessions,
+                _Components.ReleaseService,
+                _Components.DeploymentService,
+                _Components.RunbookService,
+                () => _Server.Stop(),
+                async (captainId) =>
+                {
+                    Captain? captain = await _Components.Database.Captains.ReadAsync(captainId).ConfigureAwait(false);
+                    if (captain != null)
+                        await _Components.AgentLifecycle.HandleStopAgentAsync(captain).ConfigureAwait(false);
+                },
+                _Components.AgentLifecycle,
+                _Components.PromptTemplateService,
+                _Components.Logging,
+                _Components.CaptainTools,
+                _Components.ModelEndpointService,
+                _Components.HarborService,
+                _Components.VesselService,
+                _Components.VesselImportService,
+                _Components.FleetActionService,
+                _Components.VesselHealthService,
+                _Components.FleetCategorizationService,
+                null,
+                _Components.CliPermissions,
+                _Components.AskThreads,
+                _Components.AskTurns,
+                _Components.AskActions,
+                _Components.MissionService,
+                _Components.HarborJobControl,
+                _Components.StageOutcomeAccess,
+                _Components.ModelProbeAccess,
+                _Components.BatteryAccess,
+                _Components.BlackBox?.Service,
+                _Components.BlackBox?.Capture,
+                _Components.BlackBox?.Hooks,
+                _Components.BlackBox?.Insights.Service,
+                _Components.ModelProfileAccess,
+                _Components.ModelAlertAccess,
+                _Components.UsageAccess,
+                _Components.UsageSelectionConfiguration,
+                _Server.Events.EmitEventAsync,
+                _Components.WebSocketHub,
+                _Components.RuntimeLoginAccess);
+        }
+
+        /// <summary>
+        /// Resolve a model-endpoint id to a usable inference endpoint (enabled, Inference-kind), or null.
+        /// Shared by the runtime factory (in-process captains) and the lifecycle handler (Harbor-delegated
+        /// captains, whose endpoint is shipped in the launch).
+        /// </summary>
+        /// <param name="endpointId">Model-endpoint identifier.</param>
+        /// <returns>The endpoint, or null when missing, disabled, or not an Inference endpoint.</returns>
+        internal Armada.Core.Models.ModelEndpoint? ResolveInferenceEndpoint(string endpointId)
+        {
+            if (String.IsNullOrEmpty(endpointId)) return null;
+            try
+            {
+                Armada.Core.Models.ModelEndpoint? endpoint = _Components.Database.ModelEndpoints.ReadAsync(endpointId).GetAwaiter().GetResult();
+                if (endpoint == null || !endpoint.Enabled || endpoint.Kind != Armada.Core.Enums.ModelEndpointKindEnum.Inference) return null;
+                return endpoint;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        #endregion
+    }
+}

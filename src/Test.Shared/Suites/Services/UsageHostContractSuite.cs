@@ -498,24 +498,26 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("production_server_ticks_the_scheduler_while_capture_is_disabled", "The production capture loop ticks the usage scheduler even while capture is disabled, so the switch cancels in-flight work", TestTags.Positive, () =>
             {
-                string source = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Server", "ArmadaServer.cs"));
+                // The server is ArmadaServer (composition) and its collaborators (R17-3.2); read them together.
+                string source = String.Concat(Directory.GetFiles(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Server"), "ArmadaServer*.cs")
+                    .OrderBy(path => path, StringComparer.Ordinal).Select(path => File.ReadAllText(path)));
 
                 // The tick must not be gated on the switch: a tick that observes capture turned off is the
                 // production path that invalidates the generation and cancels the probes still in flight.
                 // A call skipped while capture is disabled leaves the queued and running work alive until
                 // the process restarts, and a late answer is only discarded at commit time.
-                AssertEqual(1, CountOccurrences(source, "_UsageCaptureScheduler.TickAsync("), "the scheduler is ticked from exactly one production site");
+                AssertEqual(1, CountOccurrences(source, "_Components.UsageCaptureScheduler.TickAsync("), "the scheduler is ticked from exactly one production site");
 
                 // Capture has its own loop so a long health-check dispatch cannot leave usage evidence stale.
-                AssertTrue(source.Contains("_UsageCaptureTask = UsageCaptureLoopAsync(_TokenSource.Token);", StringComparison.Ordinal), "the capture loop starts with the server");
-                int loopStart = source.IndexOf("private async Task UsageCaptureLoopAsync", StringComparison.Ordinal);
+                AssertTrue(source.Contains("_Components.UsageCaptureTask = Maintenance.UsageCaptureLoopAsync(_Components.TokenSource.Token);", StringComparison.Ordinal), "the capture loop starts with the server");
+                int loopStart = source.IndexOf("internal async Task UsageCaptureLoopAsync", StringComparison.Ordinal);
                 AssertTrue(loopStart >= 0, "the usage capture loop exists");
                 string loop = source.Substring(loopStart);
-                int tick = loop.IndexOf("_UsageCaptureScheduler.TickAsync(", StringComparison.Ordinal);
+                int tick = loop.IndexOf("_Components.UsageCaptureScheduler.TickAsync(", StringComparison.Ordinal);
                 AssertTrue(tick > 0, "the usage capture loop ticks the usage capture scheduler");
-                AssertTrue(tick < loop.IndexOf("private async Task HealthCheckLoopAsync", StringComparison.Ordinal), "the tick is inside the capture loop");
+                AssertTrue(tick < loop.IndexOf("internal async Task HealthCheckLoopAsync", StringComparison.Ordinal), "the tick is inside the capture loop");
 
-                AssertTrue(source.Contains("await _UsageCaptureScheduler.TickAsync(token).ConfigureAwait(false);", StringComparison.Ordinal), "the tick is awaited on the loop's token");
+                AssertTrue(source.Contains("await _Components.UsageCaptureScheduler.TickAsync(token).ConfigureAwait(false);", StringComparison.Ordinal), "the tick is awaited on the loop's token");
 
                 // The statement's own guard scope: nothing between the tick's try block and the call may
                 // consult the capture switch.
