@@ -26,7 +26,7 @@ namespace Armada.Core.Services
         private readonly MissionService _Service;
         private readonly MissionServiceContext _Context;
         private readonly DatabaseDriver _Database;
-        private readonly IGitService? _Git;
+        private readonly IRepositoryInspector? _Git;
         private readonly string _Header;
         private readonly LoggingModule _Logging;
         private readonly ArmadaSettings _Settings;
@@ -139,7 +139,7 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrWhiteSpace(dock.WorktreePath) || String.IsNullOrWhiteSpace(startCommit)) return null;
             DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
-            IGitService? git = harborHost != null ? harborHost.Git : _Git;
+            IRepositoryInspector? git = harborHost != null ? harborHost.Git : _Git;
             if (git == null) return null;
             try
             {

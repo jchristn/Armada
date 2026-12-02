@@ -343,11 +343,21 @@ full suite must stay at 0 failed after each item.
   partial classes: `AdmiralService` (3,384 lines; health phases move to one class per phase group),
   `ArmadaServer` (2,872; composition root separate from route registration), `AgentLifecycleHandler` (2,472),
   `GitService` (2,352; follows R17-3.3), `MergeQueueService` (2,005). Record before and after line counts.
-- [ ] **R17-3.3** Split `IGitService` (54 async methods at plan time) into interfaces of at most 20 members by job:
+- [x] **R17-3.3** Split `IGitService` (54 async methods at plan time) into interfaces of at most 20 members by job:
   dock and worktree operations, landing and branch operations, remote and fetch operations, repository inspection.
   `GitService` may implement several; consumers depend only on what they use. Remove the default interface methods
   added on this branch (`FetchBranchAsync`, `RemoveUntrackedFilesAsync` and any others) by implementing them in the
-  test doubles. Update `StubGitService` and every other double.
+  test doubles. Update `StubGitService` and every other double. Evidence: `IGitService` (54 members) is now the empty
+  union of `IDockGitOperations` (16: clone, worktrees, a dock's commits and local branches, repository shape),
+  `ILandingGitOperations` (14: verified push and fast-forward, merges, pull requests, remote branch cleanup),
+  `IRemoteGitOperations` (9: fetch, pull, remote branch tips and divergence) and `IRepositoryInspector` (15: diffs,
+  history, ancestry, tracked files). All 12 default interface methods are gone; the five doubles that relied on them
+  (`StubGitService`, `DirCreatingGitService`, and the private doubles in `CaptainServiceSuite`, `DockServiceSuite`,
+  `PipelineDispatchSuite`) implement them with the same behavior. Consumers that use one part depend on it alone:
+  `ManualLandingReconciler`, `StageCompletionHandler`, `MissionEscalationService`, `MissionInstructionWriter`,
+  `MissionScopeGuard`, `StageOutcomeService` and `WebSocketCommandHandler` on `IRepositoryInspector`,
+  `IntegrationBarrierService` on `ILandingGitOperations`, `LandingIntegrityService` on `IDockGitOperations`. Consumers
+  that use two or more parts keep `IGitService`. Affected suites 555/555.
 - [ ] **R17-3.4** No reflection into private Armada members from tests. 26 files in `Test.Shared` use
   `BindingFlags.NonPublic` or `GetMethod("...")` at plan time (for example `StageCheckResumeSafetySuite` calling
   `FlagMissingLandingHandoffsAsync` by name). `Armada.Core` already has `InternalsVisibleTo Include="Test.Shared"`:

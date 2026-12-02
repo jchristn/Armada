@@ -20,7 +20,7 @@ namespace Armada.Core.Services
 
         private readonly MissionService _Service;
         private readonly MissionServiceContext _Context;
-        private readonly IGitService? _Git;
+        private readonly IRepositoryInspector? _Git;
         private readonly string _Header;
         private readonly LoggingModule _Logging;
         private readonly ArmadaSettings _Settings;
@@ -129,7 +129,7 @@ namespace Armada.Core.Services
             try
             {
                 DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
-                IGitService git = harborHost != null ? harborHost.Git : _Git;
+                IRepositoryInspector git = harborHost != null ? harborHost.Git : _Git;
                 changedFiles = await git.GetChangedFilesSinceAsync(dock.WorktreePath, startCommit, token).ConfigureAwait(false);
             }
             catch (Exception ex)

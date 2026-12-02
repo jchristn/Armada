@@ -21,6 +21,9 @@ All notable changes to Armada are documented in this file.
   `IAdmiralNotifications`, `ICaptainLoginVerifier`, `IRemoteTunnelStatusSource`), passed in one optional `AdmiralHosts`
   argument; a missing one behaves as an unset hook did. Agent launch and stop, diff capture and completion stay hooks of
   the captain and mission services, reached through the new read-only `IAdmiralService.Captains` and `Missions`.
+- **`IGitService` is the union of four interfaces by job (for code that embeds Armada.Core).** `IDockGitOperations`,
+  `ILandingGitOperations`, `IRemoteGitOperations` and `IRepositoryInspector`, at most 16 members each. Code that calls
+  `IGitService` is unchanged; an implementation must now implement the 12 members that had default bodies.
 
 ### Fixed
 

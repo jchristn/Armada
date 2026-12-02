@@ -24,7 +24,7 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly IDefinitionOfDoneGate? _DefinitionOfDone;
         private readonly IDockService _Docks;
-        private readonly IGitService? _Git;
+        private readonly IRepositoryInspector? _Git;
         private readonly string _Header;
         private readonly MissionFlagSet _LeftoverCommitted;
         private readonly LoggingModule _Logging;
@@ -696,7 +696,7 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(dock.WorktreePath)) return null;
             DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
-            IGitService? git = harborHost != null ? harborHost.Git : _Git;
+            IRepositoryInspector? git = harborHost != null ? harborHost.Git : _Git;
             if (git == null) return null;
             try
             {
@@ -721,7 +721,7 @@ namespace Armada.Core.Services
             if (!String.Equals(upstream.BranchName, mission.BranchName, StringComparison.Ordinal)) return null;
 
             DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
-            IGitService? git = harborHost != null ? harborHost.Git : _Git;
+            IRepositoryInspector? git = harborHost != null ? harborHost.Git : _Git;
             if (git == null) return null;
 
             string? head = await ReadDockHeadAsync(dock, token).ConfigureAwait(false);
@@ -858,7 +858,7 @@ namespace Armada.Core.Services
         {
             DiffChangeSummary summary = DiffChangeSummary.FromUnifiedDiff(mission.DiffSnapshot);
             DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
-            IGitService? git = harborHost != null ? harborHost.Git : _Git;
+            IRepositoryInspector? git = harborHost != null ? harborHost.Git : _Git;
             if (git == null || dock == null || String.IsNullOrEmpty(dock.WorktreePath) || !await _Context.StageCheckRunner.DockDirectoryExistsAsync(harborHost, dock.WorktreePath!, token).ConfigureAwait(false))
                 return summary;
 
@@ -1139,7 +1139,7 @@ namespace Armada.Core.Services
                 return null;
 
             DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
-            IGitService? git = harborHost != null ? harborHost.Git : _Git;
+            IRepositoryInspector? git = harborHost != null ? harborHost.Git : _Git;
             if (git == null)
                 return null;
 

@@ -14,6 +14,14 @@ namespace Test.Shared.Infrastructure
     /// </summary>
     public class StubGitService : IGitService
     {
+        // R17-3.3: no longer default interface methods; the behavior a double without its own answer had.
+        public Task CreateWorktreeFromFetchedRefsAsync(string repoPath, string worktreePath, string branchName, string baseBranch, CancellationToken token = default) => CreateWorktreeAsync(repoPath, worktreePath, branchName, baseBranch, token);
+        public Task FetchBranchAsync(string repoPath, string branch, CancellationToken token = default) => FetchRemotesAsync(repoPath, token);
+        public Task<IReadOnlyList<GitWorktreeEntry>?> ListWorktreeEntriesAsync(string repoPath, CancellationToken token = default) => Task.FromResult<IReadOnlyList<GitWorktreeEntry>?>(null);
+        public Task<GitCommitMergeResult> MergeCommitAsync(string worktreePath, string commitHash, string? fetchBranch, string message, CancellationToken token = default) => Task.FromResult(new GitCommitMergeResult(Armada.Core.Enums.GitCommitMergeOutcomeEnum.Failed, "This git service cannot merge commits."));
+        public Task<List<string>> RemoveUntrackedFilesAsync(string worktreePath, CancellationToken token = default) => Task.FromResult(new List<string>());
+        public Task ValidatePublishedAncestryAsync(string worktreePath, string checkoutPath, string targetBranch, string commitHash, CancellationToken token = default) => Task.CompletedTask;
+
         public Task PushVerifiedCommitAsync(string worktreePath, string commitHash, string targetBranch, CancellationToken token = default)
             => PushBranchAsync(worktreePath, token: token);
 

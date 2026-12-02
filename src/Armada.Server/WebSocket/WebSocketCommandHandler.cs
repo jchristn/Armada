@@ -23,7 +23,7 @@ namespace Armada.Server.WebSocket
         private readonly DatabaseDriver _Database;
         private readonly IMergeQueueService _MergeQueue;
         private readonly ArmadaSettings? _Settings;
-        private readonly IGitService? _Git;
+        private readonly IRepositoryInspector? _Git;
         private readonly Action? _OnStop;
         private readonly JsonSerializerOptions _JsonOptions;
         private readonly Action<Mission, string?> _BroadcastMissionChange;
@@ -74,7 +74,7 @@ namespace Armada.Server.WebSocket
             DatabaseDriver database,
             IMergeQueueService mergeQueue,
             ArmadaSettings? settings,
-            IGitService? git,
+            IRepositoryInspector? git,
             Action? onStop,
             JsonSerializerOptions jsonOptions,
             Action<Mission, string?> broadcastMissionChange,
@@ -848,7 +848,7 @@ namespace Armada.Server.WebSocket
                                 return WebSocketCommandError.Create("get_mission_diff", WebSocketCommandErrorCodeEnum.Unavailable, "The mission worktree is on Harbor " + mdDock.HarborId + ". Connect that Harbor, ensure it supports mission docks, and try again; its diff is currently unavailable.");
                             }
 
-                            IGitService? mdGit = mdHost != null ? mdHost.Git : _Git;
+                            IRepositoryInspector? mdGit = mdHost != null ? mdHost.Git : _Git;
                             if (mdGit == null)
                                 return WebSocketCommandError.Create("get_mission_diff", WebSocketCommandErrorCodeEnum.Unavailable, "Git service not available");
 

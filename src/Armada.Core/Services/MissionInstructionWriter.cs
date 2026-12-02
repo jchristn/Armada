@@ -20,7 +20,7 @@ namespace Armada.Core.Services
 
         private readonly MissionServiceContext _Context;
         private readonly DatabaseDriver _Database;
-        private readonly IGitService? _Git;
+        private readonly IRepositoryInspector? _Git;
         private readonly string _Header;
         private readonly LoggingModule _Logging;
         private readonly IPromptTemplateService? _PromptTemplates;
@@ -199,7 +199,7 @@ namespace Armada.Core.Services
             string? headCommit = null;
             IReadOnlyList<string>? recentPathCommits = null;
             IReadOnlyList<string>? subjectTermsPresent = null;
-            IGitService? anchorGit = harborHost != null ? harborHost.Git : _Git;
+            IRepositoryInspector? anchorGit = harborHost != null ? harborHost.Git : _Git;
             if (anchorGit != null)
             {
                 try { headCommit = await anchorGit.GetHeadCommitHashAsync(worktreePath, token).ConfigureAwait(false); }

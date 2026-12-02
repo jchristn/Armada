@@ -30,7 +30,7 @@ namespace Armada.Core.Services
         private readonly string _Header = "[ManualLandingReconciler] ";
         private readonly DatabaseDriver _Database;
         private readonly ArmadaSettings _Settings;
-        private readonly IGitService _Git;
+        private readonly IRepositoryInspector _Git;
         private readonly LoggingModule _Logging;
         private readonly int _MaxPerCycle = 25;
 
@@ -61,7 +61,7 @@ namespace Armada.Core.Services
         /// <param name="settings">Settings (Admiral default landing mode, repos directory).</param>
         /// <param name="git">Git service.</param>
         /// <param name="logging">Logging module.</param>
-        public ManualLandingReconciler(DatabaseDriver database, ArmadaSettings settings, IGitService git, LoggingModule logging)
+        public ManualLandingReconciler(DatabaseDriver database, ArmadaSettings settings, IRepositoryInspector git, LoggingModule logging)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             Transitions = new MissionTransitions(database, logging);
@@ -172,7 +172,7 @@ namespace Armada.Core.Services
             LandingModeEnum effectiveMode = voyage?.LandingMode ?? vessel.LandingMode ?? _Settings.LandingMode ?? LandingModeEnum.MergeAndPush;
             if (effectiveMode != LandingModeEnum.None) return false;
 
-            IGitService git = _Git;
+            IRepositoryInspector git = _Git;
             string? repoPath = ResolveRepoPath(vessel);
             if (repoPath == null && Hosts != null)
             {

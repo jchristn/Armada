@@ -500,7 +500,7 @@ namespace Armada.Core.Services
             {
                 Dock? dock = String.IsNullOrEmpty(dockId) ? null : await _Database.Docks.ReadAsync(dockId!, token).ConfigureAwait(false);
                 string? repoPath;
-                IGitService git;
+                IRepositoryInspector git;
                 if (DockHostResolver.IsHarborDock(dock))
                 {
                     repoPath = dock!.RepositoryPath;

@@ -112,7 +112,7 @@ namespace Armada.Core.Services
         private ArmadaSettings _Settings;
         private IDockService _Docks;
         private ILandingService _Landing;
-        private IGitService _Git;
+        private IDockGitOperations _Git;
         private ConcurrentDictionary<string, DateTime> _DockCheckedUtc = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private ConcurrentDictionary<string, string> _ReportedRepairFailures = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private ConcurrentDictionary<string, DateTime> _LandingRetriedUtc = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
@@ -132,7 +132,7 @@ namespace Armada.Core.Services
         /// <param name="landing">Landing service (retry_landing).</param>
         /// <param name="git">Git service for the Admiral's host.</param>
         /// <exception cref="ArgumentNullException">Thrown when any argument is null.</exception>
-        public LandingIntegrityService(LoggingModule logging, DatabaseDriver database, ArmadaSettings settings, IDockService docks, ILandingService landing, IGitService git)
+        public LandingIntegrityService(LoggingModule logging, DatabaseDriver database, ArmadaSettings settings, IDockService docks, ILandingService landing, IDockGitOperations git)
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Database = database ?? throw new ArgumentNullException(nameof(database));
@@ -403,7 +403,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(deferral.CheckoutPath)) return false;
             try
             {
-                IGitService git = _Git;
+                IDockGitOperations git = _Git;
                 if (!String.IsNullOrEmpty(deferral.HarborId))
                 {
                     if (Hosts == null) return false;
