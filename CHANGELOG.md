@@ -46,7 +46,11 @@ All notable changes to Armada are documented in this file.
 - **Two vessels on one repository could fail each other's landing.** Their docks share one clone, and landing
   fetched every branch before merging, so a vessel landing at the same moment as another failed with "cannot lock ref"
   on the other vessel's branch. Landing now fetches only its own target branch, retrying briefly. Found by the GitHub
-  end-to-end matrix, where 2 of the first 8 cells failed this way.
+  end-to-end matrix, where 2 of the first 8 cells failed this way. Every git command that writes the shared clone's refs
+  (fetch, push, pull, prune, ref updates, branch and worktree changes) now also waits for a per-clone lock, so vessel
+  health checks, the landing reconciler and post-merge pull request sync can no longer collide with a landing either;
+  the reconciler and pull request sync fetch only the branch they read. A command that waits longer than
+  `SharedCloneLock.WaitTimeout` (10 minutes) fails with the clone and the command it waited for.
 - **One stuck battery task failed the next task on the same pack.** A graded task's stages left in Review or
   WorkProduced kept the voyage open, so it held the fixture vessel's only voyage slot and the next task waited until it
   timed out too. The runner now cancels whatever still holds the slot once a task is graded, and the startup sweep of

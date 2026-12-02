@@ -381,14 +381,13 @@ namespace Armada.Core.Services
                 return target;
             }
 
-            // Fetch once per vessel per sweep so origin/<branch> reflects the remote. A repository that cannot be fetched
-            // (a dropped Harbor, an unreachable remote) is skipped rather than judged on stale refs.
+            // Fetch once per vessel per sweep so origin/<branch> reflects the remote. Only the target branch is read, so
+            // only it is fetched: other vessels on the same clone may be landing their own branches right now. A
+            // repository that cannot be fetched (a dropped Harbor, an unreachable remote) is skipped rather than judged
+            // on stale refs.
             try
             {
-                if (await target.Git.IsBareRepositoryAsync(target.RepositoryPath!, token).ConfigureAwait(false))
-                    await target.Git.FetchAsync(target.RepositoryPath!, token).ConfigureAwait(false);
-                else
-                    await target.Git.FetchRemotesAsync(target.RepositoryPath!, token).ConfigureAwait(false);
+                await target.Git.FetchBranchAsync(target.RepositoryPath!, branch, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {

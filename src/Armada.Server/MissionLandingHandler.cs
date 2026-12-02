@@ -978,7 +978,8 @@ namespace Armada.Server
             // Best effort only: the work is already published, so a checkout that cannot follow never fails the landing.
             try
             {
-                await git.FetchRemotesAsync(checkoutPath).ConfigureAwait(false);
+                // Only the target branch is read below, so fetch only it; other vessels on the clone may be landing.
+                await git.FetchBranchAsync(checkoutPath, targetBranch).ConfigureAwait(false);
 
                 string? current = await git.GetCurrentBranchAsync(checkoutPath).ConfigureAwait(false);
                 if (!String.Equals(current, targetBranch, StringComparison.Ordinal))

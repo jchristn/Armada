@@ -210,18 +210,28 @@ The release is done when every line below passes on a release candidate, with ev
 Three small changes that each removed hours of confusion during the matrix. They go first because later phases build
 on the clone lock and the heartbeat column.
 
-- [ ] **R17-1.1** Lock the shared clone around every fetch and ref update. Vessels with the same repository URL share
+- [x] **R17-1.1** Lock the shared clone around every fetch and ref update. Vessels with the same repository URL share
   one bare clone; landing already fetches only its branch (`1e9c9d3ea`), but three callers still run `fetch --all`.
   Add a per-repository-path async lock (one class, keyed by the normalized clone path, configurable wait timeout with
   a clear error) and take it in every `GitService` method that fetches, prunes or updates refs in the shared clone.
   Start at: `src/Armada.Core/Services/LandingReconciler.cs:391`, `src/Armada.Core/Services/Health/VesselHealthEvaluator.cs:309`,
   `src/Armada.Server/MissionLandingHandler.cs:981` (post-merge PR sync), and the `FetchBranchAsync` fallback at
-  `src/Armada.Core/Services/GitService.cs:1252`.
-- [ ] **R17-1.2** Move the three callers to `FetchBranchAsync` where they know the branch, keeping `fetch --all` only
-  where every branch is genuinely needed (vessel health may be one; say why in a comment).
-- [ ] **R17-1.3** Regression test: two vessels on one clone, one landing while the other's health check fetches,
+  `src/Armada.Core/Services/GitService.cs:1252`. Evidence: `SharedCloneLock` (+ `SharedCloneLockHandle`,
+  `SharedCloneLockTimeoutException`, `WaitTimeout` default 10 min, 1 s to 1 h), taken inside `GitService` around every git
+  process that `GitRefWriteClassifier` says writes shared refs (fetch, push, pull, update-ref, worktree add/remove/prune,
+  branch writes, remote prune), keyed by `git rev-parse --path-format=absolute --git-common-dir`, so every caller and
+  the `FetchBranchAsync` fallback are covered and the lock is never nested. Suite `Services.SharedCloneLock`.
+- [x] **R17-1.2** Move the three callers to `FetchBranchAsync` where they know the branch, keeping `fetch --all` only
+  where every branch is genuinely needed (vessel health may be one; say why in a comment). Evidence: `LandingReconciler`
+  and the post-merge PR sync (`MissionLandingHandler.SyncCheckoutAfterPrMergeAsync`) call `FetchBranchAsync`; vessel
+  health keeps the full fetch because `BranchesCriterion` judges every branch (comment in `VesselHealthEvaluator`).
+- [x] **R17-1.3** Regression test: two vessels on one clone, one landing while the other's health check fetches,
   repeated 50 times, no `cannot lock ref`. Uses the real-git fixture once R17-3.6 lands; until then a test against a
-  local bare repository in `TestTemp`.
+  local bare repository in `TestTemp`. Evidence: `Services.SharedCloneLock`
+  `landing_during_health_fetch_never_collides` on `SharedCloneGitFixture` (the start of R17-3.6). git 2.54 retries a
+  busy ref lock for 100 ms, so a local origin never hit the window; the fixture's `SlowRemoteRefTransactions` hook holds
+  remote-tracking ref locks 150 ms, as GitHub latency did. With the lock disabled the case fails with the matrix's
+  error ("cannot lock ref 'refs/remotes/origin/armada/vessel-0': is at ... but expected ..."); with it, 50/50 pass.
 - [ ] **R17-1.4** Honest waiting reasons. The usage selection reason `usageSelection.reason.routing` ("Existing routing
   or safety rules exclude this captain.", `src/Armada.Core/Resources/UsageSelectionMessages.json:96`) is shown when a
   captain is simply full. Add a distinct `AtCapacity` reason with the captain's active and maximum count and, when

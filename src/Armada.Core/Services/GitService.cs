@@ -22,6 +22,24 @@ namespace Armada.Core.Services
         private const string _SafeFetchRefspec = "+refs/heads/*:refs/remotes/origin/*";
         private const int _FetchBranchAttempts = 3;
 
+        /// <summary>
+        /// The per-clone lock every ref-writing git command (fetch, push, pull, prune, update-ref, branch and worktree
+        /// changes; see <see cref="GitRefWriteClassifier"/>) holds while it runs. Default <see cref="SharedCloneLock.Default"/>,
+        /// shared by every GitService in the process, so vessels on one clone never write its refs at the same moment.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
+        public SharedCloneLock CloneLock
+        {
+            get
+            {
+                return _CloneLock;
+            }
+            set
+            {
+                _CloneLock = value ?? throw new ArgumentNullException(nameof(CloneLock));
+            }
+        }
+
         #endregion
 
         #region Private-Members
@@ -40,6 +58,7 @@ namespace Armada.Core.Services
         private string _Header = "[GitService] ";
         private LoggingModule _Logging;
         private IHostCommandExecutor? _Commands = null;
+        private SharedCloneLock _CloneLock = SharedCloneLock.Default;
 
         // Exit codes that answer a probe rather than report a failure, declared to the host executor so a Harbor does not
         // show them as failures: 1 for no match (a ref, an ancestor, a grep hit, a pull request), 128 for a directory that
@@ -2230,6 +2249,45 @@ namespace Armada.Core.Services
         /// declaring the non-zero exit codes the caller reads as an answer rather than a failure.
         /// </summary>
         private async Task<GitProcessResult> ExecuteProcessAsync(string? workingDirectory, string command, int[]? expectedExitCodes, CancellationToken token, params string[] args)
+        {
+            if (String.Equals(command, "git", StringComparison.Ordinal)
+                && !String.IsNullOrEmpty(workingDirectory)
+                && GitRefWriteClassifier.WritesSharedRefs(args))
+            {
+                string clonePath = await ResolveClonePathAsync(workingDirectory, token).ConfigureAwait(false);
+                string operation = "git " + String.Join(" ", args.Take(2));
+                using (SharedCloneLockHandle held = await _CloneLock.AcquireAsync(clonePath, operation, token).ConfigureAwait(false))
+                {
+                    return await ExecuteProcessCoreAsync(workingDirectory, command, expectedExitCodes, token, args).ConfigureAwait(false);
+                }
+            }
+
+            return await ExecuteProcessCoreAsync(workingDirectory, command, expectedExitCodes, token, args).ConfigureAwait(false);
+        }
+
+        // The clone a working directory writes refs into: its common git directory (the shared bare clone for a dock,
+        // .git for a plain checkout), as the canonical absolute path git reports, so a dock and its bare clone resolve
+        // to one key even through a symlinked temp or home directory. A directory that is not a repository is its own
+        // key. git older than 2.31 echoes the unknown --path-format option; the relative form is used there.
+        private async Task<string> ResolveClonePathAsync(string workingDirectory, CancellationToken token)
+        {
+            GitProcessResult absolute = await ExecuteProcessCoreAsync(workingDirectory, "git", _NotARepository, token, "rev-parse", "--path-format=absolute", "--git-common-dir").ConfigureAwait(false);
+            if (absolute.Succeeded)
+            {
+                string? line = absolute.StandardOutput
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .FirstOrDefault(l => !l.StartsWith("--", StringComparison.Ordinal));
+                if (!String.IsNullOrEmpty(line) && Path.IsPathRooted(line)) return line;
+            }
+
+            GitProcessResult common = await ExecuteProcessCoreAsync(workingDirectory, "git", _NotARepository, token, "rev-parse", "--git-common-dir").ConfigureAwait(false);
+            string dir = common.Succeeded ? common.StandardOutput.Trim() : String.Empty;
+            if (String.IsNullOrEmpty(dir)) return workingDirectory;
+            if (Path.IsPathRooted(dir)) return dir;
+            return Path.Combine(workingDirectory, dir);
+        }
+
+        private async Task<GitProcessResult> ExecuteProcessCoreAsync(string? workingDirectory, string command, int[]? expectedExitCodes, CancellationToken token, params string[] args)
         {
             if (_Commands != null)
             {

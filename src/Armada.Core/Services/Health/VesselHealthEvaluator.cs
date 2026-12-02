@@ -305,6 +305,9 @@ namespace Armada.Core.Services.Health
             using Activity? span = VesselHealthTelemetry.StartSpan("stage:Fetch");
             try
             {
+                // Every branch is genuinely needed here: the Branches criterion judges stale and unmerged branches across
+                // the whole repository, not one target. The fetch still runs under the shared clone lock (GitService),
+                // so it cannot collide with a landing on another vessel that shares this clone.
                 if (context.IsBare) await context.Git.FetchAsync(context.EvaluatedPath!, token).ConfigureAwait(false);
                 else await context.Git.FetchRemotesAsync(context.EvaluatedPath!, token).ConfigureAwait(false);
             }
