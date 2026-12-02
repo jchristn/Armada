@@ -35,6 +35,10 @@ All notable changes to Armada are documented in this file.
 - **A battery task held for review waited out its whole time limit.** A Judge's SPEC_CONFLICT sends the stage to a
   person, and an evaluation run has none. Once nothing can move without a person for two minutes, the task is graded
   as it stands.
+- **A landing cut off by an Admiral restart never finished.** A MergeAndPush, LocalMerge or PullRequest mission
+  whose landing was in progress when the Admiral stopped stayed WorkProduced after the restart, holding its voyage
+  open; only merge-queue landings were recovered. The health loop now runs such a landing again after five minutes, up
+  to `mergeQueueRequeueLimit` times (counted across restarts), and then flags it LandingFailed.
 - **Two vessels on one repository could fail each other's landing.** Their docks share one clone, and landing
   fetched every branch before merging, so a vessel landing at the same moment as another failed with "cannot lock ref"
   on the other vessel's branch. Landing now fetches only its own target branch, retrying briefly. Found by the GitHub

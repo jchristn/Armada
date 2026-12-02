@@ -1324,7 +1324,7 @@ namespace Armada.Core.BlackBox
                     "Services.LandingReconciler",
                     "Drop the landing handoff of {missionId|a WorkProduced mission} and assert the integrity sweep re-enqueues and lands it.",
                     new[] { D.MissingHandoffs, D.Integrity, D.LandingHandler },
-                    BlackBoxRuleChange.Of("Persist the landing intent and re-enqueue missing handoffs", "Persist a landing intent when a mission reaches WorkProduced, and have FlagMissingMergeHandoffsAsync re-enqueue the landing (retry_landing) for a WorkProduced mission without one, instead of only flagging it.", "Services.LandingReconciler: a WorkProduced mission with no landing handoff is re-enqueued and lands.", BlackBoxSeverityEnum.High, D.MissingHandoffs, D.Integrity))));
+                    BlackBoxRuleChange.Of("Persist the landing intent and re-enqueue missing handoffs", "Persist a landing intent when a mission reaches WorkProduced, and have FlagMissingLandingHandoffsAsync re-enqueue the landing (retry_landing) for a WorkProduced mission without one, instead of only flagging it.", "Services.LandingReconciler: a WorkProduced mission with no landing handoff is re-enqueued and lands.", BlackBoxSeverityEnum.High, D.MissingHandoffs, D.Integrity))));
 
             rules.Add(new BlackBoxRule("BBX-RECOV-005", "Redispatch attempts exhausted", r => BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.RedispatchExhausted)
                 .In(BlackBoxPhaseEnum.Recovery)

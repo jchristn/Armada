@@ -28,6 +28,13 @@ namespace Armada.Core.Services
         public const string LandingHandoffRequeuedEventType = "mission.landing_handoff_requeued";
 
         /// <summary>
+        /// Event recorded when the landing of a WorkProduced mission whose landing handoff was lost (an Admiral restart in
+        /// the middle of a MergeAndPush, LocalMerge or PullRequest landing) is run again; counted against
+        /// <see cref="ArmadaSettings.MergeQueueRequeueLimit"/>.
+        /// </summary>
+        public const string LandingHandoffResumedEventType = "mission.landing_handoff_resumed";
+
+        /// <summary>
         /// Black box capture for the failures the Admiral writes, or null (no capture).
         /// </summary>
         public IBlackBoxCapture? BlackBox { get; set; } = null;
@@ -142,6 +149,12 @@ namespace Armada.Core.Services
         /// so the orchestration interface does not change.
         /// </summary>
         public Func<CancellationToken, Task<int>>? OnLandingReconciliation { get; set; }
+
+        /// <summary>
+        /// Runs the landing of a WorkProduced mission again (the landing service's retry), for a mission whose landing
+        /// handoff was lost. Returns whether a landing ran. When null, a lost landing is flagged LandingFailed instead.
+        /// </summary>
+        public Func<string, CancellationToken, Task<bool>>? OnResumeLanding { get; set; }
 
         /// <summary>
         /// Optional hook reporting whether an agent process was launched by this admiral and is still running under
@@ -644,7 +657,7 @@ namespace Armada.Core.Services
                 }
             }, token).ConfigureAwait(false);
 
-            await RunHealthPhaseAsync("missing merge handoff recovery", () => FlagMissingMergeHandoffsAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
+            await RunHealthPhaseAsync("missing landing handoff recovery", () => FlagMissingLandingHandoffsAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
 
             // Check for completed voyages
             await RunHealthPhaseAsync("voyage completion", async () =>
@@ -2004,10 +2017,12 @@ namespace Armada.Core.Services
             }
         }
 
-        // A restart or an exception after WorkProduced was persisted can lose the landing callback. The mission's branch is
-        // enqueued again, at most MergeQueueRequeueLimit times (RS-9.1; counted from events so a restart does not reset
-        // it); after that, or without a branch, it is flagged LandingFailed for the operator.
-        private async Task FlagMissingMergeHandoffsAsync(DateTime utcNow, CancellationToken token)
+        // A restart or an exception after WorkProduced was persisted can lose the landing callback. In merge queue mode the
+        // mission's branch is enqueued again; in the other publishing modes its landing is run again. Either happens at
+        // most MergeQueueRequeueLimit times (RS-9.1; counted from events so a restart does not reset it); after that, or
+        // without a branch, it is flagged LandingFailed for the operator. Found in 1.7.0: an Admiral restarted while a
+        // MergeAndPush Judge was fetching under the vessel lock left the mission WorkProduced, holding its voyage open.
+        private async Task FlagMissingLandingHandoffsAsync(DateTime utcNow, CancellationToken token)
         {
             List<Mission> produced = await _Database.Missions.EnumerateByStatusAsync(MissionStatusEnum.WorkProduced, token).ConfigureAwait(false);
             foreach (Mission mission in produced)
@@ -2017,11 +2032,17 @@ namespace Armada.Core.Services
                     || MissionModeContract.IsReadOnly(mission.Mode) || mission.RequiresReview) continue;
                 Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
                 Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
-                if ((voyage?.LandingMode ?? vessel?.LandingMode ?? _Settings.LandingMode ?? LandingModeEnum.MergeAndPush) != LandingModeEnum.MergeQueue) continue;
+                LandingModeEnum landingMode = voyage?.LandingMode ?? vessel?.LandingMode ?? _Settings.LandingMode ?? LandingModeEnum.MergeAndPush;
+                if (landingMode == LandingModeEnum.None) continue;
+                bool mergeQueue = landingMode == LandingModeEnum.MergeQueue;
+                // A stage with a downstream stage hands off instead of landing (StageCompletionHandler); it rests here.
                 if (voyage != null && (await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false))
                     .Any(m => m.DependsOnMissionId == mission.Id)) continue;
-                EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, PageSize = 1 }, token).ConfigureAwait(false);
-                if (entries.Objects.Count > 0) continue;
+                if (mergeQueue)
+                {
+                    EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, PageSize = 1 }, token).ConfigureAwait(false);
+                    if (entries.Objects.Count > 0) continue;
+                }
                 EnumerationResult<ArmadaEvent> checks = await _Database.Events.EnumerateAsync(new EnumerationQuery
                 {
                     MissionId = mission.Id, EventType = StageCheckEvents.EventType, PageSize = 1,
@@ -2029,10 +2050,14 @@ namespace Armada.Core.Services
                 }, token).ConfigureAwait(false);
                 StageCheckResult? check = StageCheckEvents.Read(checks.Objects.FirstOrDefault());
                 if (check == null || check.IsBlocking) continue;
-                if (await RequeueLostMergeHandoffAsync(mission, vessel, token).ConfigureAwait(false)) continue;
+                if (mergeQueue
+                    ? await RequeueLostMergeHandoffAsync(mission, vessel, token).ConfigureAwait(false)
+                    : await ResumeLostLandingAsync(mission, landingMode, token).ConfigureAwait(false)) continue;
                 DateTime version = mission.LastUpdateUtc;
                 mission.FailureKind = FailureKindMapper.FromLostLandingHandoff();
-                mission.FailureReason = "Stage check was nonblocking, but no merge queue entry was recorded within five minutes. Inspect the preserved branch and enqueue landing manually.";
+                mission.FailureReason = mergeQueue
+                    ? "Stage check was nonblocking, but no merge queue entry was recorded within five minutes. Inspect the preserved branch and enqueue landing manually."
+                    : "Stage check was nonblocking, but the " + landingMode + " landing did not finish within five minutes and could not be run again. Inspect the preserved branch and retry landing.";
                 MissionTransitionRequest handoffMissing = new MissionTransitionRequest { To = MissionStatusEnum.LandingFailed, ExpectedLastUpdateUtc = version };
                 handoffMissing.AllowedFrom.Add(MissionStatusEnum.WorkProduced);
                 if (await Transitions.TryTransitionAsync(mission, handoffMissing, token).ConfigureAwait(false))
@@ -2047,6 +2072,35 @@ namespace Armada.Core.Services
                         context.CheckResults.Add(check);
                     }, token).ConfigureAwait(false);
                 }
+            }
+        }
+
+        // Run the landing of a mission whose handoff was lost again, unless it has been run again MergeQueueRequeueLimit
+        // times already. The event is recorded first, so a landing that takes the Admiral down again still counts.
+        // Returns true when a landing ran (it records its own outcome, failed or not).
+        private async Task<bool> ResumeLostLandingAsync(Mission mission, LandingModeEnum landingMode, CancellationToken token)
+        {
+            if (OnResumeLanding == null || String.IsNullOrEmpty(mission.BranchName) || _Settings.MergeQueueRequeueLimit <= 0) return false;
+            EnumerationResult<ArmadaEvent> resumes = await _Database.Events.EnumerateAsync(new EnumerationQuery
+            {
+                MissionId = mission.Id, EventType = LandingHandoffResumedEventType, PageSize = 1
+            }, token).ConfigureAwait(false);
+            if (resumes.TotalRecords >= _Settings.MergeQueueRequeueLimit) return false;
+
+            string message = "The " + landingMode + " landing did not finish within five minutes of a passing stage check (an Admiral restart "
+                + "loses it); running it again (" + (resumes.TotalRecords + 1) + " of " + _Settings.MergeQueueRequeueLimit + ").";
+            _Logging.Info(_Header + "mission " + mission.Id + ": " + message);
+            await EmitEventAsync(LandingHandoffResumedEventType, message,
+                entityType: "mission", entityId: mission.Id, missionId: mission.Id, vesselId: mission.VesselId,
+                voyageId: mission.VoyageId, tenantId: mission.TenantId, userId: mission.UserId, token: token).ConfigureAwait(false);
+            try
+            {
+                return await OnResumeLanding(mission.Id, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "running the lost landing of mission " + mission.Id + " again failed: " + ex.Message);
+                return true;
             }
         }
 

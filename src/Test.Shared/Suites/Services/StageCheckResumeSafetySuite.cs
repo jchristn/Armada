@@ -274,7 +274,7 @@ namespace Test.Shared.Suites.Services
                         MissionId = mission.Id, VesselId = vessel.Id, BranchName = "work", TargetBranch = "main"
                     }).ConfigureAwait(false);
                     for (int i = 0; i < 2; i++)
-                        await (Task)typeof(AdmiralService).GetMethod("FlagMissingMergeHandoffsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                        await (Task)typeof(AdmiralService).GetMethod("FlagMissingLandingHandoffsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
                             .Invoke(admiral, new object[] { scenario == "fresh" ? DateTime.UtcNow : DateTime.UtcNow.AddMinutes(10), CancellationToken.None })!;
                     bool flagged = scenario == "missing" || scenario == "default" || scenario == "skipped" || scenario == "full";
                     Mission stored = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
@@ -318,7 +318,7 @@ namespace Test.Shared.Suites.Services
                             await db.Events.CreateAsync(new ArmadaEvent(AdmiralService.LandingHandoffRequeuedEventType, "earlier requeue") { MissionId = mission.Id }).ConfigureAwait(false);
                     }
 
-                    await (Task)typeof(AdmiralService).GetMethod("FlagMissingMergeHandoffsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    await (Task)typeof(AdmiralService).GetMethod("FlagMissingLandingHandoffsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
                         .Invoke(admiral, new object[] { DateTime.UtcNow.AddMinutes(10), CancellationToken.None })!;
 
                     Mission stored = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
@@ -338,6 +338,72 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(MergeStatusEnum.Queued, entry.Status);
                     AssertEqual(1, (await db.Events.EnumerateByMissionAsync(mission.Id).ConfigureAwait(false))
                         .Count(e => e.EventType == AdmiralService.LandingHandoffRequeuedEventType), "the requeue is recorded");
+                }));
+            }
+
+            foreach (string lostScenario in new[] { "resumed", "dependent", "used_up", "no_hook" })
+            {
+                string scenario = lostScenario;
+                cases.Add(Case("lost_merge_and_push_landing_" + scenario, async () =>
+                {
+                    // Found in 1.7.0: an Admiral restarted while a MergeAndPush Judge fetched under the vessel lock. The
+                    // mission stayed WorkProduced with nothing to land it, holding its voyage open.
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    DatabaseDriver db = testDb.Driver;
+                    LoggingModule logging = new LoggingModule();
+                    logging.Settings.EnableConsole = false;
+                    ArmadaSettings settings = new ArmadaSettings { LandingMode = LandingModeEnum.MergeAndPush, MergeQueueRequeueLimit = 2 };
+                    StubGitService git = new StubGitService();
+                    DockService docks = new DockService(logging, db, settings, git);
+                    CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+                    MissionService missions = new MissionService(logging, db, settings, docks, captains);
+                    AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks);
+                    List<string> resumed = new List<string>();
+                    if (scenario != "no_hook") admiral.OnResumeLanding = (id, ct) => { resumed.Add(id); return Task.FromResult(true); };
+                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("lost-landing", "https://example.invalid/repo.git")).ConfigureAwait(false);
+                    Voyage voyage = await db.Voyages.CreateAsync(new Voyage("lost landing")).ConfigureAwait(false);
+                    Mission mission = await db.Missions.CreateAsync(new Mission("judge")
+                    {
+                        VesselId = vessel.Id, VoyageId = voyage.Id, Status = MissionStatusEnum.WorkProduced, BranchName = "armada/judge",
+                        LastUpdateUtc = DateTime.UtcNow.AddMinutes(-10)
+                    }).ConfigureAwait(false);
+                    if (scenario == "dependent") await db.Missions.CreateAsync(new Mission("next stage")
+                    {
+                        VoyageId = voyage.Id, DependsOnMissionId = mission.Id, Status = MissionStatusEnum.Pending
+                    }).ConfigureAwait(false);
+                    await db.Events.CreateAsync(StageCheckEvents.Build(mission, new Captain("check", AgentRuntimeEnum.Mux),
+                        new StageCheckResult { Status = StageCheckStatusEnum.Skipped, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
+                    if (scenario == "used_up")
+                    {
+                        for (int i = 0; i < 2; i++)
+                            await db.Events.CreateAsync(new ArmadaEvent(AdmiralService.LandingHandoffResumedEventType, "earlier resume") { MissionId = mission.Id }).ConfigureAwait(false);
+                    }
+
+                    await (Task)typeof(AdmiralService).GetMethod("FlagMissingLandingHandoffsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                        .Invoke(admiral, new object[] { DateTime.UtcNow.AddMinutes(10), CancellationToken.None })!;
+
+                    Mission stored = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                    int resumeEvents = (await db.Events.EnumerateByMissionAsync(mission.Id).ConfigureAwait(false))
+                        .Count(e => e.EventType == AdmiralService.LandingHandoffResumedEventType);
+                    if (scenario == "resumed")
+                    {
+                        AssertEqual(1, resumed.Count, "the landing ran again");
+                        AssertEqual(mission.Id, resumed[0]);
+                        AssertEqual(1, resumeEvents, "the resume is recorded");
+                        AssertEqual(MissionStatusEnum.WorkProduced, stored.Status, "the landing records its own outcome");
+                    }
+                    else if (scenario == "dependent")
+                    {
+                        AssertEqual(0, resumed.Count, "a stage that hands off does not land");
+                        AssertEqual(MissionStatusEnum.WorkProduced, stored.Status);
+                    }
+                    else
+                    {
+                        AssertEqual(0, resumed.Count, "no further landing");
+                        AssertEqual(MissionStatusEnum.LandingFailed, stored.Status, "flagged for the operator");
+                        AssertEqual(MissionFailureKindEnum.Infra, stored.FailureKind);
+                        AssertContains("MergeAndPush landing did not finish", stored.FailureReason ?? "");
+                    }
                 }));
             }
 

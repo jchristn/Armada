@@ -78,7 +78,7 @@ namespace Armada.Core.BlackBox
         public const string Orphans = "src/Armada.Core/Services/AdmiralService.cs:RecoverOrphanedMissionAsync";
 
         /// <summary>Missing merge handoff detection.</summary>
-        public const string MissingHandoffs = "src/Armada.Core/Services/AdmiralService.cs:FlagMissingMergeHandoffsAsync";
+        public const string MissingHandoffs = "src/Armada.Core/Services/AdmiralService.cs:FlagMissingLandingHandoffsAsync";
 
         /// <summary>Unconfirmed stop recording.</summary>
         public const string UnconfirmedStop = "src/Armada.Core/Services/CaptainLinkMonitor.cs:RecordUnconfirmedStopAsync";

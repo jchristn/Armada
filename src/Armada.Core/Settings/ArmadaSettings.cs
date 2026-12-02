@@ -298,8 +298,8 @@ namespace Armada.Core.Settings
         /// <summary>
         /// How many times landing work is requeued before it fails: a merge queue push the remote refuses because the
         /// target branch moved (not a fast-forward) is retried from a fresh fetch up to this many times per processing
-        /// run, and a WorkProduced merge-queue mission whose landing handoff was lost is enqueued again up to this many
-        /// times before it is flagged LandingFailed. Default 3. 0 fails at once, as before 1.5.0. Values outside [0, 10]
+        /// run, and a WorkProduced mission whose landing handoff was lost is enqueued again (merge queue) or landed again
+        /// (other publishing modes) up to this many times before it is flagged LandingFailed. Default 3. 0 fails at once, as before 1.5.0. Values outside [0, 10]
         /// are clamped.
         /// </summary>
         public int MergeQueueRequeueLimit

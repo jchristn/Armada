@@ -499,6 +499,7 @@ namespace Armada.Server
                 return Task.CompletedTask;
             };
             admiralService.OnLandingReconciliation = (ct) => _LandingReconciler.SweepAsync(ct);
+            admiralService.OnResumeLanding = (missionId, ct) => _LandingService.RetryLandingAsync(missionId, null, ct);
             _HistoricalTimelineService = new HistoricalTimelineService(_Database);
             _ModelEndpointService = new ModelEndpointService(_Database, _Logging);
             _HarborService = new HarborService(_Database, _Logging, _Settings.Harbor);
