@@ -805,7 +805,7 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
-            cases.Add(CaseAsync("mission_update_heartbeat_touches_mission_and_voyage_last_update_utc", "Mission_UpdateHeartbeat_TouchesMissionAndVoyageLastUpdateUtc", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("mission_update_heartbeat_moves_only_the_heartbeat", "R17-1.7: ten heartbeats move LastHeartbeatUtc and the voyage, never the mission's LastUpdateUtc version", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -826,16 +826,28 @@ namespace Test.Shared.Suites.Database
                     AssertNotNull(beforeMission);
                     AssertNotNull(beforeVoyage);
 
-                    await Task.Delay(20).ConfigureAwait(false);
-                    await db.Missions.UpdateHeartbeatAsync(mission.Id).ConfigureAwait(false);
+                    DateTime? previousHeartbeat = beforeMission!.LastHeartbeatUtc;
+                    for (int i = 0; i < 10; i++)
+                    {
+                        await Task.Delay(5).ConfigureAwait(false);
+                        await db.Missions.UpdateHeartbeatAsync(mission.Id).ConfigureAwait(false);
+                        Mission beat = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                        AssertEqual(beforeMission.LastUpdateUtc, beat.LastUpdateUtc, "heartbeat " + i + " leaves the mission's LastUpdateUtc version alone");
+                        AssertNotNull(beat.LastHeartbeatUtc, "heartbeat " + i + " is recorded");
+                        if (previousHeartbeat.HasValue) AssertTrue(beat.LastHeartbeatUtc!.Value > previousHeartbeat.Value, "heartbeat " + i + " moves LastHeartbeatUtc");
+                        previousHeartbeat = beat.LastHeartbeatUtc;
+                    }
 
-                    Mission? afterMission = await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
+                    Mission afterMission = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
                     Voyage? afterVoyage = await db.Voyages.ReadAsync(prereqs.Voyage.Id).ConfigureAwait(false);
-
-                    AssertNotNull(afterMission);
                     AssertNotNull(afterVoyage);
-                    AssertTrue(afterMission!.LastUpdateUtc > beforeMission!.LastUpdateUtc, "Mission.LastUpdateUtc should advance when a heartbeat is recorded");
-                    AssertTrue(afterVoyage!.LastUpdateUtc > beforeVoyage!.LastUpdateUtc, "Voyage.LastUpdateUtc should advance when a mission heartbeat is recorded");
+                    AssertTrue(afterVoyage!.LastUpdateUtc > beforeVoyage!.LastUpdateUtc, "Voyage.LastUpdateUtc still shows the voyage is active");
+
+                    // The point of R17-1.6: a version read before the heartbeats still matches, so a claim or checked
+                    // transition taken while the agent is producing output is not refused as a concurrent change.
+                    afterMission.Title = "Heartbeat mission (checked)";
+                    AssertTrue(await db.Missions.TryUpdateIfUnchangedAsync(afterMission, beforeMission.LastUpdateUtc,
+                        new[] { afterMission.Status }).ConfigureAwait(false), "an update checked against the pre-heartbeat version succeeds");
                 }
             }));
 

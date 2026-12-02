@@ -92,6 +92,25 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("stall_is_judged_from_the_heartbeat_not_last_update", "R17-1.7: a mission whose record was just updated but whose output heartbeat is old is still stalled", TestTags.Reliability, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    ArmadaSettings settings = CreateSettings();
+                    settings.MaxRecoveryAttempts = 2;
+                    StallTestFixture fixture = await StallTestFixture.CreateAsync(testDb.Driver, settings, DateTime.UtcNow.AddMinutes(-(settings.StallThresholdMinutes + 5))).ConfigureAwait(false);
+                    Mission touched = (await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!;
+                    touched.Title = touched.Title + " (edited)";
+                    await testDb.Driver.Missions.UpdateAsync(touched).ConfigureAwait(false);
+                    AssertTrue(DateTime.UtcNow - (await testDb.Driver.Missions.ReadAsync(touched.Id).ConfigureAwait(false))!.LastUpdateUtc < TimeSpan.FromMinutes(1), "the record is fresh");
+
+                    await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+
+                    AssertEqual(1, fixture.Stopped.Count, "a fresh LastUpdateUtc does not hide a stale heartbeat");
+                    AssertEqual(1, fixture.Launched.Count, "the stalled agent is relaunched");
+                }
+            }));
+
             cases.Add(CaseAsync("fresh_heartbeat_is_left_alone", "Captain with a recent heartbeat is not treated as stalled", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

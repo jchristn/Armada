@@ -298,7 +298,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "UPDATE missions SET last_heartbeat_utc = @last_update_utc, last_update_utc = @last_update_utc WHERE id = @id;";
+                    // R17-1.6: a heartbeat is not a change. last_update_utc is the mission's optimistic version (claims and
+                    // checked transitions compare it), so only the heartbeat column moves.
+                    cmd.CommandText = "UPDATE missions SET last_heartbeat_utc = @last_update_utc WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", id);
                     PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", lastUpdateUtc);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);

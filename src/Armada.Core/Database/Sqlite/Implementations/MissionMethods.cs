@@ -286,7 +286,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
 
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "UPDATE missions SET last_heartbeat_utc = @last_update_utc, last_update_utc = @last_update_utc WHERE id = @id;";
+                    // R17-1.6: a heartbeat is not a change. last_update_utc is the mission's optimistic version (claims and
+                    // checked transitions compare it), so only the heartbeat column moves.
+                    cmd.CommandText = "UPDATE missions SET last_heartbeat_utc = @last_update_utc WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", id);
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(lastUpdateUtc));
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);

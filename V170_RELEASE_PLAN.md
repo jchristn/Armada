@@ -254,15 +254,28 @@ on the clone lock and the heartbeat column.
   `free_slot_estimate_uses_persona_median_when_known`; both preview cases fail before the fix with
   `RoutingPreferenceExcluded`. Dashboard: `CaptainSelectionCard.test.tsx` renders "4 of 4 mission slots in use" and
   the expected free slot. Selection suites 166/166.
-- [ ] **R17-1.6** Heartbeats stop moving `LastUpdateUtc`. `UpdateHeartbeatAsync` in
+- [x] **R17-1.6** Heartbeats stop moving `LastUpdateUtc`. `UpdateHeartbeatAsync` in
   `src/Armada.Core/Database/Sqlite/Implementations/MissionMethods.cs` (the `UPDATE missions SET last_heartbeat_utc =
   @last_update_utc, last_update_utc = @last_update_utc` statement) and the same method in
   `src/Armada.Core/Database/Postgresql/Implementations/MissionMethods.cs:301` set both columns. Set only
   `last_heartbeat_utc`. Before changing it, audit every reader of `Mission.LastUpdateUtc`, in particular the claim
   version in `AdmiralService` (`DateTime claimVersion = claimed.LastUpdateUtc`) and stall detection, and record in
-  the item which ones relied on heartbeats moving it and what they read instead.
-- [ ] **R17-1.7** Test: heartbeating a running mission ten times leaves `LastUpdateUtc` unchanged and moves
-  `LastHeartbeatUtc`; a stalled mission is still detected as stalled from the heartbeat column.
+  the item which ones relied on heartbeats moving it and what they read instead. Evidence: both providers now set only
+  `last_heartbeat_utc` (the voyage is still touched, as `IMissionMethods` documents). Audit of `Mission.LastUpdateUtc`
+  readers: none relied on heartbeats moving it. The optimistic versions (`AdmiralService` claim version and
+  `HandleClaimedCompletionAsync`, the WorkProduced handoff check, the resume version, `TryUpdateIfUnchangedAsync`) were
+  only harmed: a heartbeat between read and write refused a valid transition. The age checks are outside the running
+  window: the two WorkProduced grace periods start after the agent stops (a late heartbeat only delayed them) and the
+  Assigned orphan grace requires `StartedUtc` unset, before any output. Stall detection already reads the heartbeat
+  columns (`Captain.LastHeartbeatUtc`; `AwaitingFirstOutput` on `Mission.LastHeartbeatUtc`). The black box
+  fingerprint (`status@LastUpdateUtc`) stops churning on every heartbeat. Black box completion times fall back to
+  `LastUpdateUtc` only for missions without `CompletedUtc`, which are not running.
+- [x] **R17-1.7** Test: heartbeating a running mission ten times leaves `LastUpdateUtc` unchanged and moves
+  `LastHeartbeatUtc`; a stalled mission is still detected as stalled from the heartbeat column. Evidence:
+  `Database.Mission` `mission_update_heartbeat_moves_only_the_heartbeat` (ten heartbeats, then a
+  `TryUpdateIfUnchangedAsync` against the pre-heartbeat version succeeds), SQLite and PostgreSQL 30/30;
+  `Services.StallRecovery` `stall_is_judged_from_the_heartbeat_not_last_update`; `Services.AgentLifecycleHandler`
+  heartbeat case now asserts the mission version does not move (57/57).
 
 ## Phase 2: One owner for recovery, budgeted by cause (report 6.2, 8.1)
 

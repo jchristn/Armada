@@ -694,7 +694,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("handle_agent_heartbeat_updates_mission_and_voyage_timestamps", "HandleAgentHeartbeat updates mission and voyage timestamps", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("handle_agent_heartbeat_updates_mission_heartbeat_and_voyage_timestamps", "HandleAgentHeartbeat moves the mission heartbeat and the voyage, not the mission's LastUpdateUtc version (R17-1.6)", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
@@ -730,10 +730,12 @@ namespace Test.Shared.Suites.Services
 
                         return refreshedCaptain?.LastHeartbeatUtc.HasValue == true
                             && refreshedMission != null
-                            && refreshedMission.LastUpdateUtc > beforeMission!.LastUpdateUtc
+                            && refreshedMission.LastHeartbeatUtc.HasValue
                             && refreshedVoyage != null
                             && refreshedVoyage.LastUpdateUtc > beforeVoyage!.LastUpdateUtc;
                     }).ConfigureAwait(false);
+                    AssertEqual(beforeMission!.LastUpdateUtc, (await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.LastUpdateUtc,
+                        "the heartbeat is not a change to the mission");
                 }
             }));
 

@@ -26,6 +26,10 @@ All notable changes to Armada are documented in this file.
     `LaunchFailing` blocker that names the cause;
   - once the same cause repeats `MaxIdenticalProvisionFailures` times (default 8; 0 retries forever) the mission fails
     as `Infra` with that reason, so its voyage ends instead of staying open.
+- **A mission's heartbeat no longer counts as a change to it.** Every agent heartbeat moved the mission's
+  `LastUpdateUtc`, which is also its optimistic version, so a claim or checked transition taken while the agent was
+  producing output could be refused as a concurrent change. Heartbeats now move only `LastHeartbeatUtc` (and the
+  voyage). Stall detection already read the heartbeat.
 - **A full captain was explained as "Existing routing or safety rules exclude this captain."** The captain selection
   comparison now shows `AtCapacity` with the captain's slot counts (for example "4 of 4 mission slots in use") and an
   expected free slot estimated from the median duration of its recent stages. A captain that routing really excludes
