@@ -276,6 +276,36 @@ namespace Armada.Server
         public int? MaxHostLostRecoveries { get; set; }
 
         /// <summary>
+        /// Server default first-response timeout in milliseconds for every stage (R17-4.1). Must be 0 (clear: no default,
+        /// as in 1.6.0) or in range [1000, 1800000]; out of range is refused with 400. Null leaves it unchanged; reads back
+        /// null when unset.
+        /// </summary>
+        public int? FirstResponseTimeoutMs { get; set; }
+
+        /// <summary>
+        /// Server default stage budget in minutes (R17-4.1). Must be 0 (clear) or in range [1, 1440]; out of range is
+        /// refused with 400. Null leaves it unchanged; reads back null when unset.
+        /// </summary>
+        public int? StageBudgetMinutes { get; set; }
+
+        /// <summary>
+        /// Server default overrun action (R17-4.1): RerouteThenEscalate, WarnOnly or Fail. Null leaves it unchanged.
+        /// </summary>
+        public Armada.Core.Enums.StageOverrunActionEnum? StageOverrunAction { get; set; }
+
+        /// <summary>
+        /// First-response timeouts on one captain for one stage that count as an overrun (R17-4.5). Must be in range
+        /// [1, 10]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? FirstResponseTimeoutsPerOverrun { get; set; }
+
+        /// <summary>
+        /// Stage attempts the observed first-response p50 and p95 cover (R17-4.7). Must be in range [5, 1000]; out of
+        /// range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? FirstResponseObservationWindow { get; set; }
+
+        /// <summary>
         /// When true, a transient failure on a captain whose endpoint circuit breaker is open escalates right away. Null leaves it unchanged.
         /// </summary>
         public bool? EscalateOnOpenEndpointBreaker { get; set; }

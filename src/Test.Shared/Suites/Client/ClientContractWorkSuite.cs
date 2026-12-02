@@ -237,6 +237,9 @@ namespace Test.Shared.Suites.Client
                 captain.SystemInstructions = "Be brief.";
                 AssertEqual("Be brief.", (await c.Captains.UpdateAsync(captain.Id, captain))?.SystemInstructions, "update captain");
                 AssertEqual(captain.Id, (await c.Captains.GetToolsAsync(captain.Id))?.CaptainId, "tools");
+                FirstResponseObservation? captainFirst = await c.Captains.GetFirstResponseAsync(captain.Id);
+                AssertEqual(captain.Id, captainFirst?.SubjectId, "captain first response");
+                AssertEqual(0, captainFirst!.Samples, "a new captain has no samples");
                 CaptainToolAccessResult? toolPage = await c.Captains.EnumerateToolsAsync(captain.Id, 2, 1, CaptainToolSourceKindEnum.McpServer);
                 AssertNotNull(toolPage, "paged tools");
                 AssertEqual(2, toolPage!.Tools.PageNumber, "tools page number");

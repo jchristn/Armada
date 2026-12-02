@@ -606,6 +606,50 @@ process result may fill) and `repeatedToolCallLimit` (default 3, 2 to 20: identi
 corrective note; twice the limit ends the run as degenerate output). Per-model recovery, timeouts, rendering and tier
 are set on the model profile, described in [REST_API.md](REST_API.md#model-profiles).
 
+## Stage time
+
+Armada 1.7.0 lets you say how long a stage may take and what happens when it runs over. Two limits apply to each
+stage attempt:
+
+- **First-response timeout** (`FirstResponseTimeoutMs`, 1000 to 1800000 ms): how long an attempt may run before it
+  produces its first output. Missing it counts as a model timeout (it spends `MaxModelTimeoutRecoveries` once per
+  timeout, never twice). After `FirstResponseTimeoutsPerOverrun` misses (default 2) on the same captain, the stage
+  overruns.
+- **Stage budget** (`StageBudgetMinutes`, 1 to 1440): total minutes the stage may spend in `Assigned`, `InProgress`,
+  `Testing` or `Verifying`, summed across relaunches. Time spent waiting (Pending, in review, held for a person) does
+  not count.
+
+The effective value of each setting comes from the first level that sets it: the pipeline stage (copied onto the
+mission when it is created), the stage's persona, the captain, the model endpoint (first-response timeout only, from
+its inference options), then the server. Unset everywhere means no limit, exactly as in 1.6.0. Every event names the
+level each value came from.
+
+When a stage overruns, `OverrunAction` decides what happens (server default `RerouteThenEscalate`):
+
+| Action | Effect |
+|---|---|
+| `RerouteThenEscalate` | Commit the dock's work, exclude the slow captain from this stage, and move the stage to another eligible captain, which resumes in the same dock (`mission.stage_rerouted`). A strict target or a pinned captain cannot be rerouted, so the stage escalates one tier instead (`mission.stage_escalated_for_time`). When neither is possible the stage is held `Blocked` with `FailureKind` `MaxRuntimeExceeded` and the reason, for a person to decide |
+| `WarnOnly` | Record `mission.stage_over_budget` once per running segment and send a notification; the stage keeps running |
+| `Fail` | Stop the attempt and fail the stage with `MaxRuntimeExceeded` |
+
+Server settings (`settings.json`, `PUT /api/v1/settings`, dashboard Settings under Reliability):
+
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `FirstResponseTimeoutMs` | null | 1000 to 1800000 | Server-wide first-response timeout; `0` in a settings update clears it |
+| `StageBudgetMinutes` | null | 1 to 1440 | Server-wide stage budget; `0` clears it |
+| `StageOverrunAction` | `RerouteThenEscalate` | | Server default overrun action |
+| `FirstResponseTimeoutsPerOverrun` | 2 | 1 to 10 | First-response timeouts on one captain before the stage overruns |
+| `FirstResponseObservationWindow` | 50 | 5 to 1000 | Recent attempts read for the observed first response |
+
+Set the per-level values on the pipeline stage editor, the persona and the captain (dashboard, TUI, MCP, REST), or
+with `armada pipeline stage-time`, `armada persona stage-time` and `armada captain add|update
+--first-response-timeout --stage-budget --overrun-action` (`inherit` clears one). To choose a timeout, read the
+observed first response of a captain or endpoint (`GET /api/v1/captains/{id}/first-response`,
+`GET /api/v1/model-endpoints/{id}/first-response`; the captain form shows p50 and p95 beside the field). A timeout a
+little above the observed p95 catches stuck starts without cutting off slow ones. Armada never changes a timeout on its
+own.
+
 ## Per-model timeouts and endpoint concurrency
 
 The health check takes four timeouts from the captain's model profile when it has one (RS-8.8). Each value comes from

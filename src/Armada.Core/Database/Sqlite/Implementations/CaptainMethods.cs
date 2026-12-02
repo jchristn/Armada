@@ -59,8 +59,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = @"INSERT INTO captains (id, tenant_id, user_id, name, runtime, model, model_endpoint_id, reasoning_effort, tier, system_instructions, allowed_personas, preferred_persona, runtime_options_json, cli_permission_policy, max_concurrency, current_session_id, state, process_id, recovery_attempts, quarantine_until_utc, quarantine_reason, last_heartbeat_utc, created_utc, last_update_utc, last_process_alive_utc, usage_capture_enabled, usage_capture_interval_seconds, usage_capture_mode, usage_capture_command, usage_capture_harbor_id, login_id, active)
-                            VALUES (@id, @tenant_id, @user_id, @name, @runtime, @model, @model_endpoint_id, @reasoning_effort, @tier, @system_instructions, @allowed_personas, @preferred_persona, @runtime_options_json, @cli_permission_policy, @max_concurrency, @current_session_id, @state, @process_id, @recovery_attempts, @quarantine_until_utc, @quarantine_reason, @last_heartbeat_utc, @created_utc, @last_update_utc, @last_process_alive_utc, @usage_capture_enabled, @usage_capture_interval_seconds, @usage_capture_mode, @usage_capture_command, @usage_capture_harbor_id, @login_id, @active);";
+                    cmd.CommandText = @"INSERT INTO captains (id, tenant_id, user_id, name, runtime, model, model_endpoint_id, reasoning_effort, tier, system_instructions, allowed_personas, preferred_persona, runtime_options_json, cli_permission_policy, max_concurrency, current_session_id, state, process_id, recovery_attempts, quarantine_until_utc, quarantine_reason, last_heartbeat_utc, created_utc, last_update_utc, last_process_alive_utc, usage_capture_enabled, usage_capture_interval_seconds, usage_capture_mode, usage_capture_command, usage_capture_harbor_id, login_id, active, " + Armada.Core.Database.StageTimeColumns.Columns + @")
+                            VALUES (@id, @tenant_id, @user_id, @name, @runtime, @model, @model_endpoint_id, @reasoning_effort, @tier, @system_instructions, @allowed_personas, @preferred_persona, @runtime_options_json, @cli_permission_policy, @max_concurrency, @current_session_id, @state, @process_id, @recovery_attempts, @quarantine_until_utc, @quarantine_reason, @last_heartbeat_utc, @created_utc, @last_update_utc, @last_process_alive_utc, @usage_capture_enabled, @usage_capture_interval_seconds, @usage_capture_mode, @usage_capture_command, @usage_capture_harbor_id, @login_id, @active, " + Armada.Core.Database.StageTimeColumns.Values + @");";
                     cmd.Parameters.AddWithValue("@id", captain.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)captain.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)captain.UserId ?? DBNull.Value);
@@ -85,6 +85,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@last_heartbeat_utc", captain.LastHeartbeatUtc.HasValue ? (object)SqliteDatabaseDriver.ToIso8601(captain.LastHeartbeatUtc.Value) : DBNull.Value);
                     cmd.Parameters.AddWithValue("@created_utc", SqliteDatabaseDriver.ToIso8601(captain.CreatedUtc));
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(captain.LastUpdateUtc));
+                    Armada.Core.Database.StageTimeColumns.AddParameters(cmd, captain.FirstResponseTimeoutMs, captain.StageBudgetMinutes, captain.OverrunAction);
                     cmd.Parameters.AddWithValue("@last_process_alive_utc", captain.LastProcessAliveUtc.HasValue ? (object)SqliteDatabaseDriver.ToIso8601(captain.LastProcessAliveUtc.Value) : DBNull.Value);
                     cmd.Parameters.AddWithValue("@usage_capture_enabled", captain.UsageCaptureEnabled.HasValue ? (object)(captain.UsageCaptureEnabled.Value ? 1 : 0) : DBNull.Value);
                     cmd.Parameters.AddWithValue("@usage_capture_interval_seconds", captain.UsageCaptureIntervalSeconds);
@@ -187,6 +188,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         usage_capture_harbor_id = @usage_capture_harbor_id,
                         login_id = @login_id,
                         active = CASE WHEN @update_active = 1 THEN @active ELSE active END,
+                            " + Armada.Core.Database.StageTimeColumns.Assignments + @",
                             last_update_utc = @last_update_utc
                             WHERE id = @id AND ((current_session_id IS NULL AND @current_session_id IS NULL) OR current_session_id = @current_session_id);";
                     cmd.Parameters.AddWithValue("@id", captain.Id);
@@ -221,6 +223,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@update_active", updateActive ? 1 : 0);
                     cmd.Parameters.AddWithValue("@update_concurrency", updateConcurrency ? 1 : 0);
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(captain.LastUpdateUtc));
+                    Armada.Core.Database.StageTimeColumns.AddParameters(cmd, captain.FirstResponseTimeoutMs, captain.StageBudgetMinutes, captain.OverrunAction);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
             }

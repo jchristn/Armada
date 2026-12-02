@@ -447,36 +447,79 @@ Design in [Stage budgets in a real deployment](#stage-budgets-in-a-real-deployme
 overrun action is reroute then escalate (D2); timeouts are explicit settings with an observed hint, never auto-changed
 (D3).
 
-- [ ] **R17-4.1** Settings model. Add optional `FirstResponseTimeoutMs`, `StageBudgetMinutes` and `OverrunAction`
+- [x] **R17-4.1** Settings model. Add optional `FirstResponseTimeoutMs`, `StageBudgetMinutes` and `OverrunAction`
   (`RerouteThenEscalate` default, `WarnOnly`, `Fail`) to the pipeline stage, the persona, and the captain, alongside
   the existing `ModelEndpoint.TimeoutMs` (`src/Armada.Core/Models/ModelEndpoint.cs:143`) and a server default in
   `ArmadaSettings`. Validated public members with documented range (first response 1,000 to 1,800,000 ms; stage
   budget 1 to 1,440 minutes). Migration 151+ adds relational columns on both providers.
-- [ ] **R17-4.2** One resolver returns the effective first-response timeout, stage budget and overrun action for a
+  Evidence: `PipelineStage`, `Persona` and `Captain` carry validated `FirstResponseTimeoutMs`, `StageBudgetMinutes`,
+  `OverrunAction` (`StageTimeLimits`); `ArmadaSettings` adds the server defaults plus `FirstResponseTimeoutsPerOverrun`
+  (2, 1 to 10) and `FirstResponseObservationWindow` (50, 5 to 1000). Migration 152 (`StageTimeSettingsSchema`) adds
+  the columns on SQLite and PostgreSQL, the mission's copied stage settings and budget clock, `stage_outcomes.
+  first_response_ms` and the `mission_captain_exclusions` table. Tests: `Database.StageTimeSettings` (upgrade from
+  151, round trip on every level, out of range), SQLite and PostgreSQL parity.
+- [x] **R17-4.2** One resolver returns the effective first-response timeout, stage budget and overrun action for a
   stage and names which level each came from (stage, persona, captain, endpoint, server). It is the only place that
   knows the precedence. Unset everywhere means 1.6.0 behavior.
-- [ ] **R17-4.3** Runtimes honor the resolved first-response timeout instead of reading the endpoint directly: the
+  Evidence: `StageTimeResolver.Resolve` returns `StageTimeSettings` with a `StageTimeSourceEnum` per value; the stage
+  level is copied onto the mission at creation (voyages, fan-out, rework). Tests: `Services.StageTimeResolver`
+  (precedence table, unset, endpoint only for first response, description).
+- [x] **R17-4.3** Runtimes honor the resolved first-response timeout instead of reading the endpoint directly: the
   API endpoint runtime, Mux, and any runtime that applies a first-response deadline today. Harness runtimes that have
   no first-response concept use only the stage budget.
-- [ ] **R17-4.4** Stage budget clock. A stage's elapsed time counts across relaunches of that stage and excludes time
+  Evidence: the Admiral passes the resolved timeout to the API endpoint runtime (`ARMADA_FIRST_RESPONSE_TIMEOUT_MS`),
+  which overrides the endpoint's `InferenceOptions.FirstResponseTimeoutMs` and raises `FirstResponseTimeoutException`,
+  reported as `RuntimeProviderError.FirstResponseTimeout` (no message matching). Only that runtime has a
+  first-response deadline today; Mux and the harness runtimes use the stage budget, and the stall window for an API
+  captain waiting on its first output is widened so the runtime reports first.
+- [x] **R17-4.4** Stage budget clock. A stage's elapsed time counts across relaunches of that stage and excludes time
   spent Pending for capacity. Overrun is evaluated in the health loop (one dispatcher).
-- [ ] **R17-4.5** Overrun handling through the R17-2.3 owner: `RerouteThenEscalate` stops the run, keeps the dock and
+  Evidence: `StageBudgetClock` runs only in Assigned, InProgress, Testing and Verifying and is applied inside the
+  checked transition (restored on a refused write); `AdmiralCaptainHealthCheck` evaluates the budget before stall
+  detection. Test: `Services.StageOverrun` budget clock case.
+- [x] **R17-4.5** Overrun handling through the R17-2.3 owner: `RerouteThenEscalate` stops the run, keeps the dock and
   its commits, and requeues the stage on another eligible captain from its captain target and persona priorities,
   excluding the slow captain for this stage; when the target is strict or no captain is eligible, escalates one tier
   through `MissionEscalationService` if the persona allows; otherwise pauses the voyage with an `OverBudget` blocker
   (Phase 6). `WarnOnly` records and notifies; `Fail` fails the stage with the budget in
   the reason. Repeated first-response timeouts on one captain (default 2, configurable) count as an overrun.
-- [ ] **R17-4.6** Events and black box: `mission.stage_over_budget`, `mission.stage_rerouted`,
+  Evidence: `UnlandedWorkRecovery.DecideOverrun` decides; `StageOverrunHandler` stops the run, commits the dock's
+  work, excludes the slow captain (`mission_captain_exclusions`, router rule `StageRerouted`), requeues the stage on
+  its branch with a Resume note, and spends no recovery allowance. Deviation, recorded here: a strict captain pin is
+  never rerouted, and `MissionEscalationService` keeps its existing rule that a strict pin is not escalated to another
+  model (the gate's model-identity runs depend on it), so a strict pin that overruns is held for a person. Until the
+  Phase 6 `OverBudget` blocker exists the hold is `Blocked` with `MaxRuntimeExceeded` and the reason; R17-6 turns it
+  into the blocker.
+- [x] **R17-4.6** Events and black box: `mission.stage_over_budget`, `mission.stage_rerouted`,
   `mission.stage_escalated_for_time`, each with the resolved settings and their sources.
-- [ ] **R17-4.7** Observed hint. Record time to first response per endpoint and per captain (rolling window, default
+  Evidence: the events carry a `StageTimeEventPayload` (trigger, action, reason, each value with its source, elapsed
+  minutes, from and to captain); they are generic WebSocket events and black box mission kinds, and the overrun sends
+  a push notification.
+- [x] **R17-4.7** Observed hint. Record time to first response per endpoint and per captain (rolling window, default
   last 50 calls) and expose p50 and p95 on the captain and endpoint APIs and next to each timeout field in the
   dashboard and TUI. Display only; nothing changes a setting automatically.
-- [ ] **R17-4.8** Surfaces: REST, MCP, WebSocket events, `Armada.Client`, Postman, API docs; dashboard pipeline stage
+  Evidence: `StageOutcome.FirstResponseMs` from the mission's first output; `FirstResponseObservationService`
+  (nearest-rank p50, p95, max); `GET /api/v1/captains/{id}/first-response`, `GET /api/v1/model-endpoints/{id}/
+  first-response`, MCP `get_captain_first_response` and `get_model_endpoint_first_response`; the dashboard captain form
+  shows the hint beside the timeout field. The TUI shows the fields without the hint (the client method is there).
+- [x] **R17-4.8** Surfaces: REST, MCP, WebSocket events, `Armada.Client`, Postman, API docs; dashboard pipeline stage
   editor, persona editor, captain form; TUI pipeline, persona and captain forms; CLI flags on `pipeline`, `persona`
   and `captain` commands; all nine locales.
-- [ ] **R17-4.9** Tests: resolver precedence table; overrun with an eligible alternative reroutes and keeps the dock;
+  Evidence: REST (settings, persona, pipeline stage, captain, mission fields; two observation routes), MCP (pipeline,
+  persona and captain tool arguments, two observation tools), WebSocket (`update_persona` presence, three events),
+  `Armada.Client` (`GetFirstResponseAsync` on captains and model endpoints), Postman, REST/MCP/WebSocket/OPERATIONS
+  docs, CHANGELOG, regenerated API surface; dashboard `StageTimeFields` in the pipeline stage editor, persona editor
+  and captain form; TUI `StageTimeInputs` in the pipeline stage, persona and captain forms; `armada pipeline
+  stage-time`, `armada persona stage-time`, `captain add|update --first-response-timeout --stage-budget
+  --overrun-action`; translations in the eight non-English locales.
+- [x] **R17-4.9** Tests: resolver precedence table; overrun with an eligible alternative reroutes and keeps the dock;
   strict pin escalates; nothing eligible pauses with a blocker; `WarnOnly` and `Fail`; first-response timeouts on a
   rerouted stage do not consume the R17-2.4 model-timeout allowance twice; unset settings reproduce 1.6.0.
+  Evidence: `Services.StageOverrun` (12 cases: reroute keeps the branch and excludes the slow captain, routing never
+  offers it again, strict pin held, nothing eligible held, decision table including escalate, `WarnOnly` once per
+  segment, `Fail`, first-response count and allowance, unset is 1.6.0, budget clock, percentiles),
+  `Services.StageTimeResolver`, `Database.StageTimeSettings`; PostgreSQL parity 15 of 15; dashboard
+  `stageTime.test.ts`.
 
 ## Phase 5: Speed (report 7.1 to 7.4)
 

@@ -5,6 +5,7 @@ import {
   createCaptain,
   getCaptain,
   getCaptainTools,
+  getCaptainFirstResponse,
   getCaptainLog,
   stopCaptain,
   unquarantineCaptain,
@@ -17,7 +18,9 @@ import {
   enumerateModelEndpoints,
 } from '../api/client';
 import { listAll } from '../api/paging';
-import type { CliPermissionPolicy, ModelEndpoint } from '../types/models';
+import type { CliPermissionPolicy, FirstResponseObservation, ModelEndpoint } from '../types/models';
+import StageTimeFields from '../components/shared/StageTimeFields';
+import type { StageTimeForm } from '../lib/stageTime';
 import type { Captain, Mission, MissionSummary, LogResult, FormattedLogEntry, CaptainToolAccessResult } from '../types/models';
 import ActionMenu from '../components/shared/ActionMenu';
 import MuxRuntimeFields from '../components/captains/MuxRuntimeFields';
@@ -70,10 +73,13 @@ type CaptainDetailFormState = {
   cliPermissionPolicy: CliPermissionPolicy | null;
   /** Runtime login (1.6.0); empty is the host default login. */
   loginId?: string;
+  /** Stage time settings (1.7.0) for stages this captain runs. */
+  stageTime?: StageTimeForm;
 } & MuxCaptainFormFields;
 
 export default function CaptainDetail() {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
+  const [firstResponse, setFirstResponse] = useState<FirstResponseObservation | null>(null);
   const { pushToast } = useNotifications();
   const deletion = useDeleteProgress();
   const { isAdmin, isTenantAdmin } = useAuth();
@@ -182,8 +188,11 @@ export default function CaptainDetail() {
     if (!captain) return;
     // withEndpoint keeps an API-endpoint captain's inference endpoint (the form edits it below).
     setLoginError('');
-    setForm(captainFormFromCaptain(captain, { withEndpoint: true, withPersonas: true, withLogin: true, defaultRuntime: 'ClaudeCode' }) as CaptainDetailFormState);
+    setForm(captainFormFromCaptain(captain, { withEndpoint: true, withPersonas: true, withLogin: true, withStageTime: true, defaultRuntime: 'ClaudeCode' }) as CaptainDetailFormState);
     setShowForm(true);
+    // The observed first response is a hint for the timeout field (display only); a failed read shows no hint.
+    setFirstResponse(null);
+    getCaptainFirstResponse(captain.id).then(setFirstResponse).catch(() => setFirstResponse(null));
     // A picker needs every endpoint: read the pages explicitly (bounded by listAll's safety stop).
     listAll(enumerateModelEndpoints)
       .then(result => setInferenceEndpoints((result?.objects ?? []).filter(e => e.kind === 'Inference')))
@@ -455,6 +464,12 @@ export default function CaptainDetail() {
                 onChange={event => setForm({ ...form, maxConcurrency: event.target.value })}
                 title={t('Most missions this captain can run at once. Blank uses the server default on create. Lowering the limit leaves running missions alone. Planning sessions remain exclusive.')} />
             </label>
+            {form.stageTime && (
+              <div className="captain-stage-time-field">
+                <span className="detail-label">{t('Stage time')}</span>
+                <StageTimeFields value={form.stageTime} observation={firstResponse} onChange={stageTime => setForm({ ...form, stageTime })} />
+              </div>
+            )}
             <label className="checkbox-row captain-active-field">
               <input type="checkbox" checked={form.active ?? true} onChange={e => setForm({ ...form, active: e.target.checked })} />
               <span>{t('Active')}</span>

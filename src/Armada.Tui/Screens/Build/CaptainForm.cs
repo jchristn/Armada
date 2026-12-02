@@ -11,6 +11,7 @@ namespace Armada.Tui.Screens.Build
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
@@ -113,6 +114,9 @@ namespace Armada.Tui.Screens.Build
             copy.SystemInstructions = captain.SystemInstructions;
             copy.Model = captain.Model;
             copy.MaxConcurrency = captain.MaxConcurrency;
+            copy.FirstResponseTimeoutMs = captain.FirstResponseTimeoutMs;
+            copy.StageBudgetMinutes = captain.StageBudgetMinutes;
+            copy.OverrunAction = captain.OverrunAction;
             copy.AllowedPersonas = captain.AllowedPersonas;
             copy.PreferredPersona = captain.PreferredPersona;
             copy.RuntimeOptionsJson = captain.RuntimeOptionsJson;
@@ -202,6 +206,7 @@ namespace Armada.Tui.Screens.Build
 
             InputField concurrency = new InputField { Value = editing?.MaxConcurrency.ToString(CultureInfo.InvariantCulture) ?? "" };
             concurrency.Validator = value => String.IsNullOrWhiteSpace(value) || (Int32.TryParse(value, out int n) && n >= 1 && n <= 256) ? null : "Enter 1 to 256, or leave blank for the default.";
+            StageTimeInputs stageTime = new StageTimeInputs(screen.Context, editing?.FirstResponseTimeoutMs, editing?.StageBudgetMinutes, editing?.OverrunAction);
             OpsCheckField active = new OpsCheckField("Active", editing?.Active ?? true);
             OpsCheckField autoApprove = new OpsCheckField("Auto-approve agent tool use (runs the CLI with its permission-bypass flag)", editing == null || CaptainRuntimeOptions.GetAutoApprove(editing));
 
@@ -263,6 +268,9 @@ namespace Armada.Tui.Screens.Build
             dialog.AddField("Reasoning effort", effort);
             dialog.AddField("Capability tier", tier, detail ? "Missions requiring a tier route to captains at or above it. Leave on Auto to classify from the model name." : null);
             dialog.AddField("Maximum Concurrent Missions", concurrency, "CLI defaults to 1; ApiEndpoint and Mux to 4. Lowering capacity leaves running missions alone.");
+            dialog.AddField(StageTimeInputs.FirstResponseLabel, stageTime.FirstResponse, StageTimeInputs.FirstResponseHint);
+            dialog.AddField(StageTimeInputs.BudgetLabel, stageTime.Budget, StageTimeInputs.BudgetHint);
+            dialog.AddField(StageTimeInputs.ActionLabel, stageTime.Action, StageTimeInputs.ActionHint);
             dialog.AddField("Active", active);
             dialog.AddField("Auto-approve", autoApprove);
             dialog.AddField("CLI tool permissions", cliPolicy, "How this captain handles shell commands, file edits, and fetches that need permission. Inherit: missions follow the auto-approve option when it is set, then the server default; Ask conversations use the server default (Settings > CLI Tool Permissions). A conversation can override it." + (canManagePolicy ? "" : " Only admins can change this."));
@@ -476,6 +484,9 @@ namespace Armada.Tui.Screens.Build
                 body.Name = name.Value.Trim();
                 body.Runtime = r;
                 if (Int32.TryParse(concurrency.Value, out int maxConcurrency)) body.MaxConcurrency = maxConcurrency;
+                body.FirstResponseTimeoutMs = stageTime.FirstResponseTimeoutMs;
+                body.StageBudgetMinutes = stageTime.StageBudgetMinutes;
+                body.OverrunAction = stageTime.OverrunAction;
                 body.SystemInstructions = String.IsNullOrEmpty(instructions.Text) ? null : instructions.Text;
                 body.Model = String.IsNullOrWhiteSpace(model.Value) ? null : model.Value.Trim();
                 body.ModelEndpointId = r == AgentRuntimeEnum.ApiEndpoint && !String.IsNullOrEmpty(endpoint.Value) ? endpoint.Value : null;

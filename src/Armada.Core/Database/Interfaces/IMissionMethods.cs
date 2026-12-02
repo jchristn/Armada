@@ -107,6 +107,24 @@ namespace Armada.Core.Database.Interfaces
         Task DeleteAsync(string id, CancellationToken token = default);
 
         /// <summary>
+        /// Record that a stage was rerouted away from a captain, so routing does not hand it the stage again (R17-4.5).
+        /// Recording the same captain again replaces the reason.
+        /// </summary>
+        /// <param name="missionId">Stage identifier.</param>
+        /// <param name="captainId">Captain identifier.</param>
+        /// <param name="reason">Why, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        Task AddCaptainExclusionAsync(string missionId, string captainId, string? reason, CancellationToken token = default);
+
+        /// <summary>
+        /// Read the captains a stage was rerouted away from, oldest first (R17-4.5).
+        /// </summary>
+        /// <param name="missionId">Stage identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The exclusions; empty when there are none.</returns>
+        Task<List<MissionCaptainExclusion>> ReadCaptainExclusionsAsync(string missionId, CancellationToken token = default);
+
+        /// <summary>
         /// Enumerate all missions.
         /// </summary>
         Task<List<Mission>> EnumerateAsync(CancellationToken token = default);

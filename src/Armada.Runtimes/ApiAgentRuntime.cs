@@ -280,6 +280,10 @@ namespace Armada.Runtimes
             snapshot.ApiKey = endpoint.ApiKey;
             snapshot.Headers = endpoint.Headers.Select(h => new ModelEndpointHeader(h.Name, h.Value)).ToList();
             endpoint = snapshot;
+            // R17-4.3: the Admiral resolved the first-response timeout for this stage (stage, persona, captain, endpoint,
+            // server); it replaces the endpoint's own value on this run's snapshot only.
+            int? resolvedFirstResponseMs = StageTimeLookup.ReadFirstResponseTimeout(environment);
+            if (resolvedFirstResponseMs.HasValue) endpoint.InferenceOptions.FirstResponseTimeoutMs = resolvedFirstResponseMs.Value;
             // Automatic streaming resolves here for in-process runs; a Harbor launch arrives already resolved (RS-7.7).
             endpoint.InferenceOptions.StreamingMode = endpoint.InferenceOptions.ResolveStreaming(endpoint.Provider, true) ? Armada.Core.Enums.InferenceStreamingModeEnum.On : Armada.Core.Enums.InferenceStreamingModeEnum.Off;
 
@@ -431,7 +435,9 @@ namespace Armada.Runtimes
             }
             catch (OperationCanceledException) when (!token.IsCancellationRequested)
             {
-                throw new TimeoutException(StreamTimeoutMessage(received, firstResponseMs, idleMs));
+                string timeoutMessage = StreamTimeoutMessage(received, firstResponseMs, idleMs);
+                if (!received) throw new FirstResponseTimeoutException(timeoutMessage);
+                throw new TimeoutException(timeoutMessage);
             }
         }
 
@@ -471,7 +477,9 @@ namespace Armada.Runtimes
             }
             catch (OperationCanceledException) when (!token.IsCancellationRequested)
             {
-                throw new TimeoutException(StreamTimeoutMessage(received, firstResponseMs, idleMs));
+                string timeoutMessage = StreamTimeoutMessage(received, firstResponseMs, idleMs);
+                if (!received) throw new FirstResponseTimeoutException(timeoutMessage);
+                throw new TimeoutException(timeoutMessage);
             }
         }
 
@@ -821,6 +829,7 @@ namespace Armada.Runtimes
                 exitCode = 1;
                 _Logging.Warn(_Header + "loop error for process " + processId + ": " + e.ToString());
                 RaiseProviderError(processId, new RuntimeProviderError { ErrorType = e is OperationCanceledException || e is TimeoutException ? "llm_timeout" : "runtime_error",
+                    FirstResponseTimeout = e is FirstResponseTimeoutException,
                     Reason = e is TimeoutException ? e.Message
                         : e is OperationCanceledException ? "Inference request exceeded the endpoint request timeout of " + endpoint.TimeoutMs + " ms."
                         : "API captain runtime failed: " + e.Message });

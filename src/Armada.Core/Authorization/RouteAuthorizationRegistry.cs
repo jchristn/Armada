@@ -173,6 +173,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/captains", "Captain", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/captains/{id}", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/captains/{id}/tools", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/captains/{id}/first-response", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/captains/{id}/tools/enumerate", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/captains/{id}", "Captain", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("PUT", "/api/v1/captains/{id}/cli-permission-policy", "Captain", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
@@ -405,6 +406,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/model-endpoints", "ModelEndpoint", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/model-endpoints/{id}/duplicate", "ModelEndpoint", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/model-endpoints/{id}", "ModelEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/model-endpoints/{id}/first-response", "ModelEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/model-endpoints/{id}", "ModelEndpoint", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/model-endpoints/{id}", "ModelEndpoint", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/model-endpoints/{id}/validate", "ModelEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

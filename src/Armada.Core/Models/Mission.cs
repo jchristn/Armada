@@ -182,6 +182,87 @@ namespace Armada.Core.Models
         public int HostLostRecoveries { get; set; } = 0;
 
         /// <summary>
+        /// The pipeline stage's first-response timeout in milliseconds, copied when the voyage was created so a later
+        /// pipeline edit does not change running work (R17-4.1); null when the stage set none.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside [1000, 1800000].</exception>
+        public int? StageFirstResponseTimeoutMs
+        {
+            get => _StageFirstResponseTimeoutMs;
+            set => _StageFirstResponseTimeoutMs = StageTimeLimits.CheckFirstResponseTimeoutMs(value, nameof(StageFirstResponseTimeoutMs));
+        }
+
+        /// <summary>
+        /// The pipeline stage's budget in minutes, copied when the voyage was created (R17-4.1); null when the stage set none.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside [1, 1440].</exception>
+        public int? StageBudgetMinutes
+        {
+            get => _StageBudgetMinutes;
+            set => _StageBudgetMinutes = StageTimeLimits.CheckStageBudgetMinutes(value, nameof(StageBudgetMinutes));
+        }
+
+        /// <summary>
+        /// The pipeline stage's overrun action, copied when the voyage was created (R17-4.1); null when the stage set none.
+        /// </summary>
+        public StageOverrunActionEnum? StageOverrunAction { get; set; } = null;
+
+        /// <summary>
+        /// Milliseconds this stage has run in finished segments (R17-4.4): every time it left Assigned, InProgress,
+        /// Testing or Verifying, the segment was added. Time spent Pending is never counted.
+        /// </summary>
+        public long StageElapsedMs { get; set; } = 0;
+
+        /// <summary>
+        /// When the current running segment of this stage started, or null when it is not running (R17-4.4).
+        /// </summary>
+        public DateTime? StageSegmentStartedUtc { get; set; } = null;
+
+        /// <summary>
+        /// First-response timeouts on the current captain for this stage (R17-4.5); reset when the stage is rerouted.
+        /// </summary>
+        public int FirstResponseTimeouts { get; set; } = 0;
+
+        /// <summary>
+        /// Times this stage was rerouted to another captain for time (R17-4.5); routing reads the excluded captains only
+        /// when this is above zero.
+        /// </summary>
+        public int StageReroutes { get; set; } = 0;
+
+        /// <summary>
+        /// When the current run produced its first output (R17-4.7), stamped by the heartbeat write and reset by a new
+        /// launch; null until then. Read only: a mission update never writes it.
+        /// </summary>
+        public DateTime? FirstOutputUtc { get; set; } = null;
+
+        /// <summary>
+        /// Copy the stage time settings (not the clock) from the stage this one was cloned from: an architect's worker,
+        /// a planned chained stage, or a rework round (R17-4.1).
+        /// </summary>
+        /// <param name="source">The stage copied from.</param>
+        /// <exception cref="ArgumentNullException">Thrown when source is null.</exception>
+        public void CopyStageTimeSettingsFrom(Mission source)
+        {
+            ArgumentNullException.ThrowIfNull(source);
+            StageFirstResponseTimeoutMs = source.StageFirstResponseTimeoutMs;
+            StageBudgetMinutes = source.StageBudgetMinutes;
+            StageOverrunAction = source.StageOverrunAction;
+        }
+
+        /// <summary>
+        /// The stage's run time so far: finished segments plus the current one (R17-4.4).
+        /// </summary>
+        /// <param name="utcNow">Current time.</param>
+        /// <returns>Elapsed time.</returns>
+        public TimeSpan StageElapsed(DateTime utcNow)
+        {
+            long ms = StageElapsedMs;
+            if (StageSegmentStartedUtc.HasValue && utcNow > StageSegmentStartedUtc.Value)
+                ms += (long)(utcNow - StageSegmentStartedUtc.Value).TotalMilliseconds;
+            return TimeSpan.FromMilliseconds(ms);
+        }
+
+        /// <summary>
         /// True for a mission that autonomous recovery dispatched to rescue a failed one. A rescue's failure is handled by
         /// the incident that dispatched it and never opens a rescue of its own, even after that incident or the original
         /// mission is purged.
@@ -546,6 +627,9 @@ namespace Armada.Core.Models
         #endregion
 
         #region Private-Members
+
+        private int? _StageFirstResponseTimeoutMs = null;
+        private int? _StageBudgetMinutes = null;
 
         private int _ReworkRound = 0;
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.MissionIdPrefix, 24);

@@ -97,6 +97,15 @@ namespace Armada.Helm.Commands
 
             // LoginId is sent only when it changes: omitted keeps the binding, an empty string returns the captain to
             // the host default login.
+            StageTimeFlags stageTime = StageTimeFlags.Parse(settings);
+            if (stageTime.Error != null)
+            {
+                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(stageTime.Error) + "[/]");
+                return 1;
+            }
+
+            // Stage time settings (1.7.0) are sent only when a flag is given; omitted keeps them, inherit clears one.
+            stageTime.ApplyTo(body);
             if (settings.HostDefault) body["LoginId"] = "";
             else if (!String.IsNullOrWhiteSpace(settings.Login))
             {

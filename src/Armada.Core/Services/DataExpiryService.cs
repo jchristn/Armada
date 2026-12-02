@@ -148,6 +148,7 @@ namespace Armada.Core.Services
                 // by a mission removed before they were cleaned up with it.
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM stage_outcomes WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM handoff_artifacts WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
+                totalDeleted += await ExecuteAsync(conn, "DELETE FROM mission_captain_exclusions WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
 
                 totalDeleted += await ExecuteAsync(conn,
                     "DELETE FROM signals WHERE " + _Dialect.Quote("read") + " = @read AND created_utc < @cutoff;",
@@ -336,6 +337,7 @@ namespace Armada.Core.Services
                 // Child rows that cascade on most providers are removed explicitly so the order never depends on it.
                 await ExecuteIdsAsync(conn, "DELETE FROM mission_wait_intervals WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 await ExecuteIdsAsync(conn, "DELETE FROM mission_playbook_snapshots WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
+                await ExecuteIdsAsync(conn, "DELETE FROM mission_captain_exclusions WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 deleted += await ExecuteIdsAsync(conn, "DELETE FROM stage_outcomes WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 deleted += await ExecuteIdsAsync(conn, "DELETE FROM handoff_artifacts WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 deleted += await ExecuteIdsAsync(conn, "DELETE FROM missions WHERE id IN ({ids});", batch, token).ConfigureAwait(false);

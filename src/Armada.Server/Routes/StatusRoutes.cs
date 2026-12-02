@@ -690,6 +690,16 @@ namespace Armada.Server.Routes
                     rangeError = "MaxAdmiralRestartRecoveries must be between 1 and 20.";
                 else if (body.MaxHostLostRecoveries.HasValue && (body.MaxHostLostRecoveries.Value < 0 || body.MaxHostLostRecoveries.Value > 10))
                     rangeError = "MaxHostLostRecoveries must be between 0 and 10.";
+                else if (body.FirstResponseTimeoutMs.HasValue && body.FirstResponseTimeoutMs.Value != 0
+                    && (body.FirstResponseTimeoutMs.Value < StageTimeLimits.MinFirstResponseTimeoutMs || body.FirstResponseTimeoutMs.Value > StageTimeLimits.MaxFirstResponseTimeoutMs))
+                    rangeError = "FirstResponseTimeoutMs must be 0 (clear) or between 1000 and 1800000.";
+                else if (body.StageBudgetMinutes.HasValue && body.StageBudgetMinutes.Value != 0
+                    && (body.StageBudgetMinutes.Value < StageTimeLimits.MinStageBudgetMinutes || body.StageBudgetMinutes.Value > StageTimeLimits.MaxStageBudgetMinutes))
+                    rangeError = "StageBudgetMinutes must be 0 (clear) or between 1 and 1440.";
+                else if (body.FirstResponseTimeoutsPerOverrun.HasValue && (body.FirstResponseTimeoutsPerOverrun.Value < 1 || body.FirstResponseTimeoutsPerOverrun.Value > 10))
+                    rangeError = "FirstResponseTimeoutsPerOverrun must be between 1 and 10.";
+                else if (body.FirstResponseObservationWindow.HasValue && (body.FirstResponseObservationWindow.Value < 5 || body.FirstResponseObservationWindow.Value > 1000))
+                    rangeError = "FirstResponseObservationWindow must be between 5 and 1000.";
                 if (rangeError != null)
                 {
                     req.Http.Response.StatusCode = 400;
@@ -771,6 +781,11 @@ namespace Armada.Server.Routes
                 if (body.MaxProcessExitRecoveries.HasValue) _settings.MaxProcessExitRecoveries = body.MaxProcessExitRecoveries.Value;
                 if (body.MaxAdmiralRestartRecoveries.HasValue) _settings.MaxAdmiralRestartRecoveries = body.MaxAdmiralRestartRecoveries.Value;
                 if (body.MaxHostLostRecoveries.HasValue) _settings.MaxHostLostRecoveries = body.MaxHostLostRecoveries.Value;
+                if (body.FirstResponseTimeoutMs.HasValue) _settings.FirstResponseTimeoutMs = body.FirstResponseTimeoutMs.Value == 0 ? null : body.FirstResponseTimeoutMs.Value;
+                if (body.StageBudgetMinutes.HasValue) _settings.StageBudgetMinutes = body.StageBudgetMinutes.Value == 0 ? null : body.StageBudgetMinutes.Value;
+                if (body.StageOverrunAction.HasValue) _settings.StageOverrunAction = body.StageOverrunAction.Value;
+                if (body.FirstResponseTimeoutsPerOverrun.HasValue) _settings.FirstResponseTimeoutsPerOverrun = body.FirstResponseTimeoutsPerOverrun.Value;
+                if (body.FirstResponseObservationWindow.HasValue) _settings.FirstResponseObservationWindow = body.FirstResponseObservationWindow.Value;
                 if (body.EscalateOnOpenEndpointBreaker.HasValue) _settings.EscalateOnOpenEndpointBreaker = body.EscalateOnOpenEndpointBreaker.Value;
                 if (body.RoutingData != null) _settings.RoutingData = body.RoutingData;
                 if (body.RuntimeLogins != null)
@@ -1064,6 +1079,11 @@ namespace Armada.Server.Routes
                 MaxProcessExitRecoveries = _settings.MaxProcessExitRecoveries,
                 MaxAdmiralRestartRecoveries = _settings.MaxAdmiralRestartRecoveries,
                 MaxHostLostRecoveries = _settings.MaxHostLostRecoveries,
+                FirstResponseTimeoutMs = _settings.FirstResponseTimeoutMs,
+                StageBudgetMinutes = _settings.StageBudgetMinutes,
+                StageOverrunAction = _settings.StageOverrunAction,
+                FirstResponseTimeoutsPerOverrun = _settings.FirstResponseTimeoutsPerOverrun,
+                FirstResponseObservationWindow = _settings.FirstResponseObservationWindow,
                 EscalateOnOpenEndpointBreaker = _settings.EscalateOnOpenEndpointBreaker,
                 RoutingData = _settings.RoutingData,
                 RuntimeLogins = _settings.RuntimeLogins,

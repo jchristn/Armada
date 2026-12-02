@@ -271,6 +271,32 @@ namespace Armada.Server.Routes
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 
+            app.Get("/api/v1/captains/{id}/first-response", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
+                {
+                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
+                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
+                }
+                string id = req.Parameters["id"];
+                Captain? captain = ctx.IsAdmin
+                    ? await _database.Captains.ReadAsync(id).ConfigureAwait(false)
+                    : ctx.IsTenantAdmin
+                        ? await _database.Captains.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
+                        : await _database.Captains.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
+                if (captain == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Captain not found" }; }
+                return (object)await new FirstResponseObservationService(_database, _settings).ObserveCaptainAsync(captain.Id).ConfigureAwait(false);
+            },
+            api => api
+                .WithTag("Captains")
+                .WithSummary("Observed first-response time of a captain")
+                .WithDescription("Returns the observed time to first response (p50, p95, max) over the captain's most recent stage attempts (FirstResponseObservationWindow, default 50). Display only: shown next to the captain's first-response timeout; nothing changes a setting automatically.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
+                .WithResponse(200, OpenApiJson.For<FirstResponseObservation>("Observed first-response time"))
+                .WithResponse(404, OpenApiResponseMetadata.NotFound())
+                .WithSecurity("ApiKey"));
+
             app.Get("/api/v1/captains/{id}/tools", async (ApiRequest req) =>
             {
                 CaptainToolsQuery query = new CaptainToolsQuery();

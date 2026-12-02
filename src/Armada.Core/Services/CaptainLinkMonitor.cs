@@ -333,7 +333,9 @@ namespace Armada.Core.Services
             };
             string step = purpose == CaptainStopPurposeEnum.Recovery
                 ? "Automatic recovery " + captain.RecoveryAttempts + " of " + _Settings.MaxRecoveryAttempts + " is waiting"
-                : (purpose == CaptainStopPurposeEnum.MaxRuntime ? "Failing the runaway mission is waiting" : "Failing the mission after exhausted stall recovery is waiting");
+                : purpose == CaptainStopPurposeEnum.MaxRuntime ? "Failing the runaway mission is waiting"
+                : purpose == CaptainStopPurposeEnum.StageOverrun ? "Handling the stage that used its time budget is waiting"
+                : "Failing the mission after exhausted stall recovery is waiting";
             string message = "Recovery is waiting: the previous job has not confirmed its exit"
                 + (harborDown ? " (Harbor " + harborId + " is not linked; the captain may still be working)" : String.Empty)
                 + ". No replacement was launched. " + step + ": "

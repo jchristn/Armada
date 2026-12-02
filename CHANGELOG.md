@@ -14,6 +14,18 @@ All notable changes to Armada are documented in this file.
   `400`. See docs/RECOVERY.md. The counts appear in mission detail on the dashboard, in the TUI, in
   `armada mission show` and `armada mission attempts`, in `GET /api/v1/missions/{id}/attempts`, MCP
   `get_mission_attempts`, the WebSocket attempt events and black box records.
+- **Stage time: first-response timeout, stage budget and overrun action.** A pipeline stage, persona, captain, model
+  endpoint (first response only) or the server can set `FirstResponseTimeoutMs`, `StageBudgetMinutes` and
+  `OverrunAction`; the first level that sets one wins (migration 152). The budget counts run time across relaunches but
+  not waits. On overrun the default `RerouteThenEscalate` moves the stage to another eligible captain in the same dock,
+  else escalates one tier, else holds it `Blocked` for a person; `WarnOnly` and `Fail` are the alternatives. Unset
+  settings behave as 1.6.0. New events `mission.stage_over_budget`, `mission.stage_rerouted` and
+  `mission.stage_escalated_for_time`, new settings `FirstResponseTimeoutsPerOverrun` and
+  `FirstResponseObservationWindow`, and the observed first response per captain and endpoint
+  (`GET /api/v1/captains/{id}/first-response`, `GET /api/v1/model-endpoints/{id}/first-response`, MCP
+  `get_captain_first_response` and `get_model_endpoint_first_response`), shown as a p50 and p95 hint on the captain
+  form. Editable in the dashboard, TUI, MCP, REST, WebSocket and with `armada pipeline stage-time`,
+  `armada persona stage-time` and the `captain add|update` flags. See docs/OPERATIONS.md#stage-time.
 
 ### Removed
 

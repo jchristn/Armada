@@ -43,6 +43,15 @@ namespace Armada.Server.Mcp
         /// <summary>Optional persona selection strategy (1.6.0); null keeps the server setting on create and the stored value on update.</summary>
         public CaptainSelectionStrategyEnum? SelectionStrategy { get; set; }
 
+        /// <summary>First-response timeout for this persona's stages in milliseconds (R17-4.1), or null.</summary>
+        public int? FirstResponseTimeoutMs { get; set; }
+
+        /// <summary>Run-time budget for this persona's stages in minutes (R17-4.1), or null.</summary>
+        public int? StageBudgetMinutes { get; set; }
+
+        /// <summary>Overrun action for this persona's stages (R17-4.1), or null.</summary>
+        public StageOverrunActionEnum? OverrunAction { get; set; }
+
         /// <summary>
         /// Optional ownership scope (UserSpecific or TenantWide).
         /// </summary>

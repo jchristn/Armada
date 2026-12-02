@@ -33,5 +33,22 @@ namespace Armada.Server
         /// from the body.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public bool SelectionStrategyPresent { get; set; }
+        /// <summary>First-response timeout for this persona's stages in milliseconds (R17-4.1, 1000 to 1800000); omitted keeps
+        /// it, an explicit null clears it so the stage inherits from the captain, endpoint or server.</summary>
+        public int? FirstResponseTimeoutMs { get; set; }
+        /// <summary>Set by the transport when the body carried FirstResponseTimeoutMs. Never read from the body.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool FirstResponseTimeoutMsPresent { get; set; }
+        /// <summary>Run-time budget for this persona's stages in minutes (R17-4.1, 1 to 1440); omitted keeps it, an explicit
+        /// null clears it.</summary>
+        public int? StageBudgetMinutes { get; set; }
+        /// <summary>Set by the transport when the body carried StageBudgetMinutes. Never read from the body.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool StageBudgetMinutesPresent { get; set; }
+        /// <summary>Overrun action for this persona's stages (R17-4.1); omitted keeps it, an explicit null clears it.</summary>
+        public StageOverrunActionEnum? OverrunAction { get; set; }
+        /// <summary>Set by the transport when the body carried OverrunAction. Never read from the body.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool OverrunActionPresent { get; set; }
     }
 }

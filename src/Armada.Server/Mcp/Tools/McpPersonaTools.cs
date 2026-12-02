@@ -89,7 +89,10 @@ namespace Armada.Server.Mcp.Tools
                         escalationLadder = _LadderSchema,
                         priorityAvailability = new { type = "string", @enum = Enum.GetNames<PersonaPriorityAvailabilityEnum>() },
                         priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() },
-                        selectionStrategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" }
+                        selectionStrategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this persona; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" },
+                        firstResponseTimeoutMs = new { type = new[] { "integer", "null" }, description = "First-response timeout for this persona's stages in milliseconds, 1000 to 1800000; null inherits from the captain, endpoint or server" },
+                        stageBudgetMinutes = new { type = new[] { "integer", "null" }, description = "Run-time budget for this persona's stages in minutes, 1 to 1440; null inherits" },
+                        overrunAction = new { type = new[] { "string", "null" }, @enum = Enum.GetNames<StageOverrunActionEnum>().Cast<object?>().Append(null).ToArray(), description = "What happens when a stage overruns; null inherits (server default RerouteThenEscalate)" }
                     },
                     required = new[] { "name", "promptTemplateName" }
                 },
@@ -107,6 +110,16 @@ namespace Armada.Server.Mcp.Tools
                     if (request.PriorityAvailability.HasValue) persona.PriorityAvailability = request.PriorityAvailability.Value;
                     if (request.PriorityExhaustion.HasValue) persona.PriorityExhaustion = request.PriorityExhaustion.Value;
                     persona.SelectionStrategy = request.SelectionStrategy;
+                    try
+                    {
+                        persona.FirstResponseTimeoutMs = request.FirstResponseTimeoutMs;
+                        persona.StageBudgetMinutes = request.StageBudgetMinutes;
+                    }
+                    catch (ArgumentOutOfRangeException)
+                    {
+                        return (object)McpToolError.InvalidArgument("firstResponseTimeoutMs must be between 1000 and 1800000 and stageBudgetMinutes between 1 and 1440");
+                    }
+                    persona.OverrunAction = request.OverrunAction;
                     if (request.Scope.HasValue) persona.Scope = request.Scope.Value;
                     return ToToolResult(await writes.CreateAsync(McpToolHelpers.ResolveCallerContext(), persona).ConfigureAwait(false));
                 });
@@ -151,7 +164,10 @@ namespace Armada.Server.Mcp.Tools
                         escalationLadder = _LadderSchema,
                         priorityAvailability = new { type = "string", @enum = Enum.GetNames<PersonaPriorityAvailabilityEnum>() },
                         priorityExhaustion = new { type = "string", @enum = Enum.GetNames<PersonaPriorityExhaustionEnum>() },
-                        selectionStrategy = new { type = new[] { "string", "null" }, @enum = Enum.GetNames<CaptainSelectionStrategyEnum>().Cast<object?>().Append(null).ToArray(), description = "Selection strategy for this persona; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit to keep, null to return to the server setting" }
+                        selectionStrategy = new { type = new[] { "string", "null" }, @enum = Enum.GetNames<CaptainSelectionStrategyEnum>().Cast<object?>().Append(null).ToArray(), description = "Selection strategy for this persona; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit to keep, null to return to the server setting" },
+                        firstResponseTimeoutMs = new { type = new[] { "integer", "null" }, description = "First-response timeout for this persona's stages in milliseconds, 1000 to 1800000; null inherits from the captain, endpoint or server" },
+                        stageBudgetMinutes = new { type = new[] { "integer", "null" }, description = "Run-time budget for this persona's stages in minutes, 1 to 1440; null inherits" },
+                        overrunAction = new { type = new[] { "string", "null" }, @enum = Enum.GetNames<StageOverrunActionEnum>().Cast<object?>().Append(null).ToArray(), description = "What happens when a stage overruns; null inherits (server default RerouteThenEscalate)" }
                     },
                     required = new[] { "name" }
                 },
@@ -170,13 +186,16 @@ namespace Armada.Server.Mcp.Tools
                         EscalationLadder = request.EscalationLadder,
                         PriorityAvailability = request.PriorityAvailability,
                         PriorityExhaustion = request.PriorityExhaustion,
-                        SelectionStrategy = request.SelectionStrategy
+                        SelectionStrategy = request.SelectionStrategy,
+                        FirstResponseTimeoutMs = request.FirstResponseTimeoutMs,
+                        StageBudgetMinutes = request.StageBudgetMinutes,
+                        OverrunAction = request.OverrunAction
                     };
                     // Same rule as REST: the default captain changes only when the arguments carry it, and an empty string clears
                     // it (the schema takes a string, so MCP has no explicit null).
                     PersonaUpdateFieldPresence presence = PersonaUpdateFieldPresence.FromJson(JsonSerializer.Serialize(args!.Value), _JsonOptions);
                     bool hasDefaultCaptain = presence.HasDefaultCaptainId;
-                    update.SelectionStrategyPresent = presence.HasSelectionStrategy;
+                    presence.ApplyTo(update);
                     return ToToolResult(await writes.UpdateAsync(McpToolHelpers.ResolveCallerContext(), request.Name, update, hasDefaultCaptain).ConfigureAwait(false));
                 });
 

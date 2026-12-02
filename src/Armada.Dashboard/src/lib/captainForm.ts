@@ -1,6 +1,7 @@
 import type { Captain, CliPermissionPolicy } from '../types/models';
 import { applyAutoApprove, autoApproveFromCaptain, supportsAutoApproveSwitch } from './captainApproval';
 import { isHarnessRuntime } from './runtimeLogins';
+import { stageTimeFormError, stageTimeFormFrom, stageTimePayload, type StageTimeForm } from './stageTime';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, muxFieldErrorMessage, muxFormFieldError, muxFormFromCaptain, type MuxCaptainFormFields, type MuxFieldError } from './mux';
 
 /**
@@ -28,6 +29,11 @@ export type CaptainFormState = {
    * without the key leaves the login out of the payload and the stored binding unchanged.
    */
   loginId?: string;
+  /**
+   * Stage time settings (1.7.0) for stages this captain runs. Optional like loginId: a form without the key leaves
+   * them out of the payload and the stored values unchanged.
+   */
+  stageTime?: StageTimeForm;
 } & MuxCaptainFormFields;
 
 /** Runtimes offered when creating a captain (value, display label). */
@@ -90,7 +96,7 @@ export function emptyCaptainForm(): CaptainFormState {
 }
 
 /** The form for editing a captain. `withPersonas` adds the persona fields (the detail page's form). */
-export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boolean; withPersonas?: boolean; withLogin?: boolean; defaultRuntime?: string } = {}): CaptainFormState {
+export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boolean; withPersonas?: boolean; withLogin?: boolean; withStageTime?: boolean; defaultRuntime?: string } = {}): CaptainFormState {
   const form: CaptainFormState = {
     name: c.name,
     active: c.active ?? true,
@@ -106,6 +112,7 @@ export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boo
   };
   if (options.withEndpoint) form.modelEndpointId = c.modelEndpointId ?? '';
   if (options.withLogin) form.loginId = c.loginId ?? '';
+  if (options.withStageTime) form.stageTime = stageTimeFormFrom(c);
   if (options.withPersonas) {
     form.allowedPersonas = c.allowedPersonas ?? '';
     form.preferredPersona = c.preferredPersona ?? '';
@@ -114,13 +121,14 @@ export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boo
 }
 
 /** Why a captain form cannot be saved (the caller translates the message), or null when it can. */
-export type CaptainFormError = 'muxEndpointRequired' | 'inferenceEndpointRequired' | MuxFieldError;
+export type CaptainFormError = 'muxEndpointRequired' | 'inferenceEndpointRequired' | 'stageTimeInvalid' | MuxFieldError;
 
 export function captainFormError(form: CaptainFormState): CaptainFormError | null {
   if (isMuxRuntime(form.runtime) && !form.muxEndpoint.trim()) return 'muxEndpointRequired';
   const muxError = muxFormFieldError(form.runtime, form);
   if (muxError) return muxError;
   if ('modelEndpointId' in form && form.runtime === 'ApiEndpoint' && !form.modelEndpointId) return 'inferenceEndpointRequired';
+  if (form.stageTime && stageTimeFormError(form.stageTime)) return 'stageTimeInvalid';
   return null;
 }
 
@@ -128,6 +136,7 @@ export function captainFormError(form: CaptainFormState): CaptainFormError | nul
 export function captainFormErrorMessage(error: CaptainFormError): string {
   if (error === 'muxEndpointRequired') return 'Mux captains require a named Mux endpoint.';
   if (error === 'inferenceEndpointRequired') return 'API-endpoint captains require an inference endpoint. Select one, or add it under Configuration > Endpoints.';
+  if (error === 'stageTimeInvalid') return 'First-response timeout must be 1 to 1800 seconds and stage budget 1 to 1440 minutes, or blank to inherit.';
   return muxFieldErrorMessage(error);
 }
 
@@ -159,6 +168,8 @@ export function buildCaptainPayload(form: CaptainFormState): Record<string, unkn
   delete payload.muxSystemPromptPath;
   delete payload.muxApprovalPolicy;
   delete payload.cliPermissionPolicy;
+  delete payload.stageTime;
+  if (form.stageTime) Object.assign(payload, stageTimePayload(form.stageTime));
   if ('loginId' in form) {
     // Update: an explicit null unbinds the captain (back to the host default login); a non-harness runtime has none.
     payload.loginId = isHarnessRuntime(form.runtime) && form.loginId ? form.loginId : null;
@@ -176,6 +187,9 @@ export function buildCaptainCreatePayload(form: CaptainFormState): Record<string
   if (form.cliPermissionPolicy) payload.cliPermissionPolicy = form.cliPermissionPolicy;
   // A new captain with no login uses the host default: send loginId only when one is chosen.
   if (!payload.loginId) delete payload.loginId;
+  if (payload.firstResponseTimeoutMs === null) delete payload.firstResponseTimeoutMs;
+  if (payload.stageBudgetMinutes === null) delete payload.stageBudgetMinutes;
+  if (payload.overrunAction === null) delete payload.overrunAction;
   return payload;
 }
 

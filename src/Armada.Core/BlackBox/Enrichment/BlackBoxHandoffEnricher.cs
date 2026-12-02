@@ -37,6 +37,7 @@ namespace Armada.Core.BlackBox.Enrichment
             "mission.orphan_recovered", "mission.branch_", "mission.dock_preserved", "mission.checkout_sync_skipped", "mission.pull_request_open",
             "mission.landing", "mission.review_", "mission.restarted", "mission.status_changed", "mission.failed", "mission.exit_handler_stale",
             "mission.manual_complete_no_dock", "mission.rescue", "mission.escalated", "mission.cancelled", "mission.resumed", "mission.blocked_by_captain",
+            "mission.stage_over_budget", "mission.stage_rerouted", "mission.stage_escalated_for_time",
             "landing.", "merge", "dock.", "captain.process_exited"
         };
 

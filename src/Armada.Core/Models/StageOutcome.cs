@@ -276,6 +276,12 @@ namespace Armada.Core.Models
         public long? DurationMs { get; set; } = null;
 
         /// <summary>
+        /// Milliseconds from the attempt's launch to the captain's first output, or null when it produced none or the
+        /// time was not observed (R17-4.7). Feeds the observed p50 and p95 shown next to first-response timeouts.
+        /// </summary>
+        public long? FirstResponseMs { get; set; } = null;
+
+        /// <summary>
         /// UTC creation time.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;

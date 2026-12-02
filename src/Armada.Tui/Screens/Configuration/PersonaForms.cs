@@ -8,6 +8,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -96,6 +97,10 @@ namespace Armada.Tui.Screens.Configuration
             SelectField<string> captain = form.Select("Default Captain", EntityLookups.Options(captains, c => c.Id, c => c.Name, c => c.Id), persona.DefaultCaptainId, "None (default routing)", false,
                 "Used only when captain priorities is empty.");
             PersonaPriorityEditor priorities = new PersonaPriorityEditor(context, form, persona);
+            StageTimeInputs stageTime = new StageTimeInputs(context, persona.FirstResponseTimeoutMs, persona.StageBudgetMinutes, persona.OverrunAction);
+            form.View.AddField(StageTimeInputs.FirstResponseLabel, stageTime.FirstResponse, StageTimeInputs.FirstResponseHint);
+            form.View.AddField(StageTimeInputs.BudgetLabel, stageTime.Budget, StageTimeInputs.BudgetHint);
+            form.View.AddField(StageTimeInputs.ActionLabel, stageTime.Action, StageTimeInputs.ActionHint);
             form.MarkClean();
             EntityUi.ShowForm(context, "Edit Persona", form, "Save", async ct =>
             {
@@ -104,6 +109,9 @@ namespace Armada.Tui.Screens.Configuration
                 body.PromptTemplateName = template.Value ?? persona.PromptTemplateName;
                 body.DefaultCaptainId = EntityUi.Blank(captain.Value);
                 priorities.Apply(body);
+                body.FirstResponseTimeoutMs = stageTime.FirstResponseTimeoutMs;
+                body.StageBudgetMinutes = stageTime.StageBudgetMinutes;
+                body.OverrunAction = stageTime.OverrunAction;
                 await context.Client.Personas.UpdateAsync(persona.Name, body, ct).ConfigureAwait(false);
                 return null;
             }, () =>
@@ -131,6 +139,9 @@ namespace Armada.Tui.Screens.Configuration
                 body.CaptainPriorities = persona.CaptainPriorities.Select(PersonaPriorityEditor.Copy).ToList();
                 body.EscalationLadder = persona.EscalationLadder.Select(PersonaPriorityEditor.Copy).ToList();
                 body.SelectionStrategy = persona.SelectionStrategy;
+                body.FirstResponseTimeoutMs = persona.FirstResponseTimeoutMs;
+                body.StageBudgetMinutes = persona.StageBudgetMinutes;
+                body.OverrunAction = persona.OverrunAction;
                 body.PriorityAvailability = persona.PriorityAvailability;
                 body.PriorityExhaustion = persona.PriorityExhaustion;
                 return context.Client.Personas.CreateAsync(body, ct);
@@ -202,6 +213,9 @@ namespace Armada.Tui.Screens.Configuration
             copy.PriorityAvailability = source.PriorityAvailability;
             copy.PriorityExhaustion = source.PriorityExhaustion;
             copy.SelectionStrategy = source.SelectionStrategy;
+            copy.FirstResponseTimeoutMs = source.FirstResponseTimeoutMs;
+            copy.StageBudgetMinutes = source.StageBudgetMinutes;
+            copy.OverrunAction = source.OverrunAction;
             copy.EscalationLadder = source.EscalationLadder;
             copy.CreatedUtc = source.CreatedUtc;
             copy.LastUpdateUtc = source.LastUpdateUtc;

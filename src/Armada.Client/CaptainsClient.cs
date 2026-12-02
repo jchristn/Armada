@@ -59,6 +59,20 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>getCaptainFirstResponse</c>: GET `/api/v1/captains/${id}/first-response`, the observed time to first
+        /// response (p50, p95, max) over the captain's most recent stage attempts (R17-4.7).
+        /// </summary>
+        /// <param name="id">id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getCaptainFirstResponse")]
+        public Task<FirstResponseObservation?> GetFirstResponseAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<FirstResponseObservation>($"/api/v1/captains/{ArmadaQueryString.Escape(id)}/first-response", null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>getCaptainTools</c>: GET `/api/v1/captains/${id}/tools`, the captain's tool sources and counts with
         /// the first page (10) of its tools. Read further pages with <see cref="EnumerateToolsAsync"/>.
         /// </summary>

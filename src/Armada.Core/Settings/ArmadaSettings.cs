@@ -427,6 +427,63 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Server default first-response timeout for every stage, in milliseconds (R17-4.1), used when no stage, persona,
+        /// captain or endpoint sets one. Null (the default) applies none, as in 1.6.0. Range 1,000 to 1,800,000.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        public int? FirstResponseTimeoutMs
+        {
+            get => _FirstResponseTimeoutMs;
+            set => _FirstResponseTimeoutMs = StageTimeLimits.CheckFirstResponseTimeoutMs(value, nameof(FirstResponseTimeoutMs));
+        }
+
+        /// <summary>
+        /// Server default stage budget in minutes (R17-4.1), used when no stage, persona or captain sets one. Null (the
+        /// default) applies none, as in 1.6.0. Range 1 to 1,440.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        public int? StageBudgetMinutes
+        {
+            get => _StageBudgetMinutes;
+            set => _StageBudgetMinutes = StageTimeLimits.CheckStageBudgetMinutes(value, nameof(StageBudgetMinutes));
+        }
+
+        /// <summary>
+        /// Server default overrun action (R17-4.1, decision D2). Default <see cref="StageOverrunActionEnum.RerouteThenEscalate"/>.
+        /// </summary>
+        public StageOverrunActionEnum StageOverrunAction { get; set; } = StageOverrunActionEnum.RerouteThenEscalate;
+
+        /// <summary>
+        /// Stage attempts the observed first-response p50 and p95 are computed over, per captain and per endpoint
+        /// (R17-4.7). Default 50; minimum 5; maximum 1,000.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 5 or above 1000.</exception>
+        public int FirstResponseObservationWindow
+        {
+            get => _FirstResponseObservationWindow;
+            set
+            {
+                if (value < 5 || value > 1000) throw new ArgumentOutOfRangeException(nameof(FirstResponseObservationWindow), "Must be in range [5, 1000].");
+                _FirstResponseObservationWindow = value;
+            }
+        }
+
+        /// <summary>
+        /// First-response timeouts on one captain for one stage that count as an overrun (R17-4.5). Default 2; minimum 1;
+        /// maximum 10.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1 or above 10.</exception>
+        public int FirstResponseTimeoutsPerOverrun
+        {
+            get => _FirstResponseTimeoutsPerOverrun;
+            set
+            {
+                if (value < 1 || value > 10) throw new ArgumentOutOfRangeException(nameof(FirstResponseTimeoutsPerOverrun), "Must be in range [1, 10].");
+                _FirstResponseTimeoutsPerOverrun = value;
+            }
+        }
+
+        /// <summary>
         /// Maximum number of times a mission is automatically re-dispatched (to a fresh captain) after a
         /// detected no-op completion before it is failed and surfaced to the operator inbox. Set to 0 to
         /// fail immediately on the first no-op. Must be in range [0, 5].
@@ -1386,6 +1443,10 @@ namespace Armada.Core.Settings
         private int _PlanningSessionAbandonmentTimeoutMinutes = Constants.DefaultPlanningSessionAbandonmentTimeoutMinutes;
         private int _MaxLandingRetries = 3;
         private int _MaxNoOpRedispatchAttempts = 1;
+        private int? _FirstResponseTimeoutMs = null;
+        private int? _StageBudgetMinutes = null;
+        private int _FirstResponseTimeoutsPerOverrun = 2;
+        private int _FirstResponseObservationWindow = 50;
         private int _MaxModelTimeoutRecoveries = 3;
         private int _MaxProcessExitRecoveries = 3;
         private int _MaxAdmiralRestartRecoveries = 5;

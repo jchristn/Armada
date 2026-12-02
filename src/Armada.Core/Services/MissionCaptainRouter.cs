@@ -113,6 +113,7 @@ namespace Armada.Core.Services
             // Review authors only change eligibility when they are excluded; otherwise they are merely less preferred. Both the
             // exclusion and the Judge strength rule compare models, so another captain on an author's model counts as an author.
             await AddJudgeRulesAsync(context, mission, visible, token).ConfigureAwait(false);
+            await AddStageExclusionsAsync(context, mission, token).ConfigureAwait(false);
             await AddContextFitAsync(context, mission, visible, token).ConfigureAwait(false);
             await AddOutcomeScoresAsync(context, mission, visible, token).ConfigureAwait(false);
             context.EscalatedToRequestedCaptain = !String.IsNullOrEmpty(mission.RequestedCaptainId) && (IntegrationBarrier.IsEscalatedRework(mission)
@@ -169,6 +170,7 @@ namespace Armada.Core.Services
             if (context.InactiveRequestedCaptain && (!context.UsageFallbackAuthorized || captain.Id == mission.RequestedCaptainId)) return Failure("RequestedCaptainInactive", "requested captain is inactive; enable Active before assigning new work");
             if (!captain.Active) return Failure("CaptainInactive", "inactive; enable Active before assigning new work");
             if (context.ExcludedAuthors.Contains(captain.Id)) return Failure("ReviewAuthorExcluded", "authored an earlier stage");
+            if (context.StageExclusions.TryGetValue(captain.Id, out string? rerouteReason)) return Failure("StageRerouted", "this stage was rerouted away from it (" + rerouteReason + ")");
             if (!CaptainVisibleToMission(captain, mission)) return Failure("CaptainScopeMismatch", "belongs to another tenant or user");
             if (captain.QuarantineUntilUtc.HasValue && captain.QuarantineUntilUtc > DateTime.UtcNow) return Failure(UsageQuotaHold.IsQuotaOwned(captain.QuarantineReason) ? "AccountQuotaExhausted" : "CaptainQuarantined", "quarantined");
             if (!String.IsNullOrEmpty(captain.LoginId) && context.LoginFacts.TryGetValue(captain.LoginId, out RuntimeLoginRoutingFact? login))
@@ -534,17 +536,9 @@ namespace Armada.Core.Services
             return VesselAdmission.EvaluateSnapshots(mission, vessel, missions);
         }
 
-        internal async Task<Persona?> ReadPersonaByNameAsync(string? tenantId, string personaName, CancellationToken token, string? userId = null)
+        internal Task<Persona?> ReadPersonaByNameAsync(string? tenantId, string personaName, CancellationToken token, string? userId = null)
         {
-            if (!String.IsNullOrEmpty(tenantId))
-            {
-                Persona? scoped = await _Database.Personas.ReadByNameAsync(tenantId, personaName, token).ConfigureAwait(false);
-                if (scoped != null && (scoped.UserId == null || scoped.UserId == userId || scoped.Scope == Armada.Core.Enums.ScopeEnum.TenantWide)) return scoped;
-            }
-
-            Persona? shared = await _Database.Personas.ReadByNameAsync(personaName, token).ConfigureAwait(false);
-            return shared != null && shared.TenantId == tenantId &&
-                (shared.UserId == null || shared.UserId == userId || shared.Scope == Armada.Core.Enums.ScopeEnum.TenantWide) ? shared : null;
+            return PersonaScopeLookup.ReadAsync(_Database, tenantId, personaName, userId, token);
         }
 
         internal async Task<List<CaptainAssignmentOverride>> ReadVoyageCaptainOverridesAsync(string? voyageId, CancellationToken token)
@@ -685,6 +679,37 @@ namespace Armada.Core.Services
             if (reason == UsageSelectionReasonCodes.HarborLacksRuntimeLogins)
                 return "login " + login.Label + " is on Harbor " + (login.HarborId ?? "(unknown)") + ", which does not support runtime logins; update the Harbor";
             return "login " + login.Label + " is " + (login.Exists ? login.Status.ToString().ToLowerInvariant() : "missing") + "; sign in again or verify it";
+        }
+
+        internal async Task<StageRerouteOptions> EvaluateRerouteAsync(Mission mission, string slowCaptainId, CancellationToken token)
+        {
+            if (mission == null) throw new ArgumentNullException(nameof(mission));
+            if (String.IsNullOrEmpty(slowCaptainId)) throw new ArgumentNullException(nameof(slowCaptainId));
+            StageRerouteOptions options = new StageRerouteOptions();
+            options.Strict = await HasStrictCaptainOverrideAsync(mission, token).ConfigureAwait(false);
+            if (options.Strict) return options;
+
+            // The stage as it would be routed after a reroute: not pinned to the slow captain, which is excluded.
+            Mission view = mission.AdmissionView();
+            if (String.Equals(view.RequestedCaptainId, slowCaptainId, StringComparison.Ordinal)) view.RequestedCaptainId = null;
+            CaptainEligibilityContext context = await BuildCaptainEligibilityContextAsync(view, token).ConfigureAwait(false);
+            context.StageExclusions[slowCaptainId] = "slow";
+            foreach (Captain candidate in await _Context.MissionDispatchPass.PassCaptainsAsync(token).ConfigureAwait(false))
+            {
+                if (String.Equals(candidate.Id, slowCaptainId, StringComparison.Ordinal)) continue;
+                if (EvaluateCaptainIneligibility(candidate, view, context) != null) continue;
+                options.AlternativeEligible = true;
+                options.AlternativeCaptainName = candidate.Name;
+                break;
+            }
+            return options;
+        }
+
+        private async Task AddStageExclusionsAsync(CaptainEligibilityContext context, Mission mission, CancellationToken token)
+        {
+            if (mission.StageReroutes <= 0 || String.IsNullOrEmpty(mission.Id)) return;
+            foreach (MissionCaptainExclusion exclusion in await _Database.Missions.ReadCaptainExclusionsAsync(mission.Id, token).ConfigureAwait(false))
+                context.StageExclusions[exclusion.CaptainId] = exclusion.Reason ?? "slow";
         }
 
         private async Task<HashSet<string>> ReviewAuthorCaptainIdsAsync(Mission mission, CancellationToken token)

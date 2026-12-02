@@ -2711,6 +2711,14 @@
     },
     {
       "kind": "api",
+      "key": "getCaptainFirstResponse",
+      "status": "implemented",
+      "tui": "ArmadaClient.Captains.GetFirstResponseAsync",
+      "workstream": "R17-4.8",
+      "notes": "Observed first response (display only); the TUI captain form shows the stage time fields"
+    },
+    {
+      "kind": "api",
       "key": "getCaptainLog",
       "status": "implemented",
       "tui": "ArmadaClient.Captains.GetLogAsync",
@@ -3068,6 +3076,14 @@
       "tui": "ArmadaClient.ModelEndpoints.GetAsync",
       "workstream": "W0.2",
       "notes": "Model endpoints (embedding/inference)"
+    },
+    {
+      "kind": "api",
+      "key": "getModelEndpointFirstResponse",
+      "status": "implemented",
+      "tui": "ArmadaClient.ModelEndpoints.GetFirstResponseAsync",
+      "workstream": "R17-4.8",
+      "notes": "Observed first response (display only); the TUI captain form shows the stage time fields"
     },
     {
       "kind": "api",

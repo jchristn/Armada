@@ -1,4 +1,4 @@
-import type { MissionAttemptHistory, PersonaPriorityPreview, PersonaPriorityPreviewRequest, StageSubmission } from '../types/models';
+import type { FirstResponseObservation, MissionAttemptHistory, PersonaPriorityPreview, PersonaPriorityPreviewRequest, StageSubmission } from '../types/models';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability';
@@ -1263,6 +1263,8 @@ export const deleteObjectiveRefinementSession = (sessionId: string) =>
 export const listCaptains = (params?: { pageNumber?: number; pageSize?: number; filters?: Record<string, string> }) =>
   get<EnumerationResult<Captain>>(`/api/v1/captains${buildQuery(params)}`);
 export const getCaptain = (id: string) => get<Captain>(`/api/v1/captains/${id}`);
+/** Observed time to first response (p50, p95) over the captain's recent stage attempts (1.7.0). Display only. */
+export const getCaptainFirstResponse = (id: string) => get<FirstResponseObservation>(`/api/v1/captains/${id}/first-response`);
 // The runtime tool probe (e.g. Mux) launches the CLI and can take tens of seconds; allow well
 // beyond the default 30s so slow probes resolve instead of aborting and reading as "unknown".
 // Tools come back one page at a time (Tools is an EnumerationResult); the server reuses its probe snapshot for 60
@@ -1904,6 +1906,8 @@ export const enumerateModelEndpoints = (params: { pageNumber?: number; pageSize?
 export const duplicateModelEndpoint = (sourceId: string, data: Partial<ModelEndpoint> & { apiKey?: string | null }) =>
   post<ModelEndpoint>(`/api/v1/model-endpoints/${encodeURIComponent(sourceId)}/duplicate`, data);
 export const getModelEndpoint = (id: string) => get<ModelEndpoint>(`/api/v1/model-endpoints/${encodeURIComponent(id)}`);
+/** Observed time to first response (p50, p95) over the endpoint's recent stage attempts (1.7.0). Display only. */
+export const getModelEndpointFirstResponse = (id: string) => get<FirstResponseObservation>(`/api/v1/model-endpoints/${encodeURIComponent(id)}/first-response`);
 export const createModelEndpoint = (data: Partial<ModelEndpoint> & { apiKey?: string | null }) =>
   post<ModelEndpoint>('/api/v1/model-endpoints', data);
 export const updateModelEndpoint = (id: string, data: Partial<ModelEndpoint> & { apiKey?: string | null }) =>

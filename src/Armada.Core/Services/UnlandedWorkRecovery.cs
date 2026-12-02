@@ -181,6 +181,69 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Decide what an overrunning stage does (R17-4.5, decision D2). <c>WarnOnly</c> keeps it running; <c>Fail</c> fails
+        /// it; <c>RerouteThenEscalate</c> reroutes to another eligible captain, else escalates one tier when the persona
+        /// allows, else holds it for a person. A reroute spends no recovery allowance: its first-response timeouts were
+        /// already counted where they happened, so nothing is counted twice.
+        /// </summary>
+        /// <param name="mission">The stage.</param>
+        /// <param name="settings">Its effective time settings.</param>
+        /// <param name="trigger">What made it overrun.</param>
+        /// <param name="options">Where it could go.</param>
+        /// <param name="canEscalate">Whether an escalation is available (persona allows, a stronger captain exists).</param>
+        /// <param name="utcNow">Current time, for the elapsed time in the reason.</param>
+        /// <returns>The verdict.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when mission, settings or options is null.</exception>
+        public StageOverrunVerdict DecideOverrun(Mission mission, StageTimeSettings settings, StageOverrunTriggerEnum trigger, StageRerouteOptions options, bool canEscalate, DateTime utcNow)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            ArgumentNullException.ThrowIfNull(settings);
+            ArgumentNullException.ThrowIfNull(options);
+            StageOverrunVerdict verdict = new StageOverrunVerdict { Trigger = trigger, Settings = settings, Reason = OverrunReason(mission, settings, trigger, utcNow) };
+            switch (settings.OverrunAction)
+            {
+                case StageOverrunActionEnum.WarnOnly:
+                    verdict.Action = WorkRecoveryActionEnum.NoAction;
+                    break;
+                case StageOverrunActionEnum.Fail:
+                    verdict.Action = WorkRecoveryActionEnum.Fail;
+                    break;
+                default:
+                    if (!options.Strict && options.AlternativeEligible) verdict.Action = WorkRecoveryActionEnum.Reroute;
+                    else if (canEscalate) verdict.Action = WorkRecoveryActionEnum.Escalate;
+                    else verdict.Action = WorkRecoveryActionEnum.HoldForPerson;
+                    break;
+            }
+            return verdict;
+        }
+
+        /// <summary>
+        /// The overrun reason, for example "no first response in 300 s, 2 times" or "over its 20 min budget (Stage) after
+        /// 21 min".
+        /// </summary>
+        /// <param name="mission">The stage.</param>
+        /// <param name="settings">Its effective time settings.</param>
+        /// <param name="trigger">What made it overrun.</param>
+        /// <param name="utcNow">Current time.</param>
+        /// <returns>The reason.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when mission or settings is null.</exception>
+        public string OverrunReason(Mission mission, StageTimeSettings settings, StageOverrunTriggerEnum trigger, DateTime utcNow)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            ArgumentNullException.ThrowIfNull(settings);
+            if (trigger == StageOverrunTriggerEnum.FirstResponse)
+            {
+                int seconds = (settings.FirstResponseTimeoutMs ?? 0) / 1000;
+                int times = Math.Max(mission.FirstResponseTimeouts, 1);
+                return "no first response in " + seconds.ToString(CultureInfo.InvariantCulture) + " s, " + times.ToString(CultureInfo.InvariantCulture)
+                    + (times == 1 ? " time" : " times");
+            }
+            int elapsed = (int)Math.Floor(mission.StageElapsed(utcNow).TotalMinutes);
+            return "over its " + (settings.StageBudgetMinutes ?? 0).ToString(CultureInfo.InvariantCulture) + " min budget (" + settings.StageBudgetSource
+                + ") after " + elapsed.ToString(CultureInfo.InvariantCulture) + " min";
+        }
+
+        /// <summary>
         /// The mission's recoveries for every cause other than one, for example "Admiral restarts: 1 of 5.", or empty.
         /// </summary>
         /// <param name="mission">The mission.</param>

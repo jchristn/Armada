@@ -60,6 +60,16 @@ namespace Armada.Core.Database.Interfaces
         Task<int> CountByMissionAsync(string missionId, CancellationToken token = default);
 
         /// <summary>
+        /// The most recent first-response times, newest first, for a captain or a model endpoint (R17-4.7).
+        /// </summary>
+        /// <param name="captainId">Captain, or null to read by endpoint.</param>
+        /// <param name="modelEndpointId">Model endpoint, used when captainId is null.</param>
+        /// <param name="limit">Most samples to read (1 to 1,000).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>First-response times in milliseconds.</returns>
+        Task<List<long>> ReadRecentFirstResponsesAsync(string? captainId, string? modelEndpointId, int limit, CancellationToken token = default);
+
+        /// <summary>
         /// Delete every outcome of a mission (when the mission is purged).
         /// </summary>
         /// <param name="missionId">Mission identifier.</param>

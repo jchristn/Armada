@@ -118,6 +118,16 @@ namespace Armada.Server
             if (update.PriorityAvailability.HasValue) existing.PriorityAvailability = update.PriorityAvailability.Value;
             if (update.PriorityExhaustion.HasValue) existing.PriorityExhaustion = update.PriorityExhaustion.Value;
             if (update.SelectionStrategy.HasValue || update.SelectionStrategyPresent) existing.SelectionStrategy = update.SelectionStrategy;
+            try
+            {
+                if (update.FirstResponseTimeoutMs.HasValue || update.FirstResponseTimeoutMsPresent) existing.FirstResponseTimeoutMs = update.FirstResponseTimeoutMs;
+                if (update.StageBudgetMinutes.HasValue || update.StageBudgetMinutesPresent) existing.StageBudgetMinutes = update.StageBudgetMinutes;
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return PersonaWriteResult.Fail(PersonaWriteStatusEnum.Invalid, "FirstResponseTimeoutMs must be between 1000 and 1800000 and StageBudgetMinutes between 1 and 1440");
+            }
+            if (update.OverrunAction.HasValue || update.OverrunActionPresent) existing.OverrunAction = update.OverrunAction;
             string? routingError = PersonaCaptainPrioritySelector.Validate(existing);
             if (routingError != null) return PersonaWriteResult.Fail(PersonaWriteStatusEnum.Invalid, routingError);
             string? referenceError = await _References.CheckPersonaAsync(ReferenceTenant(caller), existing, token).ConfigureAwait(false);

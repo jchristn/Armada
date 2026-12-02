@@ -1,5 +1,6 @@
 namespace Armada.Core.Models
 {
+    using System;
     using System.Text.Json.Serialization;
     using Armada.Core.Enums;
     using Armada.Core.Services;
@@ -347,9 +348,39 @@ namespace Armada.Core.Models
         /// </summary>
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
 
+        /// <summary>
+        /// First-response timeout for stages run by this captain, in milliseconds (R17-4.1); null inherits the next level.
+        /// Range 1,000 to 1,800,000.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        public int? FirstResponseTimeoutMs
+        {
+            get => _FirstResponseTimeoutMs;
+            set => _FirstResponseTimeoutMs = StageTimeLimits.CheckFirstResponseTimeoutMs(value, nameof(FirstResponseTimeoutMs));
+        }
+
+        /// <summary>
+        /// Wall-clock budget for stages run by this captain, in minutes, counted across relaunches and excluding time spent Pending
+        /// (R17-4.1); null inherits the next level. Range 1 to 1,440.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        public int? StageBudgetMinutes
+        {
+            get => _StageBudgetMinutes;
+            set => _StageBudgetMinutes = StageTimeLimits.CheckStageBudgetMinutes(value, nameof(StageBudgetMinutes));
+        }
+
+        /// <summary>
+        /// What to do when a stage run by this captain exceeds its budget (R17-4.1); null inherits the next level.
+        /// </summary>
+        public StageOverrunActionEnum? OverrunAction { get; set; } = null;
+
         #endregion
 
         #region Private-Members
+
+        private int? _FirstResponseTimeoutMs = null;
+        private int? _StageBudgetMinutes = null;
 
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.CaptainIdPrefix, 24);
         private string _Name = "Captain";

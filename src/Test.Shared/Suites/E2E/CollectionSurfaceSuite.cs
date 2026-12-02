@@ -47,6 +47,8 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/storage"] = "Storage snapshot with host totals; host reports page through GET /api/v1/storage/hosts",
             ["GET /api/v1/backup"] = "Backup archive download",
             ["GET /api/v1/captains/{id}/tools"] = "One captain's tool sources (at most 256) and counts; its tools are one EnumerationResult page (POST .../tools/enumerate twin)",
+            ["GET /api/v1/captains/{id}/first-response"] = "One captain's observed first response (FirstResponseObservation), a single summary of at most FirstResponseObservationWindow attempts",
+            ["GET /api/v1/model-endpoints/{id}/first-response"] = "One model endpoint's observed first response (FirstResponseObservation), a single summary",
             ["GET /api/v1/captains/{id}/log"] = "Log read bounded by lines (1-5000) with offset paging",
             ["GET /api/v1/harbors/{id}/metrics"] = "One Harbor's metrics",
             ["GET /api/v1/missions/{id}/attempts"] = "One mission's attempt history (MissionAttemptHistory), bounded by its recovery and escalation budget",

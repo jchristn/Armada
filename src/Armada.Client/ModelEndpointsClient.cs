@@ -74,6 +74,20 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>getModelEndpointFirstResponse</c>: GET `/api/v1/model-endpoints/${encodeURIComponent(id)}/first-response`,
+        /// the observed time to first response (p50, p95, max) over the endpoint's most recent stage attempts (R17-4.7).
+        /// </summary>
+        /// <param name="id">id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getModelEndpointFirstResponse")]
+        public Task<FirstResponseObservation?> GetFirstResponseAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<FirstResponseObservation>($"/api/v1/model-endpoints/{ArmadaQueryString.Escape(id)}/first-response", null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>createModelEndpoint</c>: POST /api/v1/model-endpoints. The API key is write-only and never returned.
         /// </summary>
         /// <param name="data">Endpoint.</param>

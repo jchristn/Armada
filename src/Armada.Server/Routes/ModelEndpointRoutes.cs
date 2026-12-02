@@ -26,6 +26,11 @@ namespace Armada.Server.Routes
         };
 
         /// <summary>
+        /// Observed time to first response per endpoint (R17-4.7); null hides the route's data (404).
+        /// </summary>
+        public FirstResponseObservationService? FirstResponses { get; set; } = null;
+
+        /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="endpoints">Model endpoint service.</param>
@@ -141,6 +146,29 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns one model endpoint by ID. The API key is never returned.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Model endpoint ID (mep_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<ModelEndpoint>("Model endpoint"))
+                .WithResponse(404, OpenApiResponseMetadata.NotFound())
+                .WithSecurity("ApiKey"));
+
+            app.Get("/api/v1/model-endpoints/{id}/first-response", async (ApiRequest req) =>
+            {
+                AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
+                if (ctx == null) return BuildAuthError(req);
+
+                ModelEndpoint? endpoint = await _Endpoints.ReadAsync(ctx, req.Parameters["id"]).ConfigureAwait(false);
+                if (endpoint == null || FirstResponses == null)
+                {
+                    req.Http.Response.StatusCode = 404;
+                    return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Model endpoint not found" };
+                }
+
+                return await FirstResponses.ObserveEndpointAsync(endpoint.Id).ConfigureAwait(false);
+            },
+            api => api
+                .WithTag("Model Endpoints")
+                .WithSummary("Observed first-response time of a model endpoint")
+                .WithDescription("Returns the observed time to first response (p50, p95, max) over the endpoint's most recent stage attempts (FirstResponseObservationWindow, default 50). Display only: shown next to first-response timeout fields; nothing changes a setting automatically.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Model endpoint ID (mep_ prefix)"))
+                .WithResponse(200, OpenApiJson.For<FirstResponseObservation>("Observed first-response time"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 

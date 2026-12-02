@@ -1451,7 +1451,7 @@ refresh the output heartbeat. A failed stall recovery retains the mission's dock
 (including uncommitted and untracked work); inspect or recover it before explicitly
 reclaiming it. `MaxMissionRuntimeMinutes`, when enabled, remains an independent cap.
 
-Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `IdleCaptainTimeoutSeconds`, `PlanningSessionInactivityTimeoutMinutes`, `PlanningSessionAbandonmentTimeoutMinutes`, `PlanningSessionRetentionDays`, `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxEscalations` (0-5), `MaxModelTimeoutRecoveries` (0-10), `MaxProcessExitRecoveries` (0-10), `MaxAdmiralRestartRecoveries` (1-20), `MaxHostLostRecoveries` (0-10), `EscalateOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (only the members sent change, `Launch` likewise member by member; a sent list or `ApiKeyVariables` map replaces the current one; `ApiKeyVariables` keys are runtime names, returned exactly and accepted in any letter case: `ManagedRoot`, `VerificationEnabled` and `RenewalEnabled` (both default `true`), `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `AdmiralOpensSignInTerminal` (default false), `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400` before anything changes); omitted members keep their current values. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
+Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `IdleCaptainTimeoutSeconds`, `PlanningSessionInactivityTimeoutMinutes`, `PlanningSessionAbandonmentTimeoutMinutes`, `PlanningSessionRetentionDays`, `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxEscalations` (0-5), `MaxModelTimeoutRecoveries` (0-10), `MaxProcessExitRecoveries` (0-10), `MaxAdmiralRestartRecoveries` (1-20), `MaxHostLostRecoveries` (0-10), the 1.7.0 stage time settings `FirstResponseTimeoutMs` (1000 to 1800000, `0` clears it), `StageBudgetMinutes` (1 to 1440, `0` clears it), `StageOverrunAction` (`RerouteThenEscalate` default, `WarnOnly`, `Fail`), `FirstResponseTimeoutsPerOverrun` (1-10, default 2) and `FirstResponseObservationWindow` (5-1000, default 50), `EscalateOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (only the members sent change, `Launch` likewise member by member; a sent list or `ApiKeyVariables` map replaces the current one; `ApiKeyVariables` keys are runtime names, returned exactly and accepted in any letter case: `ManagedRoot`, `VerificationEnabled` and `RenewalEnabled` (both default `true`), `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `AdmiralOpensSignInTerminal` (default false), `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400` before anything changes); omitted members keep their current values. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
 
 Lists in settings are bounded (see [ENUMERATION.md](ENUMERATION.md)): `Import.AllowedRoots`, `Import.ExcludedDirectoryNames`, and `FleetActions.OfflineHarborIds` hold at most 256 entries each, and an update with more is rejected with `400` (`Data.Code` `CollectionLimitExceeded`, `Data.Field` naming the list) before anything is applied. `RepositoryHealth.ScoredCriteria` and `Push.Categories` keep one entry per defined value (duplicates and unknown values are dropped).
 
@@ -4292,6 +4292,25 @@ Get a single captain by ID.
 
 **Response:** `200 OK` - [Captain](#captain), with the `Login` summary when the captain is bound to a runtime login
 **Error:** `404` - Captain not found
+
+---
+
+#### GET /api/v1/captains/{id}/first-response
+
+Observed time to first response of a captain over its most recent stage attempts (1.7.0): the window is
+`FirstResponseObservationWindow` (default 50). Display only: use it to choose a first-response timeout. Armada never
+changes a timeout from it.
+
+**Permission:** Authenticated
+
+**Path Parameters:**
+| Parameter | Description |
+|---|---|
+| `id` | Captain ID (`cpt_` prefix) |
+
+**Response:** `200 OK` - [FirstResponseObservation](#firstresponseobservation): `SubjectId`, `SubjectKind` (`captain`),
+`Window`, `Samples`, `P50Ms`, `P95Ms`, `MaxMs` (null with no samples), `ComputedUtc`
+**Error:** `404` - Captain not found or out of scope
 
 ---
 
@@ -9022,6 +9041,9 @@ Create a new persona.
 | `PriorityExhaustion` | enum | no | Wait (default) or UseEligibleCaptain; ignored by first-priority wait |
 | `EscalationLadder` | object[] | no | Escalation ladder, lowest rung first (at most 256), with the same matcher shape as a priority; defaults empty |
 | `SelectionStrategy` | enum? | no | Selection strategy for this persona's missions (1.6.0): `FirstAvailable`, `MostRemainingAllowance` (Lowest usage, measured per login) or `MostUsedAllowance` (Drain one login first); null uses the server setting |
+| `FirstResponseTimeoutMs` | int? | no | First-response timeout for this persona's stages in milliseconds (1.7.0), 1000 to 1800000; null inherits from the captain, endpoint or server. Out of range is `400` |
+| `StageBudgetMinutes` | int? | no | Run-time budget for this persona's stages in minutes (1.7.0), 1 to 1440, counted across relaunches and not while waiting; null inherits |
+| `OverrunAction` | enum? | no | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0); null inherits (server default `RerouteThenEscalate`) |
 
 Each priority has optional Runtime (AgentRuntimeEnum), Model (exact case-insensitive identifier, maximum 1024 characters), Endpoint (Mux endpoint name, case-insensitive, when Runtime is Mux; exact case-sensitive managed inference endpoint ID matching Captain.ModelEndpointId when Runtime is ApiEndpoint; maximum 1024 characters), MinimumTier (Economy, Standard, Premium), CaptainId (an exact captain, 1.6.0) and LoginId (an exact runtime login, 1.6.0). At least one field is required. Entries combine their fields with AND; array order defines priority. Other runtimes cannot specify Endpoint. For example, `{ "Runtime": "ApiEndpoint", "Endpoint": "mep_your_endpoint" }` restricts the priority to captains bound to that endpoint. Runtime ApiEndpoint without Endpoint preserves the legacy any-API-captain match. Invalid routing returns 400. Persona reads and enumerations return these fields, including an empty CaptainPriorities array for legacy personas.
 
@@ -9079,6 +9101,9 @@ Update an existing persona. Omitted routing fields preserve their stored values;
 | `PriorityExhaustion` | enum? | no | Wait or UseEligibleCaptain; omitted/null preserves |
 | `Scope` | enum? | no | TenantWide or UserSpecific; administrator-only change |
 | `SelectionStrategy` | enum? | no | Selection strategy (1.6.0); omitted keeps it, an explicit `null` returns the persona to the server setting |
+| `FirstResponseTimeoutMs` | int? | no | First-response timeout in milliseconds (1.7.0); omitted keeps it, an explicit `null` clears it |
+| `StageBudgetMinutes` | int? | no | Stage budget in minutes (1.7.0); omitted keeps it, an explicit `null` clears it |
+| `OverrunAction` | enum? | no | Overrun action (1.7.0); omitted keeps it, an explicit `null` clears it |
 
 **Response:** `200 OK` - Persona
 **Errors:** `400` - Invalid routing configuration, an empty `PromptTemplateName`, or a default captain that is not found; `403` - Caller may not edit this persona; `404` - Persona not found
@@ -9198,6 +9223,9 @@ Create a new pipeline with stages.
 | `RequiresReview` | bool | no | Park the stage's mission in `Review` until a reviewer approves it (default: false) |
 | `ReviewDenyAction` | string | no | `RetryStage` (default) or `FailPipeline` when the review is denied |
 | `CaptainTarget` | object | no | [CaptainTarget](#captaintarget) for this stage (1.6.0), for example lowest usage Codex for a Judge. A mission target or voyage assignment for the stage's persona wins over it. An invalid target is `400` on create and update |
+| `FirstResponseTimeoutMs` | int? | no | First-response timeout for this stage in milliseconds (1.7.0), 1000 to 1800000; null inherits from the persona, captain, endpoint (first response only) or server |
+| `StageBudgetMinutes` | int? | no | Run-time budget for this stage in minutes (1.7.0), 1 to 1440; null inherits |
+| `OverrunAction` | enum? | no | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0); null inherits. See [OPERATIONS.md](OPERATIONS.md#stage-time) |
 
 **Response:** `201 Created` - Pipeline
 **Error:** `409 Conflict` - A pipeline with that name already exists (`Data`: [DuplicateEntityErrorDetail](#duplicateentityerrordetail) with `Code` `DuplicateEntity`, `EntityType` `Pipeline`, `Field` `Name`)
@@ -9213,7 +9241,8 @@ curl -X POST http://localhost:7890/api/v1/pipelines \
 #### PUT /api/v1/pipelines/{name}
 
 Update an existing pipeline. A non-empty `Stages` list replaces the stages, but a member a stage omits (`Description`,
-`CaptainTarget`, `IsOptional`, `RequiresReview`, `ReviewDenyAction`) keeps its stored value. Each sent stage is matched
+`CaptainTarget`, `IsOptional`, `RequiresReview`, `ReviewDenyAction`, and the 1.7.0 `FirstResponseTimeoutMs`,
+`StageBudgetMinutes` and `OverrunAction`) keeps its stored value. Each sent stage is matched
 to a stored stage by `Id` when sent, else by `Order` when sent, else by position, and only when the persona is the same,
 so a stage whose persona changed inherits nothing. A sent member always wins; send `"CaptainTarget": null` to clear a
 stage's target and `"Description": ""` to clear its description. The same rule applies to MCP `update_pipeline` and the
@@ -9454,6 +9483,22 @@ Get a single model endpoint by ID.
 | `id` | Model endpoint ID (`mep_` prefix) |
 
 **Response:** `200 OK` - [ModelEndpoint](#modelendpoint)
+**Error:** `404` - Model endpoint not found
+
+---
+
+#### GET /api/v1/model-endpoints/{id}/first-response
+
+Observed time to first response of a model endpoint over the most recent stage attempts that ran on it (1.7.0). Display only, like the captain version.
+
+**Permission:** Authenticated
+
+**Path Parameters:**
+| Parameter | Description |
+|---|---|
+| `id` | Model endpoint ID (`mep_` prefix) |
+
+**Response:** `200 OK` - [FirstResponseObservation](#firstresponseobservation) with `SubjectKind` `endpoint`
 **Error:** `404` - Model endpoint not found
 
 ---
@@ -11975,6 +12020,14 @@ An atomic unit of work assigned to a captain.
 | `ReviewRequestedUtc` | datetime? | null | When the mission last entered the review gate |
 | `ReviewDeadlineUtc` | datetime? | null | When a mission parked in `Review` is escalated and its dock and captain freed |
 | `ReviewedUtc` | datetime? | null | When the latest review decision was made |
+| `StageFirstResponseTimeoutMs` | int? | null | First-response timeout copied from the pipeline stage when the mission was created (1.7.0) |
+| `StageBudgetMinutes` | int? | null | Stage budget in minutes copied from the pipeline stage (1.7.0) |
+| `StageOverrunAction` | enum? | null | Overrun action copied from the pipeline stage (1.7.0) |
+| `StageElapsedMs` | long | 0 | Run time the stage has spent in Assigned, InProgress, Testing or Verifying, summed across relaunches (1.7.0); waits do not count |
+| `StageSegmentStartedUtc` | datetime? | null | When the current running segment started; null while the stage is not running |
+| `FirstResponseTimeouts` | int | 0 | First-response timeouts on the current captain since the last reroute (1.7.0) |
+| `StageReroutes` | int | 0 | Times the stage moved to another captain for time (1.7.0); the slow captain is excluded from the stage |
+| `FirstOutputUtc` | datetime? | null | When the current attempt first produced output (1.7.0); server-owned |
 | `AgentOutput` | string? | null | Accumulated agent stdout (architect marker parsing and pipeline handoff) |
 | `AssignmentBlocker` | object? | null | Why a `Pending` mission is still waiting for a captain; computed on single-mission reads, absent otherwise (see [GET /api/v1/missions/{id}](#get-apiv1missionsid)) |
 | `CreatedUtc` | datetime | now | Creation timestamp (UTC) |
@@ -11984,6 +12037,22 @@ An atomic unit of work assigned to a captain.
 | `LastUpdateUtc` | datetime | now | Last update timestamp (UTC) |
 
 ---
+
+#### FirstResponseObservation
+
+Observed time to first response (1.7.0), returned by `GET /api/v1/captains/{id}/first-response` and
+`GET /api/v1/model-endpoints/{id}/first-response`. Display only.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `SubjectId` | string | | Captain (`cpt_`) or model endpoint (`mep_`) ID |
+| `SubjectKind` | string | | `captain` or `endpoint` |
+| `Window` | int | 50 | Most recent attempts read (`FirstResponseObservationWindow`) |
+| `Samples` | int | 0 | Attempts in the window that recorded a first response |
+| `P50Ms` | long? | null | Median first response in milliseconds (nearest rank); null with no samples |
+| `P95Ms` | long? | null | 95th percentile first response in milliseconds (nearest rank) |
+| `MaxMs` | long? | null | Slowest first response in milliseconds |
+| `ComputedUtc` | datetime | | When the observation was computed |
 
 #### Captain
 
@@ -12020,6 +12089,9 @@ A worker AI agent instance executing missions.
 | `SystemInstructions` | string? | null | Per-captain system instructions injected into every mission prompt |
 | `State` | [CaptainStateEnum](#captainstateenum) | `Idle` | Current state |
 | `MaxConcurrency` | int | runtime default | Maximum simultaneous execution assignments, bounded by the server ceiling |
+| `FirstResponseTimeoutMs` | int? | null | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; a stage or persona setting wins over it. On update, omitted keeps it and `null` clears it |
+| `StageBudgetMinutes` | int? | null | Run-time budget for stages this captain runs, in minutes (1.7.0), 1 to 1440 |
+| `OverrunAction` | enum? | null | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0) |
 | `ActiveMissionCount` | int | 0 | Server-owned Assigned/InProgress execution count |
 | `ActiveMissionIds` | string[] | [] | Server-owned execution mission IDs |
 | `CurrentSessionId` | string? | null | Exclusive planning/refinement/analysis owner |
@@ -13777,6 +13849,8 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 459 | DELETE | `/api/v1/battery/packs/{packId}/files` | Delete battery pack file | AdminOnly |
 | 460 | DELETE | `/api/v1/battery/packs/{packId}` | Delete battery pack | AdminOnly |
 | 461 | POST | `/api/v1/battery/packs/{packId}/validate` | Validate battery pack | Authenticated |
+| 462 | GET | `/api/v1/captains/{id}/first-response` | Observed first response of a captain | Authenticated |
+| 463 | GET | `/api/v1/model-endpoints/{id}/first-response` | Observed first response of a model endpoint | Authenticated |
 
 ---
 

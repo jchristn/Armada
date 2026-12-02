@@ -299,6 +299,9 @@ namespace Armada.Core.Services
             };
             if (capture.StartedUtc.HasValue && capture.EndedUtc >= capture.StartedUtc.Value)
                 outcome.DurationMs = (long)(capture.EndedUtc - capture.StartedUtc.Value).TotalMilliseconds;
+            // R17-4.7: the first output this run produced, stamped by the heartbeat write.
+            if (capture.StartedUtc.HasValue && mission.FirstOutputUtc.HasValue && mission.FirstOutputUtc.Value >= capture.StartedUtc.Value)
+                outcome.FirstResponseMs = (long)(mission.FirstOutputUtc.Value - capture.StartedUtc.Value).TotalMilliseconds;
 
             outcome.Attempt = await _Database.StageOutcomes.CountByMissionAsync(mission.Id, token).ConfigureAwait(false) + 1;
 

@@ -439,8 +439,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             using (SqliteCommand cmd = conn.CreateCommand())
             {
                 cmd.Transaction = transaction;
-                cmd.CommandText = @"INSERT INTO pipeline_stages (id, pipeline_id, stage_order, persona_name, is_optional, description, requires_review, review_deny_action)
-                        VALUES (@id, @pipeline_id, @stage_order, @persona_name, @is_optional, @description, @requires_review, @review_deny_action);";
+                cmd.CommandText = @"INSERT INTO pipeline_stages (id, pipeline_id, stage_order, persona_name, is_optional, description, requires_review, review_deny_action, " + Armada.Core.Database.StageTimeColumns.Columns + @")
+                        VALUES (@id, @pipeline_id, @stage_order, @persona_name, @is_optional, @description, @requires_review, @review_deny_action, " + Armada.Core.Database.StageTimeColumns.Values + ");";
                 cmd.Parameters.AddWithValue("@id", stage.Id);
                 cmd.Parameters.AddWithValue("@pipeline_id", (object?)stage.PipelineId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@stage_order", stage.Order);
@@ -449,6 +449,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 cmd.Parameters.AddWithValue("@description", (object?)stage.Description ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@requires_review", stage.RequiresReview ? 1 : 0);
                 cmd.Parameters.AddWithValue("@review_deny_action", stage.ReviewDenyAction.ToString());
+                Armada.Core.Database.StageTimeColumns.AddParameters(cmd, stage.FirstResponseTimeoutMs, stage.StageBudgetMinutes, stage.OverrunAction);
                 await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
             }
             await Armada.Core.Database.CaptainTargetColumns.InsertStageTargetAsync(conn, transaction, stage, token).ConfigureAwait(false);
@@ -526,6 +527,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             }
             catch { }
             stage.CaptainTarget = Armada.Core.Database.CaptainTargetColumns.ReadStageTarget(reader);
+            Armada.Core.Database.StageTimeColumns.ReadStage(reader, stage);
             return stage;
         }
 

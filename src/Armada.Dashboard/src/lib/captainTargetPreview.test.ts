@@ -55,7 +55,7 @@ describe('pipeline stage targets', () => {
     const target = { kind: 'Runtime' as const, runtime: 'Codex', strategy: 'MostRemainingAllowance' as const, strict: true };
     expect(stageFormFromStage(stage('s1', 1, { captainTarget: target })).captainTarget).toEqual(target);
     expect(buildPipelineStagesPayload([{ ...emptyStageForm(), personaName: ' Judge ', captainTarget: target }, emptyStageForm()]))
-      .toEqual([{ personaName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', order: 1, captainTarget: target }]);
+      .toEqual([{ personaName: 'Judge', isOptional: false, description: null, requiresReview: false, reviewDenyAction: 'RetryStage', order: 1, captainTarget: target, firstResponseTimeoutMs: null, stageBudgetMinutes: null, overrunAction: null }]);
   });
 
   it('replaces only one stage target and keeps the order', () => {

@@ -5150,6 +5150,27 @@
                     }
                 },
                 {
+                    "name": "Get Captain First Response",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captains/{{captainId}}/first-response",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captains",
+                                "{{captainId}}",
+                                "first-response"
+                            ]
+                        },
+                        "description": "Observed time to first response (p50, p95, max) over this captain's most recent stage attempts (1.7.0). Display only; use it to choose a first-response timeout."
+                    }
+                },
+                {
                     "name": "Get Captain Tools",
                     "request": {
                         "method": "GET",
@@ -10927,6 +10948,27 @@
                             ]
                         },
                         "description": "Read one model endpoint by ID."
+                    }
+                },
+                {
+                    "name": "Get Model Endpoint First Response",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/model-endpoints/{{modelEndpointId}}/first-response",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "model-endpoints",
+                                "{{modelEndpointId}}",
+                                "first-response"
+                            ]
+                        },
+                        "description": "Observed time to first response (p50, p95, max) over the most recent stage attempts that ran on this endpoint (1.7.0). Display only; nothing changes a timeout automatically."
                     }
                 },
                 {

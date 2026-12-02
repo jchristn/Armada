@@ -987,6 +987,14 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/captains/{id}/first-response",
+   "summary": "Observed first-response time of a captain",
+   "tag": "Captains",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/captains/{id}/log",
    "summary": "Get current log for a captain",
    "tag": "Captains",
@@ -2295,6 +2303,14 @@
    "summary": "Duplicate a model endpoint",
    "tag": "Model Endpoints",
    "requestType": "ModelEndpoint",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/model-endpoints/{id}/first-response",
+   "summary": "Observed first-response time of a model endpoint",
+   "tag": "Model Endpoints",
+   "requestType": "",
    "auth": "Authenticated"
   },
   {

@@ -66,16 +66,24 @@ namespace Armada.Helm.Commands
                 loginId = lookup.Login.Id;
             }
 
-            object body = new
+            StageTimeFlags stageTime = StageTimeFlags.Parse(settings);
+            if (stageTime.Error != null)
             {
-                LoginId = loginId,
-                Name = settings.Name,
-                Runtime = runtime,
-                Active = settings.Active ?? true,
-                ModelEndpointId = runtime == AgentRuntimeEnum.ApiEndpoint ? settings.ModelEndpointId?.Trim() : null,
-                Model = String.IsNullOrWhiteSpace(settings.Model) ? null : settings.Model.Trim(),
-                RuntimeOptionsJson = runtimeOptionsJson
+                HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(stageTime.Error) + "[/]");
+                return 1;
+            }
+
+            Dictionary<string, object?> body = new Dictionary<string, object?>
+            {
+                ["LoginId"] = loginId,
+                ["Name"] = settings.Name,
+                ["Runtime"] = runtime,
+                ["Active"] = settings.Active ?? true,
+                ["ModelEndpointId"] = runtime == AgentRuntimeEnum.ApiEndpoint ? settings.ModelEndpointId?.Trim() : null,
+                ["Model"] = String.IsNullOrWhiteSpace(settings.Model) ? null : settings.Model.Trim(),
+                ["RuntimeOptionsJson"] = runtimeOptionsJson
             };
+            stageTime.ApplyTo(body);
 
             Captain? captain = await PostAsync<Captain>("/api/v1/captains", body).ConfigureAwait(false);
 

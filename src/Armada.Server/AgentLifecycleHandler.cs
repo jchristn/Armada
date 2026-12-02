@@ -795,6 +795,17 @@ namespace Armada.Server
                     environment ??= new Dictionary<string, string>();
                     environment[Armada.Core.Services.PersonaToolScope.EnvironmentVariable] =
                         Armada.Core.Services.PersonaToolScope.Format(Armada.Core.Services.PersonaToolScope.ForPersona(mission.Persona));
+
+                    // R17-4.3: the runtime honors the resolved first-response timeout (stage, persona, captain, endpoint,
+                    // server) rather than reading only the endpoint. Nothing set anywhere adds nothing, as in 1.6.0.
+                    Armada.Core.Models.StageTimeSettings stageTime = await new Armada.Core.Services.StageTimeLookup(_Database, _Settings, _Logging)
+                        .ResolveAsync(mission, captain).ConfigureAwait(false);
+                    if (stageTime.FirstResponseTimeoutMs.HasValue)
+                    {
+                        environment[Armada.Core.Services.StageTimeLookup.FirstResponseTimeoutEnvironmentVariable] =
+                            stageTime.FirstResponseTimeoutMs.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        _Logging.Debug(_Header + "mission " + mission.Id + " stage time: " + stageTime);
+                    }
                 }
 
                 // RS-6.3: name the submit tool this stage calls, so the API endpoint runtime offers it natively (CLI runtimes see

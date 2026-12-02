@@ -156,6 +156,12 @@ namespace Armada.Core.Services
         /// <summary>
         /// The single owner of recovery decisions for interrupted and unlanded work (R17-2.3).
         /// </summary>
+        /// <summary>
+        /// Carries out stage time overruns: budget checks from the health loop, first-response timeouts from process exits
+        /// (R17-4.4, R17-4.5).
+        /// </summary>
+        internal StageOverrunHandler StageOverruns { get; }
+
         internal UnlandedWorkRecovery WorkRecovery { get; }
 
         /// <summary>Shared with the Admiral collaborators.</summary>
@@ -355,6 +361,7 @@ namespace Armada.Core.Services
             CaptainHealth = new AdmiralCaptainHealthCheck(this);
             Recovery = new AdmiralRecoveryPhases(this);
             WorkRecovery = new UnlandedWorkRecovery(_Settings);
+            StageOverruns = new StageOverrunHandler(this);
             if (_Notifications != null)
             {
                 IAdmiralNotifications notifications = _Notifications;

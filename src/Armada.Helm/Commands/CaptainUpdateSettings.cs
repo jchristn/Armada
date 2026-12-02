@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for captain update command.
     /// </summary>
-    public class CaptainUpdateSettings : BaseSettings
+    public class CaptainUpdateSettings : StageTimeFlagSettings
     {
         /// <summary>Whether this captain may accept new work.</summary>
         [Description("Whether the captain may accept new work (true or false)")]

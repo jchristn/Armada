@@ -6,6 +6,8 @@ import { loginIdentity } from '../lib/runtimeLogins';
 import { STRATEGY_TEXT } from '../lib/captainTarget';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import StageTimeFields from '../components/shared/StageTimeFields';
+import { emptyStageTimeForm, STAGE_OVERRUN_ACTION_TEXT, stageTimeFormError, stageTimeFormFrom, stageTimePayload, type StageTimeForm } from '../lib/stageTime';
 import { createPersona, deletePersona, getPersona, getPromptTemplate, listCaptains, listPromptTemplates, resetPromptTemplate, updatePersona, updatePromptTemplate, apiErrorMessage } from '../api/client';
 import { listAll } from '../api/paging';
 import type { Captain, Persona, PromptTemplate } from '../types/models';
@@ -46,6 +48,7 @@ export default function PersonaDetail() {
   // Edit modal
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<{ description: string; promptTemplateName: string; defaultCaptainId: string | null }>({ description: '', promptTemplateName: '', defaultCaptainId: null });
+  const [stageTime, setStageTime] = useState<StageTimeForm>(emptyStageTimeForm());
   const [captains, setCaptains] = useState<Captain[]>([]);
   const loginOptions = useRuntimeLoginOptions();
   const summaryNames = {
@@ -123,6 +126,7 @@ export default function PersonaDetail() {
     if (!persona) return;
     setForm({ description: persona.description ?? '', promptTemplateName: persona.promptTemplateName ?? '', defaultCaptainId: persona.defaultCaptainId ?? null });
     setRouting(personaRoutingForm(persona));
+    setStageTime(stageTimeFormFrom(persona));
     setShowForm(true);
   }
 
@@ -132,7 +136,9 @@ export default function PersonaDetail() {
     try {
       const validation = validatePersonaPriorities(routing.captainPriorities) ?? validatePersonaPriorities(routing.escalationLadder);
       if (validation) throw new Error(t(validation));
-      await updatePersona(persona.name, { description: form.description, promptTemplateName: form.promptTemplateName, defaultCaptainId: form.defaultCaptainId, ...routing });
+      const stageTimeError = stageTimeFormError(stageTime);
+      if (stageTimeError) throw new Error(t(stageTimeError));
+      await updatePersona(persona.name, { description: form.description, promptTemplateName: form.promptTemplateName, defaultCaptainId: form.defaultCaptainId, ...routing, ...stageTimePayload(stageTime) });
       setShowForm(false);
       pushToast('success', t('Persona "{{name}}" saved.', { name: persona.name }));
       load();
@@ -272,6 +278,8 @@ export default function PersonaDetail() {
           </div>
           <PersonaPriorityEditor value={routing} onChange={setRouting} persona={name} />
           <PersonaPriorityEditor value={routing} onChange={setRouting} list="escalationLadder" persona={name} />
+          <h4 style={{ margin: '1rem 0 0.5rem' }}>{t('Stage time')}</h4>
+          <StageTimeFields value={stageTime} onChange={setStageTime} />
         </form>
       </DialogShell>
 
@@ -313,6 +321,13 @@ export default function PersonaDetail() {
         </div>
         <div className="detail-field"><span className="detail-label" title={t('Try lower priorities moves down the list when a priority has no free captain. Wait for the first priority uses only priority 1 and waits for it.')}>{t('When a priority is unavailable')}</span><span>{t(persona.priorityAvailability === 'WaitForFirstPriority' ? 'Wait for the first priority' : 'Try lower priorities')}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('How this persona picks among matching captains. Server setting follows Settings > Usage selection.')}>{t('Selection strategy')}</span><span>{persona.selectionStrategy ? t(STRATEGY_TEXT[persona.selectionStrategy]) : t('Server setting')}</span></div>
+        <div className="detail-field"><span className="detail-label" title={t('Stage time settings for stages this persona runs; a stage setting wins over them.')}>{t('Stage time')}</span><span>{persona.firstResponseTimeoutMs == null && persona.stageBudgetMinutes == null && !persona.overrunAction
+          ? t('Inherit')
+          : [
+              persona.firstResponseTimeoutMs != null ? t('first response {{seconds}} s', { seconds: Math.round(persona.firstResponseTimeoutMs / 1000) }) : null,
+              persona.stageBudgetMinutes != null ? t('budget {{minutes}} min', { minutes: persona.stageBudgetMinutes }) : null,
+              persona.overrunAction ? t(STAGE_OVERRUN_ACTION_TEXT[persona.overrunAction]) : null,
+            ].filter(Boolean).join(', ')}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('Wait keeps the mission Pending until a listed captain is free. Use any eligible captain falls back to normal persona and tier routing.')}>{t('When all priorities are unavailable')}</span><span>{t(persona.priorityAvailability === 'WaitForFirstPriority' || persona.priorityExhaustion !== 'UseEligibleCaptain' ? 'Wait' : 'Use any eligible captain')}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('Built-in personas ship with Armada and cannot be deleted.')}>{t('Built-in')}</span>{persona.isBuiltIn ? <span className="tag built-in" title={t('Ships with Armada. It cannot be deleted.')}>{t('Built-in')}</span> : <span className="text-dim">{t('No')}</span>}</div>
         <div className="detail-field"><span className="detail-label" title={t('Marks the persona as in use or retired. It is a label only: dispatch does not skip inactive personas.')}>{t('Active')}</span><StatusBadge status={persona.active ? 'Active' : 'Inactive'} /></div>

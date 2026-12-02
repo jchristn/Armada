@@ -1245,7 +1245,7 @@ namespace Armada.Server.WebSocket
                     // Same rule as REST: the default captain changes only when data carries it, and null or empty clears it.
                     PersonaUpdateFieldPresence? personaPresence = JsonSerializer.Deserialize<WebSocketDataCommand<PersonaUpdateFieldPresence>>(rawBody, _JsonOptions)?.Data;
                     bool hasDefaultCaptain = personaPresence?.HasDefaultCaptainId ?? false;
-                    update.SelectionStrategyPresent = personaPresence?.HasSelectionStrategy ?? false;
+                    personaPresence?.ApplyTo(update);
                     PersonaWriteResult updated = await _PersonaWrites.UpdateAsync(caller!, command.Id ?? "", update, hasDefaultCaptain).ConfigureAwait(false);
                     if (updated.Status != PersonaWriteStatusEnum.Ok) return PersonaError("update_persona", updated);
                     return new { type = "command.result", action = "update_persona", data = (object)updated.Persona! };

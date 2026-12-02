@@ -64,8 +64,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     {
                         cmd.Connection = conn;
                         cmd.Transaction = transaction;
-                        cmd.CommandText = @"INSERT INTO personas (id, tenant_id, user_id, scope, name, description, prompt_template_name, is_built_in, active, default_captain_id, priority_availability, priority_exhaustion, selection_strategy, created_utc, last_update_utc)
-                            VALUES (@id, @tenant_id, @user_id, @scope, @name, @description, @prompt_template_name, @is_built_in, @active, @default_captain_id, @priority_availability, @priority_exhaustion, @selection_strategy, @created_utc, @last_update_utc);";
+                        cmd.CommandText = @"INSERT INTO personas (id, tenant_id, user_id, scope, name, description, prompt_template_name, is_built_in, active, default_captain_id, priority_availability, priority_exhaustion, selection_strategy, " + Armada.Core.Database.StageTimeColumns.Columns + @", created_utc, last_update_utc)
+                            VALUES (@id, @tenant_id, @user_id, @scope, @name, @description, @prompt_template_name, @is_built_in, @active, @default_captain_id, @priority_availability, @priority_exhaustion, @selection_strategy, " + Armada.Core.Database.StageTimeColumns.Values + @", @created_utc, @last_update_utc);";
                         cmd.Parameters.AddWithValue("@id", persona.Id);
                         cmd.Parameters.AddWithValue("@tenant_id", (object?)persona.TenantId ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@user_id", (object?)persona.UserId ?? DBNull.Value);
@@ -79,6 +79,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         cmd.Parameters.AddWithValue("@priority_availability", persona.PriorityAvailability.ToString());
                         cmd.Parameters.AddWithValue("@priority_exhaustion", persona.PriorityExhaustion.ToString());
                         cmd.Parameters.AddWithValue("@selection_strategy", (object?)persona.SelectionStrategy?.ToString() ?? DBNull.Value);
+                        Armada.Core.Database.StageTimeColumns.AddParameters(cmd, persona.FirstResponseTimeoutMs, persona.StageBudgetMinutes, persona.OverrunAction);
                         PostgresqlCommandHelper.AddDate(cmd, "@created_utc", persona.CreatedUtc);
                         PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", persona.LastUpdateUtc);
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -198,6 +199,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                                 priority_availability = @priority_availability,
                                 priority_exhaustion = @priority_exhaustion,
                                 selection_strategy = @selection_strategy,
+                            " + Armada.Core.Database.StageTimeColumns.Assignments + @",
                             last_update_utc = @last_update_utc
                             WHERE id = @id;";
                         cmd.Parameters.AddWithValue("@id", persona.Id);
@@ -213,6 +215,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         cmd.Parameters.AddWithValue("@priority_availability", persona.PriorityAvailability.ToString());
                         cmd.Parameters.AddWithValue("@priority_exhaustion", persona.PriorityExhaustion.ToString());
                         cmd.Parameters.AddWithValue("@selection_strategy", (object?)persona.SelectionStrategy?.ToString() ?? DBNull.Value);
+                        Armada.Core.Database.StageTimeColumns.AddParameters(cmd, persona.FirstResponseTimeoutMs, persona.StageBudgetMinutes, persona.OverrunAction);
                         PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", persona.LastUpdateUtc);
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }
@@ -413,6 +416,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             persona.SelectionStrategy = Armada.Core.Database.CaptainTargetColumns.ParseEnum<CaptainSelectionStrategyEnum>(Armada.Core.Database.CaptainTargetColumns.Text(reader, "selection_strategy"));
             persona.CreatedUtc = DateTime.SpecifyKind((DateTime)reader["created_utc"], DateTimeKind.Utc);
             persona.LastUpdateUtc = DateTime.SpecifyKind((DateTime)reader["last_update_utc"], DateTimeKind.Utc);
+            Armada.Core.Database.StageTimeColumns.ReadPersona(reader, persona);
             return persona;
         }
 

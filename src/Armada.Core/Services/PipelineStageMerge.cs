@@ -41,6 +41,9 @@ namespace Armada.Core.Services
                 if (!sent.IsOptionalSent) target.IsOptional = match.IsOptional;
                 if (!sent.RequiresReviewSent) target.RequiresReview = match.RequiresReview;
                 if (!sent.ReviewDenyActionSent) target.ReviewDenyAction = match.ReviewDenyAction;
+                if (!sent.FirstResponseTimeoutMsSent) target.FirstResponseTimeoutMs = match.FirstResponseTimeoutMs;
+                if (!sent.StageBudgetMinutesSent) target.StageBudgetMinutes = match.StageBudgetMinutes;
+                if (!sent.OverrunActionSent) target.OverrunAction = match.OverrunAction;
             }
         }
 

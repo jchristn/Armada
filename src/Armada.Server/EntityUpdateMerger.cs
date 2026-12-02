@@ -151,6 +151,10 @@ namespace Armada.Server
             // leaving Custom clears the command; an omitted command in a body that switches into Custom keeps the
             // stored command only when one exists.
             if (!presence.Has(nameof(Captain.UsageCaptureEnabled))) incoming.UsageCaptureEnabled = existing.UsageCaptureEnabled;
+            // R17-4.1: stage time settings change only when the body carries them; an explicit null clears one.
+            if (!presence.Has(nameof(Captain.FirstResponseTimeoutMs))) incoming.FirstResponseTimeoutMs = existing.FirstResponseTimeoutMs;
+            if (!presence.Has(nameof(Captain.StageBudgetMinutes))) incoming.StageBudgetMinutes = existing.StageBudgetMinutes;
+            if (!presence.Has(nameof(Captain.OverrunAction))) incoming.OverrunAction = existing.OverrunAction;
             if (!presence.Has(nameof(Captain.UsageCaptureIntervalSeconds))) incoming.UsageCaptureIntervalSeconds = existing.UsageCaptureIntervalSeconds;
             if (!presence.Has(nameof(Captain.UsageCaptureMode))) incoming.UsageCaptureMode = existing.UsageCaptureMode;
             if (!presence.Has(nameof(Captain.UsageCaptureHarborId))) incoming.UsageCaptureHarborId = existing.UsageCaptureHarborId;

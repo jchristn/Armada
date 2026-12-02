@@ -81,9 +81,39 @@ namespace Armada.Core.Models
         /// </summary>
         public CaptainTarget? CaptainTarget { get; set; } = null;
 
+        /// <summary>
+        /// First-response timeout for stages run by this pipeline stage, in milliseconds (R17-4.1); null inherits the next level.
+        /// Range 1,000 to 1,800,000.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        public int? FirstResponseTimeoutMs
+        {
+            get => _FirstResponseTimeoutMs;
+            set => _FirstResponseTimeoutMs = StageTimeLimits.CheckFirstResponseTimeoutMs(value, nameof(FirstResponseTimeoutMs));
+        }
+
+        /// <summary>
+        /// Wall-clock budget for stages run by this pipeline stage, in minutes, counted across relaunches and excluding time spent Pending
+        /// (R17-4.1); null inherits the next level. Range 1 to 1,440.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        public int? StageBudgetMinutes
+        {
+            get => _StageBudgetMinutes;
+            set => _StageBudgetMinutes = StageTimeLimits.CheckStageBudgetMinutes(value, nameof(StageBudgetMinutes));
+        }
+
+        /// <summary>
+        /// What to do when a stage run by this pipeline stage exceeds its budget (R17-4.1); null inherits the next level.
+        /// </summary>
+        public StageOverrunActionEnum? OverrunAction { get; set; } = null;
+
         #endregion
 
         #region Private-Members
+
+        private int? _FirstResponseTimeoutMs = null;
+        private int? _StageBudgetMinutes = null;
 
         private string _Id = Constants.IdGenerator.GenerateKSortable("pps_", 24);
         private int _Order = 1;

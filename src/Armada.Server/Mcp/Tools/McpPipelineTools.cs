@@ -55,6 +55,9 @@ namespace Armada.Server.Mcp.Tools
                                     description = new { type = "string", description = "Description of what this stage does" },
                                     requiresReview = new { type = "boolean", description = "Whether the stage's mission waits for human review (approve or deny) before the pipeline advances (default false)" },
                                     reviewDenyAction = new { type = "string", description = "What a review denial does: " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>() + " (default RetryStage)" },
+                                    firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for this stage in milliseconds, 1000 to 1800000; omit to inherit from the persona, captain, endpoint or server" },
+                                    stageBudgetMinutes = new { type = "integer", description = "Run-time budget for this stage in minutes, 1 to 1440, counted across relaunches and not while waiting; omit to inherit" },
+                                    overrunAction = new { type = "string", description = "What happens when the stage overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; omit to inherit (server default RerouteThenEscalate)" },
                                     captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this stage, for example kind Runtime, runtime Codex, strategy MostRemainingAllowance for lowest usage Codex. A mission target or voyage assignment wins over it")
                                 },
                                 required = new[] { "personaName" }
@@ -147,6 +150,9 @@ namespace Armada.Server.Mcp.Tools
                                     description = new { type = "string", description = "Description of what this stage does" },
                                     requiresReview = new { type = "boolean", description = "Whether the stage's mission waits for human review (approve or deny) before the pipeline advances (default false)" },
                                     reviewDenyAction = new { type = "string", description = "What a review denial does: " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>() + " (default RetryStage)" },
+                                    firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for this stage in milliseconds, 1000 to 1800000; omit to inherit from the persona, captain, endpoint or server" },
+                                    stageBudgetMinutes = new { type = "integer", description = "Run-time budget for this stage in minutes, 1 to 1440, counted across relaunches and not while waiting; omit to inherit" },
+                                    overrunAction = new { type = "string", description = "What happens when the stage overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; omit to inherit (server default RerouteThenEscalate)" },
                                     captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this stage, for example kind Runtime, runtime Codex, strategy MostRemainingAllowance for lowest usage Codex. A mission target or voyage assignment wins over it")
                                 },
                                 required = new[] { "personaName" }
@@ -244,6 +250,9 @@ namespace Armada.Server.Mcp.Tools
             presence.IsOptionalSent = args.IsOptional.HasValue;
             presence.RequiresReviewSent = args.RequiresReview.HasValue;
             presence.ReviewDenyActionSent = !String.IsNullOrWhiteSpace(args.ReviewDenyAction);
+            presence.FirstResponseTimeoutMsSent = args.FirstResponseTimeoutMs.HasValue;
+            presence.StageBudgetMinutesSent = args.StageBudgetMinutes.HasValue;
+            presence.OverrunActionSent = !String.IsNullOrWhiteSpace(args.OverrunAction);
             return presence;
         }
 
@@ -261,6 +270,23 @@ namespace Armada.Server.Mcp.Tools
                     || !Enum.IsDefined(typeof(ReviewDenyActionEnum), denyAction))
                     return "reviewDenyAction for stage " + stageNumber + " must be one of " + McpToolHelpers.EnumNames<ReviewDenyActionEnum>();
                 stage.ReviewDenyAction = denyAction;
+            }
+            if (stageArgs.FirstResponseTimeoutMs.HasValue)
+            {
+                try { stage.FirstResponseTimeoutMs = stageArgs.FirstResponseTimeoutMs.Value; }
+                catch (ArgumentOutOfRangeException) { return "firstResponseTimeoutMs for stage " + stageNumber + " must be between 1000 and 1800000"; }
+            }
+            if (stageArgs.StageBudgetMinutes.HasValue)
+            {
+                try { stage.StageBudgetMinutes = stageArgs.StageBudgetMinutes.Value; }
+                catch (ArgumentOutOfRangeException) { return "stageBudgetMinutes for stage " + stageNumber + " must be between 1 and 1440"; }
+            }
+            if (!String.IsNullOrWhiteSpace(stageArgs.OverrunAction))
+            {
+                if (!Enum.TryParse<StageOverrunActionEnum>(stageArgs.OverrunAction.Trim(), true, out StageOverrunActionEnum overrun)
+                    || !Enum.IsDefined(typeof(StageOverrunActionEnum), overrun))
+                    return "overrunAction for stage " + stageNumber + " must be one of " + McpToolHelpers.EnumNames<StageOverrunActionEnum>();
+                stage.OverrunAction = overrun;
             }
             if (stageArgs.CaptainTarget != null)
             {

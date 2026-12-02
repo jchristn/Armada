@@ -314,6 +314,29 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// Hook for a stage that overran its time (R17-4.5): announced once per stage and action to the mission owner, in
+        /// the escalation category (a reroute or escalation moves the stage to another captain).
+        /// </summary>
+        /// <param name="mission">The stage.</param>
+        /// <param name="title">Short title.</param>
+        /// <param name="body">One sentence with the reason.</param>
+        public void OnStageTimeOverrun(Mission? mission, string title, string body)
+        {
+            if (mission == null || String.IsNullOrEmpty(mission.Id)) return;
+            PushOccurrence occurrence = new PushOccurrence();
+            occurrence.Category = PushCategoryEnum.MissionEscalated;
+            occurrence.Kind = PushNotificationKinds.Escalated;
+            occurrence.Title = title;
+            occurrence.Body = body;
+            occurrence.EntityId = mission.Id;
+            occurrence.TenantId = mission.TenantId;
+            occurrence.OwnerUserId = mission.UserId;
+            occurrence.Url = "/missions/" + mission.Id;
+            if (IsNewState("stage_time:" + mission.Id, title + ":" + mission.StageReroutes.ToString(CultureInfo.InvariantCulture) + ":" + mission.EscalationCount.ToString(CultureInfo.InvariantCulture)))
+                Enqueue(occurrence);
+        }
+
+        /// <summary>
         /// Hook for a recovery incident that used up its rescue budget: announced once per incident to the mission owner
         /// and the tenant's admins.
         /// </summary>

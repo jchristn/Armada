@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import StageTimeFields from '../components/shared/StageTimeFields';
+import { emptyStageTimeForm, STAGE_OVERRUN_ACTION_TEXT } from '../lib/stageTime';
 import { dispatchWarningsFrom } from '../lib/dispatchPreview';
 import DispatchPreview from '../components/blackbox/DispatchWarnings';
 import { createPipeline, getPipeline, updatePipeline, deletePipeline, listPersonas, listVessels, createVoyage, apiErrorMessage, listCaptains, listRuntimeLogins } from '../api/client';
@@ -9,7 +11,7 @@ import CaptainTargetPicker from '../components/targets/CaptainTargetPicker';
 import StageTargetDialog from '../components/targets/StageTargetDialog';
 import { buildCaptainTarget, describeCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
 import { loginIdentity } from '../lib/runtimeLogins';
-import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, stagesWithTarget, type StageForm } from '../lib/pipelineStageTargets';
+import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, stagesWithTarget, type StageForm, pipelineStagesError } from '../lib/pipelineStageTargets';
 import JudgeStrengthField, { JUDGE_STRENGTH_TIP, judgeStrengthLabel } from '../components/pipelines/JudgeStrengthField';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, type ScopeViewer } from '../lib/scoping';
@@ -199,6 +201,8 @@ export default function PipelineDetail() {
     e.preventDefault();
     if (!pipeline) return;
     try {
+      const stagesError = pipelineStagesError(form.stages);
+      if (stagesError) throw new Error(t('Stage {{index}}: {{message}}', { index: stagesError.index, message: t(stagesError.message) }));
       const stagesPayload = buildPipelineStagesPayload(form.stages);
       const payload = { description: form.description || null, stages: stagesPayload, judgeStrength: form.judgeStrength } as unknown as Partial<Pipeline>;
       await updatePipeline(pipeline.name, payload);
@@ -359,6 +363,9 @@ export default function PipelineDetail() {
                   <button type="button" className="btn btn-sm" onClick={() => moveStage(i, 1)} disabled={i === form.stages.length - 1} title={t('Move this stage one place later in the run order.')} style={{ padding: '0.15rem 0.4rem', fontSize: '0.75rem' }}>{'\u25BC'}</button>
                   <span style={{ width: '0.5rem', flexShrink: 0 }} />
                   <button type="button" className="btn btn-sm btn-danger" onClick={() => removeStage(i)} title={t('Remove this stage from the pipeline. Nothing changes until you save.')} style={{ flexShrink: 0 }}>X</button>
+                  <div className="stage-time-row" style={{ flexBasis: '100%' }}>
+                    <StageTimeFields value={stage.stageTime ?? emptyStageTimeForm()} onChange={stageTime => setForm(f => ({ ...f, stages: f.stages.map((s, idx) => idx === i ? { ...s, stageTime } : s) }))} />
+                  </div>
                 </div>
               ))}
               {form.stages.length === 0 && <p className="text-dim">{t('No stages defined.')}</p>}
@@ -496,6 +503,16 @@ export default function PipelineDetail() {
               {
                 key: 'onDeny', label: t('On Deny'), headerTitle: t('What a denied review does: Retry stage reworks the same mission; Fail pipeline fails it and cancels the stages after it.'), cellClassName: 'cell-nowrap',
                 render: (stage) => stage.requiresReview ? <span>{stage.reviewDenyAction === 'FailPipeline' ? t('Fail pipeline') : t('Retry stage')}</span> : <span className="text-dim">-</span>,
+              },
+              {
+                key: 'stageTime', label: t('Stage time'), headerTitle: t('First-response timeout, run-time budget and overrun action of this stage. Inherit uses the persona, captain, endpoint or server setting.'), cellClassName: 'cell-nowrap',
+                render: (stage) => stage.firstResponseTimeoutMs == null && stage.stageBudgetMinutes == null && !stage.overrunAction
+                  ? <span className="text-dim">{t('Inherit')}</span>
+                  : <span>{[
+                      stage.firstResponseTimeoutMs != null ? t('first response {{seconds}} s', { seconds: Math.round(stage.firstResponseTimeoutMs / 1000) }) : null,
+                      stage.stageBudgetMinutes != null ? t('budget {{minutes}} min', { minutes: stage.stageBudgetMinutes }) : null,
+                      stage.overrunAction ? t(STAGE_OVERRUN_ACTION_TEXT[stage.overrunAction]) : null,
+                    ].filter(Boolean).join(', ')}</span>,
               },
               {
                 key: 'description', label: t('Description'), headerTitle: t('What this stage is for. Hover a value for the full text.'), cellClassName: 'text-dim',

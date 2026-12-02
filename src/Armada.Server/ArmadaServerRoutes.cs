@@ -189,7 +189,7 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Model endpoints (embedding/inference)
-            new ModelEndpointRoutes(_Components.ModelEndpointService)
+            new ModelEndpointRoutes(_Components.ModelEndpointService) { FirstResponses = new FirstResponseObservationService(_Components.Database, _Components.Settings) }
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             new MemoryRoutes(new MemoryService(_Components.Database, _Components.Logging))

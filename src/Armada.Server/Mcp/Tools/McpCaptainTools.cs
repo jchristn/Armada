@@ -61,6 +61,31 @@ namespace Armada.Server.Mcp.Tools
                     return (object)captain;
                 });
 
+            if (settings != null)
+            {
+                FirstResponseObservationService firstResponses = new FirstResponseObservationService(database, settings);
+                register(
+                    "get_captain_first_response",
+                    "Observed time to first response (p50, p95, max) of a captain over its most recent stage attempts (default 50). Display only: use it to choose a first-response timeout; nothing changes a setting automatically.",
+                    new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            captainId = new { type = "string", description = "Captain ID (cpt_ prefix)" }
+                        },
+                        required = new[] { "captainId" }
+                    },
+                    async (args) =>
+                    {
+                        AuthContext caller = McpToolHelpers.ResolveCallerContext();
+                        CaptainIdArgs request = JsonSerializer.Deserialize<CaptainIdArgs>(args!.Value, _JsonOptions)!;
+                        Captain? captain = await McpCallerScope.ReadCaptainAsync(database, caller, request.CaptainId).ConfigureAwait(false);
+                        if (captain == null) return (object)McpToolError.NotFound("Captain not found");
+                        return (object)await firstResponses.ObserveCaptainAsync(captain.Id).ConfigureAwait(false);
+                    });
+            }
+
             register(
                 "release_captain",
                 "Lift a captain's quarantine, returning it to the Idle pool so tier selection can hand it work again.",
@@ -159,6 +184,9 @@ namespace Armada.Server.Mcp.Tools
                         muxSystemPromptPath = new { type = "string", description = "Optional Mux system prompt file path" },
                         muxApprovalPolicy = new { type = "string", description = "Optional Mux approval policy override" },
                         maxConcurrency = new { type = "integer", description = "Maximum simultaneous missions, 1..256 and bounded by the server ceiling. Defaults: CLI 1, ApiEndpoint/Mux 4. Lowering does not stop existing work." },
+                        firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for stages this captain runs, in milliseconds, 1000 to 1800000; 0 clears it. A stage or persona setting wins over it; it wins over the endpoint and server" },
+                        stageBudgetMinutes = new { type = "integer", description = "Run-time budget for stages this captain runs, in minutes, 1 to 1440; 0 clears it" },
+                        overrunAction = new { type = "string", description = "What happens when a stage on this captain overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; an empty string clears it" },
                         active = new { type = "boolean", description = "Whether this captain may accept new work. Defaults true on create; omit on update to preserve. Disabling preserves in-flight work." },
                         autoApprove = new { type = "boolean", description = "Whether the CLI captain runs with its auto-approve or permission-bypass flag (default true). False runs it without auto-approve where the runtime supports it (Claude Code acceptEdits, Codex workspace-write sandbox, Gemini auto_edit, Cursor without --force, OpenCode without --auto, Pi without its bash and powershell tools, Mux deny)." }
                     },
@@ -188,6 +216,8 @@ namespace Armada.Server.Mcp.Tools
                         : CaptainConcurrencyDefaults.For(captain.Runtime, settings?.Concurrency);
                     captain.Active = request.Active ?? true;
                     captain.RuntimeOptionsJson = CaptainRuntimeOptions.WithAutoApprove(captain.RuntimeOptionsJson, request.AutoApprove);
+                    string? stageTimeError = ApplyStageTime(captain, request.FirstResponseTimeoutMs, request.StageBudgetMinutes, request.OverrunAction);
+                    if (stageTimeError != null) return (object)McpToolError.InvalidArgument(stageTimeError);
 
                     if (agentLifecycle != null)
                     {
@@ -237,6 +267,9 @@ namespace Armada.Server.Mcp.Tools
                         muxSystemPromptPath = new { type = "string", description = "Optional Mux system prompt file path; empty string clears it" },
                         muxApprovalPolicy = new { type = "string", description = "Optional Mux approval policy override; empty string clears it" },
                         maxConcurrency = new { type = "integer", description = "Maximum simultaneous missions, 1..256 and bounded by the server ceiling. Defaults: CLI 1, ApiEndpoint/Mux 4. Lowering does not stop existing work." },
+                        firstResponseTimeoutMs = new { type = "integer", description = "First-response timeout for stages this captain runs, in milliseconds, 1000 to 1800000; 0 clears it. A stage or persona setting wins over it; it wins over the endpoint and server" },
+                        stageBudgetMinutes = new { type = "integer", description = "Run-time budget for stages this captain runs, in minutes, 1 to 1440; 0 clears it" },
+                        overrunAction = new { type = "string", description = "What happens when a stage on this captain overruns: " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + "; an empty string clears it" },
                         active = new { type = "boolean", description = "Whether this captain may accept new work. Defaults true on create; omit on update to preserve. Disabling preserves in-flight work." },
                         autoApprove = new { type = "boolean", description = "Whether the CLI captain runs with its auto-approve or permission-bypass flag. Omit to keep the current value." }
                     },
@@ -302,6 +335,8 @@ namespace Armada.Server.Mcp.Tools
                         return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(loginEx), RuntimeLoginMismatchException.ErrorCode);
                     }
 
+                    string? updateStageTimeError = ApplyStageTime(captain, request.FirstResponseTimeoutMs, request.StageBudgetMinutes, request.OverrunAction);
+                    if (updateStageTimeError != null) return (object)McpToolError.InvalidArgument(updateStageTimeError);
                     captain.LastUpdateUtc = DateTime.UtcNow;
                     await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(database, captain).ConfigureAwait(false);
                     if (request.MaxConcurrency.HasValue) captain.MaxConcurrency = ConcurrencyClamp.CaptainLimit(request.MaxConcurrency.Value, settings?.Concurrency.MaxCaptainConcurrency ?? 256);
@@ -505,6 +540,43 @@ namespace Armada.Server.Mcp.Tools
             return Enum.TryParse<ReasoningEffortEnum>(value.Trim(), true, out ReasoningEffortEnum parsed)
                 ? parsed
                 : (ReasoningEffortEnum?)null;
+        }
+
+        // R17-4.1: a value sets a stage time setting, 0 (or an empty action) clears it, and an omitted one keeps it.
+        private static string? ApplyStageTime(Captain captain, int? firstResponseTimeoutMs, int? stageBudgetMinutes, string? overrunAction)
+        {
+            try
+            {
+                if (firstResponseTimeoutMs.HasValue) captain.FirstResponseTimeoutMs = firstResponseTimeoutMs.Value == 0 ? null : firstResponseTimeoutMs.Value;
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return "firstResponseTimeoutMs must be 0 (clear) or between 1000 and 1800000";
+            }
+            try
+            {
+                if (stageBudgetMinutes.HasValue) captain.StageBudgetMinutes = stageBudgetMinutes.Value == 0 ? null : stageBudgetMinutes.Value;
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return "stageBudgetMinutes must be 0 (clear) or between 1 and 1440";
+            }
+            if (overrunAction != null)
+            {
+                if (String.IsNullOrWhiteSpace(overrunAction))
+                {
+                    captain.OverrunAction = null;
+                }
+                else if (Enum.TryParse<StageOverrunActionEnum>(overrunAction.Trim(), true, out StageOverrunActionEnum parsed) && Enum.IsDefined(typeof(StageOverrunActionEnum), parsed))
+                {
+                    captain.OverrunAction = parsed;
+                }
+                else
+                {
+                    return "overrunAction must be one of " + McpToolHelpers.EnumNames<StageOverrunActionEnum>() + ", or empty to clear";
+                }
+            }
+            return null;
         }
 
         private static CaptainTierEnum? ParseTier(string? value)

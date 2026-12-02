@@ -58,7 +58,7 @@ namespace Armada.Tui.Screens.Configuration
                 "When the only Judge captain is not stronger than the Worker: Off reviews anyway, Wait blocks until a stronger Judge is available, Proceed and flag reviews and flags the result");
             List<PipelineStage> stages = existing != null ? existing.Stages.OrderBy(s => s.Order).Select(CopyStage).ToList() : new List<PipelineStage>();
             RecordListField<PipelineStage> stageList = form.List<PipelineStage>("Stages", s => Describe(context, s), stages, 7, "a adds a stage; Enter edits; Del removes; Alt+Up/Down reorders.");
-            stageList.Fingerprint = s => s.PersonaName + "|" + s.IsOptional + "|" + s.RequiresReview + "|" + s.ReviewDenyAction + "|" + s.Description;
+            stageList.Fingerprint = s => s.PersonaName + "|" + s.IsOptional + "|" + s.RequiresReview + "|" + s.ReviewDenyAction + "|" + s.Description + "|" + s.FirstResponseTimeoutMs + "|" + s.StageBudgetMinutes + "|" + s.OverrunAction;
             stageList.EmptyText = "No stages defined.";
             stageList.Editor = (stage, done) => EditStage(context, stage, personas, done);
             form.MarkClean();
@@ -134,6 +134,10 @@ namespace Armada.Tui.Screens.Configuration
             target.SetTarget(stage?.CaptainTarget);
             target.LoadCaptains();
             target.LoadLogins();
+            StageTimeInputs stageTime = new StageTimeInputs(context, stage?.FirstResponseTimeoutMs, stage?.StageBudgetMinutes, stage?.OverrunAction);
+            form.View.AddField(StageTimeInputs.FirstResponseLabel, stageTime.FirstResponse, StageTimeInputs.FirstResponseHint);
+            form.View.AddField(StageTimeInputs.BudgetLabel, stageTime.Budget, StageTimeInputs.BudgetHint);
+            form.View.AddField(StageTimeInputs.ActionLabel, stageTime.Action, StageTimeInputs.ActionHint);
             form.MarkClean();
             PipelineStage? result = null;
             return EntityUi.ShowForm(context, stage == null ? "Add Stage" : "Edit Stage", form, "Save", ct =>
@@ -147,6 +151,9 @@ namespace Armada.Tui.Screens.Configuration
                 string? targetError = target.Validate();
                 if (targetError != null) return Task.FromResult<string?>(targetError);
                 s.CaptainTarget = target.Build();
+                s.FirstResponseTimeoutMs = stageTime.FirstResponseTimeoutMs;
+                s.StageBudgetMinutes = stageTime.StageBudgetMinutes;
+                s.OverrunAction = stageTime.OverrunAction;
                 result = s;
                 return Task.FromResult<string?>(null);
             }, () =>
@@ -180,6 +187,9 @@ namespace Armada.Tui.Screens.Configuration
                     copy.RequiresReview = s.RequiresReview;
                     copy.ReviewDenyAction = s.ReviewDenyAction;
                     copy.CaptainTarget = s.CaptainTarget?.Copy();
+                    copy.FirstResponseTimeoutMs = s.FirstResponseTimeoutMs;
+                    copy.StageBudgetMinutes = s.StageBudgetMinutes;
+                    copy.OverrunAction = s.OverrunAction;
                     copy.Order = order++;
                     return copy;
                 }).ToList();
@@ -318,6 +328,9 @@ namespace Armada.Tui.Screens.Configuration
             copy.RequiresReview = s.RequiresReview;
             copy.ReviewDenyAction = s.ReviewDenyAction;
             copy.CaptainTarget = s.CaptainTarget?.Copy();
+            copy.FirstResponseTimeoutMs = s.FirstResponseTimeoutMs;
+            copy.StageBudgetMinutes = s.StageBudgetMinutes;
+            copy.OverrunAction = s.OverrunAction;
             return copy;
         }
 

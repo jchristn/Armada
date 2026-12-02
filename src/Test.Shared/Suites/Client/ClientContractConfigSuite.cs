@@ -207,6 +207,8 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(createdEndpoint.HasApiKey, "api key stored");
                 AssertNull(createdEndpoint.ApiKey, "api key never returned");
                 AssertEqual(endpoint.Name, (await c.ModelEndpoints.GetAsync(createdEndpoint.Id))?.Name, "get endpoint");
+                FirstResponseObservation? endpointFirst = await c.ModelEndpoints.GetFirstResponseAsync(createdEndpoint.Id);
+                AssertEqual("endpoint", endpointFirst?.SubjectKind, "endpoint first response");
                 ModelEndpoint omittedPolicy = new ModelEndpoint { Name = endpoint.Name, Kind = endpoint.Kind, Provider = endpoint.Provider, BaseUrl = endpoint.BaseUrl, Model = endpoint.Model };
                 ModelEndpoint preservedPolicy = (await c.ModelEndpoints.UpdateAsync(createdEndpoint.Id, omittedPolicy))!;
                 AssertEqual(7, preservedPolicy.InferenceOptions.MaxIterations, "SDK omitted policy is preserved");

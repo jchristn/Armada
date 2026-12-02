@@ -329,6 +329,14 @@ namespace Armada.Core.Services
                     return;
                 }
 
+                // R17-4.4: a stage that used its budget is handled by the overrun action before stall detection.
+                StageTimeSettings? stageTime = null;
+                if (mission != null)
+                {
+                    stageTime = await _Admiral.StageOverruns.ResolveAsync(captain, mission, token).ConfigureAwait(false);
+                    if (await _Admiral.StageOverruns.CheckBudgetAsync(captain, mission, stageTime, token).ConfigureAwait(false)) return;
+                }
+
                 // Check for stall (no output for too long). Until the mission's first output the first-output time
                 // applies instead of the stall threshold.
                 DateTime? outputHeartbeat = captain.LastHeartbeatUtc ?? mission?.StartedUtc;
@@ -339,6 +347,14 @@ namespace Armada.Core.Services
                     DateTime? toolStarted = processId.HasValue ? _Processes?.GetToolWaitStartedUtc(processId.Value) : null;
                     bool awaitingFirstOutput = timeouts.FirstOutputMinutes != timeouts.StallThresholdMinutes && AwaitingFirstOutput(mission);
                     int stallMinutes = awaitingFirstOutput ? timeouts.FirstOutputMinutes : timeouts.StallThresholdMinutes;
+                    // R17-4.5: an API captain enforces its own first-response timeout and reports it; the stall path waits
+                    // past it, so one slow first response is not also counted as a model timeout.
+                    int firstResponseMinutes = StageOverrunHandler.FirstResponseWaitMinutes(captain, stageTime);
+                    if (AwaitingFirstOutput(mission) && firstResponseMinutes > stallMinutes)
+                    {
+                        awaitingFirstOutput = true;
+                        stallMinutes = firstResponseMinutes;
+                    }
                     if (RuntimeToolWaitTracker.IsStalled(nowUtc, outputHeartbeat, toolStarted,
                         stallMinutes, timeouts.ToolWaitHardLimitMinutes))
                     {
@@ -567,6 +583,12 @@ namespace Armada.Core.Services
             if (purpose == CaptainStopPurposeEnum.MaxRuntime)
             {
                 if (mission != null) await FailMaxRuntimeAsync(captain, mission, token).ConfigureAwait(false);
+                return;
+            }
+
+            if (purpose == CaptainStopPurposeEnum.StageOverrun)
+            {
+                if (mission != null) await _Admiral.StageOverruns.ContinueAfterConfirmedStopAsync(captain, mission, token).ConfigureAwait(false);
                 return;
             }
 

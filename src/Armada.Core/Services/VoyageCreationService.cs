@@ -415,6 +415,9 @@ namespace Armada.Core.Services
                         {
                             mission.RequiresReview = stage.RequiresReview;
                             mission.ReviewDenyAction = stage.ReviewDenyAction;
+                            mission.StageFirstResponseTimeoutMs = stage.FirstResponseTimeoutMs;
+                            mission.StageBudgetMinutes = stage.StageBudgetMinutes;
+                            mission.StageOverrunAction = stage.OverrunAction;
                         }
 
                         // A requested captain or captain target applies to the first stage only; later stages are routed by

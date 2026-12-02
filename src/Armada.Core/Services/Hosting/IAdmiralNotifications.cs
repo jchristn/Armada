@@ -29,5 +29,16 @@ namespace Armada.Core.Services.Hosting
         /// </summary>
         /// <param name="evt">The event.</param>
         void ConcurrencyEventRecorded(ArmadaEvent evt);
+
+        /// <summary>
+        /// Called after a stage overran its time and its event was recorded (R17-4.5): rerouted, escalated, held for a
+        /// person, failed, or only warned. The default does nothing.
+        /// </summary>
+        /// <param name="mission">The stage.</param>
+        /// <param name="title">Short title, for example "Stage rerouted".</param>
+        /// <param name="body">One sentence with the reason.</param>
+        void StageTimeOverrun(Mission mission, string title, string body)
+        {
+        }
     }
 }

@@ -174,7 +174,7 @@ namespace Armada.Server.Routes
                 // does not show the default captain (the Personas list) leaves it unchanged.
                 PersonaUpdateFieldPresence presence = PersonaUpdateFieldPresence.FromJson(req.Http.Request.DataAsString, _jsonOptions);
                 bool hasDefaultCaptain = presence.HasDefaultCaptainId;
-                body.SelectionStrategyPresent = presence.HasSelectionStrategy;
+                presence.ApplyTo(body);
                 PersonaWriteResult updated = await _writes.UpdateAsync(ctx, name, body, hasDefaultCaptain).ConfigureAwait(false);
                 if (updated.Status != PersonaWriteStatusEnum.Ok) return Failure(req, updated);
                 return (object)updated.Persona!;

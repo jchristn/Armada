@@ -24,6 +24,41 @@ namespace Armada.Server
         [System.Text.Json.Serialization.JsonIgnore]
         public bool HasSelectionStrategy { get; private set; } = false;
 
+        /// <summary>First-response timeout (presence only); an explicit null clears it.</summary>
+        public object? FirstResponseTimeoutMs { get => null; set => HasFirstResponseTimeoutMs = true; }
+
+        /// <summary>Whether the body carried FirstResponseTimeoutMs (including an explicit null).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool HasFirstResponseTimeoutMs { get; private set; } = false;
+
+        /// <summary>Stage budget (presence only); an explicit null clears it.</summary>
+        public object? StageBudgetMinutes { get => null; set => HasStageBudgetMinutes = true; }
+
+        /// <summary>Whether the body carried StageBudgetMinutes (including an explicit null).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool HasStageBudgetMinutes { get; private set; } = false;
+
+        /// <summary>Overrun action (presence only); an explicit null clears it.</summary>
+        public object? OverrunAction { get => null; set => HasOverrunAction = true; }
+
+        /// <summary>Whether the body carried OverrunAction (including an explicit null).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool HasOverrunAction { get; private set; } = false;
+
+        /// <summary>
+        /// Mark on an update which nullable fields the body carried, so an explicit null clears them.
+        /// </summary>
+        /// <param name="update">The update request.</param>
+        /// <exception cref="ArgumentNullException">Thrown when update is null.</exception>
+        public void ApplyTo(PersonaUpdateRequest update)
+        {
+            if (update == null) throw new ArgumentNullException(nameof(update));
+            update.SelectionStrategyPresent = HasSelectionStrategy;
+            update.FirstResponseTimeoutMsPresent = HasFirstResponseTimeoutMs;
+            update.StageBudgetMinutesPresent = HasStageBudgetMinutes;
+            update.OverrunActionPresent = HasOverrunAction;
+        }
+
         /// <summary>
         /// Read which persona fields a JSON body carries.
         /// </summary>

@@ -300,13 +300,36 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Connection = conn;
                     // R17-1.6: a heartbeat is not a change. last_update_utc is the mission's optimistic version (claims and
                     // checked transitions compare it), so only the heartbeat column moves.
-                    cmd.CommandText = "UPDATE missions SET last_heartbeat_utc = @last_update_utc WHERE id = @id;";
+                    cmd.CommandText = "UPDATE missions SET last_heartbeat_utc = @last_update_utc, first_output_utc = CASE WHEN first_output_utc IS NULL OR (started_utc IS NOT NULL AND first_output_utc < started_utc) THEN @last_update_utc ELSE first_output_utc END WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", id);
                     PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", lastUpdateUtc);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
 
                 await TouchVoyageAsync(conn, voyageId, lastUpdateUtc, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task AddCaptainExclusionAsync(string missionId, string captainId, string? reason, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
+            if (String.IsNullOrEmpty(captainId)) throw new ArgumentNullException(nameof(captainId));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                await Armada.Core.Database.MissionCaptainExclusionStore.AddAsync(conn, false, missionId, captainId, reason, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<List<MissionCaptainExclusion>> ReadCaptainExclusionsAsync(string missionId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await Armada.Core.Database.MissionCaptainExclusionStore.ReadAsync(conn, missionId, token).ConfigureAwait(false);
             }
         }
 
@@ -327,7 +350,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "UPDATE missions SET rescue_of_mission_id = NULL WHERE rescue_of_mission_id = @id AND EXISTS (SELECT 1 FROM (SELECT id FROM missions WHERE id = @id) AS rescue_target); DELETE FROM stage_outcomes WHERE mission_id IN (SELECT id FROM missions WHERE id = @id); DELETE FROM missions WHERE id = @id;";
+                    cmd.CommandText = "UPDATE missions SET rescue_of_mission_id = NULL WHERE rescue_of_mission_id = @id AND EXISTS (SELECT 1 FROM (SELECT id FROM missions WHERE id = @id) AS rescue_target); DELETE FROM stage_outcomes WHERE mission_id IN (SELECT id FROM missions WHERE id = @id); DELETE FROM mission_captain_exclusions WHERE mission_id IN (SELECT id FROM missions WHERE id = @id); DELETE FROM missions WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", id);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
@@ -677,7 +700,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "UPDATE missions SET rescue_of_mission_id = NULL WHERE rescue_of_mission_id = @id AND EXISTS (SELECT 1 FROM (SELECT id FROM missions WHERE tenant_id = @tenantId AND id = @id) AS rescue_target); DELETE FROM stage_outcomes WHERE mission_id IN (SELECT id FROM missions WHERE tenant_id = @tenantId AND id = @id); DELETE FROM missions WHERE tenant_id = @tenantId AND id = @id;";
+                    cmd.CommandText = "UPDATE missions SET rescue_of_mission_id = NULL WHERE rescue_of_mission_id = @id AND EXISTS (SELECT 1 FROM (SELECT id FROM missions WHERE tenant_id = @tenantId AND id = @id) AS rescue_target); DELETE FROM stage_outcomes WHERE mission_id IN (SELECT id FROM missions WHERE tenant_id = @tenantId AND id = @id); DELETE FROM mission_captain_exclusions WHERE mission_id IN (SELECT id FROM missions WHERE tenant_id = @tenantId AND id = @id); DELETE FROM missions WHERE tenant_id = @tenantId AND id = @id;";
                     cmd.Parameters.AddWithValue("@tenantId", tenantId);
                     cmd.Parameters.AddWithValue("@id", id);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -904,7 +927,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "UPDATE missions SET rescue_of_mission_id = NULL WHERE rescue_of_mission_id = @id AND EXISTS (SELECT 1 FROM (SELECT id FROM missions WHERE tenant_id = @tenantId AND user_id = @userId AND id = @id) AS rescue_target); DELETE FROM stage_outcomes WHERE mission_id IN (SELECT id FROM missions WHERE tenant_id = @tenantId AND user_id = @userId AND id = @id); DELETE FROM missions WHERE tenant_id = @tenantId AND user_id = @userId AND id = @id;";
+                    cmd.CommandText = "UPDATE missions SET rescue_of_mission_id = NULL WHERE rescue_of_mission_id = @id AND EXISTS (SELECT 1 FROM (SELECT id FROM missions WHERE tenant_id = @tenantId AND user_id = @userId AND id = @id) AS rescue_target); DELETE FROM stage_outcomes WHERE mission_id IN (SELECT id FROM missions WHERE tenant_id = @tenantId AND user_id = @userId AND id = @id); DELETE FROM mission_captain_exclusions WHERE mission_id IN (SELECT id FROM missions WHERE tenant_id = @tenantId AND user_id = @userId AND id = @id); DELETE FROM missions WHERE tenant_id = @tenantId AND user_id = @userId AND id = @id;";
                     cmd.Parameters.AddWithValue("@tenantId", tenantId);
                     cmd.Parameters.AddWithValue("@userId", userId);
                     cmd.Parameters.AddWithValue("@id", id);
@@ -1136,10 +1159,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 cmd.Connection = conn;
                 cmd.CommandText = @"INSERT INTO missions (id, tenant_id, user_id, voyage_id, vessel_id, captain_id, requested_captain_id, captain_target_kind, captain_target_captain_id, captain_target_login_id, captain_target_runtime, captain_target_model, captain_target_strategy, captain_target_strict, captain_target_source, escalated_from_login_id, assigned_harbor_id, title, description,
                     status, mode, priority, stall_recovery_attempts, parent_mission_id, rescue_of_mission_id, escalation_count, escalated_from_captain_id, escalated_from_model, fan_out_completed_utc, architect_source_mission_id, architect_plan_index, launch_intent_utc, launch_job_id, notes_json, base_branch_name, ready_utc, assigned_utc, owned_paths_json, reads_paths_json, depth, branch_strategy, branch_name, dock_id, process_id,
-                    pr_url, commit_hash, diff_snapshot, agent_output, persona, depends_on_mission_id, failure_reason, failure_kind, last_blackbox_entry_id, start_commit, wait_for_voyage_workers, requires_review, review_deny_action, review_comment, reviewed_by_user_id, review_requested_utc, reviewed_utc, review_deadline_utc, total_runtime_ms, redispatch_attempts, output_repair_attempts, noop_redispatch_attempts, model_timeout_recoveries, process_exit_recoveries, admiral_restart_recoveries, host_lost_recoveries, is_rescue, is_evaluation, worker_envelope_json, rework_round, rework_escalated, tier, created_utc, started_utc, completed_utc, last_update_utc, last_heartbeat_utc)
+                    pr_url, commit_hash, diff_snapshot, agent_output, persona, depends_on_mission_id, failure_reason, failure_kind, last_blackbox_entry_id, start_commit, wait_for_voyage_workers, requires_review, review_deny_action, review_comment, reviewed_by_user_id, review_requested_utc, reviewed_utc, review_deadline_utc, total_runtime_ms, redispatch_attempts, output_repair_attempts, noop_redispatch_attempts, model_timeout_recoveries, process_exit_recoveries, admiral_restart_recoveries, host_lost_recoveries, stage_first_response_timeout_ms, stage_budget_minutes, stage_overrun_action, stage_elapsed_ms, stage_segment_started_utc, first_response_timeouts, stage_reroutes, is_rescue, is_evaluation, worker_envelope_json, rework_round, rework_escalated, tier, created_utc, started_utc, completed_utc, last_update_utc, last_heartbeat_utc)
                     VALUES (@id, @tenant_id, @user_id, @voyage_id, @vessel_id, @captain_id, @requested_captain_id, @captain_target_kind, @captain_target_captain_id, @captain_target_login_id, @captain_target_runtime, @captain_target_model, @captain_target_strategy, @captain_target_strict, @captain_target_source, @escalated_from_login_id, @assigned_harbor_id, @title, @description,
                     @status, @mode, @priority, @stall_recovery_attempts, @parent_mission_id, @rescue_of_mission_id, @escalation_count, @escalated_from_captain_id, @escalated_from_model, @fan_out_completed_utc, @architect_source_mission_id, @architect_plan_index, @launch_intent_utc, @launch_job_id, @notes_json, @base_branch_name, @ready_utc, @assigned_utc, @owned_paths_json, @reads_paths_json, @depth, @branch_strategy, @branch_name, @dock_id, @process_id,
-                    @pr_url, @commit_hash, @diff_snapshot, @agent_output, @persona, @depends_on_mission_id, @failure_reason, @failure_kind, @last_blackbox_entry_id, @start_commit, @wait_for_voyage_workers, @requires_review, @review_deny_action, @review_comment, @reviewed_by_user_id, @review_requested_utc, @reviewed_utc, @review_deadline_utc, @total_runtime_ms, @redispatch_attempts, @output_repair_attempts, @noop_redispatch_attempts, @model_timeout_recoveries, @process_exit_recoveries, @admiral_restart_recoveries, @host_lost_recoveries, @is_rescue, @is_evaluation, @worker_envelope_json, @rework_round, @rework_escalated, @tier, @created_utc, @started_utc, @completed_utc, @last_update_utc, @last_heartbeat_utc);";
+                    @pr_url, @commit_hash, @diff_snapshot, @agent_output, @persona, @depends_on_mission_id, @failure_reason, @failure_kind, @last_blackbox_entry_id, @start_commit, @wait_for_voyage_workers, @requires_review, @review_deny_action, @review_comment, @reviewed_by_user_id, @review_requested_utc, @reviewed_utc, @review_deadline_utc, @total_runtime_ms, @redispatch_attempts, @output_repair_attempts, @noop_redispatch_attempts, @model_timeout_recoveries, @process_exit_recoveries, @admiral_restart_recoveries, @host_lost_recoveries, @stage_first_response_timeout_ms, @stage_budget_minutes, @stage_overrun_action, @stage_elapsed_ms, @stage_segment_started_utc, @first_response_timeouts, @stage_reroutes, @is_rescue, @is_evaluation, @worker_envelope_json, @rework_round, @rework_escalated, @tier, @created_utc, @started_utc, @completed_utc, @last_update_utc, @last_heartbeat_utc);";
                 AddMissionParameters(cmd, mission);
                 PostgresqlCommandHelper.AddDate(cmd, "@last_heartbeat_utc", mission.LastHeartbeatUtc);
                 await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -1192,7 +1215,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     reviewed_by_user_id = @reviewed_by_user_id, review_requested_utc = @review_requested_utc,
                     reviewed_utc = @reviewed_utc, review_deadline_utc = @review_deadline_utc,
                     total_runtime_ms = @total_runtime_ms,
-                    stall_recovery_attempts = @stall_recovery_attempts, redispatch_attempts = @redispatch_attempts, output_repair_attempts = @output_repair_attempts, noop_redispatch_attempts = @noop_redispatch_attempts, model_timeout_recoveries = @model_timeout_recoveries, process_exit_recoveries = @process_exit_recoveries, admiral_restart_recoveries = @admiral_restart_recoveries, host_lost_recoveries = @host_lost_recoveries, is_rescue = @is_rescue, is_evaluation = @is_evaluation, worker_envelope_json = @worker_envelope_json, rework_round = @rework_round, rework_escalated = @rework_escalated, tier = @tier,
+                    stall_recovery_attempts = @stall_recovery_attempts, redispatch_attempts = @redispatch_attempts, output_repair_attempts = @output_repair_attempts, noop_redispatch_attempts = @noop_redispatch_attempts, model_timeout_recoveries = @model_timeout_recoveries, process_exit_recoveries = @process_exit_recoveries, admiral_restart_recoveries = @admiral_restart_recoveries, host_lost_recoveries = @host_lost_recoveries, stage_first_response_timeout_ms = @stage_first_response_timeout_ms, stage_budget_minutes = @stage_budget_minutes, stage_overrun_action = @stage_overrun_action, stage_elapsed_ms = @stage_elapsed_ms, stage_segment_started_utc = @stage_segment_started_utc, first_response_timeouts = @first_response_timeouts, stage_reroutes = @stage_reroutes, is_rescue = @is_rescue, is_evaluation = @is_evaluation, worker_envelope_json = @worker_envelope_json, rework_round = @rework_round, rework_escalated = @rework_escalated, tier = @tier,
                     started_utc = @started_utc, completed_utc = @completed_utc,
                     last_update_utc = @last_update_utc
                     WHERE id = @id" + ExpectedStatusClause(cmd, expectedStatuses) + (expectedLastUpdateUtc.HasValue ? " AND last_update_utc = @expected_last_update_utc" : "") + ";";
@@ -1282,6 +1305,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@process_exit_recoveries", mission.ProcessExitRecoveries);
             cmd.Parameters.AddWithValue("@admiral_restart_recoveries", mission.AdmiralRestartRecoveries);
             cmd.Parameters.AddWithValue("@host_lost_recoveries", mission.HostLostRecoveries);
+            Armada.Core.Database.StageTimeColumns.AddMissionParameters(cmd, mission, false);
             cmd.Parameters.AddWithValue("@is_rescue", mission.IsRescue);
             cmd.Parameters.AddWithValue("@is_evaluation", mission.IsEvaluation);
             cmd.Parameters.AddWithValue("@worker_envelope_json", (object?)Armada.Core.Services.WorkerEnvelopeRules.ToJson(mission.WorkerEnvelope) ?? DBNull.Value);
@@ -1368,6 +1392,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             mission.CaptainId = NullableString(reader["captain_id"]);
             try { mission.RequestedCaptainId = NullableString(reader["requested_captain_id"]); } catch { }
             Armada.Core.Database.CaptainTargetColumns.ReadMission(reader, mission);
+            Armada.Core.Database.StageTimeColumns.ReadMission(reader, mission);
             try { mission.AssignedHarborId = NullableString(reader["assigned_harbor_id"]); } catch { }
             mission.Title = reader["title"].ToString()!;
             mission.Description = NullableString(reader["description"]);

@@ -791,6 +791,7 @@ namespace Armada.Core.Database.Sqlite
             try { captain.UsageCaptureCommand = NullableString(reader["usage_capture_command"]); } catch { }
             captain.UsageCaptureHarborId = NullableString(reader["usage_capture_harbor_id"]);
             try { captain.Active = Convert.ToBoolean(reader["active"]); } catch { }
+            Armada.Core.Database.StageTimeColumns.ReadCaptain(reader, captain);
             return captain;
         }
 
@@ -812,6 +813,7 @@ namespace Armada.Core.Database.Sqlite
             mission.CaptainId = NullableString(reader["captain_id"]);
             try { mission.RequestedCaptainId = NullableString(reader["requested_captain_id"]); } catch { }
             Armada.Core.Database.CaptainTargetColumns.ReadMission(reader, mission);
+            Armada.Core.Database.StageTimeColumns.ReadMission(reader, mission);
             try { mission.AssignedHarborId = NullableString(reader["assigned_harbor_id"]); } catch { }
             mission.Title = reader["title"].ToString()!;
             mission.Description = NullableString(reader["description"]);

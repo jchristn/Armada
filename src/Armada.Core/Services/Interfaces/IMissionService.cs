@@ -223,6 +223,17 @@ namespace Armada.Core.Services.Interfaces
         Task<EscalationChoice?> ChooseEscalationAsync(Mission mission, string? failedCaptainId, CancellationToken token = default);
 
         /// <summary>
+        /// Where an overrunning stage could go (R17-4.5): whether it is strictly pinned, and whether another captain that
+        /// is not excluded could take it under its captain target and persona priorities.
+        /// </summary>
+        /// <param name="mission">The stage.</param>
+        /// <param name="slowCaptainId">The captain it would be rerouted away from.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The options.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when mission or slowCaptainId is null.</exception>
+        Task<StageRerouteOptions> EvaluateRerouteAsync(Mission mission, string slowCaptainId, CancellationToken token = default);
+
+        /// <summary>
         /// Return the mission to Pending pinned to the chosen captain, with an escalation note and the escalation columns
         /// updated. The note carries the previous attempt's memory (RS-5.7): failure kind, black box rule hint, changed
         /// files and output tail, which this method reads from the mission and its dock before clearing them. The caller

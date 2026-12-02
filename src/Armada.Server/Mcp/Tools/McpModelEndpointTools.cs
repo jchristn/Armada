@@ -25,8 +25,34 @@ namespace Armada.Server.Mcp.Tools
         /// </summary>
         /// <param name="register">Tool registration delegate.</param>
         /// <param name="endpoints">Model endpoint service.</param>
-        public static void Register(RegisterToolDelegate register, ModelEndpointService endpoints)
+        /// <param name="firstResponses">Observed first-response time per endpoint (R17-4.7), or null to omit that tool.</param>
+        public static void Register(RegisterToolDelegate register, ModelEndpointService endpoints, FirstResponseObservationService? firstResponses = null)
         {
+            if (firstResponses != null)
+            {
+                register(
+                    "get_model_endpoint_first_response",
+                    "Observed time to first response (p50, p95, max) of a model endpoint over its most recent stage attempts (default 50). Display only: use it to choose a first-response timeout; nothing changes a setting automatically.",
+                    new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            endpointId = new { type = "string", description = "Model endpoint ID (mep_ prefix)" }
+                        },
+                        required = new[] { "endpointId" }
+                    },
+                    async (args) =>
+                    {
+                        ModelEndpointIdArgs request = JsonSerializer.Deserialize<ModelEndpointIdArgs>(args!.Value, _JsonOptions)
+                            ?? throw new InvalidOperationException("Could not deserialize ModelEndpointIdArgs.");
+                        AuthContext auth = McpToolHelpers.ResolveCallerContext();
+                        ModelEndpoint? endpoint = await endpoints.ReadAsync(auth, request.EndpointId).ConfigureAwait(false);
+                        if (endpoint == null) return (object)McpToolError.NotFound("Model endpoint not found");
+                        return (object)await firstResponses.ObserveEndpointAsync(endpoint.Id).ConfigureAwait(false);
+                    });
+            }
+
             register(
                 "get_model_endpoint",
                 "Inspect one managed model endpoint (embedding or inference) by ID. The API key is never returned.",

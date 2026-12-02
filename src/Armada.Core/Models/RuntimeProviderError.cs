@@ -47,6 +47,12 @@ namespace Armada.Core.Models
         /// </summary>
         public string? Reason { get; set; } = null;
 
+        /// <summary>
+        /// True when the model did not begin responding within the run's first-response timeout (R17-4.5); a structured
+        /// fact so the Admiral never matches error text.
+        /// </summary>
+        public bool FirstResponseTimeout { get; set; } = false;
+
         #endregion
 
         #region Public-Methods

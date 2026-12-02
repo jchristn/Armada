@@ -5044,6 +5044,9 @@ Register a new captain (AI agent).
 | `muxMaxTokens` | integer | No | Optional Mux max tokens override (Mux runtime only) |
 | `muxSystemPromptPath` | string | No | Optional Mux system prompt file path (Mux runtime only) |
 | `muxApprovalPolicy` | string | No | Optional Mux approval policy override (Mux runtime only) |
+| `firstResponseTimeoutMs` | integer | No | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; `0` clears it. A stage or persona setting wins over it |
+| `stageBudgetMinutes` | integer | No | Run-time budget for stages this captain runs, in minutes (1.7.0), 1 to 1440; `0` clears it |
+| `overrunAction` | string | No | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0); an empty string clears it. Out of range or unknown values are `InvalidArgument` |
 | `autoApprove` | boolean | No | Whether the CLI captain runs with its auto-approve or permission-bypass flag (default `true`). `false` runs it without auto-approve where the runtime supports it (Claude Code acceptEdits, Codex workspace-write sandbox, Gemini auto_edit, Cursor without --force, OpenCode without --auto, pi --exclude-tools bash,powershell, Mux deny) |
 
 **Response:** [Captain](#captain) object. Invalid or unavailable models are returned as MCP tool errors. A taken name returns `{ "Error": "A captain named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`. The Mux options apply only when `runtime` is `Mux`.
@@ -5102,6 +5105,21 @@ snapshot is reused for 60 seconds so further pages do not probe again; `refresh:
 
 ---
 
+### get_captain_first_response
+
+Observed time to first response (p50, p95, max) of a captain over its most recent stage attempts (1.7.0; the window is
+`FirstResponseObservationWindow`, default 50). Display only: use it to choose a first-response timeout. Armada never
+changes a setting from it. Same as `GET /api/v1/captains/{id}/first-response`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `captainId` | string | Yes | Captain ID (prefix `cpt_`) |
+
+**Response:** `FirstResponseObservation` (`SubjectId`, `SubjectKind`, `Window`, `Samples`, `P50Ms`, `P95Ms`, `MaxMs`,
+`ComputedUtc`), or `NotFound`.
+
+---
+
 ### update_captain
 
 Update a captain's properties (name, runtime, model, tier, personas, Mux options, auto-approve). Operational fields (state, process, mission) are preserved.
@@ -5157,6 +5175,9 @@ Update a captain's properties (name, runtime, model, tier, personas, Mux options
 | `muxSystemPromptPath` | string | No | Optional Mux system prompt file path; empty string clears it (Mux runtime only) |
 | `muxApprovalPolicy` | string | No | Optional Mux approval policy override; empty string clears it (Mux runtime only) |
 | `autoApprove` | boolean | No | Whether the CLI captain runs with its auto-approve or permission-bypass flag. Omit to keep the current value |
+| `firstResponseTimeoutMs` | integer | No | First-response timeout for stages this captain runs, in milliseconds (1.7.0), 1000 to 1800000; omitted keeps it and `0` clears it. A stage or persona setting wins over it |
+| `stageBudgetMinutes` | integer | No | Run-time budget for stages this captain runs, in minutes (1.7.0), 1 to 1440; `0` clears it |
+| `overrunAction` | string | No | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0); an empty string clears it. Out of range or unknown values are `InvalidArgument` |
 
 **Response:** Updated [Captain](#captain) object, or `{ "Error": "Captain not found", "ErrorCode": "NotFound" }`. A taken name returns `{ "Error": "A captain named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`. Invalid or unavailable models are returned as MCP tool errors. The Mux options apply only when the captain's `runtime` is `Mux`.
 
@@ -6883,6 +6904,9 @@ Create a custom persona.
 | `promptTemplateName` | string | Yes | Name of the prompt template to use for this persona |
 | `defaultCaptainId` | string | No | Optional default (preferred) captain id (prefix `cpt_`); must be visible to the caller |
 | `scope` | string | No | `UserSpecific` or `TenantWide`; a regular user always gets `UserSpecific`, an administrator defaults to `TenantWide` |
+| `firstResponseTimeoutMs` | integer | No | First-response timeout for this persona's stages in milliseconds (1.7.0), 1000 to 1800000, or null to inherit |
+| `stageBudgetMinutes` | integer | No | Run-time budget for this persona's stages in minutes (1.7.0), 1 to 1440, or null to inherit |
+| `overrunAction` | string | No | `RerouteThenEscalate`, `WarnOnly` or `Fail` (1.7.0), or null to inherit |
 
 The persona is owned by the caller and is never built in; validation matches `POST /api/v1/personas`.
 
@@ -6955,6 +6979,10 @@ Same rules as `PUT /api/v1/personas/{name}`.
 **1.6.0:** `selectionStrategy` sets the persona's strategy (`FirstAvailable`, `MostRemainingAllowance`,
 `MostUsedAllowance`); omitting it keeps the stored value and an explicit `null` returns the persona to the server
 setting. Priority and ladder rows may match `captainId` and `loginId` (AND with the other fields).
+
+**1.7.0:** `firstResponseTimeoutMs`, `stageBudgetMinutes` and `overrunAction` set the persona's stage time settings;
+omitting one keeps it and an explicit `null` clears it. Out of range is `InvalidArgument`. See
+[OPERATIONS.md](OPERATIONS.md#stage-time).
 
 ---
 
@@ -7031,7 +7059,7 @@ Create a custom pipeline with stages. `stages` holds at most 256 entries (also o
 |---|---|---|---|
 | `name` | string | Yes | Pipeline name |
 | `description` | string | No | Pipeline description |
-| `stages` | array | Yes | Ordered list of pipeline stages, each with `personaName` (required), `isOptional` (optional, default false), `description` (optional), `requiresReview` (optional, default false), and `reviewDenyAction` (optional, `RetryStage` or `FailPipeline`, default `RetryStage`; any other value is `InvalidArgument`) |
+| `stages` | array | Yes | Ordered list of pipeline stages, each with `personaName` (required), `isOptional` (optional, default false), `description` (optional), `requiresReview` (optional, default false), and `reviewDenyAction` (optional, `RetryStage` or `FailPipeline`, default `RetryStage`; any other value is `InvalidArgument`), and the 1.7.0 stage time settings `firstResponseTimeoutMs` (1000 to 1800000), `stageBudgetMinutes` (1 to 1440) and `overrunAction` (`RerouteThenEscalate`, `WarnOnly`, `Fail`), each optional and null to inherit |
 | `judgeStrength` | string | No | Judge strength rule (RS-8.7): `Wait` (the default for a new pipeline), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews. `Wait` holds it with a `judge_strength` blocker until such a captain is free; `ProceedAndFlag` runs the best available Judge and records `mission.judge_strength_exception` |
 
 **Example Input:**
@@ -7082,7 +7110,7 @@ Get a pipeline by name.
 ### update_pipeline
 
 Update pipeline properties and stages. If `stages` is provided, it replaces all existing stages, but a stage argument
-left out (`description`, `captainTarget`, `isOptional`, `requiresReview`, `reviewDenyAction`) keeps the stored value of
+left out (`description`, `captainTarget`, `isOptional`, `requiresReview`, `reviewDenyAction`, `firstResponseTimeoutMs`, `stageBudgetMinutes`, `overrunAction`) keeps the stored value of
 the stage at the same position when its persona is the same. Send `description: ""` to clear a description.
 
 **Input Schema:**
@@ -7180,6 +7208,19 @@ Get details of a specific model endpoint (managed embedding or inference provide
 | `endpointId` | string | Yes | Model endpoint ID (prefix `mep_`) |
 
 **Response:** [ModelEndpoint](#modelendpoint) object, or `{ "Error": "Model endpoint not found", "ErrorCode": "NotFound" }`.
+
+---
+
+### get_model_endpoint_first_response
+
+Observed time to first response (p50, p95, max) over the most recent stage attempts that ran on a model endpoint (1.7.0).
+Display only, like `get_captain_first_response`. Same as `GET /api/v1/model-endpoints/{id}/first-response`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `endpointId` | string | Yes | Model endpoint ID (prefix `mep_`) |
+
+**Response:** `FirstResponseObservation` with `SubjectKind` `endpoint`, or `NotFound`.
 
 ---
 

@@ -120,6 +120,9 @@ namespace Armada.Core.Services
             if (legalFrom.Count == 0) return false;
             MissionStatusEnum previous = mission.Status;
             request.Mutate?.Invoke(mission);
+            long elapsedBefore = mission.StageElapsedMs;
+            DateTime? segmentBefore = mission.StageSegmentStartedUtc;
+            StageBudgetClock.Apply(mission, previous, request.To, DateTime.UtcNow);
             mission.Status = request.To;
 
             bool written;
@@ -133,6 +136,8 @@ namespace Armada.Core.Services
             {
                 // A failed write (for example a transient deadlock the caller retries) leaves the in-memory status as stored.
                 mission.Status = previous;
+                mission.StageElapsedMs = elapsedBefore;
+                mission.StageSegmentStartedUtc = segmentBefore;
                 throw;
             }
             if (!written)
@@ -140,6 +145,8 @@ namespace Armada.Core.Services
                 // Match UpdateAsync: the caller sees the stored status, not the refused one.
                 Mission? stored = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
                 mission.Status = stored?.Status ?? previous;
+                mission.StageElapsedMs = stored?.StageElapsedMs ?? elapsedBefore;
+                mission.StageSegmentStartedUtc = stored != null ? stored.StageSegmentStartedUtc : segmentBefore;
                 if (stored != null) mission.LastUpdateUtc = stored.LastUpdateUtc;
                 return false;
             }

@@ -477,6 +477,10 @@ namespace Armada.Helm
                     .WithDescription("Replace a persona's captain priorities, or set its selection strategy")
                     .WithExample("persona", "priorities", "Worker", "--priority", "login=personal", "--priority", "runtime=ClaudeCode", "--strategy", "lowest-usage")
                     .WithExample("persona", "priorities", "Judge", "--strategy", "server");
+                persona.AddCommand<PersonaStageTimeCommand>("stage-time")
+                    .WithDescription("Show or set a persona's first-response timeout, stage budget and overrun action")
+                    .WithExample("persona", "stage-time", "Worker", "--stage-budget", "30", "--overrun-action", "reroute")
+                    .WithExample("persona", "stage-time", "Worker", "--first-response-timeout", "inherit");
                 persona.AddCommand<PersonaLadderCommand>("ladder")
                     .WithDescription("Show or replace a persona's escalation ladder")
                     .WithExample("persona", "ladder", "Worker", "--rung", "model=qwen3.8,tier=Standard", "--rung", "runtime=ClaudeCode,tier=Premium")
@@ -644,6 +648,10 @@ namespace Armada.Helm
                     .WithExample("pipeline", "stage-target", "Reviewed")
                     .WithExample("pipeline", "stage-target", "Reviewed", "2", "--runtime", "claude", "--strategy", "lowest-usage")
                     .WithExample("pipeline", "stage-target", "Reviewed", "2", "--clear");
+                pipeline.AddCommand<PipelineStageTimeCommand>("stage-time")
+                    .WithDescription("Show a pipeline's stage time settings, or set one stage's first-response timeout, budget and overrun action")
+                    .WithExample("pipeline", "stage-time", "Reviewed")
+                    .WithExample("pipeline", "stage-time", "Reviewed", "2", "--first-response-timeout", "300", "--stage-budget", "20");
             });
 
             config.AddBranch("fleet", fleet =>

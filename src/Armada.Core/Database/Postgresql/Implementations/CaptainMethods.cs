@@ -63,8 +63,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = @"INSERT INTO captains (id, tenant_id, user_id, name, runtime, model, model_endpoint_id, system_instructions, allowed_personas, preferred_persona, runtime_options_json, cli_permission_policy, max_concurrency, current_session_id, state, process_id, recovery_attempts, last_heartbeat_utc, last_process_alive_utc, reasoning_effort, tier, quarantine_until_utc, quarantine_reason, created_utc, last_update_utc, usage_capture_enabled, usage_capture_interval_seconds, usage_capture_mode, usage_capture_command, usage_capture_harbor_id, login_id, active)
-                        VALUES (@id, @tenant_id, @user_id, @name, @runtime, @model, @model_endpoint_id, @system_instructions, @allowed_personas, @preferred_persona, @runtime_options_json, @cli_permission_policy, @max_concurrency, @current_session_id, @state, @process_id, @recovery_attempts, @last_heartbeat_utc, @last_process_alive_utc, @reasoning_effort, @tier, @quarantine_until_utc, @quarantine_reason, @created_utc, @last_update_utc, @usage_capture_enabled, @usage_capture_interval_seconds, @usage_capture_mode, @usage_capture_command, @usage_capture_harbor_id, @login_id, @active);";
+                    cmd.CommandText = @"INSERT INTO captains (id, tenant_id, user_id, name, runtime, model, model_endpoint_id, system_instructions, allowed_personas, preferred_persona, runtime_options_json, cli_permission_policy, max_concurrency, current_session_id, state, process_id, recovery_attempts, last_heartbeat_utc, last_process_alive_utc, reasoning_effort, tier, quarantine_until_utc, quarantine_reason, created_utc, last_update_utc, usage_capture_enabled, usage_capture_interval_seconds, usage_capture_mode, usage_capture_command, usage_capture_harbor_id, login_id, active, " + Armada.Core.Database.StageTimeColumns.Columns + @")
+                        VALUES (@id, @tenant_id, @user_id, @name, @runtime, @model, @model_endpoint_id, @system_instructions, @allowed_personas, @preferred_persona, @runtime_options_json, @cli_permission_policy, @max_concurrency, @current_session_id, @state, @process_id, @recovery_attempts, @last_heartbeat_utc, @last_process_alive_utc, @reasoning_effort, @tier, @quarantine_until_utc, @quarantine_reason, @created_utc, @last_update_utc, @usage_capture_enabled, @usage_capture_interval_seconds, @usage_capture_mode, @usage_capture_command, @usage_capture_harbor_id, @login_id, @active, " + Armada.Core.Database.StageTimeColumns.Values + @");";
                     cmd.Parameters.AddWithValue("@id", captain.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)captain.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)captain.UserId ?? DBNull.Value);
@@ -90,6 +90,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@quarantine_reason", (object?)captain.QuarantineReason ?? DBNull.Value);
                     PostgresqlCommandHelper.AddDate(cmd, "@created_utc", captain.CreatedUtc);
                     PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", captain.LastUpdateUtc);
+                    Armada.Core.Database.StageTimeColumns.AddParameters(cmd, captain.FirstResponseTimeoutMs, captain.StageBudgetMinutes, captain.OverrunAction);
                     cmd.Parameters.AddWithValue("@usage_capture_enabled", (object?)captain.UsageCaptureEnabled ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@usage_capture_interval_seconds", captain.UsageCaptureIntervalSeconds);
                     cmd.Parameters.AddWithValue("@usage_capture_mode", captain.UsageCaptureMode.ToString());
@@ -210,6 +211,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         usage_capture_harbor_id = @usage_capture_harbor_id,
                         login_id = @login_id,
                         active = CASE WHEN @update_active = TRUE THEN @active ELSE active END,
+                        " + Armada.Core.Database.StageTimeColumns.Assignments + @",
                         last_update_utc = @last_update_utc
                         WHERE id = @id AND ((current_session_id IS NULL AND CAST(@current_session_id AS TEXT) IS NULL) OR current_session_id = @current_session_id);";
                     cmd.Parameters.AddWithValue("@id", captain.Id);
@@ -244,6 +246,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@update_active", updateActive);
                     cmd.Parameters.AddWithValue("@update_concurrency", updateConcurrency);
                     PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", captain.LastUpdateUtc);
+                    Armada.Core.Database.StageTimeColumns.AddParameters(cmd, captain.FirstResponseTimeoutMs, captain.StageBudgetMinutes, captain.OverrunAction);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
             }
@@ -1160,6 +1163,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             try { captain.UsageCaptureCommand = NullableString(reader["usage_capture_command"]); } catch { }
             captain.UsageCaptureHarborId = NullableString(reader["usage_capture_harbor_id"]);
             try { captain.Active = Convert.ToBoolean(reader["active"]); } catch { }
+            Armada.Core.Database.StageTimeColumns.ReadCaptain(reader, captain);
             return captain;
         }
 

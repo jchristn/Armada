@@ -390,6 +390,7 @@ namespace Armada.Core.Services
             worker.DependsOnMissionId = architect.Id;
             worker.RequiresReview = template.RequiresReview;
             worker.ReviewDenyAction = template.ReviewDenyAction;
+            worker.CopyStageTimeSettingsFrom(template);
             worker.BranchName = null;
             work.Create(worker);
             await CopyPlaybookSnapshotsAsync(work, template.Id, worker.Id, token).ConfigureAwait(false);
@@ -536,6 +537,7 @@ namespace Armada.Core.Services
                 clonedStage.DependsOnMissionId = newDependency.Id;
                 clonedStage.RequiresReview = templateChild.RequiresReview;
                 clonedStage.ReviewDenyAction = templateChild.ReviewDenyAction;
+                clonedStage.CopyStageTimeSettingsFrom(templateChild);
                 clonedStage.BranchName = null;
                 work.Create(clonedStage);
                 await CopyPlaybookSnapshotsAsync(work, templateChild.Id, clonedStage.Id, token).ConfigureAwait(false);

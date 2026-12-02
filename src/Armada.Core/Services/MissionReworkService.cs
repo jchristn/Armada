@@ -185,6 +185,7 @@ namespace Armada.Core.Services
                 repeated.DependsOnMissionId = reworkParentId;
                 repeated.RequiresReview = original.RequiresReview;
                 repeated.ReviewDenyAction = original.ReviewDenyAction;
+                repeated.CopyStageTimeSettingsFrom(original);
                 chain.Add(repeated);
                 reworkParentId = repeated.Id;
             }
@@ -205,6 +206,7 @@ namespace Armada.Core.Services
             nextJudge.DependsOnMissionId = reworkParentId;
             nextJudge.RequiresReview = judge.RequiresReview;
             nextJudge.ReviewDenyAction = judge.ReviewDenyAction;
+            nextJudge.CopyStageTimeSettingsFrom(judge);
             chain.Add(nextJudge);
 
             // The stages after this reviewer (Recorder, landing) now follow the new one.

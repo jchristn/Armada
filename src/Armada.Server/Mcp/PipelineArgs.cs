@@ -70,5 +70,20 @@ namespace Armada.Server.Mcp
         /// Optional captain target for this stage (1.6.0), for example lowest usage Codex for a Judge stage.
         /// </summary>
         public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; }
+
+        /// <summary>
+        /// First-response timeout for this stage in milliseconds (R17-4.1), or null to inherit.
+        /// </summary>
+        public int? FirstResponseTimeoutMs { get; set; }
+
+        /// <summary>
+        /// Run-time budget for this stage in minutes (R17-4.1), or null to inherit.
+        /// </summary>
+        public int? StageBudgetMinutes { get; set; }
+
+        /// <summary>
+        /// Overrun action for this stage (RerouteThenEscalate, WarnOnly, Fail), or null to inherit.
+        /// </summary>
+        public string? OverrunAction { get; set; }
     }
 }

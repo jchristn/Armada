@@ -120,5 +120,20 @@ namespace Armada.Server.Mcp
         /// </summary>
         public bool? AutoApprove { get; set; }
 
+        /// <summary>
+        /// First-response timeout for stages this captain runs, in milliseconds (R17-4.1), 1000 to 1800000; 0 clears it.
+        /// </summary>
+        public int? FirstResponseTimeoutMs { get; set; }
+
+        /// <summary>
+        /// Run-time budget for stages this captain runs, in minutes (R17-4.1), 1 to 1440; 0 clears it.
+        /// </summary>
+        public int? StageBudgetMinutes { get; set; }
+
+        /// <summary>
+        /// Overrun action for stages this captain runs (RerouteThenEscalate, WarnOnly, Fail); an empty string clears it.
+        /// </summary>
+        public string? OverrunAction { get; set; }
+
     }
 }

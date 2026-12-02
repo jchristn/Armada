@@ -2761,6 +2761,14 @@
     },
     {
       "kind": "api",
+      "key": "getCaptainFirstResponse",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "R17-4.8",
+      "notes": "Stage time settings and the observed first response are edited on the dashboard, TUI, CLI and MCP; the app does not edit captains' stage time"
+    },
+    {
+      "kind": "api",
       "key": "getCaptainLog",
       "status": "implemented",
       "mobile": "src/screens/captains",
@@ -3118,6 +3126,14 @@
       "mobile": "src/screens/configuration/EndpointsTab",
       "workstream": "W4.2",
       "notes": "Model endpoints (embedding/inference)"
+    },
+    {
+      "kind": "api",
+      "key": "getModelEndpointFirstResponse",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "R17-4.8",
+      "notes": "Stage time settings and the observed first response are edited on the dashboard, TUI, CLI and MCP; the app does not edit captains' stage time"
     },
     {
       "kind": "api",

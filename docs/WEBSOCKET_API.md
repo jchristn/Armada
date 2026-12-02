@@ -1347,7 +1347,7 @@ same payload. The generic event types in 1.0 (also listed in [API_SURFACE_1.0.md
 | Event | `event.deleted`, `event.batch_deleted` |
 | Fleet | `fleet.batch_deleted` |
 | Merge queue | `merge.purged`, `merge.batch_purged` |
-| Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
+| Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_escalated_for_time` (see below), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
 | Objective refinement session | `objective-refinement-session.created`, `objective-refinement-session.stopped` |
 | Planning session | `planning-session.created`, `planning-session.stopped` |
 | Signal | `signal.batch_deleted` |
@@ -1383,6 +1383,16 @@ New types may be added in minor releases; clients must ignore types they do not 
 | `data.vesselId` | string \| null | Related vessel |
 | `data.voyageId` | string \| null | Related voyage |
 | `timestamp` | string | ISO 8601 UTC timestamp |
+
+The 1.7.0 stage time events are raised when a stage runs over its budget or keeps missing its first-response timeout:
+`mission.stage_over_budget` (the stage ran over; with `WarnOnly` it continues, once per running segment),
+`mission.stage_rerouted` (the stage moved to another eligible captain and kept its dock and work; the slow captain is
+excluded from the stage) and `mission.stage_escalated_for_time` (no other captain could take it, so it escalated one
+tier). A stage that can do neither is held `Blocked` for a person, which sends `mission.status_changed`. The socket
+message carries the generic fields; the stored event's payload (`GET /api/v1/events/{id}`) is a `StageTimeEventPayload`:
+`Trigger` (`Budget` or `FirstResponse`), `Action`, `Reason`, the effective `FirstResponseTimeoutMs`, `StageBudgetMinutes`
+and `OverrunAction` each with its `*Source` (`Stage`, `Persona`, `Captain`, `Endpoint`, `Server`), `ElapsedMinutes`,
+`FirstResponseTimeouts`, `FromCaptainId`, `FromCaptainName` and `ToCaptainName`.
 
 Some planning and refinement session events (`planning-session.summary.created`, `planning-session.dispatch.created`,
 `planning-session.deleted`, `objective-refinement-session.summary.created`, `objective-refinement-session.applied`,
@@ -1450,7 +1460,7 @@ Commands are sent via the `command` route. Each command returns a `command.resul
 | | `process_merge_queue` | Process the merge queue | - |
 | **Persona** | `get_persona` | Get a persona by name | `id` (persona name) |
 | | `create_persona` | Create a persona; same validation as `POST /api/v1/personas` (`Name` and `PromptTemplateName` required, routing fields and default captain checked) | `data` (Persona object) |
-| | `update_persona` | Update persona properties; same rules as `PUT /api/v1/personas/{name}` (`Description`, `PromptTemplateName`, `DefaultCaptainId`, `CaptainPriorities`, `PriorityAvailability`, `PriorityExhaustion`, `Scope`; an omitted `DefaultCaptainId` is kept and an explicit null clears it) | `id` (persona name), `data` (PersonaUpdateRequest) |
+| | `update_persona` | Update persona properties; same rules as `PUT /api/v1/personas/{name}` (`Description`, `PromptTemplateName`, `DefaultCaptainId`, `CaptainPriorities`, `PriorityAvailability`, `PriorityExhaustion`, `Scope`, `SelectionStrategy`, and the 1.7.0 `FirstResponseTimeoutMs`, `StageBudgetMinutes` and `OverrunAction`; an omitted `DefaultCaptainId` is kept and an explicit null clears it, and the same holds for the nullable routing and stage time fields) | `id` (persona name), `data` (PersonaUpdateRequest) |
 | | `delete_persona` | Delete a custom persona; a built-in persona answers `InvalidArgument` (REST `400`) | `id` (persona name) |
 | **Pipeline** | `get_pipeline` | Get a pipeline by name | `id` (pipeline name) |
 | | `create_pipeline` | Create a pipeline with stages | `data` (Pipeline object with Stages) |

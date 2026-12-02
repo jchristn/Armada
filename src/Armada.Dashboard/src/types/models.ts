@@ -279,6 +279,12 @@ export interface Captain {
   cliPermissionPolicy?: CliPermissionPolicy | null;
   /** Account usage capture switch; absent on older servers means off. */
   usageCaptureEnabled?: boolean | null;
+  /** First-response timeout for stages this captain runs in milliseconds (1.7.0); null inherits from the endpoint or server. */
+  firstResponseTimeoutMs?: number | null;
+  /** Run-time budget for stages this captain runs in minutes (1.7.0), counted across relaunches and not while waiting; null inherits. */
+  stageBudgetMinutes?: number | null;
+  /** What happens when a stage on this captain overruns (1.7.0); null inherits (server default RerouteThenEscalate). */
+  overrunAction?: StageOverrunAction | null;
   /** Requested capture interval in seconds (60..86400, default 300). */
   usageCaptureIntervalSeconds?: number;
   /** Auto, Disabled or Custom. */
@@ -3173,6 +3179,12 @@ export interface Persona {
   priorityExhaustion?: PersonaPriorityExhaustion;
   /** Selection strategy for this persona's missions (1.6.0); null or absent uses the server setting. */
   selectionStrategy?: CaptainSelectionStrategy | null;
+  /** First-response timeout for this persona's stages in milliseconds (1.7.0); null inherits from the captain, endpoint or server. */
+  firstResponseTimeoutMs?: number | null;
+  /** Run-time budget for this persona's stages in minutes (1.7.0), counted across relaunches and not while waiting; null inherits. */
+  stageBudgetMinutes?: number | null;
+  /** What happens when one of its stages overruns (1.7.0); null inherits (server default RerouteThenEscalate). */
+  overrunAction?: StageOverrunAction | null;
   createdUtc: string;
   lastUpdateUtc: string;
 }
@@ -3207,6 +3219,27 @@ export interface PipelineStage {
   reviewDenyAction: 'RetryStage' | 'FailPipeline';
   /** Who runs this stage (1.6.0); a mission target or a voyage assignment for the persona wins over it. */
   captainTarget?: CaptainTarget | null;
+  /** First-response timeout for this stage in milliseconds (1.7.0); null inherits from the persona, captain, endpoint or server. */
+  firstResponseTimeoutMs?: number | null;
+  /** Run-time budget for this stage in minutes (1.7.0), counted across relaunches and not while waiting; null inherits. */
+  stageBudgetMinutes?: number | null;
+  /** What happens when the stage overruns (1.7.0); null inherits (server default RerouteThenEscalate). */
+  overrunAction?: StageOverrunAction | null;
+}
+
+/** What Armada does when a stage exceeds its budget or keeps missing its first-response timeout (1.7.0). */
+export type StageOverrunAction = 'RerouteThenEscalate' | 'WarnOnly' | 'Fail';
+
+/** Observed time to first response of a captain or endpoint over its recent stage attempts (1.7.0). Display only. */
+export interface FirstResponseObservation {
+  subjectId: string;
+  subjectKind: 'captain' | 'endpoint';
+  window: number;
+  samples: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  maxMs: number | null;
+  computedUtc: string;
 }
 
 export type EntityType = 'fleets' | 'vessels' | 'captains' | 'missions' | 'voyages' | 'signals' | 'events' | 'docks' | 'merge-queue' | 'personas' | 'prompt-templates' | 'pipelines' | 'playbooks' | 'releases' | 'environments' | 'deployments' | 'incidents' | 'runbooks';

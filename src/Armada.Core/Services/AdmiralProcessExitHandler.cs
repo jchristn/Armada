@@ -258,6 +258,12 @@ namespace Armada.Core.Services
                     return;
                 }
 
+                // R17-4.5: a missed first response is counted per captain; at the configured count the stage overruns
+                // (reroute, escalate or hold) instead of resuming on the same slow captain.
+                if (mission != null && exitInfo.ProviderError?.FirstResponseTimeout == true
+                    && await _Admiral.StageOverruns.HandleFirstResponseTimeoutAsync(captain, mission, capture, token).ConfigureAwait(false))
+                    return;
+
                 // RS-5.10: RecoveryPolicyEngine decides; this path gathers the facts and carries out the first step it can.
                 string failureReason = exitInfo.Describe();
                 RecoveryPolicy policy = await RecoveryPolicyResolver.ResolveAsync(_Database, _Settings, captain, token).ConfigureAwait(false);

@@ -407,6 +407,10 @@ namespace Armada.Core.Services
             => _Context.MissionEscalationService.ChooseEscalationAsync(mission, failedCaptainId, token);
 
         /// <inheritdoc />
+        public Task<StageRerouteOptions> EvaluateRerouteAsync(Mission mission, string slowCaptainId, CancellationToken token = default)
+            => _Context.MissionCaptainRouter.EvaluateRerouteAsync(mission, slowCaptainId, token);
+
+        /// <inheritdoc />
         public Task<bool> ApplyEscalationAsync(Mission mission, Captain failedCaptain, EscalationChoice choice, EscalationMemory memory, CancellationToken token = default)
             => _Context.MissionEscalationService.ApplyEscalationAsync(mission, failedCaptain, choice, memory, token);
 

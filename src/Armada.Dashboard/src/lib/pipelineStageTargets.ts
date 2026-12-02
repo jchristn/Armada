@@ -3,6 +3,7 @@
  * payload a pipeline update sends. A stage without a target sends `captainTarget: null`, which keeps 1.5.0 routing.
  */
 import type { CaptainTarget, PipelineStage } from '../types/models';
+import { emptyStageTimeForm, stageTimeFormError, stageTimeFormFrom, stageTimePayload, type StageTimeForm } from './stageTime';
 
 export interface StageForm {
   personaName: string;
@@ -11,6 +12,8 @@ export interface StageForm {
   requiresReview: boolean;
   reviewDenyAction: 'RetryStage' | 'FailPipeline';
   captainTarget: CaptainTarget | null;
+  /** Stage time settings (1.7.0); blank fields inherit. A form without it sends none, so the stage inherits. */
+  stageTime?: StageTimeForm;
 }
 
 export function stageFormFromStage(stage: PipelineStage): StageForm {
@@ -21,11 +24,12 @@ export function stageFormFromStage(stage: PipelineStage): StageForm {
     requiresReview: stage.requiresReview,
     reviewDenyAction: stage.reviewDenyAction,
     captainTarget: stage.captainTarget ?? null,
+    stageTime: stageTimeFormFrom(stage),
   };
 }
 
 export function emptyStageForm(): StageForm {
-  return { personaName: '', isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage', captainTarget: null };
+  return { personaName: '', isOptional: false, description: '', requiresReview: false, reviewDenyAction: 'RetryStage', captainTarget: null, stageTime: emptyStageTimeForm() };
 }
 
 /** The stages of a pipeline update: unnamed stages dropped, renumbered from 1, each with its target or null. */
@@ -40,7 +44,18 @@ export function buildPipelineStagesPayload(stages: StageForm[]) {
       reviewDenyAction: s.reviewDenyAction,
       order: i + 1,
       captainTarget: s.captainTarget ?? null,
+      ...(s.stageTime ? stageTimePayload(s.stageTime) : {}),
     }));
+}
+
+/** Why the stages cannot be saved (English, translate with t()), with the 1-based stage number, or null. */
+export function pipelineStagesError(stages: StageForm[]): { index: number; message: string } | null {
+  for (let i = 0; i < stages.length; i++) {
+    const stageTime = stages[i].stageTime;
+    const message = stageTime ? stageTimeFormError(stageTime) : null;
+    if (message) return { index: i + 1, message };
+  }
+  return null;
 }
 
 /** The stages of a saved pipeline with one stage's target replaced (the table's Edit target action). */

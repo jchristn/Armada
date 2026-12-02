@@ -57,6 +57,12 @@ namespace Armada.Server.Hosting
         }
 
         /// <inheritdoc />
+        /// <inheritdoc />
+        public void StageTimeOverrun(Mission mission, string title, string body)
+        {
+            _Push()?.OnStageTimeOverrun(mission, title, body);
+        }
+
         public void ConcurrencyEventRecorded(ArmadaEvent evt)
         {
             if (evt == null) return;

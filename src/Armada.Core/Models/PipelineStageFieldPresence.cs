@@ -31,6 +31,21 @@ namespace Armada.Core.Models
         /// <summary>Review deny action, when sent.</summary>
         public ReviewDenyActionEnum? ReviewDenyAction { get => _ReviewDenyAction; set { _ReviewDenyAction = value; ReviewDenyActionSent = true; } }
 
+        /// <summary>
+        /// First-response timeout in milliseconds as sent, or null.
+        /// </summary>
+        public int? FirstResponseTimeoutMs { get => _FirstResponseTimeoutMs; set { _FirstResponseTimeoutMs = value; FirstResponseTimeoutMsSent = true; } }
+
+        /// <summary>
+        /// Stage budget in minutes as sent, or null.
+        /// </summary>
+        public int? StageBudgetMinutes { get => _StageBudgetMinutes; set { _StageBudgetMinutes = value; StageBudgetMinutesSent = true; } }
+
+        /// <summary>
+        /// Overrun action as sent, or null.
+        /// </summary>
+        public StageOverrunActionEnum? OverrunAction { get => _OverrunAction; set { _OverrunAction = value; OverrunActionSent = true; } }
+
         /// <summary>Captain target, when sent (an explicit null clears the stored target).</summary>
         public CaptainTarget? CaptainTarget { get => _CaptainTarget; set { _CaptainTarget = value; CaptainTargetSent = true; } }
 
@@ -58,6 +73,24 @@ namespace Armada.Core.Models
         [JsonIgnore]
         public bool ReviewDenyActionSent { get; set; } = false;
 
+        /// <summary>
+        /// Whether FirstResponseTimeoutMs was present in the request body.
+        /// </summary>
+        [JsonIgnore]
+        public bool FirstResponseTimeoutMsSent { get; set; } = false;
+
+        /// <summary>
+        /// Whether StageBudgetMinutes was present in the request body.
+        /// </summary>
+        [JsonIgnore]
+        public bool StageBudgetMinutesSent { get; set; } = false;
+
+        /// <summary>
+        /// Whether OverrunAction was present in the request body.
+        /// </summary>
+        [JsonIgnore]
+        public bool OverrunActionSent { get; set; } = false;
+
         /// <summary>Whether <see cref="CaptainTarget"/> was sent.</summary>
         [JsonIgnore]
         public bool CaptainTargetSent { get; set; } = false;
@@ -73,6 +106,9 @@ namespace Armada.Core.Models
         private bool? _RequiresReview = null;
         private ReviewDenyActionEnum? _ReviewDenyAction = null;
         private CaptainTarget? _CaptainTarget = null;
+        private int? _FirstResponseTimeoutMs = null;
+        private int? _StageBudgetMinutes = null;
+        private StageOverrunActionEnum? _OverrunAction = null;
 
         #endregion
     }

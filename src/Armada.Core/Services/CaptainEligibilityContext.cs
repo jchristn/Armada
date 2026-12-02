@@ -14,6 +14,11 @@ namespace Armada.Core.Services
     {
         public string RoutingPersona { get; set; } = "";
         public HashSet<string> ExcludedAuthors { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Captains this stage was rerouted away from for time, with the reason (R17-4.5).
+        /// </summary>
+        public Dictionary<string, string> StageExclusions { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
         public bool UsageFallbackAuthorized { get; set; }
         public bool UsageFallbackRequired { get; set; }
         public bool EscalatedToRequestedCaptain { get; set; } = false;

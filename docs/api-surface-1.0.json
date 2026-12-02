@@ -1971,6 +1971,23 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/captains/{id}/first-response",
+      "auth": "Authenticated",
+      "resource": "Captain:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "FirstResponseObservation",
+        "404": ""
+      },
+      "tags": [
+        "Captains"
+      ],
+      "summary": "Observed first-response time of a captain",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/captains/{id}/log",
       "auth": "Authenticated",
       "resource": "Captain:Read",
@@ -5097,6 +5114,23 @@
         "ModelProbes"
       ],
       "summary": "Evaluate a model endpoint",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/model-endpoints/{id}/first-response",
+      "auth": "Authenticated",
+      "resource": "ModelEndpoint:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "FirstResponseObservation",
+        "404": ""
+      },
+      "tags": [
+        "Model Endpoints"
+      ],
+      "summary": "Observed first-response time of a model endpoint",
       "experimental": false
     },
     {
@@ -10883,6 +10917,11 @@
           "required": false
         },
         {
+          "name": "firstResponseTimeoutMs",
+          "type": "integer",
+          "required": false
+        },
+        {
           "name": "loginId",
           "type": "string",
           "required": false
@@ -10948,6 +10987,11 @@
           "required": true
         },
         {
+          "name": "overrunAction",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "preferredPersona",
           "type": "string",
           "required": false
@@ -10960,6 +11004,11 @@
         {
           "name": "runtime",
           "type": "string",
+          "required": false
+        },
+        {
+          "name": "stageBudgetMinutes",
+          "type": "integer",
           "required": false
         },
         {
@@ -11712,9 +11761,19 @@
           "required": false
         },
         {
+          "name": "firstResponseTimeoutMs",
+          "type": "integer|null",
+          "required": false
+        },
+        {
           "name": "name",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "overrunAction",
+          "type": "string|null",
+          "required": false
         },
         {
           "name": "priorityAvailability",
@@ -11739,6 +11798,11 @@
         {
           "name": "selectionStrategy",
           "type": "string",
+          "required": false
+        },
+        {
+          "name": "stageBudgetMinutes",
+          "type": "integer|null",
           "required": false
         }
       ],
@@ -13602,6 +13666,20 @@
       "experimental": false
     },
     {
+      "name": "get_captain_first_response",
+      "auth": "Authenticated",
+      "resource": "Captain:Read",
+      "arguments": [
+        {
+          "name": "captainId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Observed time to first response (p50, p95, max) of a captain over its most recent stage attempts (default 50). Display only: use it to choose a first-response timeout; nothing changes a setting automatically.",
+      "experimental": false
+    },
+    {
       "name": "get_captain_log",
       "auth": "Authenticated",
       "resource": "Captain:Read",
@@ -14009,6 +14087,20 @@
         }
       ],
       "description": "Inspect one managed model endpoint (embedding or inference) by ID. The API key is never returned.",
+      "experimental": false
+    },
+    {
+      "name": "get_model_endpoint_first_response",
+      "auth": "Authenticated",
+      "resource": "ModelEndpoint:Read",
+      "arguments": [
+        {
+          "name": "endpointId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Observed time to first response (p50, p95, max) of a model endpoint over its most recent stage attempts (default 50). Display only: use it to choose a first-response timeout; nothing changes a setting automatically.",
       "experimental": false
     },
     {
@@ -17878,6 +17970,11 @@
           "required": true
         },
         {
+          "name": "firstResponseTimeoutMs",
+          "type": "integer",
+          "required": false
+        },
+        {
           "name": "loginId",
           "type": "string",
           "required": false
@@ -17943,6 +18040,11 @@
           "required": false
         },
         {
+          "name": "overrunAction",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "preferredPersona",
           "type": "string",
           "required": false
@@ -17955,6 +18057,11 @@
         {
           "name": "runtime",
           "type": "string",
+          "required": false
+        },
+        {
+          "name": "stageBudgetMinutes",
+          "type": "integer",
           "required": false
         },
         {
@@ -18691,9 +18798,19 @@
           "required": false
         },
         {
+          "name": "firstResponseTimeoutMs",
+          "type": "integer|null",
+          "required": false
+        },
+        {
           "name": "name",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "overrunAction",
+          "type": "string|null",
+          "required": false
         },
         {
           "name": "priorityAvailability",
@@ -18718,6 +18835,11 @@
         {
           "name": "selectionStrategy",
           "type": "string|null",
+          "required": false
+        },
+        {
+          "name": "stageBudgetMinutes",
+          "type": "integer|null",
           "required": false
         }
       ],
@@ -20494,6 +20616,51 @@
       },
       {
         "type": "mission.review_denied",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "entityType",
+          "entityId",
+          "captainId",
+          "missionId",
+          "vesselId",
+          "voyageId"
+        ],
+        "generic": true
+      },
+      {
+        "type": "mission.stage_escalated_for_time",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "entityType",
+          "entityId",
+          "captainId",
+          "missionId",
+          "vesselId",
+          "voyageId"
+        ],
+        "generic": true
+      },
+      {
+        "type": "mission.stage_over_budget",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "entityType",
+          "entityId",
+          "captainId",
+          "missionId",
+          "vesselId",
+          "voyageId"
+        ],
+        "generic": true
+      },
+      {
+        "type": "mission.stage_rerouted",
         "scope": "tenant",
         "hasMessage": true,
         "payloadType": null,
@@ -24730,6 +24897,14 @@
         },
         {
           "kind": "option",
+          "name": "first-response-timeout",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "json",
           "short": null,
           "valueKind": "flag",
@@ -24826,6 +25001,14 @@
         },
         {
           "kind": "option",
+          "name": "overrun-action",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "page",
           "short": null,
           "valueKind": "scalar",
@@ -24859,6 +25042,14 @@
         {
           "kind": "option",
           "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "stage-budget",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -25176,6 +25367,14 @@
         },
         {
           "kind": "option",
+          "name": "first-response-timeout",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "host-default",
           "short": null,
           "valueKind": "flag",
@@ -25288,6 +25487,14 @@
         },
         {
           "kind": "option",
+          "name": "overrun-action",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "page",
           "short": null,
           "valueKind": "scalar",
@@ -25321,6 +25528,14 @@
         {
           "kind": "option",
           "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "stage-budget",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -28199,6 +28414,100 @@
       ]
     },
     {
+      "command": "persona stage-time",
+      "description": "Show or set a persona's first-response timeout, stage budget and overrun action",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "first-response-timeout",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "overrun-action",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page-size",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "stage-budget",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "pipeline stage-target",
       "description": "Show a pipeline's stage targets, or set or clear one stage's captain target",
       "parameters": [
@@ -28320,6 +28629,108 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "pipeline stage-time",
+      "description": "Show a pipeline's stage time settings, or set one stage's first-response timeout, budget and overrun action",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "pipeline",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "argument",
+          "name": "stage-order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "first-response-timeout",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "overrun-action",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page-size",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "stage-budget",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -32708,6 +33119,24 @@
       "experimental": false
     },
     {
+      "key": "firstResponseObservationWindow",
+      "type": "int",
+      "default": "50",
+      "experimental": false
+    },
+    {
+      "key": "firstResponseTimeoutMs",
+      "type": "int?",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "firstResponseTimeoutsPerOverrun",
+      "type": "int",
+      "default": "2",
+      "experimental": false
+    },
+    {
       "key": "fleetActions",
       "type": "object",
       "default": null,
@@ -33878,6 +34307,12 @@
       "experimental": false
     },
     {
+      "key": "stageBudgetMinutes",
+      "type": "int?",
+      "default": "null",
+      "experimental": false
+    },
+    {
       "key": "stageCheckConcurrencyPerHarbor",
       "type": "int",
       "default": "1",
@@ -33888,6 +34323,18 @@
       "type": "int",
       "default": "15",
       "experimental": false
+    },
+    {
+      "key": "stageOverrunAction",
+      "type": "enum StageOverrunActionEnum (RerouteThenEscalate|WarnOnly|Fail)",
+      "default": "\"RerouteThenEscalate\"",
+      "experimental": false,
+      "enumName": "StageOverrunActionEnum",
+      "enumValues": [
+        "RerouteThenEscalate",
+        "WarnOnly",
+        "Fail"
+      ]
     },
     {
       "key": "stallThresholdMinutes",
