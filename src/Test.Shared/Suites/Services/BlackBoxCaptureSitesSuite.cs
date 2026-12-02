@@ -631,7 +631,6 @@ namespace Test.Shared.Suites.Services
             const string cancellation = "src/Armada.Core/Services/VoyageCancellation.cs";
             const string adm = AdmiralFile;
             const string health = CaptainHealthFile;
-            const string exits = ProcessExitsFile;
             const string phases = RecoveryPhasesFile;
 
             yield return M(BlackBoxStepEnum.VoyageParentNotRunnable, BlackBoxPhaseEnum.Dispatch, ms, ms, MissionFailureKindEnum.DependencyFailed, "Pending", "Cancelled");

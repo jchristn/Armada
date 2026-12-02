@@ -460,7 +460,7 @@ namespace Armada.Core.Services
                 // No tenant means no tenant data; only the server-wide fields are reported.
                 ArmadaStatus empty = new ArmadaStatus();
                 empty.MemoryPressureDeferrals = System.Threading.Interlocked.Read(ref _MemoryPressureDeferrals);
-                if (_RemoteTunnel != null) empty.RemoteTunnel = _RemoteTunnel.GetRemoteTunnelStatus();
+                if (_RemoteTunnel != null) empty.RemoteTunnel = _RemoteTunnel.GetRemoteTunnelStatus() ?? new RemoteTunnelStatus();
                 return empty;
             }
 
@@ -1013,7 +1013,7 @@ namespace Armada.Core.Services
 
             if (_RemoteTunnel != null)
             {
-                status.RemoteTunnel = _RemoteTunnel.GetRemoteTunnelStatus();
+                status.RemoteTunnel = _RemoteTunnel.GetRemoteTunnelStatus() ?? new RemoteTunnelStatus();
             }
 
             return status;
