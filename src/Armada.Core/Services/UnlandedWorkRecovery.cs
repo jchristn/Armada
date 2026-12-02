@@ -145,6 +145,42 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Decide what to do about a WorkProduced mission whose landing was lost (an Admiral restart cuts it off). The
+        /// restart allowance applies, and so does the per-landing cap (<see cref="ArmadaSettings.MergeQueueRequeueLimit"/>
+        /// runs of the same landing); whichever is used up first holds the work for a person.
+        /// </summary>
+        /// <param name="mission">The mission.</param>
+        /// <param name="landingMode">The landing mode that applies to it.</param>
+        /// <param name="landingRuns">Times this landing was already run again or requeued.</param>
+        /// <returns>The verdict.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the mission's status is not one the table covers.</exception>
+        public WorkRecoveryVerdict DecideLostLanding(Mission mission, LandingModeEnum landingMode, int landingRuns)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            WorkRecoveryVerdict verdict = Decide(mission, RecoveryCauseEnum.AdmiralRestart, landingMode);
+            int runLimit = _Settings.MergeQueueRequeueLimit;
+            string? reason = verdict.Reason;
+            if (verdict.Action == WorkRecoveryActionEnum.ResumeLanding && landingRuns >= runLimit)
+            {
+                RecoveryTableKey key = new RecoveryTableKey
+                {
+                    Status = verdict.Key.Status, LandingMode = landingMode, Cause = RecoveryCauseEnum.AdmiralRestart,
+                    Budget = RecoveryBudgetStateEnum.Exhausted, PersonaKind = verdict.Key.PersonaKind
+                };
+                RecoveryTableRow held = RecoveryDecisionTable.Find(key);
+                reason = "The landing did not finish and was not run again: landing runs used up ("
+                    + landingRuns.ToString(CultureInfo.InvariantCulture) + " of " + runLimit.ToString(CultureInfo.InvariantCulture)
+                    + ", MergeQueueRequeueLimit). Inspect the preserved branch and retry landing.";
+                string others = OtherRecoveries(mission, RecoveryCauseEnum.NoOp);
+                if (others.Length > 0) reason += " " + others;
+                verdict = new WorkRecoveryVerdict(key, held, landingRuns, runLimit, null);
+            }
+            if (reason != null) reason = reason.Replace("The landing did not finish", "The " + landingMode + " landing did not finish", StringComparison.Ordinal);
+            return new WorkRecoveryVerdict(verdict.Key, verdict.Row, verdict.Used, verdict.Limit, reason);
+        }
+
+        /// <summary>
         /// The mission's recoveries for every cause other than one, for example "Admiral restarts: 1 of 5.", or empty.
         /// </summary>
         /// <param name="mission">The mission.</param>

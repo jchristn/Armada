@@ -190,6 +190,13 @@ it saw and carries out the action; carrying it out counts one recovery against t
 | HostLost | `Mission.HostLostRecoveries` | `min(MaxHostLostRecoveries, MaxRecoveryAttempts)` | relaunch refused while the Harbor is away (A13, A14) |
 | NoOp | `Mission.NoOpRedispatchAttempts` | `MaxNoOpRedispatchAttempts` | no-op completion (B1) |
 
+Lost landings (D3) use `UnlandedWorkRecovery.DecideLostLanding`: the restart allowance plus the per-landing cap
+(`MergeQueueRequeueLimit` runs, counted from `mission.landing_handoff_resumed` / `_requeued` events). Each resume or
+requeue spends one Admiral restart; used up, the work is held (LandingFailed, kind Infra, branch kept) with a reason
+naming the cause. A resume that moved the mission out of WorkProduced (a pull request opened) counts as run, and a
+MergeQueue mission whose entries all failed or were cancelled is enqueued again (gaps 1 and 2). Dependents (gap 3),
+orphan holds (gap 4) and the reconcilers in D5 to D11 keep their behavior.
+
 `Mission.RedispatchAttempts` is now history (every relaunch and requeue) and no longer a budget. A restart relaunch
 (`ICaptainService.TryRecoverAsync(captain, RecoveryCauseEnum.AdmiralRestart)`) does not spend the captain's
 `MaxRecoveryAttempts` allowance either. A stall whose allowance is used up tries a stronger captain for a work stage

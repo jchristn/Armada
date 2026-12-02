@@ -299,10 +299,14 @@ consolidation and the budget change ship together.
   the event it emits and the failure reason text when it fails. Evidence: `RecoveryDecisionTable` (19 rows, keyed by
   `RecoveryTableKey`: status, landing mode, `RecoveryCauseEnum`, `RecoveryBudgetStateEnum`, `RecoveryPersonaKindEnum`)
   with actions in `WorkRecoveryActionEnum`; every row names its event and reason template; listed in docs/RECOVERY.md.
-- [ ] **R17-2.3** One owner. A single `UnlandedWorkRecovery` service (name open; one class per file) evaluates the
+- [x] **R17-2.3** One owner. A single `UnlandedWorkRecovery` service (name open; one class per file) evaluates the
   table and performs the action through the existing checked transition. `AdmiralService` calls it from one health
   phase. The listed services keep only their mechanics (how to resume a landing, how to relaunch) and lose their
-  decision logic. No second dispatcher: the service raises a dispatch wake, never runs a pass.
+  decision logic. No second dispatcher: the service raises a dispatch wake, never runs a pass. Evidence:
+  `UnlandedWorkRecovery` (`AdmiralService.WorkRecovery`) evaluates the table for startup cleanup, exit callback and
+  health-check interruptions, login reroute, stalls, Harbor waits and the "missing landing handoff recovery" health
+  phase (`DecideLostLanding`); those services keep the mechanics. It runs no dispatch pass (SourceGuards green).
+  `Services.LostLandingRecovery` (7 cases), `Services.RestartRecoveryAllowance` (4), `Services.StageCheckResumeSafety`.
 - [x] **R17-2.4** Recovery budget by cause. Today one shared counter, `InterruptedRedispatchLimit =
   max(MaxNoOpRedispatchAttempts, 3)` (`AdmiralService.cs:212`), covers every kind of interruption. Track attempts per
   cause on the mission (migration 151 or later: one relational column per cause, or a child table if the parity
