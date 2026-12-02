@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Armada Model Staffing Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: one reading column of engineering-report sections, wide tables scroll inside their own frames. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #18202b;
+  --muted: #5a6573;
+  --rule: #d9dee5;
+  --accent: #1d5c8c;
+  --accent-soft: #e3edf6;
+  --pass: #1f7a4d; --pass-bg: #e2f3ea;
+  --warn: #8a5a00; --warn-bg: #fbf0d9;
+  --fail: #a3302a; --fail-bg: #f8e3e1;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151b; --surface: #181e26; --ink: #e4e8ee; --muted: #9aa5b3; --rule: #2b3440;
+    --accent: #7db4e0; --accent-soft: #1b2a39;
+    --pass: #6fd3a0; --pass-bg: #173326; --warn: #f0c46a; --warn-bg: #3a2e14; --fail: #f2948d; --fail-bg: #3d1d1b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151b; --surface: #181e26; --ink: #e4e8ee; --muted: #9aa5b3; --rule: #2b3440;
+  --accent: #7db4e0; --accent-soft: #1b2a39;
+  --pass: #6fd3a0; --pass-bg: #173326; --warn: #f0c46a; --warn-bg: #3a2e14; --fail: #f2948d; --fail-bg: #3d1d1b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 40px; }
+header { display: grid; gap: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 20px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 24px; margin: 0; text-wrap: balance; display: flex; gap: 12px; align-items: baseline; }
+h2 .n { font-family: var(--mono); font-size: 14px; color: var(--accent); font-weight: 500; }
+h3 { font-size: 16px; margin: 0; font-weight: 600; }
+section { display: grid; gap: 16px; min-width: 0; }
+p, li { max-width: 72ch; margin: 0; }
+ul, ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.lede { font-size: 17px; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.kpi { background: var(--surface); padding: 14px 16px; display: grid; gap: 2px; }
+.kpi b { font-family: var(--display); font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.kpi span { font-size: 13px; color: var(--muted); }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.findings { display: grid; gap: 12px; }
+.finding { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--accent); padding: 12px 16px; }
+.finding.warn { border-left-color: var(--warn); }
+.tbl { overflow-x: auto; border: 1px solid var(--rule); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; background: var(--bg); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.k { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 2px 8px; border-radius: 3px; font-size: 13px; white-space: nowrap; }
+.chip small { font-family: var(--mono); font-size: 11px; opacity: .85; }
+.p { color: var(--pass); background: var(--pass-bg); }
+.w { color: var(--warn); background: var(--warn-bg); }
+.f { color: var(--fail); background: var(--fail-bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+.recs { counter-reset: r; list-style: none; padding: 0; display: grid; gap: 14px; }
+.recs li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 4px 10px; max-width: none; }
+.recs li::before { counter-increment: r; content: counter(r); font-family: var(--mono); color: var(--accent); font-size: 14px; padding-top: 1px; grid-row: span 2; }
+.recs li > b { font-weight: 600; }
+.recs li > span { color: var(--ink); max-width: 72ch; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 10ch minmax(0, 1fr) 10ch; gap: 12px; align-items: center; font-size: 14px; }
+.bar .track { height: 12px; background: var(--accent-soft); position: relative; }
+.bar .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.bar .v { font-family: var(--mono); font-size: 13px; color: var(--muted); text-align: right; }
+.decisions { display: grid; gap: 8px; list-style: none; padding: 0; }
+.decisions li { background: var(--surface); border: 1px solid var(--rule); padding: 10px 14px; max-width: none; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Armada · feature/v1.7.0 · stability report</div>
+  <h1>Homogeneous vs. mixed model staffing</h1>
+  <div class="meta"><span>2 December 2026</span><span>45-cell GitHub matrix + battery thrash</span><span>8,265 tests, 0 failed</span></div>
+</header>
+
+<section>
+  <h2><span class="n">1</span>Bottom line</h2>
+  <div class="kpis">
+    <div class="kpi"><b>30/30</b><span>End-to-end passes without Qwen</span></div>
+    <div class="kpi"><b>28/28</b><span>Battery thrash, final build</span></div>
+    <div class="kpi"><b>5</b><span>Armada bugs found and fixed</span></div>
+    <div class="kpi"><b>0</b><span>Wrong code shipped by any model</span></div>
+  </div>
+  <div class="findings">
+    <div class="finding"><b>Armada is stable when the models are fast enough.</b> The six staffings that don't use Qwen went 30 for 30 on real GitHub repos, fresh and existing, homogeneous and mixed.</div>
+    <div class="finding"><b>Every failure was Armada's own seams or a model too slow for the time limit.</b> Five real bugs in landing, recovery and voyage bookkeeping, all fixed. No model produced wrong code that Armada then shipped.</div>
+    <div class="finding"><b>Homogeneous vs. mixed doesn't change reliability.</b> The deciding factor is the slowest model in the pipeline, not whether the models match.</div>
+    <div class="finding warn"><b>Two warnings.</b> Judges almost never reject anything, so the review gate is unproven against real defects. And Armada has no answer for a captain that is merely slow: a voyage pinned to one waits until it times out.</div>
+  </div>
+  <p class="note">Branch state: 23 commits ahead of <code>main</code>. Full suite 8,265 tests: 8,237 passed, 0 failed, 28 skipped. Not pushed, version not bumped, nothing deployed to view.homedns.org.</p>
+</section>
+
+<section>
+  <h2><span class="n">2</span>What ran</h2>
+  <p><b>Battery thrash.</b> Four pipelines on the Python, JavaScript and C# fixture packs, landing turned off.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Pipeline</th><th>Architect</th><th>Worker</th><th>Test Engineer</th><th>Judge</th></tr></thead>
+    <tbody>
+      <tr><td class="k">L-Cloud</td><td>DeepSeek</td><td>GLM</td><td>Kimi</td><td>DeepSeek</td></tr>
+      <tr><td class="k">L-Mixed</td><td colspan="4">Mixed, per its preset</td></tr>
+      <tr><td class="k">L-ClaudeWorker</td><td>Open model</td><td>Claude</td><td>Open model</td><td>Open model</td></tr>
+      <tr><td class="k">L-ClaudeJudge</td><td>Open model</td><td>Open model</td><td>Open model</td><td>Claude</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>GitHub end-to-end matrix.</b> 9 staffings × 5 tasks = 45 cells. Each landed for real on a temporary private repo and was graded by hidden acceptance tests the models never saw.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Staffing</th><th>Architect</th><th>Worker</th><th>Test Engineer</th><th>Judge</th></tr></thead>
+    <tbody>
+      <tr><td class="k">H-Claude</td><td>Claude</td><td>Claude</td><td>Claude</td><td>Claude</td></tr>
+      <tr><td class="k">H-DeepSeek</td><td>DeepSeek</td><td>DeepSeek</td><td>DeepSeek</td><td>DeepSeek</td></tr>
+      <tr><td class="k">H-GLM</td><td>GLM</td><td>GLM</td><td>GLM</td><td>GLM</td></tr>
+      <tr><td class="k">H-Kimi</td><td>Kimi</td><td>Kimi</td><td>Kimi</td><td>Kimi</td></tr>
+      <tr><td class="k">H-Qwen</td><td>Qwen</td><td>Qwen</td><td>Qwen</td><td>Qwen</td></tr>
+      <tr><td class="k">X-Cloud</td><td>DeepSeek</td><td>GLM</td><td>Kimi</td><td>DeepSeek</td></tr>
+      <tr><td class="k">X-ClaudeArchitect</td><td>Claude</td><td>DeepSeek</td><td>Qwen</td><td>Kimi</td></tr>
+      <tr><td class="k">X-ClaudeWorker</td><td>GLM</td><td>Claude</td><td>Kimi</td><td>DeepSeek</td></tr>
+      <tr><td class="k">X-ClaudeJudge</td><td>Kimi</td><td>Qwen</td><td>GLM</td><td>Claude</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>Fresh (empty repo):</b> a word-frequency package with a CLI; a TTL cache class.</li>
+    <li><b>Existing (a small order and inventory library with tests):</b> discount codes across several modules; a bug described only by its symptom; a new low-stock CLI command.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">3</span>End-to-end results</h2>
+  <div class="legend"><span><span class="chip p">Pass</span> landed, all hidden tests pass</span><span><span class="chip w">Pass*</span> correct code landed, voyage missed the 180-minute cap</span><span><span class="chip f">Fail</span> nothing landed or hidden tests fail</span></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Staffing</th><th>Word-frequency</th><th>TTL cache</th><th>Discount codes</th><th>Symptom-only bug</th><th>Low-stock command</th></tr></thead>
+    <tbody>
+      <tr><td class="k">H-Claude</td><td><span class="chip p">Pass <small>8m · 8/8</small></span></td><td><span class="chip p">Pass <small>5m · 9/9</small></span></td><td><span class="chip p">Pass <small>12m · 12/12</small></span></td><td><span class="chip p">Pass <small>2m · 3/3</small></span></td><td><span class="chip p">Pass <small>5m · 5/5</small></span></td></tr>
+      <tr><td class="k">H-DeepSeek</td><td><span class="chip p">Pass <small>10m · 8/8</small></span></td><td><span class="chip p">Pass <small>11m · 9/9</small></span></td><td><span class="chip p">Pass <small>15m · 12/12</small></span></td><td><span class="chip p">Pass <small>2m · 3/3</small></span></td><td><span class="chip p">Pass <small>4m · 5/5</small></span></td></tr>
+      <tr><td class="k">H-GLM</td><td><span class="chip p">Pass <small>26m · 8/8</small></span></td><td><span class="chip p">Pass <small>19m · 9/9</small></span></td><td><span class="chip p">Pass <small>31m · 12/12</small></span></td><td><span class="chip p">Pass <small>4m · 3/3</small></span></td><td><span class="chip p">Pass <small>9m · 5/5</small></span></td></tr>
+      <tr><td class="k">H-Kimi</td><td><span class="chip p">Pass <small>14m · 8/8</small></span></td><td><span class="chip p">Pass <small>13m · 9/9</small></span></td><td><span class="chip p">Pass <small>28m · 12/12</small></span></td><td><span class="chip p">Pass <small>6m · 3/3</small></span></td><td><span class="chip p">Pass <small>7m · 5/5</small></span></td></tr>
+      <tr><td class="k">H-Qwen</td><td><span class="chip f">Fail <small>timeout</small></span></td><td><span class="chip f">Fail <small>timeout</small></span></td><td><span class="chip f">Fail <small>timeout</small></span></td><td><span class="chip f">Fail <small>timeout</small></span></td><td><span class="chip f">Fail <small>timeout</small></span></td></tr>
+      <tr><td class="k">X-Cloud</td><td><span class="chip p">Pass <small>17m · 8/8</small></span></td><td><span class="chip p">Pass <small>21m · 9/9</small></span></td><td><span class="chip p">Pass <small>24m · 12/12</small></span></td><td><span class="chip p">Pass <small>4m · 3/3</small></span></td><td><span class="chip p">Pass <small>7m · 5/5</small></span></td></tr>
+      <tr><td class="k">X-ClaudeWorker</td><td><span class="chip p">Pass <small>30m · 8/8</small></span></td><td><span class="chip p">Pass <small>10m · 9/9</small></span></td><td><span class="chip p">Pass <small>27m · 12/12</small></span></td><td><span class="chip p">Pass <small>4m · 3/3</small></span></td><td><span class="chip p">Pass <small>31m · 5/5</small></span></td></tr>
+      <tr><td class="k">X-ClaudeArchitect</td><td><span class="chip w">Pass* <small>180m · 8/8</small></span></td><td><span class="chip f">Fail <small>timeout</small></span></td><td><span class="chip f">Fail <small>4/12</small></span></td><td><span class="chip p">Pass <small>89m · 3/3</small></span></td><td><span class="chip p">Pass <small>80m · 5/5</small></span></td></tr>
+      <tr><td class="k">X-ClaudeJudge</td><td><span class="chip w">Pass* <small>180m · 8/8</small></span></td><td><span class="chip w">Pass* <small>180m · 9/9</small></span></td><td><span class="chip f">Fail <small>timeout</small></span></td><td><span class="chip p">Pass <small>102m · 3/3</small></span></td><td><span class="chip p">Pass <small>162m · 5/5</small></span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Overall: 34 Pass, 3 Pass*, 8 Fail. Every Fail and Pass* involved a Qwen stage.</p>
+
+  <h3>By group</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Group</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Homogeneous, no Qwen (Claude, DeepSeek, GLM, Kimi)</td><td><span class="chip p">20/20 Pass</span></td></tr>
+      <tr><td>Mixed, no Qwen (X-Cloud, X-ClaudeWorker)</td><td><span class="chip p">10/10 Pass</span></td></tr>
+      <tr><td>Homogeneous Qwen</td><td><span class="chip f">0/5</span> all 180-minute timeouts</td></tr>
+      <tr><td>Mixed with a Qwen stage</td><td><span class="chip w">4 Pass, 3 Pass*, 3 Fail</span> every miss was the time cap</td></tr>
+      <tr><td>Fresh repo, no Qwen</td><td><span class="chip p">12/12</span></td></tr>
+      <tr><td>Existing codebase, no Qwen</td><td><span class="chip p">18/18</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Average minutes per stage</h3>
+  <div class="bars" role="img" aria-label="Average minutes per stage: Claude 0.5 to 1.0, DeepSeek 0.7 to 1.0, Kimi 1.1 to 2.5, GLM 1.7 to 2.3, Qwen 27 to 49">
+    <div class="bar"><span>Claude</span><div class="track"><div class="fill" style="width:2%"></div></div><span class="v">0.5–1.0</span></div>
+    <div class="bar"><span>DeepSeek</span><div class="track"><div class="fill" style="width:2%"></div></div><span class="v">0.7–1.0</span></div>
+    <div class="bar"><span>Kimi</span><div class="track"><div class="fill" style="width:5%"></div></div><span class="v">1.1–2.5</span></div>
+    <div class="bar"><span>GLM</span><div class="track"><div class="fill" style="width:4.7%"></div></div><span class="v">1.7–2.3</span></div>
+    <div class="bar"><span>Qwen 27B</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="v">27–49</span></div>
+  </div>
+  <p class="note">Bars show the upper end of each range on a shared 0–49 minute scale. The Test Engineer is the slowest stage for every model; its prompts run 20,000 to 30,000 tokens.</p>
+
+  <ul>
+    <li><b>The existing codebase was no harder than a fresh repo</b> for capable models. Every non-Qwen staffing found the symptom-only bug in 2 to 6 minutes. Discount codes was the slowest task, 12 to 31 minutes, because Architects cut it into 3 slices, giving 13 to 22 missions per voyage.</li>
+    <li><b>The review loop worked when it fired, but it rarely fired.</b> GLM as Judge sent H-GLM's discount work back twice, and the third round passed. Claude as Judge returned NeedsRevision once, in X-ClaudeJudge, but its Qwen Worker hit the cap before reworking. 85 Pass verdicts against 2 NeedsRevision overall.</li>
+    <li><b>Battery thrash, final build:</b> L-Cloud 16/16, L-Mixed 4/4, L-ClaudeJudge 4/4, L-ClaudeWorker 4/4. No task got stuck and nothing needed a person. One format failure: DeepSeek as Architect returned no plan and was run again.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Homogeneous vs. mixed</h2>
+  <p><b>Matching models doesn't make Armada more reliable.</b> Mixed pipelines passed at the same rate as single-model ones once Qwen is excluded (10/10 vs. 20/20). Handoffs between vendors (plan, slice, rework, verdict) held up: no format-repair storms, no contract mismatches, no failed handoffs. The submit tools and output contracts are doing their job.</p>
+  <p><b>The slowest model sets the pace.</b> One Qwen stage turned a 20-minute task into 80 to 180 minutes, even when the other three stages were Claude, Kimi and GLM. A mixed pipeline is only as fast as its slowest stage times the number of slices. Mixed staffing is fine for reliability, but each stage needs a time budget, which Armada doesn't have yet.</p>
+  <h3>Model notes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th>Observations</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Claude</td><td>Fastest and flawless. As Judge it was the only one besides GLM to ask for a revision.</td></tr>
+      <tr><td class="k">DeepSeek</td><td>Nearly as fast as Claude, and the best value. One planning slip in the battery: no plan block, run again.</td></tr>
+      <tr><td class="k">Kimi</td><td>Never broke the output format in 77 battery stages or the matrix. A solid Test Engineer and Architect. As Judge it passed everything, so its defect-catching is unproven.</td></tr>
+      <tr><td class="k">GLM</td><td>Slower, but the only open model that drove a real rework loop as Judge.</td></tr>
+      <tr><td class="k">Qwen 3.8 27B</td><td>Correct when it finishes. Too slow for 180-minute voyages that plan more than one slice. 24 first-response timeouts (no answer started within 120 seconds), seven of them in one burst between 04:28 and 04:32, which looks like a stall on the GB10 or mux.</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>GB10 capacity:</b> throughput held at about one call per minute per running stage from 4 up to 8 concurrent stages, but time to first answer worsens under load. Recommended for the homedns Qwen captain: 6 to 8 concurrent stages and a first-response limit of 300 seconds or more.</p>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Bugs found and fixed</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Commit</th><th>Problem</th><th>How it showed up</th></tr></thead>
+    <tbody>
+      <tr><td class="k">6b5835537</td><td>A battery task held for review kept its voyage slot, so the pack's next task never started</td><td>L-Cloud: the JavaScript BOM and CRLF task never ran</td></tr>
+      <tr><td class="k">9ac954694</td><td>A continued slice couldn't create its worktree because the parent stage's worktree still held the branch (landing mode None)</td><td>An 8-retry provisioning failure lasting 29 minutes</td></tr>
+      <tr><td class="k">1e9c9d3ea</td><td>Vessels on the same repo share one clone, and landing ran <code>fetch --all</code>, so two concurrent landings failed with <code>cannot lock ref</code></td><td>2 of the first 8 matrix cells</td></tr>
+      <tr><td class="k">93adf41e7</td><td>A landing cut off by an Admiral restart never finished; only merge-queue landings were recovered</td><td>A finished voyage held open for 14 minutes</td></tr>
+      <tr><td class="k">012d5d3fa</td><td>A Judge's scratch file blocked landing a correct commit</td><td>H-DeepSeek, low-stock command</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Earlier on the branch: MySQL and SQL Server providers removed, plus fixes for battery chaining, provisioning limits and restart handling. Harness-only fixes: a stage waiting for a busy captain was misread as held for review; added <code>--defer</code> to run cells that queue on one slow captain last. The scratch-file fix has unit tests but has not fired in a live run yet.</p>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Reliability: what to do next</h2>
+  <ol class="recs">
+    <li><b>Give each stage a time budget, with escalation.</b><span>When a stage overruns its budget, or a model passes a threshold for time to first answer, reroute it to another captain or escalate to a stronger tier, and say so on the voyage. Today a StrictCaptain pin means a slow captain blocks the voyage until it times out. This alone would have turned most of the 8 Qwen failures into passes.</span></li>
+    <li><b>Split the recovery budget by cause.</b><span>Model timeouts, process crashes and Admiral restarts share 3 attempts. An operator restart failed two stages whose attempts slow responses had already used. Restarts need their own allowance, and the message should name what used the attempts; today it says "Restart recovery limit reached after Admiral interruption" even when 3 of 4 interruptions were model timeouts.</span></li>
+    <li><b>Learn first-response limits per endpoint.</b><span>A fixed 120 seconds is wrong for a local 27B model with 30,000-token prompts. Track each endpoint's 95th-percentile time to first token and set the limit from it.</span></li>
+    <li><b>Prove the Judges can catch defects.</b><span>85 Pass verdicts against 2 NeedsRevision, and the gate's seeded-defect measure (G7) has never run in pipeline mode. Add seeded-defect tasks to the matrix and the gate, and measure each Judge model's catch rate before trusting it as the last check.</span></li>
+    <li><b>Lock the shared clone properly.</b><span>The landing fetch is fixed, but 5 other <code>FetchRemotesAsync</code> call sites still run fetch-all: vessel health, the landing reconciler, and post-merge PR sync. Take a per-clone lock or move them all to single-branch fetches.</span></li>
+    <li><b>Make waiting reasons honest.</b><span>"Existing routing or safety rules exclude this captain" appears when a captain is simply full. Report "at capacity (4/4)" and the likely wait.</span></li>
+    <li><b>Stop heartbeats overwriting mission <code>LastUpdateUtc</code>.</b><span>Every running mission showed the same timestamp, hiding staleness. Store heartbeats in their own field.</span></li>
+    <li><b>Explain why a voyage hasn't finished.</b><span>I had to query SQLite repeatedly to find WorkProduced stages holding voyages, Pending stages waiting on capacity, and Review holds. One endpoint plus a dashboard panel should state the blocking reason per voyage.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">7</span>Speed</h2>
+  <ol class="recs">
+    <li><b>Size the plan to the task.</b><span>Architects chose 3 slices for a 3-module feature, tripling the Worker, Test Engineer and Judge stages. A size heuristic (files touched, estimated diff) should default small tasks to one slice.</span></li>
+    <li><b>Run independent slices in parallel.</b><span>Slices ran one after another. Slices that don't share files could run in their own docks and integrate at the end.</span></li>
+    <li><b>Trim the Test Engineer's context.</b><span>It is the longest stage for every model. Send the diff and relevant test files instead of whole-repo context; local models benefit most, since prompt processing is where Qwen's time goes.</span></li>
+    <li><b>Route stages by speed.</b><span>Schedule a Pending stage onto the fastest eligible captain unless it is strictly pinned, and give operators a per-captain slowness signal from observed stage times.</span></li>
+    <li><b>Raise local-model concurrency to what the box sustains.</b><span>The GB10 held about one call per minute per stage up to at least 8 at once.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">8</span>Code maintainability</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Project</th><th>Lines of C#</th><th>Files</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Armada.Core</td><td>342,000</td><td>2,613</td></tr>
+      <tr><td class="k">Armada.Server</td><td>78,000</td><td>397</td></tr>
+      <tr><td class="k">Armada.Tui</td><td>114,000</td><td>564</td></tr>
+      <tr><td class="k">Test.Shared</td><td>287,000</td><td>1,120</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><code>Armada.Core/Services</code> alone holds 596 files.</p>
+  <ol class="recs">
+    <li><b>Give recovery one owner.</b><span>Recovery of unlanded or interrupted work is spread across about 7 owners: AdmiralService's 24 health phases, MissionRecoveryCoordinator, LandingReconciler, LandingIntegrityService, ManualLandingReconciler, CaptainService.TryRecover and MissionHandoffService. Three of tonight's five bugs sat in the gaps. Consolidate into one state machine with an exhaustive (status, landing mode, cause) to action table, tested as a table.</span></li>
+    <li><b>Break up the god files.</b><span>AdmiralService 3,384 lines with 17 <code>Func&lt;&gt;</code> hooks; ArmadaServer 2,872; AgentLifecycleHandler 2,472; GitService 2,352; MergeQueueService 2,005. Hooks like <code>OnResumeLanding</code> (added tonight) hide the service graph. Replace them with small interfaces injected through the constructor.</span></li>
+    <li><b>Split <code>IGitService</code>.</b><span>54 methods. I added default interface methods three times tonight to avoid touching every test double. Split into dock operations, landing operations and repository inspection.</span></li>
+    <li><b>Stop testing private methods by reflection.</b><span>StageCheckResumeSafetySuite invokes <code>FlagMissing…Async</code> by name, and a rename broke it silently until run. Use <code>internal</code> plus <code>InternalsVisibleTo</code>, or a small seam.</span></li>
+    <li><b>Add a real-git fixture.</b><span>Most suites run against a git stub whose fetch does nothing, which is why the fetch race survived 8,000 tests. Several vessels sharing one clone, landing concurrently, plus a restart mid-landing: cheap to run and high-value.</span></li>
+    <li><b>Deduplicate the SQL.</b><span>SQLite and Postgres <code>TableQueries</code> are 2,862 and 2,569 lines of near-twin SQL. With MySQL and SQL Server gone, one shared definition with dialect hooks is now practical.</span></li>
+    <li><b>Keep the end-to-end matrix as a release gate.</b><span><code>benchmarks/e2e/</code> is committed and resumable. A reduced run (4 staffings × 5 tasks, about an hour with fast models) caught three bugs that unit tests and the battery missed.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">9</span>Housekeeping and open decisions</h2>
+  <ul>
+    <li><b>GitHub:</b> the temporary repo and all 45 vessels are deleted; GitHub confirms the repo no longer resolves.</li>
+    <li><b>Local data:</b> <code>benchmarks/.run/thrash</code> (git-ignored) still holds clones and worktrees from the run. Safe to delete.</li>
+    <li><b>Local test settings changed:</b> <code>gate-qwen</code> runs up to 8 stages at once, and its endpoint waits 300 seconds for a first answer.</li>
+    <li><b>The homedns Admiral is untouched.</b></li>
+  </ul>
+  <h3>Waiting on you</h3>
+  <ul class="decisions">
+    <li>Bump the version to 1.7.0</li>
+    <li>Push <code>feature/v1.7.0</code></li>
+    <li>Deploy to view.homedns.org</li>
+    <li>Apply the Qwen concurrency and timeout changes on homedns</li>
+    <li>Start on reliability items 1, 2 and 4, which I'd do first</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>

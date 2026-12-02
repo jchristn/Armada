@@ -49,3 +49,10 @@ python3 benchmarks/e2e/run-e2e.py cleanup --state $S          # deletes the vess
 `default`). The Admiral's git must be able to clone and push the repository over https (the macOS keychain or
 `gh auth setup-git`). Deleting the repository needs the `delete_repo` scope:
 `gh auth refresh -h github.com -s delete_repo`.
+
+## Reports
+
+Written-up runs of the matrix live in `reports/`, named `{yyyyMMdd}-{title}` with a Markdown and an HTML version:
+
+- `reports/20261202-armada-stability-report`: homogeneous vs. mixed staffing across 9 staffings and 5 tasks, the bugs
+  the run found, and recommendations for reliability, speed and code maintainability.
