@@ -839,7 +839,7 @@ namespace Armada.Core.BlackBox
                     "A check that could not run (timeout, command not found, missing project or directory, killed) is retried or reported as CouldNotRun and never counts as the mission's failure.",
                     "Services.StageCheckResumeSafety",
                     "Run {step} with a command that is not found and with one that times out and assert both are reported as CouldNotRun and retried, and the mission is not failed.",
-                    new[] { D.Completion, "src/Armada.Core/Services/AdmiralService.cs:RecordStageCheckAsync", D.Verification },
+                    new[] { D.Completion, "src/Armada.Core/Services/AdmiralCaptainHealthCheck.cs:RecordStageCheckAsync", D.Verification },
                     BlackBoxRuleChange.Of("Separate check harness errors from real failures and retry them", "Classify a check result as CouldNotRun when the command was not found, timed out, was killed or its working directory or project was missing; retry it once after repairing the environment and never fail the mission (or a landing) for a CouldNotRun check.", "Services.StageCheckResumeSafety: exit 127 and a timeout are CouldNotRun and retried; exit 1 with test output is Failed.", BlackBoxSeverityEnum.High, D.Completion, D.Verification)), true));
 
             rules.Add(new BlackBoxRule("BBX-CHECK-003", "Check flaked", r => BlackBoxResilienceScope.CheckSteps.Contains(BlackBoxRuleFacts.Step(r)) && BlackBoxResilienceScope.CheckFlaked(r) && !BlackBoxResilienceScope.HarnessError(r))
@@ -854,7 +854,7 @@ namespace Armada.Core.BlackBox
                     "A check failure is confirmed by a second run before it fails a mission when the same check has passed on the same work.",
                     "Services.StageCheckResumeSafety",
                     "Make a check fail once and pass on the re-run for {missionId|a mission} and assert the mission completes with the flake recorded.",
-                    new[] { D.Completion, "src/Armada.Core/Services/AdmiralService.cs:RecordStageCheckAsync", D.Verification },
+                    new[] { D.Completion, "src/Armada.Core/Services/AdmiralCaptainHealthCheck.cs:RecordStageCheckAsync", D.Verification },
                     BlackBoxRuleChange.Of("Confirm failing checks with one re-run", "When a stage check, definition of done, landing verification or merge-queue test fails and the same check passed earlier on the work, re-run it once; fail only when it fails again, and record the flake so the check can be quarantined.", "Services.StageCheckResumeSafety: a check that fails then passes on the re-run does not fail the mission and is recorded as flaky.", BlackBoxSeverityEnum.Medium, D.Completion, D.Verification)), true));
         }
 
@@ -911,7 +911,7 @@ namespace Armada.Core.BlackBox
                 {
                     Area = "Health checks",
                     Hypothesis = "Treat a long-running tool call as activity so a captain waiting on a build is not reported as stalled.",
-                    SourcePointers = { "src/Armada.Core/Services/AdmiralService.cs:HealthCheckCaptainAsync" },
+                    SourcePointers = { "src/Armada.Core/Services/AdmiralCaptainHealthCheck.cs:HealthCheckCaptainAsync" },
                     Severity = BlackBoxSeverityEnum.Medium
                 })
                 .Recover(new BlackBoxRulePath { Key = "restart", Title = "Restart the mission", Steps = { RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "The mission runs again." })
@@ -1105,7 +1105,7 @@ namespace Armada.Core.BlackBox
                     "An active mission's dock directory exists for as long as the mission holds the lease.",
                     "Services.DockLease",
                     "Remove the dock directory of an active mission and assert Armada recreates it from the branch and the mission continues.",
-                    new[] { D.Reclaim, D.RestoreWorktree, "src/Armada.Core/Services/AdmiralService.cs:ReclaimOrphanedDocksAsync" },
+                    new[] { D.Reclaim, D.RestoreWorktree, "src/Armada.Core/Services/AdmiralRecoveryPhases.cs:ReclaimOrphanedDocksAsync" },
                     BlackBoxRuleChange.Of("Recreate a vanished dock of an active mission from its branch", "When an active mission's dock directory is missing, restore it from {branchName|the branch} (DockService.RestoreWorktreeAsync) and resume, and make every reclaim and cleanup path (including ReclaimOrphanedDocksAsync) refuse to remove a leased dock.", "Services.DockLease: deleting an active mission's dock directory is repaired and the mission completes.", BlackBoxSeverityEnum.High, D.RestoreWorktree, D.Reclaim)), true));
         }
 
@@ -1198,7 +1198,7 @@ namespace Armada.Core.BlackBox
                 {
                     Area = "Recovery",
                     Hypothesis = "Recovery step {step} ended the mission instead of retrying or handing it to the operator with its work intact.",
-                    SourcePointers = { "src/Armada.Core/Services/AdmiralService.cs:HandleTerminalProcessExitFailureAsync" },
+                    SourcePointers = { "src/Armada.Core/Services/AdmiralProcessExitHandler.cs:HandleTerminalProcessExitFailureAsync" },
                     Severity = BlackBoxSeverityEnum.Medium
                 })
                 .Recover(new BlackBoxRulePath { Key = "restart", Title = "Restart the mission", Steps = { RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "The mission runs again." })
@@ -1308,7 +1308,7 @@ namespace Armada.Core.BlackBox
                     "Every captain exit, tracked or not, runs the completion handoff for its mission exactly once.",
                     "Services.AdmiralService",
                     "Restart the Admiral while a captain is running, let the captain exit, and assert the orphaned exit runs the completion handoff.",
-                    new[] { D.Orphans, "src/Armada.Core/Services/AdmiralService.cs:RecoverOrphanedMissionsAsync", D.Completion },
+                    new[] { D.Orphans, "src/Armada.Core/Services/AdmiralRecoveryPhases.cs:RecoverOrphanedMissionsAsync", D.Completion },
                     BlackBoxRuleChange.Of("Adopt orphaned exits and run the completion handoff", "RecoverOrphanedMissionAsync should read the orphaned captain's output and the dock's commits and run HandleCompletionAsync for the mission, instead of holding it as WorkProduced for a person.", "Services.AdmiralService: an orphaned exit with commits completes and lands like a tracked one.", BlackBoxSeverityEnum.Medium, D.Orphans, D.Completion))));
 
             rules.Add(new BlackBoxRule("BBX-RECOV-004", "Missing merge handoff", r => BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.MissingMergeHandoff)
@@ -1338,7 +1338,7 @@ namespace Armada.Core.BlackBox
                     "A redispatch differs from the attempt it replaces in at least one cause-relevant input.",
                     "Services.AdmiralService",
                     "Fail a mission twice with the same cause and assert the redispatch changes captain or dock, or stops early.",
-                    new[] { "src/Armada.Core/Services/AdmiralService.cs:HandleProcessExitCoreAsync", D.TerminalExit },
+                    new[] { "src/Armada.Core/Services/AdmiralProcessExitHandler.cs:HandleProcessExitCoreAsync", D.TerminalExit },
                     BlackBoxRuleChange.Of("Make redispatches change something cause-relevant", "Before redispatching, classify the previous attempt's failure and change the relevant input (captain or model for a runtime failure, a fresh dock for a workspace failure, the failure text fed back for a work failure); stop early when nothing relevant can change.", "Services.AdmiralService: a runtime failure redispatches to another captain; the same failure twice stops the redispatches.", BlackBoxSeverityEnum.Medium, D.TerminalExit))));
         }
 

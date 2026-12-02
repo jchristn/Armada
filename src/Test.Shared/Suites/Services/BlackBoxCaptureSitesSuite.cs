@@ -33,6 +33,9 @@ namespace Test.Shared.Suites.Services
         private const string SuiteId = "Services.BlackBoxCaptureSites";
         private const string MissionLauncherFile = "src/Armada.Core/Services/MissionLauncher.cs";
         private const string AdmiralFile = "src/Armada.Core/Services/AdmiralService.cs";
+        private const string CaptainHealthFile = "src/Armada.Core/Services/AdmiralCaptainHealthCheck.cs";
+        private const string ProcessExitsFile = "src/Armada.Core/Services/AdmiralProcessExitHandler.cs";
+        private const string RecoveryPhasesFile = "src/Armada.Core/Services/AdmiralRecoveryPhases.cs";
         private const string CaptainLinkMonitorFile = "src/Armada.Core/Services/CaptainLinkMonitor.cs";
 
         #endregion
@@ -289,7 +292,7 @@ namespace Test.Shared.Suites.Services
                 string failedEntry = (await bb.Capture.RecordMissionFailureAsync(failed, MissionStatusEnum.InProgress, BlackBoxStepEnum.ProcessCrash).ConfigureAwait(false))!;
                 Mission sibling = await t.Driver.Missions.CreateAsync(new Mission("sibling") { VoyageId = voyage.Id, Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
 
-                await s.Admiral.HaltVoyageAsync(voyage.Id, failed.Id, "boom", CancellationToken.None).ConfigureAwait(false);
+                await s.Admiral.Recovery.HaltVoyageAsync(voyage.Id, failed.Id, "boom", CancellationToken.None).ConfigureAwait(false);
                 AssertEntry(await CurrentAsync(t.Driver, sibling.Id).ConfigureAwait(false), BlackBoxPhaseEnum.Handoff, BlackBoxStepEnum.DependencyCancelled, MissionFailureKindEnum.DependencyFailed, "Pending", "Cancelled");
                 BlackBoxEntry voyageEntry = (await t.Driver.BlackBoxEntries.ReadCurrentByVoyageAsync(voyage.Id).ConfigureAwait(false))!;
                 AssertEqual(BlackBoxStepEnum.Halted, voyageEntry.Step);
@@ -298,7 +301,7 @@ namespace Test.Shared.Suites.Services
                 BlackBoxRecord record = await bb.Pipeline.LoadRecordAsync(voyageEntry).ConfigureAwait(false);
                 AssertEqual(failedEntry, record.Voyage!.CascadeRootEntryId);
                 AssertEqual("boom", record.Voyage.HaltReason);
-                AssertEqual(AdmiralFile, record.Site!.SourceFile);
+                AssertEqual(RecoveryPhasesFile, record.Site!.SourceFile);
             }));
 
             cases.Add(Case("operator_stop_and_cancel_are_external", "Operator stops, mission cancels and voyage cancels are captured and triaged External", TestTags.Negative, async () =>
@@ -627,6 +630,9 @@ namespace Test.Shared.Suites.Services
             const string settlement = "src/Armada.Core/Services/VoyageSettlement.cs";
             const string cancellation = "src/Armada.Core/Services/VoyageCancellation.cs";
             const string adm = AdmiralFile;
+            const string health = CaptainHealthFile;
+            const string exits = ProcessExitsFile;
+            const string phases = RecoveryPhasesFile;
 
             yield return M(BlackBoxStepEnum.VoyageParentNotRunnable, BlackBoxPhaseEnum.Dispatch, ms, ms, MissionFailureKindEnum.DependencyFailed, "Pending", "Cancelled");
             yield return M(BlackBoxStepEnum.AssignmentFailed, BlackBoxPhaseEnum.Dispatch, ms, ms, MissionFailureKindEnum.Infra, "Assigned", "Failed");
@@ -639,8 +645,8 @@ namespace Test.Shared.Suites.Services
             yield return M(BlackBoxStepEnum.UsageLimit, BlackBoxPhaseEnum.Execution, facts, adm, MissionFailureKindEnum.Crash, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.AuthFailure, BlackBoxPhaseEnum.Execution, facts, adm, MissionFailureKindEnum.Crash, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.ModelUnavailable, BlackBoxPhaseEnum.Execution, facts, adm, MissionFailureKindEnum.Crash, "InProgress", "Failed");
-            yield return M(BlackBoxStepEnum.Stall, BlackBoxPhaseEnum.Execution, adm, adm, MissionFailureKindEnum.StallRecoveryExhausted, "InProgress", "Failed");
-            yield return M(BlackBoxStepEnum.MaxRuntime, BlackBoxPhaseEnum.Execution, adm, adm, MissionFailureKindEnum.MaxRuntimeExceeded, "InProgress", "Failed");
+            yield return M(BlackBoxStepEnum.Stall, BlackBoxPhaseEnum.Execution, health, health, MissionFailureKindEnum.StallRecoveryExhausted, "InProgress", "Failed");
+            yield return M(BlackBoxStepEnum.MaxRuntime, BlackBoxPhaseEnum.Execution, health, health, MissionFailureKindEnum.MaxRuntimeExceeded, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.RecoveryExhausted, BlackBoxPhaseEnum.Execution, captains, captains, MissionFailureKindEnum.StallRecoveryExhausted, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.Interrupted, BlackBoxPhaseEnum.Execution, adm, adm, MissionFailureKindEnum.Infra, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.OperatorStop, BlackBoxPhaseEnum.Execution, captains, captains, MissionFailureKindEnum.OperatorAction, "InProgress", "Cancelled");
@@ -651,7 +657,7 @@ namespace Test.Shared.Suites.Services
             yield return M(BlackBoxStepEnum.ScopeViolation, BlackBoxPhaseEnum.Completion, scope, scope, MissionFailureKindEnum.ScopeViolation, "WorkProduced", "Failed");
             yield return M(BlackBoxStepEnum.BoundaryViolation, BlackBoxPhaseEnum.Completion, completion, completion, MissionFailureKindEnum.Boundary, "WorkProduced", "Failed");
             yield return M(BlackBoxStepEnum.DefinitionOfDone, BlackBoxPhaseEnum.Completion, completion, completion, MissionFailureKindEnum.TestFail, "WorkProduced", "Failed");
-            yield return M(BlackBoxStepEnum.StageCheck, BlackBoxPhaseEnum.Completion, "src/Armada.Core/Services/AdmiralService.cs", adm, MissionFailureKindEnum.InvalidOutput, "InProgress", "Failed");
+            yield return M(BlackBoxStepEnum.StageCheck, BlackBoxPhaseEnum.Completion, health, health, MissionFailureKindEnum.InvalidOutput, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.JudgeRejected, BlackBoxPhaseEnum.Review, completion, completion, MissionFailureKindEnum.JudgeRejected, "WorkProduced", "Failed");
             yield return M(BlackBoxStepEnum.ReviewDenied, BlackBoxPhaseEnum.Review, review, review, MissionFailureKindEnum.ReviewDenied, "Review", "Failed");
             yield return M(BlackBoxStepEnum.ReviewTimeout, BlackBoxPhaseEnum.Review, review, review, MissionFailureKindEnum.ReviewDenied, "Review", "Failed");
@@ -677,13 +683,13 @@ namespace Test.Shared.Suites.Services
             yield return M(BlackBoxStepEnum.QueueProcessing, BlackBoxPhaseEnum.MergeQueue, facts, queue, MissionFailureKindEnum.Infra, "WorkProduced", "LandingFailed");
             yield return M(BlackBoxStepEnum.QueuePush, BlackBoxPhaseEnum.MergeQueue, facts, queue, MissionFailureKindEnum.Infra, "WorkProduced", "LandingFailed");
             yield return M(BlackBoxStepEnum.RescueFailed, BlackBoxPhaseEnum.Recovery, recovery, recovery, MissionFailureKindEnum.Crash, "Failed", "Failed");
-            yield return M(BlackBoxStepEnum.RedispatchExhausted, BlackBoxPhaseEnum.Recovery, adm, adm, MissionFailureKindEnum.Infra, "InProgress", "Failed");
-            yield return M(BlackBoxStepEnum.OrphanedExit, BlackBoxPhaseEnum.Recovery, adm, adm, MissionFailureKindEnum.Infra, "InProgress", "WorkProduced");
+            yield return M(BlackBoxStepEnum.RedispatchExhausted, BlackBoxPhaseEnum.Recovery, health, health, MissionFailureKindEnum.Infra, "InProgress", "Failed");
+            yield return M(BlackBoxStepEnum.OrphanedExit, BlackBoxPhaseEnum.Recovery, phases, phases, MissionFailureKindEnum.Infra, "InProgress", "WorkProduced");
             yield return M(BlackBoxStepEnum.UnconfirmedStop, BlackBoxPhaseEnum.Recovery, CaptainLinkMonitorFile, CaptainLinkMonitorFile, MissionFailureKindEnum.Infra, "InProgress", "InProgress");
-            yield return M(BlackBoxStepEnum.MissingMergeHandoff, BlackBoxPhaseEnum.Recovery, adm, adm, MissionFailureKindEnum.Infra, "WorkProduced", "LandingFailed");
+            yield return M(BlackBoxStepEnum.MissingMergeHandoff, BlackBoxPhaseEnum.Recovery, phases, phases, MissionFailureKindEnum.Infra, "WorkProduced", "LandingFailed");
             yield return V(BlackBoxStepEnum.SettlementFailed, settlement, "InProgress", "Failed");
-            yield return V(BlackBoxStepEnum.Halted, adm, "InProgress", "Cancelled");
-            yield return V(BlackBoxStepEnum.StageFailed, adm, "InProgress", "Failed");
+            yield return V(BlackBoxStepEnum.Halted, phases, "InProgress", "Cancelled");
+            yield return V(BlackBoxStepEnum.StageFailed, phases, "InProgress", "Failed");
             yield return V(BlackBoxStepEnum.Cancelled, cancellation, "InProgress", "Cancelled");
             yield return M(BlackBoxStepEnum.OperatorTransition, BlackBoxPhaseEnum.External, adm, adm, null, "Pending", "Cancelled");
         }
@@ -777,7 +783,7 @@ namespace Test.Shared.Suites.Services
             BlackBoxRecord record = await bb.Pipeline.LoadRecordAsync(entry).ConfigureAwait(false);
             AssertEqual(exitCode, record.Mechanism!.ExitCode);
             AssertEqual(kind, record.Mechanism.RuntimeFailureKind);
-            AssertEqual(AdmiralFile, record.Site!.SourceFile);
+            AssertEqual(ProcessExitsFile, record.Site!.SourceFile);
             AssertEqual("HandleTerminalProcessExitFailureAsync", record.Site.Method);
         }
 

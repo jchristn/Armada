@@ -115,7 +115,7 @@ namespace Test.Shared.Suites.Services
                 ArmadaSettings settings = CreateSettings();
                 settings.TransientOutageGraceMinutes = 10;
                 AdmiralService before = CreateAdmiral(testDb, settings);
-                AssertTrue(await before.WithinTransientOutageGraceAsync("msn_outage").ConfigureAwait(false), "a new outage is within its grace");
+                AssertTrue(await before.ProcessExits.WithinTransientOutageGraceAsync("msn_outage").ConfigureAwait(false), "a new outage is within its grace");
                 RecoveryStateEntry? row = await testDb.Driver.RecoveryState.ReadAsync(RecoveryStateKinds.TransientOutage, "msn_outage").ConfigureAwait(false);
                 AssertNotNull(row, "the outage start is stored");
 
@@ -124,7 +124,7 @@ namespace Test.Shared.Suites.Services
                     new TransientOutageRecord { StartedUtc = DateTime.UtcNow.AddMinutes(-15) }, DateTime.UtcNow.AddDays(1)).ConfigureAwait(false);
                 AdmiralService after = CreateAdmiral(testDb, settings);
                 await after.LoadRecoveryStateAsync().ConfigureAwait(false);
-                AssertFalse(await after.WithinTransientOutageGraceAsync("msn_outage").ConfigureAwait(false), "the grace is measured from the stored start, not the restart");
+                AssertFalse(await after.ProcessExits.WithinTransientOutageGraceAsync("msn_outage").ConfigureAwait(false), "the grace is measured from the stored start, not the restart");
                 AssertNull(await testDb.Driver.RecoveryState.ReadAsync(RecoveryStateKinds.TransientOutage, "msn_outage").ConfigureAwait(false), "an outage past its grace is forgotten");
             }));
 

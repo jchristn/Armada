@@ -72,7 +72,7 @@ namespace Test.Shared.Suites.Services
                     AssertTrue(Math.Abs((pending.ReviewDeadlineUtc!.Value - pending.ReviewRequestedUtc!.Value).TotalSeconds - 30) < 2, "Review uses the run countdown.");
                     pending.ReviewDeadlineUtc = DateTime.UtcNow.AddSeconds(-1);
                     await testDb.Driver.Missions.UpdateAsync(pending).ConfigureAwait(false);
-                    await scenario.Admiral.RecoverOverdueReviewsAsync(CancellationToken.None).ConfigureAwait(false);
+                    await scenario.Admiral.Recovery.RecoverOverdueReviewsAsync(CancellationToken.None).ConfigureAwait(false);
                     Mission resolved = (await testDb.Driver.Missions.ReadAsync(pending.Id).ConfigureAwait(false))!;
                     AssertEqual(decision == ApprovalTimeoutDecisionEnum.Approve ? MissionStatusEnum.Complete : MissionStatusEnum.Failed, resolved.Status);
                     AssertContains("Approval timer expired", resolved.ReviewComment!);

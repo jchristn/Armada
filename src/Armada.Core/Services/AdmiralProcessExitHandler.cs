@@ -1,0 +1,883 @@
+namespace Armada.Core.Services
+{
+    using System;
+    using System.Collections.Concurrent;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Text.Json;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core;
+    using Armada.Core.BlackBox;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services.Hosting;
+    using Armada.Core.Services.Interfaces;
+    using Armada.Core.Settings;
+    using SyslogLogging;
+
+    /// <summary>
+    /// How the Admiral handles an agent process that exited: resume in place, re-dispatch, reroute, escalate or fail,
+    /// with the crash-loop quarantine and transient-outage grace. Split from AdmiralService (R17-3.2).
+    /// Thread safety: safe to call from any thread; per-mission state lives in the Admiral's concurrent maps.
+    /// </summary>
+    internal sealed class AdmiralProcessExitHandler
+    {
+        #region Private-Members
+
+        private readonly string _Header = "[AdmiralProcessExitHandler] ";
+        private readonly AdmiralService _Admiral;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<long>> _CaptainCrashTimes;
+        private readonly ICaptainService _Captains;
+        private readonly DatabaseDriver _Database;
+        private readonly IEscalationService? _Escalation;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _IterationLimitExits;
+        private readonly LoggingModule _Logging;
+        private readonly ICaptainLoginVerifier? _LoginVerifier;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _MalformedToolCallExits;
+        private readonly IMissionService _Missions;
+        private readonly IAdmiralNotifications? _Notifications;
+        private readonly RecoveryStateStore _RecoveryState;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _ResumingMissions;
+        private readonly ArmadaSettings _Settings;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _TransientOutageStarts;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="admiral">The Admiral service whose state and collaborators this class shares.</param>
+        /// <exception cref="ArgumentNullException">Thrown when admiral is null.</exception>
+        internal AdmiralProcessExitHandler(AdmiralService admiral)
+        {
+            _Admiral = admiral ?? throw new ArgumentNullException(nameof(admiral));
+            _CaptainCrashTimes = admiral.CaptainCrashTimes;
+            _Captains = admiral.Captains;
+            _Database = admiral.Database;
+            _Escalation = admiral.Escalation;
+            _IterationLimitExits = admiral.IterationLimitExits;
+            _Logging = admiral.Logging;
+            _LoginVerifier = admiral.LoginVerifier;
+            _MalformedToolCallExits = admiral.MalformedToolCallExits;
+            _Missions = admiral.Missions;
+            _Notifications = admiral.Notifications;
+            _RecoveryState = admiral.RecoveryState;
+            _ResumingMissions = admiral.ResumingMissions;
+            _Settings = admiral.Settings;
+            _TransientOutageStarts = admiral.TransientOutageStarts;
+        }
+
+        #endregion
+
+        #region Internal-Methods
+
+        internal async Task HandleProcessExitCoreAsync(int processId, RuntimeExitInfo exitInfo, string captainId, string missionId, StageAttemptCapture capture, CancellationToken token)
+        {
+            int? exitCode = exitInfo.ExitCode;
+
+            // System-scoped: process exit handler receives only IDs with no tenant context;
+            // tenant is unknown until the entity is read.
+            Captain? captain = await _Database.Captains.ReadAsync(captainId, token).ConfigureAwait(false);
+            if (captain == null)
+            {
+                _Logging.Warn(_Header + "captain " + captainId + " not found during process exit handling");
+                return;
+            }
+
+            // Use captain's tenant to scope the mission read when available.
+            // Fall back to unscoped read if tenant-scoped read fails (tenant mismatch).
+            Mission? mission = null;
+            if (!String.IsNullOrEmpty(captain.TenantId))
+            {
+                mission = await _Database.Missions.ReadAsync(captain.TenantId, missionId, token).ConfigureAwait(false);
+            }
+            if (mission == null)
+            {
+                mission = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
+            }
+            if (mission == null)
+            {
+                _Logging.Warn(_Header + "mission " + missionId + " not found during process exit handling");
+                return;
+            }
+
+            // A fast in-process captain (an ApiEndpoint loop against a quick or failing endpoint) can exit before
+            // the launch path records the mission as InProgress. Assigned cannot move to WorkProduced or Failed, and
+            // the launch would then overwrite the outcome with InProgress, leaving the mission stuck with no process.
+            // Wait briefly for the launch to be recorded before handling the exit.
+            if (mission.Status == MissionStatusEnum.Assigned)
+            {
+                // Measured on the monotonic clock: a wall-clock deadline expired at once when the host slept and woke,
+                // and the exit was then handled against a mission the launch path was about to mark InProgress.
+                long waitStarted = _Admiral.Time.GetTimestamp();
+                TimeSpan waitFor = TimeSpan.FromSeconds(30);
+                while (mission != null && mission.Status == MissionStatusEnum.Assigned && _Admiral.Time.GetElapsedTime(waitStarted) < waitFor)
+                {
+                    await Task.Delay(100, token).ConfigureAwait(false);
+                    mission = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
+                }
+
+                if (mission == null)
+                {
+                    _Logging.Warn(_Header + "mission " + missionId + " disappeared while waiting for its launch to be recorded");
+                    return;
+                }
+
+                if (mission.Status == MissionStatusEnum.Assigned)
+                    _Logging.Warn(_Header + "mission " + missionId + " is still Assigned 30s after agent process " + processId + " exited; handling the exit anyway");
+
+                Captain? refreshedCaptain = await _Database.Captains.ReadAsync(captainId, token).ConfigureAwait(false);
+                if (refreshedCaptain != null) captain = refreshedCaptain;
+            }
+
+            if (mission.Status == MissionStatusEnum.Verifying)
+            {
+                int? retained = await _Database.Captains.ReadMissionProcessAsync(captain.Id, mission.Id, token).ConfigureAwait(false);
+                if (retained == processId)
+                    await _Admiral.CaptainHealth.FinishVerificationAsync(captain.ForMission(mission), mission, processId, capture, token).ConfigureAwait(false);
+                return;
+            }
+
+            // If the mission is already in a terminal state, nothing to do: the health check
+            // or another handler already processed this completion/failure.
+            if (MissionStateMachine.IsTerminalOrPostWork(mission.Status))
+            {
+                _Logging.Debug(_Header + "mission " + missionId + " already in terminal/post-work state " + mission.Status + ", skipping process exit handling");
+                return;
+            }
+
+            // If the captain is no longer working on this mission, skip
+            if (!captain.HoldsMission(missionId))
+            {
+                _Logging.Debug(_Header + "captain " + captainId + " is no longer assigned to mission " + missionId + ", skipping process exit handling");
+                return;
+            }
+
+            captain = captain.ForMission(mission);
+
+            // Exactly one handler owns a process exit. The claim is a conditional write on the mission's recorded
+            // process, so a concurrent health check (or an exit from an earlier attempt) cannot also act on it.
+            string? exitUsageExecutionKey = mission.UsageAdmissionExecutionKey;
+            if (!await _Database.Missions.TryClaimProcessExitAsync(missionId, processId, token).ConfigureAwait(false))
+            {
+                _Logging.Debug(_Header + "exit of agent process " + processId + " for mission " + missionId + " is already handled or belongs to an earlier attempt -- skipping");
+                return;
+            }
+
+            capture.Claimed = true;
+            capture.Captain = captain;
+            capture.StatusBefore = mission.Status;
+            capture.OutputRepairAttemptsBefore = mission.OutputRepairAttempts;
+            capture.RedispatchAttemptsBefore = mission.RedispatchAttempts;
+            capture.StartedUtc = mission.StartedUtc;
+            capture.DockId = mission.DockId;
+            capture.EndedUtc = DateTime.UtcNow;
+            mission.ProcessId = null;
+            Mission? exitSnapshot = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
+            if (exitSnapshot == null || exitSnapshot.ProcessId.HasValue || exitSnapshot.StartedUtc != mission.StartedUtc
+                || MissionStateMachine.IsTerminalOrPostWork(exitSnapshot.Status)) return;
+            mission = exitSnapshot;
+
+            try { await new UsageSelectionCooldownService(_Database, _Settings).RecordAsync(mission, exitInfo, exitUsageExecutionKey, DateTime.UtcNow, token).ConfigureAwait(false); }
+            catch (System.Data.Common.DbException) { _Logging.Warn(_Header + "shared-account cooldown could not be persisted for mission " + mission.Id + "; retaining captain quarantine"); }
+
+            await _Admiral.EmitEventAsync("captain.process_exited",
+                "Agent process " + processId + " exited with code " + (exitCode?.ToString() ?? "unknown") + " for captain " + captain.Name,
+                entityType: "captain", entityId: captain.Id,
+                captainId: captain.Id, missionId: missionId,
+                vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+
+            // Feed the shared endpoint circuit breaker: a clean run closes it, an endpoint-level failure (the model
+            // server unreachable, overloaded or missing the model) counts toward opening it. Task failures and crashes
+            // say nothing about the endpoint.
+            try
+            {
+                if (exitCode == 0)
+                    await _Missions.RecordEndpointOutcomeAsync(captain, true, token).ConfigureAwait(false);
+                else if (exitInfo.FailureKind == RuntimeFailureKindEnum.Transient || exitInfo.FailureKind == RuntimeFailureKindEnum.ModelUnavailable)
+                    await _Missions.RecordEndpointOutcomeAsync(captain, false, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Debug(_Header + "could not record the endpoint outcome for captain " + captain.Id + ": " + ex.Message);
+            }
+
+            if (exitCode == 0)
+            {
+                // A local model that says it is done is checked first: when the vessel's build or unit tests fail in
+                // the dock, the captain is resumed with the output (or the stage escalated to the voyage's planner)
+                // instead of handing broken code to the next stage.
+                if (mission != null)
+                {
+                    Mission? claimed = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+                    if (claimed == null || claimed.ProcessId.HasValue || claimed.StartedUtc != mission.StartedUtc
+                        || (claimed.Status != MissionStatusEnum.InProgress && claimed.Status != MissionStatusEnum.Testing)) return;
+                    DateTime claimVersion = claimed.LastUpdateUtc;
+                    if (claimed.CaptainId == null)
+                    {
+                        // The explicit execution owner was checked above; retain this mission’s recovery budget too.
+                        claimed.CaptainId = captain.Id;
+                        claimed.StallRecoveryAttempts = Math.Max(claimed.StallRecoveryAttempts, captain.RecoveryAttempts);
+                    }
+                    MissionTransitionRequest verifying = new MissionTransitionRequest { To = MissionStatusEnum.Verifying, ExpectedLastUpdateUtc = claimVersion };
+                    verifying.AllowedFrom.Add(MissionStatusEnum.InProgress);
+                    verifying.AllowedFrom.Add(MissionStatusEnum.Testing);
+                    if (!await _Admiral.Transitions.TryTransitionAsync(claimed, verifying, token).ConfigureAwait(false)) return;
+                    mission = await _Database.Missions.ReadAsync(claimed.Id, token).ConfigureAwait(false);
+                    if (mission == null || mission.Status != MissionStatusEnum.Verifying) return;
+                    await _Admiral.CaptainHealth.FinishVerificationAsync(captain, mission, processId, capture, token).ConfigureAwait(false);
+                    return;
+                }
+
+                // Clean exit: delegate to the normal completion flow
+                await ForgetTransientOutageAsync(missionId).ConfigureAwait(false);
+                _MalformedToolCallExits.TryRemove(missionId, out int _);
+                _IterationLimitExits.TryRemove(missionId, out int _);
+                _Logging.Info(_Header + "agent process " + processId + " exited cleanly for mission " + missionId + ", handling completion");
+                await _Missions.HandleClaimedCompletionAsync(captain, missionId, mission!.LastUpdateUtc, token).ConfigureAwait(false);
+            }
+            else
+            {
+                // Non-zero or unknown exit code: fail the mission deterministically.
+                // Process exits should not bounce between recovery paths; preserve the
+                // captured runtime error, halt the voyage, and only stall the captain
+                // when the failure indicates the runtime itself is unavailable.
+                _Logging.Warn(_Header + "agent process " + processId + " exited with code " + (exitCode?.ToString() ?? "unknown") + " for mission " + missionId);
+
+                // UT-01: a bound captain's auth failure or unexplained exit may mean its login signed out since the last
+                // scheduled check. When a probe now finds it signed out, the mission goes back to routing (another login
+                // within its target, or a wait for a strict login target) and the voyage keeps running.
+                if (mission != null && await TryRerouteAfterLoginSignOutAsync(captain, mission, missionId, exitInfo, token).ConfigureAwait(false))
+                {
+                    _Admiral.RequestDispatch();
+                    return;
+                }
+
+                // RS-5.10: RecoveryPolicyEngine decides; this path gathers the facts and carries out the first step it can.
+                string failureReason = exitInfo.Describe();
+                RecoveryPolicy policy = await RecoveryPolicyResolver.ResolveAsync(_Database, _Settings, captain, token).ConfigureAwait(false);
+                RecoveryDecision decision = await DecideRuntimeExitAsync(captain, mission, missionId, exitCode, exitInfo, policy, token).ConfigureAwait(false);
+                foreach (RecoveryStep step in decision.Steps)
+                {
+                    if (mission == null) break;
+                    if (step.Action == RecoveryActionEnum.Redispatch)
+                    {
+                        // A negative exit code is an interruption (the runtime maps OperationCanceledException from a stop or
+                        // shutdown to -1, and a vanished PID reports -1). Re-dispatch it (bounded by MaxNoOpRedispatchAttempts)
+                        // so a server or Harbor restart does not fail an otherwise-fine pipeline.
+                        await HandleInterruptedProcessExitAsync(captain, mission, missionId, exitCode!.Value, token).ConfigureAwait(false);
+                        _Admiral.RequestDispatch();
+                        return;
+                    }
+                    if (step.Action == RecoveryActionEnum.Resume)
+                    {
+                        // Relaunch the captain in the same dock, where its edits so far still are, with a note about the
+                        // earlier attempt. A transient failure waits a backoff first.
+                        if (await TryResumeInPlaceAsync(captain, mission, failureReason, token,
+                            exitInfo.FailureKind == RuntimeFailureKindEnum.Transient ? TransientResumeDelay(captain.RecoveryAttempts, exitInfo.ProviderError?.RetryAfterSeconds) : TimeSpan.Zero).ConfigureAwait(false))
+                            return;
+                        continue;
+                    }
+                    if (step.Action == RecoveryActionEnum.Escalate)
+                    {
+                        // Hand the attempt, on the same branch with the work so far, to the next rung of the escalation ladder.
+                        string trigger = step.Reason == null ? failureReason : failureReason + " (" + step.Reason + ")";
+                        if (await TryEscalateAsync(captain, mission, EscalationTrigger(trigger, exitInfo), capture, token).ConfigureAwait(false))
+                        {
+                            _MalformedToolCallExits.TryRemove(missionId, out int _);
+                            _IterationLimitExits.TryRemove(missionId, out int _);
+                            _Admiral.RequestDispatch();
+                            return;
+                        }
+                        continue;
+                    }
+                    break;
+                }
+
+                // Provider usage-limit / auth failures will just fail again immediately, and a crash loop (N non-clean
+                // failures inside the window) means the captain keeps dying on work: quarantine it out of the dispatch
+                // pool. The decision is made before the captain is released, so it goes straight from Working to
+                // Quarantined and is never Idle in between.
+                RuntimeFailureKindEnum failureKind = exitInfo.FailureKind;
+                bool quarantine = failureKind == RuntimeFailureKindEnum.UsageLimit || failureKind == RuntimeFailureKindEnum.AuthFailure
+                    || (exitCode >= 0 && (failureKind == RuntimeFailureKindEnum.Crash || failureKind == RuntimeFailureKindEnum.Unclassified) && RecordCrashAndCheckLoop(captainId));
+                await HandleTerminalProcessExitFailureAsync(captain, mission, missionId, failureReason, exitInfo.FailureKind, token,
+                    null, quarantine, exitInfo.ProviderError,
+                    step: exitCode < 0 ? BlackBoxStepEnum.RedispatchExhausted : null, exitCode: exitCode).ConfigureAwait(false);
+            }
+
+            // Try to dispatch any pending missions now that capacity may have freed up
+            _Admiral.RequestDispatch();
+        }
+
+        internal async Task HandleInterruptedProcessExitAsync(
+            Captain captain,
+            Mission mission,
+            string missionId,
+            int exitCode,
+            CancellationToken token)
+        {
+            Dock? interruptedDock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
+            if (interruptedDock != null && interruptedDock.Active && !String.IsNullOrEmpty(interruptedDock.WorktreePath))
+            {
+                // Bounded: CaptainService.TryRecoverAsync counts the relaunch in the persisted RedispatchAttempts, and
+                // every caller checks _Admiral.InterruptedRedispatchLimit before entering this path.
+                await TryResumeInPlaceAsync(captain, mission, "The agent process ended without reporting an exit (exit " + exitCode + "), for example after a server or Harbor restart", token).ConfigureAwait(false);
+                return;
+            }
+
+            // Reclaim the dock and release the captain before resetting the mission (ReclaimDockAsync keys off
+            // the explicit mission dock, so do it before clearing that reference).
+            MissionStatusEnum observedStatus = mission.Status;
+            await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
+            await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
+
+            mission.RedispatchAttempts++;
+            mission.CaptainId = null;
+            mission.DockId = null;
+            mission.ProcessId = null;
+            mission.FailureReason = null;
+            mission.FailureKind = null;
+            mission.StartedUtc = null;
+            mission.CompletedUtc = null;
+            mission.TotalRuntimeMs = null;
+            if (!await _Admiral.Transitions.TryTransitionAsync(mission, new[] { observedStatus }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false))
+            {
+                _Logging.Warn(_Header + "mission " + missionId + " left " + observedStatus + " while its interrupted exit was handled -- not re-dispatching");
+                return;
+            }
+
+            _Logging.Warn(_Header + "mission " + missionId + " interrupted (process exit code " + exitCode +
+                ", treated as a stop/restart cancellation rather than a failure); re-dispatching (attempt " +
+                mission.RedispatchAttempts + "/" + _Admiral.InterruptedRedispatchLimit + ") and leaving the voyage running");
+
+            await _Admiral.EmitEventAsync("mission.redispatched",
+                "Mission re-dispatched after interruption (exit code " + exitCode + "): " + mission.Title,
+                entityType: "mission", entityId: mission.Id,
+                captainId: captain.Id, missionId: mission.Id,
+                vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+        }
+
+        internal async Task HandleTerminalProcessExitFailureAsync(
+            Captain captain,
+            Mission? mission,
+            string missionId,
+            string failureReason,
+            RuntimeFailureKindEnum runtimeFailureKind,
+            CancellationToken token,
+            MissionFailureKindEnum? missionFailureKind = null,
+            bool quarantineCaptain = false,
+            RuntimeProviderError? providerError = null,
+            BlackBoxStepEnum? step = null,
+            StageCheckResult? check = null,
+            int? exitCode = null)
+        {
+            bool missionFailed = false;
+            MissionStatusEnum terminalStatusBefore = mission?.Status ?? MissionStatusEnum.InProgress;
+            if (mission != null)
+            {
+                if (String.IsNullOrEmpty(mission.AgentOutput) && _Missions.OnGetMissionOutput != null)
+                {
+                    string? agentOutput = _Missions.OnGetMissionOutput(mission.Id);
+                    if (!String.IsNullOrEmpty(agentOutput)) mission.AgentOutput = agentOutput;
+                }
+
+                MissionStatusEnum observedStatus = mission.Status;
+                DateTime observedVersion = mission.LastUpdateUtc;
+                mission.FailureReason = failureReason;
+                mission.FailureKind = missionFailureKind ?? FailureKindMapper.FromRuntimeExit(runtimeFailureKind, exitCode);
+                mission.ProcessId = null;
+                mission.CompletedUtc = DateTime.UtcNow;
+                MissionTransitionRequest exitFailure = new MissionTransitionRequest { To = MissionStatusEnum.Failed, ExpectedLastUpdateUtc = observedVersion };
+                exitFailure.AllowedFrom.Add(observedStatus);
+                missionFailed = await _Admiral.Transitions.TryTransitionAsync(mission, exitFailure, token).ConfigureAwait(false);
+                if (!missionFailed)
+                {
+                    _Logging.Warn(_Header + "mission " + missionId + " left " + observedStatus + " before its failed process exit was recorded -- keeping the newer state");
+                    await _Admiral.EmitEventAsync("mission.exit_handler_stale", "Ignored a stale failure result for " + missionId,
+                        entityType: "mission", entityId: missionId, missionId: missionId, token: token).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            if (mission != null && missionFailed)
+            {
+                _Logging.Warn(_Header + "mission " + missionId + " marked failed after process exit");
+                await _Admiral.BlackBox.RecordMissionFailureAsync(mission, terminalStatusBefore, step ?? BlackBoxSiteFacts.ExecutionStepOf(runtimeFailureKind), context =>
+                {
+                    context.Captain = captain;
+                    context.ExitCode = exitCode;
+                    context.RuntimeFailureKind = runtimeFailureKind;
+                    if (check != null)
+                    {
+                        context.CheckResults.Add(check);
+                        context.FailingCommand = check.FailedCommand;
+                        context.CommandExitCode = check.ExitCode;
+                    }
+                    if (providerError != null) context.Note = "Provider error: HTTP " + (providerError.HttpStatusCode?.ToString() ?? "?") + " " + (providerError.ErrorType ?? "") + " " + (providerError.Message ?? "");
+                    if (quarantineCaptain) context.Note = (context.Note == null ? "" : context.Note + " ") + "Captain " + captain.Id + " was quarantined.";
+                }, token).ConfigureAwait(false);
+
+                await _Admiral.EmitEventAsync("mission.failed", "Mission failed: " + mission.Title + " (" + failureReason + ")",
+                    entityType: "mission", entityId: mission.Id,
+                    captainId: captain.Id, missionId: mission.Id,
+                    vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+
+                if (!String.IsNullOrEmpty(mission.VoyageId))
+                {
+                    await _Admiral.Recovery.HaltVoyageAsync(mission.VoyageId, mission.Id, failureReason, token).ConfigureAwait(false);
+                }
+            }
+
+            await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
+
+            // Decide the captain's next state first and write it once. Releasing to Idle and then marking it Stalled or
+            // Quarantined left a gap in which dispatch could hand the broken captain another mission.
+            bool captainUnavailable = RuntimeFailureClassifier.IsCaptainUnavailable(runtimeFailureKind);
+            if (quarantineCaptain)
+            {
+                await QuarantineCaptainAsync(captain.Id, runtimeFailureKind, token, providerError).ConfigureAwait(false);
+            }
+            else if (captainUnavailable)
+            {
+                captain.State = CaptainStateEnum.Stalled;
+                captain.Assignment = null;
+                captain.ProcessId = null;
+                captain.RecoveryAttempts = 0;
+                captain.LastUpdateUtc = DateTime.UtcNow;
+                await _Database.Captains.UpdateAsync(captain, token).ConfigureAwait(false);
+                _Logging.Warn(_Header + "captain " + captain.Id + " marked Stalled after non-retryable runtime failure on mission " + missionId);
+            }
+            else
+            {
+                await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
+                _Logging.Info(_Header + "captain " + captain.Id + " released to Idle after mission failure " + missionId);
+            }
+
+            await _Database.Captains.TryReleaseFromMissionAsync(captain.Id, missionId, token,
+                emptyState: captainUnavailable ? CaptainStateEnum.Stalled : null).ConfigureAwait(false);
+
+            if (_Escalation != null)
+            {
+                // Every terminal failure is MissionFailed, keyed by the mission. RecoveryExhausted fires only when the
+                // recovery coordinator uses up an incident's rescue budget (RS-5.9).
+                await _Escalation.FireAsync(EscalationTriggerEnum.MissionFailed, missionId,
+                    "Captain " + captain.Id + " failed mission " + missionId + " (" + failureReason + ")", token).ConfigureAwait(false);
+            }
+
+            string signalMessage = "Mission " + missionId + " failed: " + failureReason;
+            if (captainUnavailable)
+            {
+                signalMessage += " (captain stalled)";
+            }
+
+            Signal signal = new Signal(SignalTypeEnum.Error, signalMessage);
+            signal.FromCaptainId = captain.Id;
+            await _Database.Signals.CreateAsync(signal, token).ConfigureAwait(false);
+        }
+
+        internal async Task<RecoveryDecision> DecideRuntimeExitAsync(Captain captain, Mission? mission, string missionId, int? exitCode,
+            RuntimeExitInfo exitInfo, RecoveryPolicy policy, CancellationToken token)
+        {
+            RecoveryFacts facts = new RecoveryFacts(RecoverySiteEnum.RuntimeExit)
+            {
+                HasMission = mission != null,
+                MissionCancelled = mission?.Status == MissionStatusEnum.Cancelled,
+                RuntimeFailureKind = exitInfo.FailureKind,
+                ExitCode = exitCode,
+                Redispatches = mission?.RedispatchAttempts ?? 0,
+                RedispatchLimit = _Admiral.InterruptedRedispatchLimit,
+                Resumes = captain.RecoveryAttempts
+            };
+            RecoveryDecision interrupted = RecoveryPolicyEngine.Decide(facts, policy);
+            if (interrupted.First.Action == RecoveryActionEnum.Redispatch) return interrupted;
+
+            // The rest of the facts cost a read or update tracking state, so they are gathered only for a real failure.
+            bool transient = exitInfo.FailureKind == RuntimeFailureKindEnum.Transient;
+            if (!transient) await ForgetTransientOutageAsync(missionId).ConfigureAwait(false);
+            facts.RepeatedMalformedToolCalls = TrackRepeatedExit(_MalformedToolCallExits, missionId,
+                String.Equals(exitInfo.ProviderError?.ErrorType, OpenModelErrorPatterns.ToolCallParseError, StringComparison.OrdinalIgnoreCase));
+            facts.RepeatedIterationLimit = TrackRepeatedExit(_IterationLimitExits, missionId, RuntimeFailureClassifier.IsIterationLimit(exitInfo.ProviderError));
+            if (mission != null && transient)
+            {
+                facts.WithinOutageGrace = await WithinTransientOutageGraceAsync(mission.Id, policy.TransientGraceMinutes).ConfigureAwait(false);
+                facts.EndpointBreakerOpen = _Settings.EscalateOnOpenEndpointBreaker && await _Missions.IsEndpointBreakerOpenAsync(captain, token).ConfigureAwait(false);
+            }
+            RecoveryDecision decision = RecoveryPolicyEngine.Decide(facts, policy);
+            _Logging.Debug(_Header + "recovery for mission " + missionId + " after " + exitInfo.FailureKind + ": " + decision);
+            return decision;
+        }
+
+        internal static bool TrackRepeatedExit(System.Collections.Concurrent.ConcurrentDictionary<string, int> exits, string missionId, bool matches)
+        {
+            if (!matches)
+            {
+                exits.TryRemove(missionId, out int _);
+                return false;
+            }
+            return exits.AddOrUpdate(missionId, 1, (_, count) => count + 1) >= 2;
+        }
+
+        internal async Task ForgetTransientOutageAsync(string missionId)
+        {
+            if (_TransientOutageStarts.TryRemove(missionId, out DateTime _))
+                await _RecoveryState.DeleteAsync(RecoveryStateKinds.TransientOutage, missionId, CancellationToken.None).ConfigureAwait(false);
+        }
+
+        internal TimeSpan TransientResumeDelay(int recoveryAttempts, int? retryAfterSeconds = null)
+        {
+            int baseSeconds = _Settings.TransientResumeDelaySeconds;
+            TimeSpan backoff = TimeSpan.Zero;
+            if (baseSeconds > 0)
+            {
+                double seconds = Math.Min(60, baseSeconds * Math.Pow(2, Math.Max(0, recoveryAttempts)));
+                backoff = TimeSpan.FromSeconds(seconds * (0.75 + Random.Shared.NextDouble() * 0.5));
+            }
+
+            // RS-5.4: a rate-limited endpoint's Retry-After is honored, up to the cap past which the exit is a usage limit.
+            if (!retryAfterSeconds.HasValue || retryAfterSeconds.Value <= 0) return backoff;
+            TimeSpan stated = TimeSpan.FromSeconds(Math.Min(retryAfterSeconds.Value, RuntimeFailureClassifier.MaxTransientRetryAfterSeconds));
+            return stated > backoff ? stated : backoff;
+        }
+
+        internal async Task<bool> TryResumeInPlaceAsync(Captain captain, Mission mission, string failureReason, CancellationToken token, TimeSpan delay = default)
+        {
+            // One resume per mission at a time: two paths (a stage-check result and an exit observed by the health check)
+            // reaching here for the same stop must not launch two agents into one dock.
+            if (!_ResumingMissions.TryAdd(mission.Id, 0))
+            {
+                _Logging.Info(_Header + "mission " + mission.Id + " is already being resumed; not resuming again (" + failureReason + ")");
+                return true;
+            }
+
+            try
+            {
+                return await ResumeInPlaceAsync(captain, mission, failureReason, token, delay).ConfigureAwait(false);
+            }
+            finally
+            {
+                _ResumingMissions.TryRemove(mission.Id, out _);
+            }
+        }
+
+        internal async Task<bool> ResumeInPlaceAsync(Captain captain, Mission mission, string failureReason, CancellationToken token, TimeSpan delay)
+        {
+            if (delay > TimeSpan.Zero)
+            {
+                // Back off before hitting the endpoint again. The captain keeps holding the mission meanwhile (its old
+                // process is recorded as handled, so health checks do not relaunch it), and the resume stands down if the
+                // mission was cancelled, stopped or reassigned during the wait.
+                _Logging.Info(_Header + "mission " + mission.Id + " resumes in " + delay.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s after a transient failure");
+                await Task.Delay(delay, token).ConfigureAwait(false);
+
+                Mission? current = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+                Captain? holder = await _Database.Captains.ReadAsync(captain.Id, token).ConfigureAwait(false);
+                if (current == null || holder == null
+                    || (current.Status != MissionStatusEnum.InProgress && current.Status != MissionStatusEnum.Assigned)
+                    || !holder.HoldsMission(mission.Id))
+                {
+                    _Logging.Info(_Header + "mission " + mission.Id + " moved on while waiting to resume; not relaunching");
+                    return true;
+                }
+
+                mission = current;
+                captain = holder.ForMission(mission);
+            }
+
+            // A resume that finished just before this one already attached a new agent (a process other than the one this
+            // call is replacing): the stop this call reports is handled, so launching again would put a second agent into
+            // the dock.
+            Mission? latest = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+            if (latest == null || MissionStateMachine.IsTerminalOrPostWork(latest.Status)) return true;
+            if (latest.ProcessId.HasValue && latest.ProcessId != mission.ProcessId)
+            {
+                _Logging.Info(_Header + "mission " + mission.Id + " already has agent process " + latest.ProcessId.Value + "; not resuming again (" + failureReason + ")");
+                return true;
+            }
+
+            Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId!, token).ConfigureAwait(false);
+            if (dock == null || String.IsNullOrEmpty(dock.WorktreePath)) return false;
+
+            int attempt = captain.RecoveryAttempts + 1;
+            string note = "## Earlier attempt " + attempt + " stopped\n" + failureReason.Trim()
+                + "\nYour work so far is still in the working tree. Run git status and git diff to see it, keep what is right, and continue the mission from there. Do not start over."
+                + " Every line in git diff was written by you during this mission: you may change or remove it, even where the instructions say not to change existing lines (that means lines that were there before the mission started)."
+                + " Write files with plain content only, never with the line numbers that read_file shows.";
+            // An outage ridden out over many resumes repeats one failure; record it once instead of once per attempt.
+            string? earlier = MissionNotes.Get(mission, MissionNoteKindEnum.Resume);
+            if (earlier == null || !earlier.Contains(failureReason.Trim(), StringComparison.Ordinal))
+                MissionNotes.Set(mission, MissionNoteKindEnum.Resume, earlier == null ? note : earlier + "\n\n" + note);
+            DateTime resumeVersion = mission.LastUpdateUtc;
+            mission.ProcessId = null;
+            mission.LastUpdateUtc = DateTime.UtcNow;
+            if (!await _Database.Missions.TryUpdateIfUnchangedAsync(mission, resumeVersion, new[] { MissionStatusEnum.InProgress, MissionStatusEnum.Assigned, MissionStatusEnum.Testing }, token).ConfigureAwait(false)) return true;
+
+            try
+            {
+                await _Missions.RegenerateInstructionsAsync(mission, captain, dock, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is TimeoutException)
+            {
+                _Logging.Warn(_Header + "could not rewrite the instructions for mission " + mission.Id + " before resuming: " + ex.Message);
+            }
+
+            _Logging.Warn(_Header + "mission " + mission.Id + " stopped (" + failureReason + "); resuming captain " + captain.Id + " in the same dock (attempt " + attempt + ")");
+            await _Admiral.EmitEventAsync("mission.resumed", "Mission resumed in place after: " + failureReason,
+                entityType: "mission", entityId: mission.Id, captainId: captain.Id, missionId: mission.Id,
+                vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+
+            await _Captains.TryRecoverAsync(captain, token).ConfigureAwait(false);
+            Mission? after = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+            return after != null && after.Status != MissionStatusEnum.Failed;
+        }
+
+        internal static EscalationMemory EscalationTrigger(string reason, RuntimeExitInfo exitInfo)
+        {
+            return new EscalationMemory(reason, BlackBoxSiteFacts.ExecutionStepOf(exitInfo.FailureKind))
+            {
+                RuntimeFailureKind = exitInfo.FailureKind,
+                ExitCode = exitInfo.ExitCode
+            };
+        }
+
+        internal async Task<bool> TryEscalateAsync(Captain captain, Mission mission, EscalationMemory memory, StageAttemptCapture capture, CancellationToken token)
+        {
+            // RS-5.6: the next rung of the persona's escalation ladder, or a strictly stronger captain; standalone missions
+            // escalate too, up to MaxEscalations hops.
+            EscalationChoice? choice = await _Missions.ChooseEscalationAsync(mission, captain.Id, token).ConfigureAwait(false);
+            if (choice == null) return false;
+
+            // Keep the work so far on the branch before the dock goes.
+            Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId!, token).ConfigureAwait(false);
+            if (dock != null)
+            {
+                try
+                {
+                    await _Missions.CommitDockWorkAsync(mission, captain, dock, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is TimeoutException)
+                {
+                    _Logging.Warn(_Header + "could not commit mission " + mission.Id + "'s work before escalating: " + ex.Message);
+                }
+
+                // The escalation record compares this commit with the finished branch (kept or replaced).
+                capture.EscalatedCommit = await TryReadDockHeadAsync(dock, token).ConfigureAwait(false);
+            }
+
+            if (!await _Missions.ApplyEscalationAsync(mission, captain, choice, memory, token).ConfigureAwait(false))
+                return true;
+
+            await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
+            await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
+
+            capture.EscalatedToCaptainId = choice.Captain.Id;
+            await _Admiral.EmitEventAsync("mission.escalated", "Mission escalated to " + choice.Captain.Name + " (" + choice.Describe() + ") after " + captain.Name + " could not finish: " + mission.Title,
+                entityType: "mission", entityId: mission.Id, captainId: choice.Captain.Id, missionId: mission.Id,
+                vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+            try
+            {
+                _Notifications?.MissionEscalated(mission, choice.Captain);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "escalation notification for mission " + mission.Id + " failed: " + ex.Message);
+            }
+
+            return true;
+        }
+
+        internal async Task<string?> TryReadDockHeadAsync(Dock dock, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(dock.WorktreePath)) return null;
+            DockHostResolver? hosts = (_Missions as MissionService)?.DockHosts;
+            if (hosts == null) return null;
+            try
+            {
+                return await hosts.ForDock(dock).Git.GetHeadCommitHashAsync(dock.WorktreePath!, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Debug(_Header + "could not read the head of dock " + dock.Id + ": " + ex.Message);
+                return null;
+            }
+        }
+
+        internal async Task<bool> TryRerouteAfterLoginSignOutAsync(Captain captain, Mission mission, string missionId, RuntimeExitInfo exitInfo, CancellationToken token)
+        {
+            if (!RuntimeLoginLaunchFailure.ShouldVerify(captain, exitInfo.FailureKind)) return false;
+            ICaptainLoginVerifier? verify = _LoginVerifier;
+            if (verify == null) return false;
+            if (mission.RedispatchAttempts >= _Admiral.InterruptedRedispatchLimit) return false;
+
+            RuntimeLogin? login;
+            try
+            {
+                login = await verify.VerifyCaptainLoginAsync(captain, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not verify runtime login " + captain.LoginId + " after mission " + missionId + " failed: " + ex.GetType().Name);
+                return false;
+            }
+
+            if (login == null || !RuntimeLoginLaunchFailure.IsSignedOut(login.Status)) return false;
+
+            MissionStatusEnum observedStatus = mission.Status;
+            await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
+            await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
+
+            mission.RedispatchAttempts++;
+            mission.CaptainId = null;
+            mission.DockId = null;
+            mission.ProcessId = null;
+            mission.FailureReason = null;
+            mission.FailureKind = null;
+            mission.StartedUtc = null;
+            mission.CompletedUtc = null;
+            mission.TotalRuntimeMs = null;
+            if (!await _Admiral.Transitions.TryTransitionAsync(mission, new[] { observedStatus }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false))
+            {
+                _Logging.Warn(_Header + "mission " + missionId + " left " + observedStatus + " while its signed-out login was handled -- not re-dispatching");
+                return true;
+            }
+
+            // The probe's gate skipped this captain while it held the mission; now that it is idle, hold it with the
+            // login's other captains until the login verifies again.
+            await RuntimeLoginCaptainGate.ApplyAsync(_Database, login, token).ConfigureAwait(false);
+
+            _Logging.Warn(_Header + "mission " + missionId + " failed on captain " + captain.Id + " because runtime login " + login.Id + " is " + login.Status
+                + "; returned it to routing (attempt " + mission.RedispatchAttempts + "/" + _Admiral.InterruptedRedispatchLimit + ") and left the voyage running");
+            await _Admiral.EmitEventAsync("mission.redispatched",
+                "Mission re-dispatched because runtime login " + login.Name + " is " + login.Status + ": " + mission.Title,
+                entityType: "mission", entityId: mission.Id,
+                captainId: captain.Id, missionId: mission.Id,
+                vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
+            return true;
+        }
+
+        /// <summary>
+        /// Handle an interrupted (cancelled/vanished) captain process by re-dispatching its mission instead of
+        /// terminally failing it. Used for negative exit codes (a stop/shutdown cancellation or a missing PID),
+        /// which are not genuine agent failures. The dock and captain are reclaimed, the mission is reset to
+        /// Pending for a fresh assignment, and the voyage is left running. Bounded by the caller against
+        /// <see cref="ArmadaSettings.MaxNoOpRedispatchAttempts"/>.
+        /// </summary>
+        internal async Task<bool> WithinTransientOutageGraceAsync(string missionId, int? graceMinutesOverride = null)
+        {
+            int graceMinutes = graceMinutesOverride ?? _Settings.TransientOutageGraceMinutes;
+            if (graceMinutes <= 0) return false;
+            DateTime now = DateTime.UtcNow;
+            DateTime started = _TransientOutageStarts.GetOrAdd(missionId, now);
+            // The start is kept across a restart, so restarting the Admiral during an outage does not grant a new grace.
+            if (started == now)
+                await _RecoveryState.SaveAsync(RecoveryStateKinds.TransientOutage, missionId, new TransientOutageRecord { StartedUtc = started },
+                    started.AddMinutes(graceMinutes).AddDays(1), CancellationToken.None).ConfigureAwait(false);
+            if (now - started < TimeSpan.FromMinutes(graceMinutes)) return true;
+            await ForgetTransientOutageAsync(missionId).ConfigureAwait(false);
+            return false;
+        }
+
+        /// <summary>
+        /// Move a captain into the Quarantined state for the configured window so tier selection stops
+        /// handing it work until its provider condition clears. Re-reads the captain to override any
+        /// release-to-Idle that just happened during failure handling.
+        /// </summary>
+        /// <summary>
+        /// Record a captain crash and report whether it has now crashed at least the configured threshold of
+        /// times within the configured window (a crash loop). Clears the record once the loop is detected so
+        /// the counter restarts after quarantine. Tracking is in-memory: a restart resets the counter, which
+        /// is the intended behavior for a fresh process.
+        /// </summary>
+        internal bool RecordCrashAndCheckLoop(string captainId)
+        {
+            int threshold = _Settings.CaptainCrashLoopThreshold;
+            if (threshold <= 0) return false;
+
+            // Crash times are monotonic timestamps: on the wall clock a sleep/wake jump between two crashes pushed the
+            // earlier one out of the window, and a backward step kept old crashes in it.
+            long now = _Admiral.Time.GetTimestamp();
+            TimeSpan window = TimeSpan.FromMinutes(Math.Max(1, _Settings.CaptainCrashLoopWindowMinutes));
+
+            List<long> times = _CaptainCrashTimes.GetOrAdd(captainId, _ => new List<long>());
+            lock (times)
+            {
+                times.RemoveAll(t => _Admiral.Time.GetElapsedTime(t, now) > window);
+                times.Add(now);
+                if (times.Count >= threshold)
+                {
+                    times.Clear();
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        internal async Task QuarantineCaptainAsync(string captainId, RuntimeFailureKindEnum kind, CancellationToken token, RuntimeProviderError? providerError = null)
+        {
+            Captain? captain = await _Database.Captains.ReadAsync(captainId, token).ConfigureAwait(false);
+            if (captain == null) return;
+
+            string reason = kind switch
+            {
+                RuntimeFailureKindEnum.AuthFailure => "provider auth failure",
+                RuntimeFailureKindEnum.Crash => "crash loop",
+                RuntimeFailureKindEnum.Unclassified => "crash loop",
+                _ => "provider usage limit"
+            };
+
+            // Prefer the provider's stated reset time (from the structured provider error: an explicit reset time
+            // or Retry-After) over the configured backoff, but never trust an out-of-range value into the window.
+            DateTime nowUtc = DateTime.UtcNow;
+            DateTime until = nowUtc.AddMinutes(_Settings.CaptainQuarantineMinutes);
+            if (ProviderResetParser.TryGetResetUtc(providerError, nowUtc, out DateTime? resetUtc) && resetUtc.HasValue)
+            {
+                until = resetUtc.Value;
+                reason += " (provider reset time)";
+            }
+
+            captain.State = CaptainStateEnum.Quarantined;
+            captain.QuarantineReason = reason;
+            captain.QuarantineUntilUtc = until;
+            captain.Assignment = null;
+            captain.ProcessId = null;
+            captain.LastUpdateUtc = DateTime.UtcNow;
+            await _Database.Captains.UpdateAsync(captain, token).ConfigureAwait(false);
+
+            _Logging.Warn(_Header + "quarantined captain " + captain.Id + " (" + reason + ") until " + captain.QuarantineUntilUtc.Value.ToString("o"));
+            await _Admiral.EmitEventAsync("captain.quarantined",
+                "Captain " + captain.Name + " quarantined: " + reason,
+                entityType: "captain", entityId: captain.Id, captainId: captain.Id, token: token).ConfigureAwait(false);
+
+            // A usage limit belongs to the captain's runtime login: its idle siblings on that login wait for the same
+            // reset, and captains on other logins keep working.
+            if (kind == RuntimeFailureKindEnum.UsageLimit && captain.LoginId != null)
+            {
+                string siblingReason = reason + " on shared login";
+                List<Captain> siblings = await RuntimeLoginSiblingQuarantine.QuarantineAsync(_Database, captain, siblingReason, until, token).ConfigureAwait(false);
+                RuntimeLoginTelemetry.Cooldown(captain.Runtime, siblings.Count + 1);
+                foreach (Captain sibling in siblings)
+                {
+                    _Logging.Warn(_Header + "quarantined captain " + sibling.Id + " (" + siblingReason + ") until " + until.ToString("o"));
+                    await _Admiral.EmitEventAsync("captain.quarantined",
+                        "Captain " + sibling.Name + " quarantined: " + siblingReason,
+                        entityType: "captain", entityId: sibling.Id, captainId: sibling.Id, token: token).ConfigureAwait(false);
+                }
+            }
+        }
+
+        internal static bool IsReusedRecordedProcess(int processId, Mission? mission)
+        {
+            // Only an exact start time recorded for this very process id can prove reuse here; without one these checks
+            // keep their existing plain liveness behavior.
+            if (mission?.ProcessStartedPid != processId || !mission.ProcessStartedUtc.HasValue) return false;
+            return ProcessSupervisor.CheckIdentity(processId, null, mission.ProcessStartedPid, mission.ProcessStartedUtc) == ProcessIdentityEnum.Reused;
+        }
+
+        #endregion
+    }
+}

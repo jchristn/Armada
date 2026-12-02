@@ -275,7 +275,7 @@ namespace Test.Shared.Suites.Services
                         MissionId = mission.Id, VesselId = vessel.Id, BranchName = "work", TargetBranch = "main"
                     }).ConfigureAwait(false);
                     for (int i = 0; i < 2; i++)
-                        await admiral.FlagMissingLandingHandoffsAsync(scenario == "fresh" ? DateTime.UtcNow : DateTime.UtcNow.AddMinutes(10), CancellationToken.None).ConfigureAwait(false);
+                        await admiral.Recovery.FlagMissingLandingHandoffsAsync(scenario == "fresh" ? DateTime.UtcNow : DateTime.UtcNow.AddMinutes(10), CancellationToken.None).ConfigureAwait(false);
                     bool flagged = scenario == "missing" || scenario == "default" || scenario == "skipped" || scenario == "full";
                     Mission stored = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
                     AssertEqual(flagged ? MissionStatusEnum.LandingFailed : MissionStatusEnum.WorkProduced, stored.Status, scenario);
@@ -318,7 +318,7 @@ namespace Test.Shared.Suites.Services
                             await db.Events.CreateAsync(new ArmadaEvent(AdmiralService.LandingHandoffRequeuedEventType, "earlier requeue") { MissionId = mission.Id }).ConfigureAwait(false);
                     }
 
-                    await admiral.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), CancellationToken.None).ConfigureAwait(false);
+                    await admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), CancellationToken.None).ConfigureAwait(false);
 
                     Mission stored = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
                     EnumerationResult<MergeEntry> entries = await db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id }).ConfigureAwait(false);
@@ -381,7 +381,7 @@ namespace Test.Shared.Suites.Services
                             await db.Events.CreateAsync(new ArmadaEvent(AdmiralService.LandingHandoffResumedEventType, "earlier resume") { MissionId = mission.Id }).ConfigureAwait(false);
                     }
 
-                    await admiral.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), CancellationToken.None).ConfigureAwait(false);
+                    await admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), CancellationToken.None).ConfigureAwait(false);
 
                     Mission stored = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
                     int resumeEvents = (await db.Events.EnumerateByMissionAsync(mission.Id).ConfigureAwait(false))
@@ -450,7 +450,7 @@ namespace Test.Shared.Suites.Services
 
         private static Task RecoverOrphanAsync(AdmiralService service, Mission mission)
         {
-            return service.RecoverOrphanedMissionAsync(mission, CancellationToken.None);
+            return service.Recovery.RecoverOrphanedMissionAsync(mission, CancellationToken.None);
         }
 
         private static TestCaseDescriptor Case(string id, Func<Task> body)

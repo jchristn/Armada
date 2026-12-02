@@ -72,13 +72,13 @@ namespace Armada.Core.BlackBox
         public const string DanglingHandoffs = "src/Armada.Core/Services/MissionHandoffService.cs:RecoverDanglingHandoffsAsync";
 
         /// <summary>Terminal process exit handling.</summary>
-        public const string TerminalExit = "src/Armada.Core/Services/AdmiralService.cs:HandleTerminalProcessExitFailureAsync";
+        public const string TerminalExit = "src/Armada.Core/Services/AdmiralProcessExitHandler.cs:HandleTerminalProcessExitFailureAsync";
 
         /// <summary>Orphaned mission recovery.</summary>
-        public const string Orphans = "src/Armada.Core/Services/AdmiralService.cs:RecoverOrphanedMissionAsync";
+        public const string Orphans = "src/Armada.Core/Services/AdmiralRecoveryPhases.cs:RecoverOrphanedMissionAsync";
 
         /// <summary>Missing merge handoff detection.</summary>
-        public const string MissingHandoffs = "src/Armada.Core/Services/AdmiralService.cs:FlagMissingLandingHandoffsAsync";
+        public const string MissingHandoffs = "src/Armada.Core/Services/AdmiralRecoveryPhases.cs:FlagMissingLandingHandoffsAsync";
 
         /// <summary>Unconfirmed stop recording.</summary>
         public const string UnconfirmedStop = "src/Armada.Core/Services/CaptainLinkMonitor.cs:RecordUnconfirmedStopAsync";

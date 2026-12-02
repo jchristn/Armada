@@ -1244,16 +1244,16 @@ namespace Test.Shared.Suites.Services
                     service.Time = time;
 
                     // Three crashes seconds apart while the wall clock leaps 10 minutes per reading: still a loop.
-                    AssertFalse(service.RecordCrashAndCheckLoop("cpt_jump"), "first crash");
-                    AssertFalse(service.RecordCrashAndCheckLoop("cpt_jump"), "second crash");
-                    AssertTrue(service.RecordCrashAndCheckLoop("cpt_jump"), "third crash inside the window is a loop despite the wall-clock jumps");
+                    AssertFalse(service.ProcessExits.RecordCrashAndCheckLoop("cpt_jump"), "first crash");
+                    AssertFalse(service.ProcessExits.RecordCrashAndCheckLoop("cpt_jump"), "second crash");
+                    AssertTrue(service.ProcessExits.RecordCrashAndCheckLoop("cpt_jump"), "third crash inside the window is a loop despite the wall-clock jumps");
 
                     // Crashes that really are further apart than the window (monotonic time) are not a loop.
-                    AssertFalse(service.RecordCrashAndCheckLoop("cpt_slow"), "first slow crash");
+                    AssertFalse(service.ProcessExits.RecordCrashAndCheckLoop("cpt_slow"), "first slow crash");
                     time.Advance(TimeSpan.FromMinutes(16));
-                    AssertFalse(service.RecordCrashAndCheckLoop("cpt_slow"), "second slow crash, first one aged out");
+                    AssertFalse(service.ProcessExits.RecordCrashAndCheckLoop("cpt_slow"), "second slow crash, first one aged out");
                     time.Advance(TimeSpan.FromMinutes(16));
-                    AssertFalse(service.RecordCrashAndCheckLoop("cpt_slow"), "third slow crash, earlier ones aged out");
+                    AssertFalse(service.ProcessExits.RecordCrashAndCheckLoop("cpt_slow"), "third slow crash, earlier ones aged out");
                 }
             }));
 
