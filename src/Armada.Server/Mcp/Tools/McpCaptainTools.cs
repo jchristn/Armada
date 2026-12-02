@@ -191,7 +191,7 @@ namespace Armada.Server.Mcp.Tools
 
                     if (agentLifecycle != null)
                     {
-                        CaptainModelValidationFailure? validationFailure = await agentLifecycle.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                        CaptainModelValidationFailure? validationFailure = await agentLifecycle.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                         if (validationFailure != null) return (object)McpToolError.InvalidArgument(validationFailure.Message, validationFailure.Reason.ToString());
                     }
 
@@ -289,7 +289,7 @@ namespace Armada.Server.Mcp.Tools
                     // Live model validation runs only when the merged update changes Model, Runtime, or ModelEndpointId.
                     if (agentLifecycle != null && AgentLifecycleHandler.ModelBindingChanged(storedBinding, captain))
                     {
-                        CaptainModelValidationFailure? validationFailure = await agentLifecycle.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                        CaptainModelValidationFailure? validationFailure = await agentLifecycle.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                         if (validationFailure != null) return (object)McpToolError.InvalidArgument(validationFailure.Message, validationFailure.Reason.ToString());
                     }
 

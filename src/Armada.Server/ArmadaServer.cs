@@ -693,9 +693,9 @@ namespace Armada.Server
             if (dockService is DockService dockServiceImpl) dockServiceImpl.Hosts = dockHosts;
             if (captainService is CaptainService captainServiceImpl) captainServiceImpl.DockHosts = dockHosts;
             missionService.DockHosts = dockHosts;
-            missionService.ResolveDockPlacementAsync = _Components.AgentLifecycle.ResolveDockPlacementAsync;
+            missionService.ResolveDockPlacementAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
             missionService.ResolveUsageDockPlacementAsync = (mission, captain, vessel, host) =>
-                _Components.AgentLifecycle.ResolveUsageDockPlacementAsync(mission, captain, vessel, host, usageAccounts.HostId, _Components.TokenSource.Token);
+                _Components.AgentLifecycle.Placement.ResolveUsageDockPlacementAsync(mission, captain, vessel, host, usageAccounts.HostId, _Components.TokenSource.Token);
             _Components.MissionLanding.DockHosts = dockHosts;
             _Components.LandingService.DockHosts = dockHosts;
             _Components.LandingService.Docks = dockService;
@@ -942,7 +942,7 @@ namespace Armada.Server
                 Events.EmitEventAsync,
                 _Components.WebSocketHub);
             _Components.PlanningSessions.LaunchRouter = _Components.LaunchRouter;
-            _Components.PlanningSessions.PlaceDockAsync = _Components.AgentLifecycle.ResolveDockPlacementAsync;
+            _Components.PlanningSessions.PlaceDockAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
             _Components.ObjectiveRefinementSessions.LaunchRouter = _Components.LaunchRouter;
 
             _Components.CaptainTools = new CaptainToolService(

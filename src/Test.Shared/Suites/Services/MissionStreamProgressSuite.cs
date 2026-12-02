@@ -282,7 +282,7 @@ namespace Test.Shared.Suites.Services
                 MissionLandingHandler landing = new MissionLandingHandler(Logging, db.Driver, Settings, gitService, new MergeQueueService(Logging, db.Driver, Settings, gitService),
                     new MessageTemplateService(Logging), null, docks, null) { DockHosts = hosts };
 
-                Missions.ResolveDockPlacementAsync = Handler.ResolveDockPlacementAsync;
+                Missions.ResolveDockPlacementAsync = Handler.Placement.ResolveDockPlacementAsync;
                 Missions.OnGetMissionOutput = Handler.GetAndClearMissionOutput;
                 admiral.Captains.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
                 admiral.Missions.OnCaptureDiff = landing.HandleCaptureDiffAsync;

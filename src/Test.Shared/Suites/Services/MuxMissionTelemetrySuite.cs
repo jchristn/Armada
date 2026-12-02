@@ -185,7 +185,7 @@ namespace Test.Shared.Suites.Services
                     new MessageTemplateService(Logging), null, docks, null) { DockHosts = hosts };
 
                 // As MissionService will: take the launch's telemetry when the mission's output is collected.
-                Missions.ResolveDockPlacementAsync = Handler.ResolveDockPlacementAsync;
+                Missions.ResolveDockPlacementAsync = Handler.Placement.ResolveDockPlacementAsync;
                 Missions.OnGetMissionOutput = missionId =>
                 {
                     TakenTelemetry = Handler.TakeMissionTelemetry(missionId);

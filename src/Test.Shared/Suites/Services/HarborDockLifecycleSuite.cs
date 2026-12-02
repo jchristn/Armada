@@ -60,7 +60,7 @@ namespace Test.Shared.Suites.Services
                 Captain captain = await s.CreateCaptainAsync().ConfigureAwait(false);
                 Mission mission = await s.CreateMissionAsync(vessel).ConfigureAwait(false);
 
-                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(mission, captain, vessel).ConfigureAwait(false);
+                DockPlacement placement = await s.Handler.Placement.ResolveDockPlacementAsync(mission, captain, vessel).ConfigureAwait(false);
 
                 AssertFalse(placement.Wait, placement.Reason);
                 AssertEqual("hbr_b_with", placement.HarborId, "the Harbor with a checkout of the vessel");
@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = await s.CreateVesselAsync(git.Origin, LandingModeEnum.LocalMerge).ConfigureAwait(false);
                 Captain captain = await s.CreateCaptainAsync().ConfigureAwait(false);
 
-                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), captain, vessel).ConfigureAwait(false);
+                DockPlacement placement = await s.Handler.Placement.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), captain, vessel).ConfigureAwait(false);
                 AssertFalse(placement.Wait, placement.Reason);
                 AssertNull(placement.HarborId, "a battery fixture or local-path vessel stays on the Admiral host");
                 AssertContains("is a path on the Admiral host", placement.Reason, "the reason says why the Harbor was skipped");
@@ -82,7 +82,7 @@ namespace Test.Shared.Suites.Services
                 HarborDockSettings mapped = git.Settings.Clone();
                 mapped.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
                 using InProcessHarbor withCheckout = await s.ConnectAsync("hbr_mapped", mapped).ConfigureAwait(false);
-                DockPlacement mappedPlacement = await s.Handler.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), captain, vessel).ConfigureAwait(false);
+                DockPlacement mappedPlacement = await s.Handler.Placement.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), captain, vessel).ConfigureAwait(false);
                 AssertEqual("hbr_mapped", mappedPlacement.HarborId, "a Harbor with its own checkout of the vessel still serves it");
             }));
 
@@ -94,7 +94,7 @@ namespace Test.Shared.Suites.Services
                 string missing = Path.Combine(git.Root, "only-on-another-host", "origin.git");
                 Vessel vessel = await s.CreateVesselAsync(missing, LandingModeEnum.LocalMerge).ConfigureAwait(false);
 
-                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), await s.CreateCaptainAsync().ConfigureAwait(false), vessel).ConfigureAwait(false);
+                DockPlacement placement = await s.Handler.Placement.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), await s.CreateCaptainAsync().ConfigureAwait(false), vessel).ConfigureAwait(false);
                 AssertNull(placement.HarborId, "the Harbor cannot serve it");
                 AssertContains("does not exist here", placement.Reason, "the Harbor's refusal is in the reason");
             }));
@@ -113,13 +113,13 @@ namespace Test.Shared.Suites.Services
                 await s.Db.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
                 await s.Db.Driver.Docks.CreateAsync(new Dock(vessel.Id) { BranchName = "armada/admiral-built", WorktreePath = "/admiral/docks/earlier", Active = false }).ConfigureAwait(false);
 
-                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(mission, captain, vessel).ConfigureAwait(false);
+                DockPlacement placement = await s.Handler.Placement.ResolveDockPlacementAsync(mission, captain, vessel).ConfigureAwait(false);
                 AssertFalse(placement.Wait, placement.Reason);
                 AssertNull(placement.HarborId, "the Admiral host, where the branch is");
                 AssertContains("Admiral host's repository", placement.Reason);
 
                 s.Settings.RequireHarborForLaunch = true;
-                DockPlacement required = await s.Handler.ResolveDockPlacementAsync(mission, captain, vessel).ConfigureAwait(false);
+                DockPlacement required = await s.Handler.Placement.ResolveDockPlacementAsync(mission, captain, vessel).ConfigureAwait(false);
                 AssertEqual("hbr_capable", required.HarborId, "policy wins; the commit-continuity check then guards the stage");
             }));
 
@@ -133,7 +133,7 @@ namespace Test.Shared.Suites.Services
                 Captain captain = await s.CreateCaptainAsync().ConfigureAwait(false);
                 Mission mission = await s.CreateMissionAsync(vessel).ConfigureAwait(false);
 
-                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(mission, captain, vessel).ConfigureAwait(false);
+                DockPlacement placement = await s.Handler.Placement.ResolveDockPlacementAsync(mission, captain, vessel).ConfigureAwait(false);
                 bool assigned = await s.Missions.TryAssignAsync(mission, vessel).ConfigureAwait(false);
 
                 AssertTrue(placement.Wait, "the mission waits");
@@ -154,7 +154,7 @@ namespace Test.Shared.Suites.Services
                 using InProcessHarbor harbor = await s.ConnectAsync("hbr_cannot", git.Settings.Clone()).ConfigureAwait(false);
                 Vessel vessel = await s.CreateVesselAsync(null, LandingModeEnum.LocalMerge).ConfigureAwait(false);
 
-                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), await s.CreateCaptainAsync().ConfigureAwait(false), vessel).ConfigureAwait(false);
+                DockPlacement placement = await s.Handler.Placement.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), await s.CreateCaptainAsync().ConfigureAwait(false), vessel).ConfigureAwait(false);
 
                 AssertFalse(placement.Wait, "no policy requires a Harbor");
                 AssertNull(placement.HarborId, "the Admiral host");
@@ -167,7 +167,7 @@ namespace Test.Shared.Suites.Services
                 using InProcessHarbor older = await s.ConnectAsync("hbr_older", null).ConfigureAwait(false);
                 Vessel vessel = await s.CreateVesselAsync(git.Origin, LandingModeEnum.LocalMerge).ConfigureAwait(false);
 
-                DockPlacement placement = await s.Handler.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), await s.CreateCaptainAsync().ConfigureAwait(false), vessel).ConfigureAwait(false);
+                DockPlacement placement = await s.Handler.Placement.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), await s.CreateCaptainAsync().ConfigureAwait(false), vessel).ConfigureAwait(false);
 
                 AssertFalse(placement.Wait, placement.Reason);
                 AssertNull(placement.HarborId, "the Admiral host");
@@ -771,7 +771,7 @@ namespace Test.Shared.Suites.Services
                 Landing = new MissionLandingHandler(Logging, db.Driver, Settings, gitService, MergeQueue,
                     new MessageTemplateService(Logging), null, Docks, null) { DockHosts = hosts };
 
-                Missions.ResolveDockPlacementAsync = Handler.ResolveDockPlacementAsync;
+                Missions.ResolveDockPlacementAsync = Handler.Placement.ResolveDockPlacementAsync;
                 admiral.Captains.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
                 admiral.Missions.OnCaptureDiff = Landing.HandleCaptureDiffAsync;
                 admiral.Missions.OnMissionComplete = Landing.HandleMissionCompleteAsync;

@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.Services
                     factory.Override(selected, () => new StubCaptainRuntime(logging, new StubCaptainBehavior { OnPrompt = _ => "OK" }));
                     using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(manager, "hbr_model_owner", Constants.DefaultTenantId, "usr_model_owner", factory, new[] { selected.ToString() }, logging).ConfigureAwait(false);
                     Captain captain = new Captain("named", selected) { TenantId = Constants.DefaultTenantId, UserId = "usr_model_owner", Model = "frontier-test-model" };
-                    CaptainModelValidationFailure? failure = await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                    CaptainModelValidationFailure? failure = await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                     AssertNull(failure, failure?.Message);
                     AssertEqual(1, harbor.Runner.Launches.Count);
                     HarborLaunchRequest request = harbor.Runner.Launches.Single();
@@ -80,17 +80,17 @@ namespace Test.Shared.Suites.Services
                 Vessel vessel = new Vessel("usage vessel", "https://example.invalid/repo.git");
                 DockPlacementRequest request = new DockPlacementRequest(captain, vessel) { RequiredCredentialHostId = "local", CredentialHostIsAdmiral = true };
                 settings.RequireHarborForLaunch = false;
-                AssertFalse((await handler.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
+                AssertFalse((await handler.Placement.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
                 request.BranchHarborId = "hbr_branch";
-                AssertTrue((await handler.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
+                AssertTrue((await handler.Placement.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
                 request.BranchHarborId = null; settings.RequireHarborForLaunch = true;
-                AssertTrue((await handler.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
+                AssertTrue((await handler.Placement.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
                 settings.RequireHarborForLaunch = false; request.CredentialHostIsAdmiral = false; request.RequiredCredentialHostId = "hbr_usage";
-                AssertTrue((await handler.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait, "offline credential Harbor must not fall back locally");
+                AssertTrue((await handler.Placement.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait, "offline credential Harbor must not fall back locally");
                 request.BranchOnAdmiral = true;
-                AssertTrue((await handler.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
+                AssertTrue((await handler.Placement.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
                 request.BranchOnAdmiral = false; request.BranchHarborId = "hbr_other";
-                AssertTrue((await handler.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
+                AssertTrue((await handler.Placement.ResolveDockPlacementAsync(request).ConfigureAwait(false)).Wait);
             }));
             cases.Add(CaseAsync("requested_harbor_placement_never_falls_back", "A chosen Harbor (a planning session's Run on) pins the dock there, and an offline or conflicting choice waits instead of using another host", TestTags.Negative, async () =>
             {
@@ -100,14 +100,14 @@ namespace Test.Shared.Suites.Services
                 Captain captain = new Captain("chosen harbor", AgentRuntimeEnum.ClaudeCode) { TenantId = Constants.DefaultTenantId, UserId = "owner" };
                 Vessel vessel = new Vessel("chosen vessel", "https://example.invalid/repo.git");
                 DockPlacementRequest automatic = new DockPlacementRequest(captain, vessel);
-                DockPlacement placement = await handler.ResolveDockPlacementAsync(automatic).ConfigureAwait(false);
+                DockPlacement placement = await handler.Placement.ResolveDockPlacementAsync(automatic).ConfigureAwait(false);
                 AssertFalse(placement.Wait, "without a choice and with no Harbor, the dock goes on the Admiral host");
                 DockPlacementRequest chosen = new DockPlacementRequest(captain, vessel) { RequestedHarborId = "hbr_offline" };
-                placement = await handler.ResolveDockPlacementAsync(chosen).ConfigureAwait(false);
+                placement = await handler.Placement.ResolveDockPlacementAsync(chosen).ConfigureAwait(false);
                 AssertTrue(placement.Wait, "an offline chosen Harbor must not fall back to the Admiral host");
                 AssertContains("hbr_offline", placement.Reason);
                 chosen.BranchHarborId = "hbr_other";
-                placement = await handler.ResolveDockPlacementAsync(chosen).ConfigureAwait(false);
+                placement = await handler.Placement.ResolveDockPlacementAsync(chosen).ConfigureAwait(false);
                 AssertTrue(placement.Wait, "a chosen Harbor that differs from the branch's Harbor waits");
                 AssertContains("hbr_other", placement.Reason);
             }));
@@ -122,7 +122,7 @@ namespace Test.Shared.Suites.Services
                     ControlledHarborJobRunner jobs = new ControlledHarborJobRunner();
                     using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(manager, "hbr_foreign_model", crossTenant ? "ten_model_foreign" : Constants.DefaultTenantId, crossTenant ? "usr_model_owner" : "usr_model_other", new AgentRuntimeFactory(logging), new[] { "ClaudeCode" }, logging, jobs: jobs).ConfigureAwait(false);
                     Captain captain = new Captain("named", AgentRuntimeEnum.ClaudeCode) { TenantId = Constants.DefaultTenantId, UserId = "usr_model_owner", Model = "frontier-test-model" };
-                    CaptainModelValidationFailure? failure = await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                    CaptainModelValidationFailure? failure = await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                     AssertNotNull(failure);
                     AssertEqual(CaptainModelValidationFailureEnum.RuntimeUnavailable, failure!.Reason);
                     AssertContains("Harbor", failure.Message);
@@ -161,7 +161,7 @@ namespace Test.Shared.Suites.Services
                         Model = "fixture-no-network", InferenceOptions = options
                     }).ConfigureAwait(false);
                     Captain captain = new Captain("plain-chat captain", AgentRuntimeEnum.ApiEndpoint) { ModelEndpointId = endpoint.Id };
-                    AssertNull(await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false), "Plain chat remains valid; do not reject this captain globally.");
+                    AssertNull(await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false), "Plain chat remains valid; do not reject this captain globally.");
                     Exception? failure = null;
                     try
                     {
@@ -210,7 +210,7 @@ namespace Test.Shared.Suites.Services
                         Model = "fixture-no-network", InferenceOptions = options
                     }).ConfigureAwait(false);
                     Captain captain = new Captain("plain-chat captain", AgentRuntimeEnum.ApiEndpoint) { ModelEndpointId = endpoint.Id };
-                    AssertNull(await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false), "Plain chat remains valid; do not reject this captain globally.");
+                    AssertNull(await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false), "Plain chat remains valid; do not reject this captain globally.");
                     Exception? failure = null;
                     try
                     {
@@ -237,7 +237,7 @@ namespace Test.Shared.Suites.Services
                     using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(manager, "hbr_model_outcome", Constants.DefaultTenantId, "usr_model_owner", new AgentRuntimeFactory(logging), new[] { "ClaudeCode" }, logging, jobs: jobs).ConfigureAwait(false);
                     using CancellationTokenSource cancellation = new CancellationTokenSource();
                     Captain captain = new Captain("named", AgentRuntimeEnum.ClaudeCode) { TenantId = Constants.DefaultTenantId, UserId = "usr_model_owner", Model = "frontier-test-model" };
-                    Task<CaptainModelValidationFailure?> validation = handler.ValidateCaptainModelDetailedAsync(captain, cancellation.Token);
+                    Task<CaptainModelValidationFailure?> validation = handler.Models.ValidateCaptainModelDetailedAsync(captain, cancellation.Token);
                     // RecordingHarborJobRunner publishes the received request before the inner runner
                     // registers callbacks. Wait for actual readiness before driving this controlled job.
                     await WaitForConditionAsync(() => Task.FromResult(harbor.Runner.Launches.Count == 1
@@ -284,7 +284,7 @@ namespace Test.Shared.Suites.Services
                 factory.Override(AgentRuntimeEnum.ClaudeCode, () => throw new InvalidOperationException("CLI missing on Harbor test host"));
                 using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(manager, "hbr_model_missing_cli", Constants.DefaultTenantId, "usr_model_owner", factory, new[] { "ClaudeCode" }, logging).ConfigureAwait(false);
                 Captain captain = new Captain("named", AgentRuntimeEnum.ClaudeCode) { TenantId = Constants.DefaultTenantId, UserId = "usr_model_owner", Model = "frontier-test-model" };
-                CaptainModelValidationFailure? failure = await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                CaptainModelValidationFailure? failure = await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                 AssertEqual(CaptainModelValidationFailureEnum.RuntimeUnavailable, failure!.Reason);
                 AssertContains("CLI missing on Harbor", failure.Message);
             }));
@@ -296,7 +296,7 @@ namespace Test.Shared.Suites.Services
                 {
                     AgentLifecycleHandler handler = CreateHandler(testDb.Driver, out _, shim.ShimPath);
 
-                    string? error = await handler.ValidateModelAsync(AgentRuntimeEnum.Cursor, "gpt-5.4-mini").ConfigureAwait(false);
+                    string? error = await handler.Models.ValidateModelAsync(AgentRuntimeEnum.Cursor, "gpt-5.4-mini").ConfigureAwait(false);
                     string args = await WaitForRecordedArgsAsync(shim.ArgsFile, "gpt-5.4-mini").ConfigureAwait(false);
 
                     AssertNull(error, "Valid model should pass validation");
@@ -315,7 +315,7 @@ namespace Test.Shared.Suites.Services
                         Model = "bad-model"
                     };
 
-                    CaptainModelValidationFailure? failure = await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                    CaptainModelValidationFailure? failure = await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                     string args = await WaitForRecordedArgsAsync(shim.ArgsFile, "bad-model").ConfigureAwait(false);
 
                     AssertNotNull(failure, "Invalid model should return a failure");
@@ -337,7 +337,7 @@ namespace Test.Shared.Suites.Services
                         Model = "hang-model"
                     };
 
-                    CaptainModelValidationFailure? failure = await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                    CaptainModelValidationFailure? failure = await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                     string args = await WaitForRecordedArgsAsync(shim.ArgsFile, "hang-model").ConfigureAwait(false);
 
                     AssertNotNull(failure, "Timed-out validation should return a failure");
@@ -356,7 +356,7 @@ namespace Test.Shared.Suites.Services
                         RuntimeOptionsJson = CaptainRuntimeOptions.Serialize(new MuxCaptainOptions())
                     };
 
-                    CaptainModelValidationFailure? failure = await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                    CaptainModelValidationFailure? failure = await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
 
                     AssertNotNull(failure, "Mux validation should fail without an endpoint");
                     AssertEqual(CaptainModelValidationFailureEnum.NamedEndpointRequired, failure!.Reason, "typed reason for a missing Mux endpoint");
@@ -373,11 +373,11 @@ namespace Test.Shared.Suites.Services
                         RuntimeOptionsJson = "{not valid json}"
                     };
 
-                    CaptainModelValidationFailure? failure = await handler.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                    CaptainModelValidationFailure? failure = await handler.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
 
                     AssertNotNull(failure, "Mux validation should fail when runtime options JSON is invalid");
                     AssertEqual(CaptainModelValidationFailureEnum.InvalidRuntimeOptions, failure!.Reason, "typed reason for invalid Mux options");
-                    AssertEqual(failure.Message, await handler.ValidateCaptainModelAsync(captain).ConfigureAwait(false), "the string API returns the same message");
+                    AssertEqual(failure.Message, await handler.Models.ValidateCaptainModelAsync(captain).ConfigureAwait(false), "the string API returns the same message");
                 }
             }));
 
@@ -666,12 +666,12 @@ namespace Test.Shared.Suites.Services
                     JumpingTimeProvider time = new JumpingTimeProvider();
                     handler.Time = time;
 
-                    AssertTrue(handler.ShouldPersistMissionHeartbeat("msn_throttle"), "the first heartbeat is written");
-                    AssertFalse(handler.ShouldPersistMissionHeartbeat("msn_throttle"), "a second heartbeat right away is throttled despite the wall-clock jump");
+                    AssertTrue(handler.Liveness.ShouldPersistMissionHeartbeat("msn_throttle"), "the first heartbeat is written");
+                    AssertFalse(handler.Liveness.ShouldPersistMissionHeartbeat("msn_throttle"), "a second heartbeat right away is throttled despite the wall-clock jump");
                     time.Advance(TimeSpan.FromSeconds(16));
-                    AssertTrue(handler.ShouldPersistMissionHeartbeat("msn_throttle"), "written again once the interval has passed on the monotonic clock");
-                    AssertFalse(handler.ShouldPersistMissionHeartbeat("msn_throttle"), "and throttled again");
-                    AssertTrue(handler.ShouldPersistMissionHeartbeat("msn_other"), "missions are throttled independently");
+                    AssertTrue(handler.Liveness.ShouldPersistMissionHeartbeat("msn_throttle"), "written again once the interval has passed on the monotonic clock");
+                    AssertFalse(handler.Liveness.ShouldPersistMissionHeartbeat("msn_throttle"), "and throttled again");
+                    AssertTrue(handler.Liveness.ShouldPersistMissionHeartbeat("msn_other"), "missions are throttled independently");
                 }
             }));
 
@@ -1527,12 +1527,12 @@ namespace Test.Shared.Suites.Services
 
         private static void StartTrackedProcessHeartbeat(AgentLifecycleHandler handler, int processId, string captainId, string missionId)
         {
-            handler.StartProcessLivenessHeartbeat(processId, captainId, missionId);
+            handler.Liveness.StartProcessLivenessHeartbeat(processId, captainId, missionId);
         }
 
         private static void StopTrackedProcessHeartbeat(AgentLifecycleHandler handler, int processId)
         {
-            handler.StopProcessLivenessHeartbeat(processId);
+            handler.Liveness.StopProcessLivenessHeartbeat(processId);
         }
 
         private static System.Collections.Concurrent.ConcurrentDictionary<int, CancellationTokenSource> GetProcessHeartbeatLoops(AgentLifecycleHandler handler)

@@ -220,7 +220,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(loginEx), Data = loginEx.ToErrorDetail() };
                 }
-                CaptainModelValidationFailure? createValidationError = await _agentLifecycle.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                CaptainModelValidationFailure? createValidationError = await _agentLifecycle.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
                 if (createValidationError != null)
                 {
                     req.Http.Response.StatusCode = 400;
@@ -368,7 +368,7 @@ namespace Armada.Server.Routes
                 // Live model validation runs only when the merged update changes Model, Runtime, or ModelEndpointId.
                 CaptainModelValidationFailure? updateValidationError = null;
                 if (AgentLifecycleHandler.ModelBindingChanged(existing, updated))
-                    updateValidationError = await _agentLifecycle.ValidateCaptainModelDetailedAsync(updated).ConfigureAwait(false);
+                    updateValidationError = await _agentLifecycle.Models.ValidateCaptainModelDetailedAsync(updated).ConfigureAwait(false);
                 if (updateValidationError != null)
                 {
                     req.Http.Response.StatusCode = 400;
