@@ -1318,7 +1318,7 @@ namespace Test.Shared.Suites.Services
                     mission.VoyageId = voyage.Id;
                     mission.Status = MissionStatusEnum.InProgress;
                     mission.ProcessId = 5151;
-                    mission.RedispatchAttempts = 3; // interruptions get at least 3 redispatches; at the max a further one must fail terminally
+                    mission.ProcessExitRecoveries = 3; // MaxProcessExitRecoveries defaults to 3; at the max a further interruption must fail terminally
                     await db.Missions.CreateAsync(mission);
 
                     Captain captain = new Captain("exhausted-judge");
@@ -1333,6 +1333,7 @@ namespace Test.Shared.Suites.Services
                     Voyage? updatedVoyage = await db.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false);
                     AssertNotNull(updatedMission, "Mission should still exist");
                     AssertEqual(MissionStatusEnum.Failed, updatedMission!.Status, "Once the redispatch budget is exhausted, an interruption should fail terminally");
+                    AssertStartsWith("Process exits used up (3 of 3", updatedMission.FailureReason!, "R17-2.6: the reason names the cause that ran out");
                     AssertNotNull(updatedVoyage, "Voyage should still exist");
                     AssertEqual(VoyageStatusEnum.Cancelled, updatedVoyage!.Status, "The voyage should halt once the interrupted mission can no longer be re-dispatched");
                 }

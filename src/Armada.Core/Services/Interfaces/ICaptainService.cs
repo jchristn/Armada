@@ -1,5 +1,6 @@
 namespace Armada.Core.Services.Interfaces
 {
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -47,6 +48,15 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="captain">Captain to recover.</param>
         /// <param name="token">Cancellation token.</param>
         Task TryRecoverAsync(Captain captain, CancellationToken token = default);
+
+        /// <summary>
+        /// Attempt auto-recovery of a captain for a known cause (R17-2.5). An Admiral restart relaunches without spending
+        /// the captain's own recovery allowance; every other cause behaves as <see cref="TryRecoverAsync(Captain, CancellationToken)"/>.
+        /// </summary>
+        /// <param name="captain">Captain to recover.</param>
+        /// <param name="cause">Why the stage stopped.</param>
+        /// <param name="token">Cancellation token.</param>
+        Task TryRecoverAsync(Captain captain, RecoveryCauseEnum cause, CancellationToken token = default) => TryRecoverAsync(captain, token);
 
         /// <summary>
         /// Relaunch captains whose recovery was refused because their dock's Harbor was offline, once that Harbor is

@@ -263,8 +263,8 @@ namespace Armada.Core.Services
                         HasMission = mission != null,
                         MissionCancelled = mission?.Status == MissionStatusEnum.Cancelled,
                         ExitCode = exitCode,
-                        Redispatches = mission?.RedispatchAttempts ?? 0,
-                        RedispatchLimit = _Admiral.InterruptedRedispatchLimit
+                        Redispatches = mission?.ProcessExitRecoveries ?? 0,
+                        RedispatchLimit = _Admiral.WorkRecovery.Limit(RecoveryCauseEnum.ProcessExit)
                     });
                     if (lost.First.Action == RecoveryActionEnum.Redispatch && mission != null)
                     {
@@ -274,7 +274,10 @@ namespace Armada.Core.Services
 
                     // The health monitor only knows the exit code (no structured provider error reached it).
                     RuntimeExitInfo healthExitInfo = RuntimeFailureClassifier.Decide(exitCode, null);
-                    await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, missionId, healthExitInfo.Describe(), healthExitInfo.FailureKind, token,
+                    string healthReason = healthExitInfo.Describe();
+                    if (exitCode < 0 && mission != null && mission.Status != MissionStatusEnum.Cancelled && !_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit))
+                        healthReason = _Admiral.ProcessExits.ExhaustedInterruptionReason(mission, healthReason);
+                    await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, missionId, healthReason, healthExitInfo.FailureKind, token,
                         step: exitCode < 0 ? BlackBoxStepEnum.RedispatchExhausted : null, exitCode: exitCode).ConfigureAwait(false);
                 }
             }
@@ -345,16 +348,21 @@ namespace Armada.Core.Services
                         string stallReason = StallReason(elapsed.TotalMinutes, stallMinutes, awaitingFirstOutput);
                         CaptainLinkEpisode? pending = _LinkMonitor.PendingStopEpisode(captain);
                         int retryDelay = pending != null ? CaptainLinkMonitor.NextRetryDelayMinutes(pending) : 1;
-                        bool underLimit = captain.RecoveryAttempts < _Settings.MaxRecoveryAttempts;
+                        // R17-2.4: a stall spends the model-timeout allowance (also capped by the captain's MaxRecoveryAttempts).
+                        int stallLimit = _Admiral.WorkRecovery.Limit(RecoveryCauseEnum.ModelTimeout);
+                        // The captain's own attempts count too: a stop that could not be confirmed spends one before the
+                        // relaunch, and the limit is never above the captain's MaxRecoveryAttempts.
+                        int stallsUsed = Math.Max(mission?.ModelTimeoutRecoveries ?? 0, captain.RecoveryAttempts);
+                        bool underLimit = stallsUsed < stallLimit;
                         string recovery;
                         if (pending != null)
                             recovery = (underLimit
-                                ? "Automatic recovery " + (captain.RecoveryAttempts + 1) + " of " + _Settings.MaxRecoveryAttempts + " is attempted"
+                                ? "Automatic recovery " + (stallsUsed + 1) + " of " + stallLimit + " is attempted"
                                 : "Automatic stall recovery is exhausted; stopping the process is attempted again")
                                 + " after waiting for the stop of the previous job, requested " + pending.StopRequestedUtc!.Value.ToString("u") + ", which is still not confirmed. No replacement is launched until it is. ";
                         else
                             recovery = underLimit
-                                ? "Automatic recovery " + (captain.RecoveryAttempts + 1) + " of " + _Settings.MaxRecoveryAttempts + " will be attempted. "
+                                ? "Automatic recovery " + (stallsUsed + 1) + " of " + stallLimit + " will be attempted. "
                                 : "Automatic stall recovery is exhausted. ";
                         CaptainStalledPayload stalledPayload = new CaptainStalledPayload
                         {
@@ -364,8 +372,8 @@ namespace Armada.Core.Services
                             ProcessId = processId,
                             IdleMinutes = Math.Round(elapsed.TotalMinutes, 1),
                             StallThresholdMinutes = stallMinutes,
-                            Attempt = underLimit ? captain.RecoveryAttempts + 1 : 0,
-                            MaxAttempts = _Settings.MaxRecoveryAttempts,
+                            Attempt = underLimit ? stallsUsed + 1 : 0,
+                            MaxAttempts = stallLimit,
                             WaitingOnStop = pending != null,
                             RetryDelayMinutes = retryDelay,
                             NextRetryUtc = nowUtc.AddMinutes(retryDelay)
@@ -399,7 +407,8 @@ namespace Armada.Core.Services
                             }
 
                             await SettleConfirmedStopAsync(captain, mission, token).ConfigureAwait(false);
-                            await _Captains.TryRecoverAsync(captain, token).ConfigureAwait(false);
+                            await SpendModelTimeoutAsync(mission, token).ConfigureAwait(false);
+                            await _Captains.TryRecoverAsync(captain, RecoveryCauseEnum.ModelTimeout, token).ConfigureAwait(false);
                         }
                         else
                         {
@@ -468,14 +477,36 @@ namespace Armada.Core.Services
         /// Fail the mission of a stalled captain whose automatic recovery is exhausted, once its process is stopped, and
         /// release the captain for new work.
         /// </summary>
+        internal async Task SpendModelTimeoutAsync(Mission? mission, CancellationToken token)
+        {
+            if (mission == null) return;
+            Mission? current = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+            if (current == null || MissionStateMachine.IsTerminalOrPostWork(current.Status)) return;
+            UnlandedWorkRecovery.Spend(current, RecoveryCauseEnum.ModelTimeout);
+            await _Database.Missions.UpdateAsync(current, token).ConfigureAwait(false);
+            mission.ModelTimeoutRecoveries = current.ModelTimeoutRecoveries;
+        }
+
         internal async Task FailStallRecoveryExhaustedAsync(Captain captain, Mission? mission, string stallReason, DateTime? outputHeartbeat, CancellationToken token)
         {
+            // R17-2.3: the recovery owner decides; a work stage tries a stronger captain before it fails (the table's
+            // stage_failure_escalate row), and the reason names the cause that ran out (R17-2.6).
+            WorkRecoveryVerdict? verdict = mission != null && RecoveryDecisionTable.StoppedStatuses.Contains(mission.Status)
+                ? _Admiral.WorkRecovery.Decide(mission, RecoveryCauseEnum.ModelTimeout, LandingModeEnum.MergeAndPush, stallReason.Trim().TrimEnd('.'))
+                : null;
+            if (mission != null && verdict?.Action == WorkRecoveryActionEnum.Escalate
+                && await _Admiral.ProcessExits.TryEscalateAsync(captain, mission, new EscalationMemory(stallReason, BlackBoxStepEnum.Stall), new StageAttemptCapture(), token).ConfigureAwait(false))
+            {
+                _Admiral.RequestDispatch();
+                return;
+            }
+
             // Mark the active mission as Failed
             if (mission != null &&
                 !MissionStateMachine.IsTerminalOrPostWork(mission.Status))
             {
                 MissionStatusEnum stallStatusBefore = mission.Status;
-                mission.FailureReason = "Captain stalled, recovery exhausted. " + stallReason + " " + AdmiralService.StallRemediation;
+                mission.FailureReason = "Captain stalled, recovery exhausted. " + (verdict?.Reason ?? stallReason) + " " + AdmiralService.StallRemediation;
                 mission.FailureKind = MissionFailureKindEnum.StallRecoveryExhausted;
                 mission.ProcessId = null;
                 mission.CompletedUtc = DateTime.UtcNow;
@@ -485,7 +516,7 @@ namespace Armada.Core.Services
                 await _Admiral.BlackBox.RecordMissionFailureAsync(mission, stallStatusBefore, BlackBoxStepEnum.Stall, context =>
                 {
                     context.Captain = captain;
-                    context.Note = "Recovery attempts: " + captain.RecoveryAttempts + " of " + _Settings.MaxRecoveryAttempts + "; last output heartbeat " + (outputHeartbeat.HasValue ? outputHeartbeat.Value.ToString("o") : "none") + ".";
+                    context.Note = "Model timeouts: " + mission.ModelTimeoutRecoveries + " of " + _Admiral.WorkRecovery.Limit(RecoveryCauseEnum.ModelTimeout) + "; recovery attempts: " + captain.RecoveryAttempts + " of " + _Settings.MaxRecoveryAttempts + "; last output heartbeat " + (outputHeartbeat.HasValue ? outputHeartbeat.Value.ToString("o") : "none") + ".";
                 }, token).ConfigureAwait(false);
 
                 // Emit mission.failed event

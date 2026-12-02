@@ -34,6 +34,10 @@ All notable changes to Armada are documented in this file.
 
 ### Fixed
 
+- **An Admiral restart could fail work that had done nothing wrong.** Stall recoveries, process-exit requeues and
+  restart relaunches shared one counter, so after a few stalls a single restart failed the stage with "Restart recovery
+  limit reached after Admiral interruption". Each cause now has its own allowance; a restart spends only
+  `MaxAdmiralRestartRecoveries`, and failure reasons name the cause that ran out.
 - **Two vessels on one repository could fail each other's landing.** Landings were serialized per vessel, so vessels
   that share a clone and a target branch landed at the same moment and the second MergeAndPush was rejected as
   non-fast-forward (LandingFailed, later retried). Landings now wait on a lock per host, clone and target branch.

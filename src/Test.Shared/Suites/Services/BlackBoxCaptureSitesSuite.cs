@@ -766,7 +766,7 @@ namespace Test.Shared.Suites.Services
             Services s = Services.Create(t.Driver, settings, bb.Capture, new StubGitService());
             int pid = 900000 + Random.Shared.Next(1, 90000);
             Captain captain = await CaptainAssignmentFixture.CreateAsync(t.Driver, new Captain("bb-exit-" + Short()) { State = CaptainStateEnum.Working, ProcessId = pid }).ConfigureAwait(false);
-            Mission mission = await t.Driver.Missions.CreateAsync(new Mission("exit " + kind) { Status = MissionStatusEnum.InProgress, CaptainId = captain.Id, ProcessId = pid, StartedUtc = DateTime.UtcNow.AddMinutes(-3), RedispatchAttempts = redispatchAttempts }).ConfigureAwait(false);
+            Mission mission = await t.Driver.Missions.CreateAsync(new Mission("exit " + kind) { Status = MissionStatusEnum.InProgress, CaptainId = captain.Id, ProcessId = pid, StartedUtc = DateTime.UtcNow.AddMinutes(-3), RedispatchAttempts = redispatchAttempts, ProcessExitRecoveries = redispatchAttempts }).ConfigureAwait(false);
             captain.Assignment = mission;
             await CaptainAssignmentFixture.UpdateAsync(t.Driver, captain).ConfigureAwait(false);
 

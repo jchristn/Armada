@@ -303,17 +303,27 @@ consolidation and the budget change ship together.
   table and performs the action through the existing checked transition. `AdmiralService` calls it from one health
   phase. The listed services keep only their mechanics (how to resume a landing, how to relaunch) and lose their
   decision logic. No second dispatcher: the service raises a dispatch wake, never runs a pass.
-- [ ] **R17-2.4** Recovery budget by cause. Today one shared counter, `InterruptedRedispatchLimit =
+- [x] **R17-2.4** Recovery budget by cause. Today one shared counter, `InterruptedRedispatchLimit =
   max(MaxNoOpRedispatchAttempts, 3)` (`AdmiralService.cs:212`), covers every kind of interruption. Track attempts per
   cause on the mission (migration 151 or later: one relational column per cause, or a child table if the parity
   review prefers it) with a setting per cause: `MaxModelTimeoutRecoveries` (default 3), `MaxProcessExitRecoveries`
   (default 3), `MaxAdmiralRestartRecoveries` (default 5), `MaxHostLostRecoveries` (default 3), and the existing
   `MaxNoOpRedispatchAttempts`. Each is a validated public member with documented default, minimum and maximum.
-- [ ] **R17-2.5** Admiral restarts are not the work's fault. A restart interruption never consumes the model-timeout or
+  Evidence: migration 151 (`RecoveryCauseAttemptsSchema`, four nullable integer columns, SQLite and PostgreSQL);
+  settings throw `ArgumentOutOfRangeException` outside [0, 10] ([1, 20] for restarts) and `PUT /api/v1/settings` returns
+  400; `Database.RecoveryCauseAttempts` (upgrade from 150 and round trip, PostgreSQL parity OK) and
+  `E2E.ReliabilitySettingsApi.recovery_allowance_per_cause`. Sites spend per cause through `UnlandedWorkRecovery`.
+- [x] **R17-2.5** Admiral restarts are not the work's fault. A restart interruption never consumes the model-timeout or
   process-exit allowance, and an operator restart cannot by itself fail a stage that has restart allowance left.
-- [ ] **R17-2.6** Failure reasons name the cause that ran out and the history, for example "Model timeouts used up (3
+  Evidence: `Services.RestartRecoveryAllowance.restart_relaunches_work_whose_other_allowances_are_spent` (a mission
+  with RedispatchAttempts 10 and stall, model-timeout and process-exit counters at their limits relaunches after a
+  restart; only `AdmiralRestartRecoveries` moves, `StallRecoveryAttempts` stays 3); `restart_allowance_is_configurable`.
+- [x] **R17-2.6** Failure reasons name the cause that ran out and the history, for example "Model timeouts used up (3
   of 3: first response over 300 s at 04:28, 04:31, 04:39). Admiral restarts: 1 of 5." Replace "Restart recovery limit
-  reached after Admiral interruption" wherever it is no longer true.
+  reached after Admiral interruption" wherever it is no longer true. Evidence: the text is gone from src; restart,
+  process-exit, stall and host-lost failures use `UnlandedWorkRecovery.Decide(...).Reason`; asserted by
+  `restart_past_its_allowance_names_the_cause`, `owner_limits_and_spend_are_per_cause` and
+  `AdmiralService.handle_process_exit_async_fails_when_redispatch_budget_exhausted`.
 - [x] **R17-2.7** Table test: a Touchstone suite enumerates every row of the R17-2.2 table and asserts the action,
   event and reason. Adding a status, landing mode or cause without a row fails the suite. Evidence:
   `Services.RecoveryDecisionTable` (8 cases) checks all 1,200 keys match exactly one row, every row is reachable and

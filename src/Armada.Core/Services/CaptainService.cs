@@ -227,9 +227,21 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task TryRecoverAsync(Captain captain, CancellationToken token = default)
+        public Task TryRecoverAsync(Captain captain, CancellationToken token = default)
         {
             if (captain == null) throw new ArgumentNullException(nameof(captain));
+            return RecoverAsync(captain, null, token);
+        }
+
+        /// <inheritdoc />
+        public Task TryRecoverAsync(Captain captain, RecoveryCauseEnum cause, CancellationToken token = default)
+        {
+            if (captain == null) throw new ArgumentNullException(nameof(captain));
+            return RecoverAsync(captain, cause, token);
+        }
+
+        private async Task RecoverAsync(Captain captain, RecoveryCauseEnum? cause, CancellationToken token)
+        {
             if (captain.Assignment == null)
             {
                 Captain? owner = await _Database.Captains.ReadAsync(captain.Id, token).ConfigureAwait(false);
@@ -239,7 +251,7 @@ namespace Armada.Core.Services
                 {
                     Mission? held = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
                     if (held?.CaptainId == owner.Id)
-                        await TryRecoverAsync(owner.ForMission(held), token).ConfigureAwait(false);
+                        await RecoverAsync(owner.ForMission(held), cause, token).ConfigureAwait(false);
                 }
                 return;
             }
@@ -255,10 +267,15 @@ namespace Armada.Core.Services
                 Mission? mission = await _Database.Missions.ReadAsync(assignmentId, token).ConfigureAwait(false);
                 if (mission != null && (mission.CaptainId != captain.Id || mission.Status == MissionStatusEnum.Verifying)) return;
                 if (mission != null) captain.Assignment = mission;
-                captain.RecoveryAttempts++;
-                _Logging.Info(_Header + "auto-recovery attempt " + captain.RecoveryAttempts + "/" + _Settings.MaxRecoveryAttempts + " for captain " + captain.Id);
+                // R17-2.5: an Admiral restart is not the captain's fault and spends only the restart allowance, which the
+                // recovery owner already counted; the captain's own relaunch allowance is left as it was.
+                bool spendsCaptainAllowance = cause != RecoveryCauseEnum.AdmiralRestart;
+                if (spendsCaptainAllowance) captain.RecoveryAttempts++;
+                else if (mission != null) captain.RecoveryAttempts = mission.StallRecoveryAttempts; // carried, not spent
+                _Logging.Info(_Header + "auto-recovery attempt " + captain.RecoveryAttempts + "/" + _Settings.MaxRecoveryAttempts + " for captain " + captain.Id
+                    + (cause.HasValue ? " (" + cause.Value + ")" : ""));
 
-                if (mission != null)
+                if (mission != null && spendsCaptainAllowance)
                 {
                     mission.StallRecoveryAttempts = captain.RecoveryAttempts;
                     await _Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
@@ -417,8 +434,11 @@ namespace Armada.Core.Services
 
                         _Logging.Info(_Header + "recovered captain " + captain.Id + " with process " + processId);
                     }
-                    catch (HarborLaunchUnavailableException refused) when (captain.RecoveryAttempts < _Settings.MaxRecoveryAttempts)
+                    catch (HarborLaunchUnavailableException refused) when (captain.RecoveryAttempts < _Settings.MaxRecoveryAttempts
+                        && new UnlandedWorkRecovery(_Settings).HasAllowance(mission, RecoveryCauseEnum.HostLost))
                     {
+                        // R17-2.4: waiting for the Harbor spends the host-lost allowance.
+                        UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.HostLost);
                         // requireHarborForLaunch refused the relaunch because the user's Harbor is unavailable. Spend
                         // this attempt and wait: the captain stays Working with no process, and the next stall check
                         // retries recovery, so a Harbor that reconnects within the remaining attempts gets the mission back.
@@ -437,6 +457,9 @@ namespace Armada.Core.Services
                     {
                         _Logging.Warn(_Header + "recovery launch failed for captain " + captain.Id + ": " + ex.ToString());
                         string launchReason = "Auto-recovery failed while relaunching the agent: " + ex.Message;
+                        // R17-2.6: a Harbor that stayed away past the host-lost allowance names that cause.
+                        if (ex is HarborLaunchUnavailableException && RecoveryDecisionTable.StoppedStatuses.Contains(mission.Status))
+                            launchReason = new UnlandedWorkRecovery(_Settings).Decide(mission, RecoveryCauseEnum.HostLost, LandingModeEnum.MergeAndPush, "Harbor unavailable: " + ex.Message).Reason ?? launchReason;
                         MissionFailureKindEnum launchKind = ex is HarborDockNotFoundException
                             ? MissionFailureKindEnum.Infra
                             : MissionFailureKindEnum.StallRecoveryExhausted;

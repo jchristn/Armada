@@ -306,6 +306,9 @@ namespace Armada.Core.Services
                 RuntimeFailureKindEnum failureKind = exitInfo.FailureKind;
                 bool quarantine = failureKind == RuntimeFailureKindEnum.UsageLimit || failureKind == RuntimeFailureKindEnum.AuthFailure
                     || (exitCode >= 0 && (failureKind == RuntimeFailureKindEnum.Crash || failureKind == RuntimeFailureKindEnum.Unclassified) && RecordCrashAndCheckLoop(captainId));
+                // R17-2.6: an interruption that ran out of allowance names the cause and its count.
+                if (exitCode < 0 && mission != null && mission.Status != MissionStatusEnum.Cancelled && !_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit))
+                    failureReason = ExhaustedInterruptionReason(mission, failureReason);
                 await HandleTerminalProcessExitFailureAsync(captain, mission, missionId, failureReason, exitInfo.FailureKind, token,
                     null, quarantine, exitInfo.ProviderError,
                     step: exitCode < 0 ? BlackBoxStepEnum.RedispatchExhausted : null, exitCode: exitCode).ConfigureAwait(false);
@@ -315,19 +318,34 @@ namespace Armada.Core.Services
             _Admiral.RequestDispatch();
         }
 
+        internal string ExhaustedInterruptionReason(Mission mission, string lastExit)
+        {
+            if (!MissionStateMachine.IsTerminalOrPostWork(mission.Status) && RecoveryDecisionTable.StoppedStatuses.Contains(mission.Status))
+            {
+                WorkRecoveryVerdict verdict = _Admiral.WorkRecovery.Decide(mission, RecoveryCauseEnum.ProcessExit, LandingModeEnum.MergeAndPush, "last: " + lastExit);
+                if (verdict.Reason != null) return verdict.Reason;
+            }
+            return lastExit;
+        }
+
         internal async Task HandleInterruptedProcessExitAsync(
             Captain captain,
             Mission mission,
             string missionId,
             int exitCode,
-            CancellationToken token)
+            CancellationToken token,
+            RecoveryCauseEnum cause = RecoveryCauseEnum.ProcessExit)
         {
+            // The caller asked the recovery owner (R17-2.3); carrying the action out counts it against the cause only.
+            UnlandedWorkRecovery.Spend(mission, cause);
             Dock? interruptedDock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
             if (interruptedDock != null && interruptedDock.Active && !String.IsNullOrEmpty(interruptedDock.WorktreePath))
             {
-                // Bounded: CaptainService.TryRecoverAsync counts the relaunch in the persisted RedispatchAttempts, and
-                // every caller checks _Admiral.InterruptedRedispatchLimit before entering this path.
-                await TryResumeInPlaceAsync(captain, mission, "The agent process ended without reporting an exit (exit " + exitCode + "), for example after a server or Harbor restart", token).ConfigureAwait(false);
+                // Bounded by the cause's allowance, which every caller checks with the recovery owner before entering.
+                string stopped = cause == RecoveryCauseEnum.AdmiralRestart
+                    ? "The Admiral restarted while the agent was running (Admiral restarts: " + mission.AdmiralRestartRecoveries + " of " + _Admiral.WorkRecovery.Limit(RecoveryCauseEnum.AdmiralRestart) + ")"
+                    : "The agent process ended without reporting an exit (exit " + exitCode + "), for example after a server or Harbor restart";
+                await TryResumeInPlaceAsync(captain, mission, stopped, token, default, cause).ConfigureAwait(false);
                 return;
             }
 
@@ -353,8 +371,8 @@ namespace Armada.Core.Services
             }
 
             _Logging.Warn(_Header + "mission " + missionId + " interrupted (process exit code " + exitCode +
-                ", treated as a stop/restart cancellation rather than a failure); re-dispatching (attempt " +
-                mission.RedispatchAttempts + "/" + _Admiral.InterruptedRedispatchLimit + ") and leaving the voyage running");
+                ", treated as a stop/restart cancellation rather than a failure); re-dispatching (" + RecoveryDecisionTable.CauseLabel(cause) + " " +
+                UnlandedWorkRecovery.Used(mission, cause) + " of " + _Admiral.WorkRecovery.Limit(cause) + ") and leaving the voyage running");
 
             await _Admiral.EmitEventAsync("mission.redispatched",
                 "Mission re-dispatched after interruption (exit code " + exitCode + "): " + mission.Title,
@@ -490,8 +508,9 @@ namespace Armada.Core.Services
                 MissionCancelled = mission?.Status == MissionStatusEnum.Cancelled,
                 RuntimeFailureKind = exitInfo.FailureKind,
                 ExitCode = exitCode,
-                Redispatches = mission?.RedispatchAttempts ?? 0,
-                RedispatchLimit = _Admiral.InterruptedRedispatchLimit,
+                // An interruption spends only the process-exit allowance (R17-2.4); the owner holds the limit.
+                Redispatches = mission?.ProcessExitRecoveries ?? 0,
+                RedispatchLimit = _Admiral.WorkRecovery.Limit(RecoveryCauseEnum.ProcessExit),
                 Resumes = captain.RecoveryAttempts
             };
             RecoveryDecision interrupted = RecoveryPolicyEngine.Decide(facts, policy);
@@ -545,7 +564,7 @@ namespace Armada.Core.Services
             return stated > backoff ? stated : backoff;
         }
 
-        internal async Task<bool> TryResumeInPlaceAsync(Captain captain, Mission mission, string failureReason, CancellationToken token, TimeSpan delay = default)
+        internal async Task<bool> TryResumeInPlaceAsync(Captain captain, Mission mission, string failureReason, CancellationToken token, TimeSpan delay = default, RecoveryCauseEnum? cause = null)
         {
             // One resume per mission at a time: two paths (a stage-check result and an exit observed by the health check)
             // reaching here for the same stop must not launch two agents into one dock.
@@ -557,7 +576,7 @@ namespace Armada.Core.Services
 
             try
             {
-                return await ResumeInPlaceAsync(captain, mission, failureReason, token, delay).ConfigureAwait(false);
+                return await ResumeInPlaceAsync(captain, mission, failureReason, token, delay, cause).ConfigureAwait(false);
             }
             finally
             {
@@ -565,7 +584,7 @@ namespace Armada.Core.Services
             }
         }
 
-        internal async Task<bool> ResumeInPlaceAsync(Captain captain, Mission mission, string failureReason, CancellationToken token, TimeSpan delay)
+        internal async Task<bool> ResumeInPlaceAsync(Captain captain, Mission mission, string failureReason, CancellationToken token, TimeSpan delay, RecoveryCauseEnum? cause = null)
         {
             if (delay > TimeSpan.Zero)
             {
@@ -631,7 +650,8 @@ namespace Armada.Core.Services
                 entityType: "mission", entityId: mission.Id, captainId: captain.Id, missionId: mission.Id,
                 vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
 
-            await _Captains.TryRecoverAsync(captain, token).ConfigureAwait(false);
+            if (cause.HasValue) await _Captains.TryRecoverAsync(captain, cause.Value, token).ConfigureAwait(false);
+            else await _Captains.TryRecoverAsync(captain, token).ConfigureAwait(false);
             Mission? after = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
             return after != null && after.Status != MissionStatusEnum.Failed;
         }
@@ -712,7 +732,7 @@ namespace Armada.Core.Services
             if (!RuntimeLoginLaunchFailure.ShouldVerify(captain, exitInfo.FailureKind)) return false;
             ICaptainLoginVerifier? verify = _LoginVerifier;
             if (verify == null) return false;
-            if (mission.RedispatchAttempts >= _Admiral.InterruptedRedispatchLimit) return false;
+            if (!_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit)) return false;
 
             RuntimeLogin? login;
             try
@@ -731,6 +751,7 @@ namespace Armada.Core.Services
             await _Admiral.Recovery.ReclaimDockAsync(captain, mission, token).ConfigureAwait(false);
             await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
 
+            UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.ProcessExit);
             mission.RedispatchAttempts++;
             mission.CaptainId = null;
             mission.DockId = null;
@@ -751,7 +772,7 @@ namespace Armada.Core.Services
             await RuntimeLoginCaptainGate.ApplyAsync(_Database, login, token).ConfigureAwait(false);
 
             _Logging.Warn(_Header + "mission " + missionId + " failed on captain " + captain.Id + " because runtime login " + login.Id + " is " + login.Status
-                + "; returned it to routing (attempt " + mission.RedispatchAttempts + "/" + _Admiral.InterruptedRedispatchLimit + ") and left the voyage running");
+                + "; returned it to routing (process exits " + mission.ProcessExitRecoveries + " of " + _Admiral.WorkRecovery.Limit(RecoveryCauseEnum.ProcessExit) + ") and left the voyage running");
             await _Admiral.EmitEventAsync("mission.redispatched",
                 "Mission re-dispatched because runtime login " + login.Name + " is " + login.Status + ": " + mission.Title,
                 entityType: "mission", entityId: mission.Id,

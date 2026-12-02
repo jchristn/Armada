@@ -177,6 +177,25 @@ Fail, HoldForPerson and Escalate rows carry a reason naming the cause that ran o
 up (3 of 3: first response over 300 s at 04:28, 04:31, 04:39)."; an escalation that finds no stronger captain fails
 with its row's reason.
 
+## Recovery owner (R17-2.3 to R17-2.6)
+
+`UnlandedWorkRecovery` (Core, `AdmiralService.WorkRecovery`) evaluates the table. Each site asks it with the cause
+it saw and carries out the action; carrying it out counts one recovery against that cause only.
+
+| Cause | Counter | Limit | Sites |
+|---|---|---|---|
+| AdmiralRestart | `Mission.AdmiralRestartRecoveries` | `MaxAdmiralRestartRecoveries` | startup cleanup (A2, A3) |
+| ProcessExit | `Mission.ProcessExitRecoveries` | `MaxProcessExitRecoveries` | exit callback interruptions (A4b), dead PID (A9), signed-out login reroute (A4a) |
+| ModelTimeout | `Mission.ModelTimeoutRecoveries` | `min(MaxModelTimeoutRecoveries, MaxRecoveryAttempts)` | stall and first-output timeout (A11) |
+| HostLost | `Mission.HostLostRecoveries` | `min(MaxHostLostRecoveries, MaxRecoveryAttempts)` | relaunch refused while the Harbor is away (A13, A14) |
+| NoOp | `Mission.NoOpRedispatchAttempts` | `MaxNoOpRedispatchAttempts` | no-op completion (B1) |
+
+`Mission.RedispatchAttempts` is now history (every relaunch and requeue) and no longer a budget. A restart relaunch
+(`ICaptainService.TryRecoverAsync(captain, RecoveryCauseEnum.AdmiralRestart)`) does not spend the captain's
+`MaxRecoveryAttempts` allowance either. A stall whose allowance is used up tries a stronger captain for a work stage
+before failing. Reasons name the cause, for example "Admiral restarts used up (5 of 5). Model timeouts: 1 of 3.";
+"Restart recovery limit reached after Admiral interruption" is gone. This closes gaps 8 and 9 and, for stalls, part of 10.
+
 ## Where the 1.7.0 work goes
 
 R17-2.2 turns sections A, B and D into one decision table keyed by (status, landing mode, recovery cause, attempts

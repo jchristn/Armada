@@ -153,6 +153,11 @@ namespace Armada.Core.Services
         /// <summary>The recovery health phases (R17-3.2).</summary>
         internal AdmiralRecoveryPhases Recovery { get; }
 
+        /// <summary>
+        /// The single owner of recovery decisions for interrupted and unlanded work (R17-2.3).
+        /// </summary>
+        internal UnlandedWorkRecovery WorkRecovery { get; }
+
         /// <summary>Shared with the Admiral collaborators.</summary>
         internal LoggingModule Logging => _Logging;
 
@@ -236,12 +241,6 @@ namespace Armada.Core.Services
         #region Private-Members
 
         internal static readonly TimeSpan StalledCaptainRetryAfter = TimeSpan.FromMinutes(15);
-
-        // A Harbor laptop sleeps and an Admiral is redeployed; an interrupted mission is re-dispatched at least this
-        // many times (more when MaxNoOpRedispatchAttempts is higher) before an interruption fails it.
-        internal const int MinInterruptedRedispatches = 3;
-
-        internal int InterruptedRedispatchLimit => Math.Max(_Settings.MaxNoOpRedispatchAttempts, MinInterruptedRedispatches);
 
         private string _Header = "[AdmiralService] ";
         internal static readonly TimeSpan AssignedOrphanRecoveryGracePeriod = TimeSpan.FromSeconds(30);
@@ -355,6 +354,7 @@ namespace Armada.Core.Services
             ProcessExits = new AdmiralProcessExitHandler(this);
             CaptainHealth = new AdmiralCaptainHealthCheck(this);
             Recovery = new AdmiralRecoveryPhases(this);
+            WorkRecovery = new UnlandedWorkRecovery(_Settings);
             if (_Notifications != null)
             {
                 IAdmiralNotifications notifications = _Notifications;
@@ -835,13 +835,17 @@ namespace Armada.Core.Services
 
                 // Dead local agents (or a Harbor job with no recoverable ownership record) represent an actual
                 // interruption. Resume in the existing dock instead of quietly provisioning a fresh generation.
+                // R17-2.5: the restart spends only the restart allowance; the recovery owner decides.
                 if (currentMission != null && (currentMission.Status == MissionStatusEnum.InProgress || currentMission.Status == MissionStatusEnum.Assigned))
                 {
-                    if (currentMission.RedispatchAttempts < InterruptedRedispatchLimit)
-                        await ProcessExits.HandleInterruptedProcessExitAsync(captain, currentMission, currentMission.Id, -1, token).ConfigureAwait(false);
-                    else
-                        await ProcessExits.HandleTerminalProcessExitFailureAsync(captain, currentMission, currentMission.Id, "Restart recovery limit reached after Admiral interruption", RuntimeFailureKindEnum.Transient, token,
+                    WorkRecoveryVerdict verdict = WorkRecovery.Decide(currentMission, RecoveryCauseEnum.AdmiralRestart);
+                    if (verdict.Action == WorkRecoveryActionEnum.Fail)
+                        await ProcessExits.HandleTerminalProcessExitFailureAsync(captain, currentMission, currentMission.Id, verdict.Reason!, RuntimeFailureKindEnum.Transient, token,
                             step: BlackBoxStepEnum.Interrupted).ConfigureAwait(false);
+                    else
+                    {
+                        await ProcessExits.HandleInterruptedProcessExitAsync(captain, currentMission, currentMission.Id, -1, token, RecoveryCauseEnum.AdmiralRestart).ConfigureAwait(false);
+                    }
                     resetCount++;
                     continue;
                 }
@@ -855,6 +859,14 @@ namespace Armada.Core.Services
                 foreach (Mission mission in activeMissions)
                 {
                     MissionStatusEnum interruptedFrom = mission.Status;
+                    WorkRecoveryVerdict restartVerdict = WorkRecovery.Decide(mission, RecoveryCauseEnum.AdmiralRestart);
+                    if (restartVerdict.Action == WorkRecoveryActionEnum.Fail)
+                    {
+                        await ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, mission.Id, restartVerdict.Reason!, RuntimeFailureKindEnum.Transient, token,
+                            step: BlackBoxStepEnum.Interrupted).ConfigureAwait(false);
+                        continue;
+                    }
+                    UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.AdmiralRestart);
                     mission.RedispatchAttempts++;
                     mission.CaptainId = null;
                     mission.ProcessId = null;
