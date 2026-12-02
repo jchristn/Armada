@@ -35,6 +35,10 @@ All notable changes to Armada are documented in this file.
 - **A battery task held for review waited out its whole time limit.** A Judge's SPEC_CONFLICT sends the stage to a
   person, and an evaluation run has none. Once nothing can move without a person for two minutes, the task is graded
   as it stands.
+- **Two vessels on one repository could fail each other's landing.** Their docks share one clone, and landing
+  fetched every branch before merging, so a vessel landing at the same moment as another failed with "cannot lock ref"
+  on the other vessel's branch. Landing now fetches only its own target branch, retrying briefly. Found by the GitHub
+  end-to-end matrix, where 2 of the first 8 cells failed this way.
 - **One stuck battery task failed the next task on the same pack.** A graded task's stages left in Review or
   WorkProduced kept the voyage open, so it held the fixture vessel's only voyage slot and the next task waited until it
   timed out too. The runner now cancels whatever still holds the slot once a task is graded, and the startup sweep of

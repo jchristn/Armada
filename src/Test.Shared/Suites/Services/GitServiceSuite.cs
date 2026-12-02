@@ -224,6 +224,45 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("fetch_branch_async_moves_only_its_own_remote_tracking_ref", "FetchBranchAsync moves only its own remote-tracking ref, and a missing branch falls back to a full fetch", TestTags.Positive, async () =>
+            {
+                // Docks of every vessel on one repository share one clone. Landing used to fetch every branch, which
+                // rewrote other vessels' remote-tracking refs and failed with "cannot lock ref" when two landed together.
+                GitService service = CreateService();
+                string rootDir = TestTemp.NewDirectory("gitservice");
+                string sourceDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+                string bareDir = Path.Combine(rootDir, "bare.git");
+                string worktreeDir = Path.Combine(rootDir, "worktree");
+
+                try
+                {
+                    await RunGitAsync(sourceDir, "branch", "other", "main").ConfigureAwait(false);
+                    await service.CloneBareAsync(sourceDir, bareDir).ConfigureAwait(false);
+                    await service.CreateWorktreeAsync(bareDir, worktreeDir, "armada/fetch-branch", "main").ConfigureAwait(false);
+                    string otherBefore = (await RunGitAsync(worktreeDir, "rev-parse", "refs/remotes/origin/other").ConfigureAwait(false)).Trim();
+
+                    await File.WriteAllTextAsync(Path.Combine(sourceDir, "README.md"), "hello\nmain moved\n").ConfigureAwait(false);
+                    await RunGitAsync(sourceDir, "commit", "-am", "Advance main").ConfigureAwait(false);
+                    string mainTip = (await RunGitAsync(sourceDir, "rev-parse", "HEAD").ConfigureAwait(false)).Trim();
+                    await RunGitAsync(sourceDir, "branch", "-f", "other", "HEAD").ConfigureAwait(false);
+
+                    await service.FetchBranchAsync(worktreeDir, "main").ConfigureAwait(false);
+                    AssertEqual(mainTip, (await RunGitAsync(worktreeDir, "rev-parse", "refs/remotes/origin/main").ConfigureAwait(false)).Trim(), "the target's remote-tracking ref moved");
+                    AssertEqual(otherBefore, (await RunGitAsync(worktreeDir, "rev-parse", "refs/remotes/origin/other").ConfigureAwait(false)).Trim(), "another branch's remote-tracking ref was not touched");
+
+                    await service.FetchBranchAsync(worktreeDir, "no-such-branch").ConfigureAwait(false);
+                    AssertEqual(mainTip, (await RunGitAsync(worktreeDir, "rev-parse", "refs/remotes/origin/other").ConfigureAwait(false)).Trim(), "a branch origin lacks falls back to fetching every branch");
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("ensure_local_branch_async_missing_branch_uses_existing_repo_history", "EnsureLocalBranchAsync MissingBranch UsesExistingRepoHistory", TestTags.Positive, async () =>
             {
                 GitService service = CreateService();

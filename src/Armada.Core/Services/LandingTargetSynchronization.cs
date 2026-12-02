@@ -37,7 +37,7 @@ namespace Armada.Core.Services
             if (result == null) throw new ArgumentNullException(nameof(result));
             string? before = await git.GetHeadCommitHashAsync(worktree, token).ConfigureAwait(false);
             result.Before = before;
-            await git.FetchRemotesAsync(worktree, token).ConfigureAwait(false);
+            await git.FetchBranchAsync(worktree, targetBranch, token).ConfigureAwait(false);
             string? remoteTip = await git.ResolveBranchTipAsync(worktree, "origin/" + targetBranch, token).ConfigureAwait(false);
             result.RemoteTargetTip = String.IsNullOrEmpty(remoteTip) ? null : remoteTip;
             if (!String.IsNullOrEmpty(remoteTip) && remoteTip != before)

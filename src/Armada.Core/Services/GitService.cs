@@ -20,6 +20,7 @@ namespace Armada.Core.Services
         #region Public-Members
 
         private const string _SafeFetchRefspec = "+refs/heads/*:refs/remotes/origin/*";
+        private const int _FetchBranchAttempts = 3;
 
         #endregion
 
@@ -1213,6 +1214,30 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(repoPath)) throw new ArgumentNullException(nameof(repoPath));
             _Logging.Debug(_Header + "fetching remotes: " + repoPath);
             await RunGitAsync(repoPath, token, "fetch", "--all", "--prune", "--quiet").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public async Task FetchBranchAsync(string repoPath, string branch, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(repoPath)) throw new ArgumentNullException(nameof(repoPath));
+            if (String.IsNullOrEmpty(branch)) throw new ArgumentNullException(nameof(branch));
+            GitProcessResult origin = await ExecuteProcessAsync(repoPath, "git", new int[] { 2 }, token, "remote", "get-url", "origin").ConfigureAwait(false);
+            if (origin.Succeeded)
+            {
+                string refspec = "+refs/heads/" + branch + ":refs/remotes/origin/" + branch;
+                string lastError = "";
+                for (int attempt = 1; attempt <= _FetchBranchAttempts; attempt++)
+                {
+                    GitProcessResult fetched = await ExecuteProcessAsync(repoPath, "git", token, "fetch", "--no-tags", "--quiet", "origin", refspec).ConfigureAwait(false);
+                    if (fetched.Succeeded) return;
+                    lastError = fetched.StandardError.Trim();
+                    if (attempt < _FetchBranchAttempts) await Task.Delay(250 * attempt, token).ConfigureAwait(false);
+                }
+
+                _Logging.Warn(_Header + "could not fetch " + branch + " from origin in " + repoPath + " after " + _FetchBranchAttempts + " attempts, fetching all remotes: " + lastError);
+            }
+
+            await FetchRemotesAsync(repoPath, token).ConfigureAwait(false);
         }
 
         /// <summary>

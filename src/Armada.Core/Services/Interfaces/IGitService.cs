@@ -363,6 +363,19 @@ namespace Armada.Core.Services.Interfaces
         Task FetchRemotesAsync(string repoPath, CancellationToken token = default);
 
         /// <summary>
+        /// Fetch one branch from origin into its remote-tracking ref (refs/remotes/origin/{branch}) and nothing else.
+        /// Landing uses this instead of <see cref="FetchRemotesAsync"/> because docks of every vessel on one repository
+        /// share one clone: a full fetch rewrites every other vessel's remote-tracking refs and fails with "cannot lock
+        /// ref" when another vessel lands at the same moment. Falls back to a full fetch when the narrow one cannot run.
+        /// </summary>
+        /// <param name="repoPath">Repository path (working tree or bare repository).</param>
+        /// <param name="branch">Branch name on origin.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <exception cref="ArgumentNullException">Thrown when repoPath or branch is null or empty.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when neither fetch succeeds.</exception>
+        Task FetchBranchAsync(string repoPath, string branch, CancellationToken token = default) => FetchRemotesAsync(repoPath, token);
+
+        /// <summary>
         /// Count commits between two refs (git rev-list --left-right --count baseRef...headRef). Ahead is the number
         /// of commits on headRef that are not on baseRef; Behind is the number of commits on baseRef that are not on
         /// headRef.
