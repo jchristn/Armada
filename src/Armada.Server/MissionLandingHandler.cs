@@ -55,7 +55,8 @@ namespace Armada.Server
         private ArmadaWebSocketHub? _WebSocketHub;
 
         /// <summary>
-        /// Per-vessel semaphores to prevent concurrent merge operations on the same repository.
+        /// Landing semaphores by landing target (<see cref="LandingLockKey"/>), so landings into one branch of one
+        /// repository never run at once, even from different vessels on a shared clone.
         /// </summary>
         private ConcurrentDictionary<string, SemaphoreSlim> _VesselMergeLocks = new ConcurrentDictionary<string, SemaphoreSlim>();
 
@@ -213,8 +214,9 @@ namespace Armada.Server
             string? sourceRepoPath = harborDock ? dock.RepositoryPath : vessel?.LocalPath;
             string? targetWorkDir = harborDock ? dock.CheckoutPath : vessel?.WorkingDirectory;
 
-            // Acquire per-vessel merge lock to prevent concurrent git operations on the same repo
-            string vesselLockKey = mission.VesselId ?? dock.VesselId ?? "unknown";
+            // Acquire the landing lock of the target: vessels sharing one clone and branch publish to the same ref, so a
+            // per-vessel lock let the second of two concurrent landings be rejected as non-fast-forward (R17-3.6).
+            string vesselLockKey = LandingLockKey(mission, dock, harborDock, sourceRepoPath, vessel?.DefaultBranch);
             SemaphoreSlim vesselLock = _VesselMergeLocks.GetOrAdd(vesselLockKey, _ => new SemaphoreSlim(1, 1));
 
             _Logging.Debug(_Header + "acquiring merge lock for vessel " + vesselLockKey + " (mission " + mission.Id + ")");
@@ -973,7 +975,7 @@ namespace Armada.Server
         /// branch checked out there, the working tree is clean, and it has no commits of its own. Otherwise the checkout
         /// is left as it is (only its remote-tracking refs move).
         /// </summary>
-        private async Task SyncCheckoutAfterPrMergeAsync(IGitService git, string checkoutPath, string targetBranch, Mission? landedMission = null)
+        internal async Task SyncCheckoutAfterPrMergeAsync(IGitService git, string checkoutPath, string targetBranch, Mission? landedMission = null)
         {
             // Best effort only: the work is already published, so a checkout that cannot follow never fails the landing.
             try
@@ -1209,6 +1211,25 @@ namespace Armada.Server
                     _Logging.Warn(_Header + "failed to delete remote branch " + branchName + ": " + remoteBranchEx.Message);
                 }
             }
+        }
+
+        /// <summary>
+        /// The landing lock key: the host, the normalized clone path and the target branch when the clone is known,
+        /// otherwise the vessel id. Landings with one key share a ref and must not run at once.
+        /// </summary>
+        /// <param name="mission">The mission.</param>
+        /// <param name="dock">Its dock.</param>
+        /// <param name="harborDock">Whether the dock is on a Harbor.</param>
+        /// <param name="sourceRepoPath">The repository the mission branch lives in, or null.</param>
+        /// <param name="targetBranch">The branch landing publishes to, or null.</param>
+        /// <returns>The key.</returns>
+        internal static string LandingLockKey(Mission mission, Dock dock, bool harborDock, string? sourceRepoPath, string? targetBranch)
+        {
+            if (String.IsNullOrEmpty(sourceRepoPath))
+                return mission.VesselId ?? dock.VesselId ?? "unknown";
+            string host = harborDock ? "harbor:" + (dock.HarborId ?? String.Empty) : "admiral";
+            string clone = harborDock ? sourceRepoPath : SharedCloneLock.NormalizeKey(sourceRepoPath);
+            return host + "\n" + clone + "\n" + (targetBranch ?? String.Empty);
         }
 
         #endregion

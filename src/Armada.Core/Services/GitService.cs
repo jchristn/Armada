@@ -40,6 +40,20 @@ namespace Armada.Core.Services
             }
         }
 
+        /// <summary>
+        /// The GitHub CLI executable pull request operations run. Default "gh" from PATH; tests point it at a local shim.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when set to null or empty.</exception>
+        internal string GhExecutable
+        {
+            get { return _GhExecutable; }
+            set
+            {
+                if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(GhExecutable));
+                _GhExecutable = value;
+            }
+        }
+
         #endregion
 
         #region Private-Members
@@ -56,6 +70,7 @@ namespace Armada.Core.Services
 
         private const string _HeadsRefPrefix = "refs/heads/";
         private string _Header = "[GitService] ";
+        private string _GhExecutable = "gh";
         private LoggingModule _Logging;
         private IHostCommandExecutor? _Commands = null;
         private SharedCloneLock _CloneLock = SharedCloneLock.Default;
@@ -345,11 +360,11 @@ namespace Armada.Core.Services
 
             _Logging.Debug(_Header + "creating PR: " + title);
 
-            string createOutput = await RunProcessAsync(worktreePath, "gh", "pr", "create", "--title", title, "--body", body ?? "").ConfigureAwait(false);
+            string createOutput = await RunProcessAsync(worktreePath, _GhExecutable, "pr", "create", "--title", title, "--body", body ?? "").ConfigureAwait(false);
 
             // Read the URL back as structured data rather than from the create command's console text.
             string? prUrl = null;
-            GitProcessResult view = await ExecuteProcessAsync(worktreePath, "gh", _NoMatch, token, "pr", "view", "--json", "url").ConfigureAwait(false);
+            GitProcessResult view = await ExecuteProcessAsync(worktreePath, _GhExecutable, _NoMatch, token, "pr", "view", "--json", "url").ConfigureAwait(false);
             if (view.Succeeded)
             {
                 GhPullRequestView? parsed = DeserializeGh(view.StandardOutput);
@@ -425,7 +440,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(prUrl)) throw new ArgumentNullException(nameof(prUrl));
 
             _Logging.Debug(_Header + "enabling auto-merge for PR: " + prUrl);
-            await RunProcessAsync(worktreePath, "gh", "pr", "merge", prUrl, "--merge", "--auto").ConfigureAwait(false);
+            await RunProcessAsync(worktreePath, _GhExecutable, "pr", "merge", prUrl, "--merge", "--auto").ConfigureAwait(false);
         }
 
         /// <summary>
@@ -639,7 +654,7 @@ namespace Armada.Core.Services
 
             try
             {
-                string result = await RunProcessAsync(workingDirectory, "gh", "pr", "view", prUrl, "--json", "state").ConfigureAwait(false);
+                string result = await RunProcessAsync(workingDirectory, _GhExecutable, "pr", "view", prUrl, "--json", "state").ConfigureAwait(false);
                 GhPullRequestView? view = DeserializeGh(result);
                 return view != null && String.Equals(view.State, "MERGED", StringComparison.OrdinalIgnoreCase);
             }

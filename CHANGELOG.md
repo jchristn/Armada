@@ -27,6 +27,10 @@ All notable changes to Armada are documented in this file.
 
 ### Fixed
 
+- **Two vessels on one repository could fail each other's landing.** Landings were serialized per vessel, so vessels
+  that share a clone and a target branch landed at the same moment and the second MergeAndPush was rejected as
+  non-fast-forward (LandingFailed, later retried). Landings now wait on a lock per host, clone and target branch.
+  Found by the new real-git suite `Services.SharedCloneLanding` (R17-3.6).
 - **A mission could flap between Assigned and Pending forever when its dock could not be created.** Found by running the
   battery on an Admiral with a connected Harbor: every fixture vessel's repository is a folder on the Admiral
   (`/app/data/battery/...`), the Harbor offered to clone it, every clone failed, and the mission retried every dispatch

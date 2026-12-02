@@ -383,6 +383,15 @@ full suite must stay at 0 failed after each item.
   (every landing mode), a health-check fetch during landing (R17-1.3), post-merge PR sync during landing, and an
   Admiral restart in the middle of a landing for each mode, resumed by the R17-2.3 owner. Runs on all three OSes in
   `full.yml`; total runtime under 60 seconds.
+  Progress (not yet checked off): `Services.SharedCloneLanding` on `LandingScenario` (bare origin, shared clone, three
+  vessels and docks under `TestTemp`, real `GitService` and `MissionLandingHandler`, gh as a local shim through the
+  internal `GitService.GhExecutable`) lands all three vessels at once in MergeAndPush, LocalMerge, PullRequest,
+  MergeQueue and None, and races the post-merge checkout sync against three landings. 6/6 in 28 s. It found a real
+  defect: the landing lock was per vessel, so the second of two vessels on one clone and branch was rejected as
+  non-fast-forward; `MissionLandingHandler.LandingLockKey` now keys by host, clone and target branch (the MergeAndPush
+  case fails without it). The health-check fetch case is R17-1.3's `Services.SharedCloneLock`
+  `landing_during_health_fetch_never_collides` (31 s, its 50 required repetitions counted under R17-1.3, not this
+  budget). Remaining: the Admiral-restart-mid-landing case for each mode, resumed by the R17-2.3 owner, after Phase 2.
 
 ## Phase 4: Stage budgets and timeout controls (report 6.1, 6.3)
 
