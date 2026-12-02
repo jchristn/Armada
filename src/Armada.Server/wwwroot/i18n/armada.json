@@ -8834,7 +8834,11 @@
         "When the voyage was created. Hover a cell for the exact time. Click to sort.": "Cuándo se creó el viaje. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
         "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Cuándo terminó el viaje (Complete, Failed o Cancelled). Muestra - hasta que termina. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
         "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Cuándo cambió por última vez el registro del viaje. Pasa el cursor sobre una celda para ver la hora exacta. Haz clic para ordenar.",
-        "Completed": "Completado"
+        "Completed": "Completado",
+        "Model timeouts: {{count}}": "Tiempos de espera del modelo: {{count}}",
+        "Process exits: {{count}}": "Salidas del proceso: {{count}}",
+        "Admiral restarts: {{count}}": "Reinicios del Admiral: {{count}}",
+        "Host losses: {{count}}": "Pérdidas de host: {{count}}"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16618,7 +16622,11 @@
         "When the voyage was created. Hover a cell for the exact time. Click to sort.": "航程创建的时间。悬停单元格可查看确切时间。点击可排序。",
         "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "航程结束的时间（Complete、Failed 或 Cancelled）。结束前显示 -。悬停单元格可查看确切时间。点击可排序。",
         "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航程记录最后一次更改的时间。悬停单元格可查看确切时间。点击可排序。",
-        "Completed": "已完成"
+        "Completed": "已完成",
+        "Model timeouts: {{count}}": "模型超时：{{count}}",
+        "Process exits: {{count}}": "进程退出：{{count}}",
+        "Admiral restarts: {{count}}": "Admiral 重启：{{count}}",
+        "Host losses: {{count}}": "主机丢失：{{count}}"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -24365,7 +24373,11 @@
         "When the voyage was created. Hover a cell for the exact time. Click to sort.": "航程建立的時間。將游標移到儲存格上可查看確切時間。按一下可排序。",
         "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "航程結束的時間（Complete、Failed 或 Cancelled）。結束前顯示 -。將游標移到儲存格上可查看確切時間。按一下可排序。",
         "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航程記錄最後一次變更的時間。將游標移到儲存格上可查看確切時間。按一下可排序。",
-        "Completed": "已完成"
+        "Completed": "已完成",
+        "Model timeouts: {{count}}": "模型逾時：{{count}}",
+        "Process exits: {{count}}": "程序結束：{{count}}",
+        "Admiral restarts: {{count}}": "Admiral 重新啟動：{{count}}",
+        "Host losses: {{count}}": "主機遺失：{{count}}"
       },
       "sections": {}
     },
@@ -32073,7 +32085,11 @@
         "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "任務記錄最後一次改動嘅時間。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
         "When the voyage was created. Hover a cell for the exact time. Click to sort.": "航程建立嘅時間。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
         "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "航程完結嘅時間（Complete、Failed 或 Cancelled）。未完結前顯示 -。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
-        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航程記錄最後一次改動嘅時間。將滑鼠移到格上面睇準確時間。撳一下可以排序。"
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航程記錄最後一次改動嘅時間。將滑鼠移到格上面睇準確時間。撳一下可以排序。",
+        "Model timeouts: {{count}}": "模型逾時：{{count}}",
+        "Process exits: {{count}}": "程序結束：{{count}}",
+        "Admiral restarts: {{count}}": "Admiral 重新啟動：{{count}}",
+        "Host losses: {{count}}": "主機失去連線：{{count}}"
       },
       "sections": {}
     },
@@ -39798,7 +39814,11 @@
         "When the voyage was created. Hover a cell for the exact time. Click to sort.": "航海が作成された日時です。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
         "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "航海が終了した日時です（Complete、Failed、Cancelled）。終了するまでは - と表示されます。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
         "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "航海のレコードが最後に変更された日時です。セルにカーソルを合わせると正確な時刻が表示されます。クリックで並べ替えます。",
-        "Completed": "完了日時"
+        "Completed": "完了日時",
+        "Model timeouts: {{count}}": "モデルのタイムアウト：{{count}}",
+        "Process exits: {{count}}": "プロセス終了：{{count}}",
+        "Admiral restarts: {{count}}": "Admiral の再起動：{{count}}",
+        "Host losses: {{count}}": "ホスト喪失：{{count}}"
       },
       "sections": {}
     },
@@ -47513,7 +47533,11 @@
         "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "Wann der Missionsdatensatz zuletzt geändert wurde. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
         "When the voyage was created. Hover a cell for the exact time. Click to sort.": "Wann die Voyage erstellt wurde. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
         "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Wann die Voyage beendet wurde (Complete, Failed oder Cancelled). Zeigt - bis zum Ende. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
-        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Wann der Voyage-Datensatz zuletzt geändert wurde. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken."
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Wann der Voyage-Datensatz zuletzt geändert wurde. Mit dem Mauszeiger über eine Zelle fahren, um die genaue Zeit zu sehen. Zum Sortieren anklicken.",
+        "Model timeouts: {{count}}": "Modell-Zeitüberschreitungen: {{count}}",
+        "Process exits: {{count}}": "Prozessbeendigungen: {{count}}",
+        "Admiral restarts: {{count}}": "Admiral-Neustarts: {{count}}",
+        "Host losses: {{count}}": "Host-Verluste: {{count}}"
       },
       "sections": {}
     },
@@ -55228,7 +55252,11 @@
         "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "Date de la dernière modification de l'enregistrement de la mission. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
         "When the voyage was created. Hover a cell for the exact time. Click to sort.": "Date de création du voyage. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
         "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Date de fin du voyage (Complete, Failed ou Cancelled). Affiche - tant qu'il n'est pas terminé. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
-        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Date de la dernière modification de l'enregistrement du voyage. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier."
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Date de la dernière modification de l'enregistrement du voyage. Survolez une cellule pour voir l'heure exacte. Cliquez pour trier.",
+        "Model timeouts: {{count}}": "Délais du modèle dépassés : {{count}}",
+        "Process exits: {{count}}": "Arrêts du processus : {{count}}",
+        "Admiral restarts: {{count}}": "Redémarrages de l'Admiral : {{count}}",
+        "Host losses: {{count}}": "Pertes d'hôte : {{count}}"
       },
       "sections": {}
     },
@@ -62943,7 +62971,11 @@
         "When the mission record last changed. Hover a cell for the exact time. Click to sort.": "Quando è stato modificato l'ultima volta il record della missione. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
         "When the voyage was created. Hover a cell for the exact time. Click to sort.": "Quando è stato creato il viaggio. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
         "When the voyage finished (Complete, Failed or Cancelled). Shows - until it finishes. Hover a cell for the exact time. Click to sort.": "Quando è terminato il viaggio (Complete, Failed o Cancelled). Mostra - finché non termina. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
-        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Quando è stato modificato l'ultima volta il record del viaggio. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare."
+        "When the voyage record last changed. Hover a cell for the exact time. Click to sort.": "Quando è stato modificato l'ultima volta il record del viaggio. Passa il mouse su una cella per l'ora esatta. Fai clic per ordinare.",
+        "Model timeouts: {{count}}": "Timeout del modello: {{count}}",
+        "Process exits: {{count}}": "Uscite del processo: {{count}}",
+        "Admiral restarts: {{count}}": "Riavvii dell'Admiral: {{count}}",
+        "Host losses: {{count}}": "Perdite dell'host: {{count}}"
       },
       "sections": {}
     }
