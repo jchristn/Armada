@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -261,6 +262,45 @@ namespace Test.Shared.Suites.Services
                         catch { }
                     }
                 }
+            }));
+
+            cases.Add(CaseAsync("remove_untracked_files_async_keeps_tracked_and_ignored_files", "RemoveUntrackedFilesAsync removes untracked scratch and keeps tracked changes and ignored files", TestTags.Positive, async () =>
+            {
+                // A Judge trying the code by hand left a scratch file in its dock, and landing refused a correct commit.
+                GitService service = CreateService();
+                string sourceDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+                try
+                {
+                    await File.WriteAllTextAsync(Path.Combine(sourceDir, ".gitignore"), "*.cache\n").ConfigureAwait(false);
+                    await RunGitAsync(sourceDir, "add", ".gitignore").ConfigureAwait(false);
+                    await RunGitAsync(sourceDir, "commit", "-m", "ignore caches").ConfigureAwait(false);
+                    Directory.CreateDirectory(Path.Combine(sourceDir, "scratch"));
+                    await File.WriteAllTextAsync(Path.Combine(sourceDir, "STORE"), "{}").ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(sourceDir, "scratch", "notes.txt"), "x").ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(sourceDir, "build.cache"), "keep").ConfigureAwait(false);
+
+                    List<string> removed = await service.RemoveUntrackedFilesAsync(sourceDir).ConfigureAwait(false);
+                    AssertEqual(2, removed.Count, "the two untracked files are reported");
+                    AssertTrue(removed.Contains("STORE"));
+                    AssertFalse(File.Exists(Path.Combine(sourceDir, "STORE")), "scratch removed");
+                    AssertFalse(Directory.Exists(Path.Combine(sourceDir, "scratch")), "scratch directory removed");
+                    AssertTrue(File.Exists(Path.Combine(sourceDir, "build.cache")), "ignored file kept");
+                    AssertTrue((await service.GetWorkingTreeStatusAsync(sourceDir).ConfigureAwait(false)).IsClean, "the tree is clean");
+                    AssertEqual(0, (await service.RemoveUntrackedFilesAsync(sourceDir).ConfigureAwait(false)).Count, "nothing left to remove");
+                }
+                finally
+                {
+                    TestTemp.TryDelete(sourceDir);
+                }
+            }));
+
+            cases.Add(Case("is_review_persona_names_the_review_stages", "IsReviewPersona is true for Judge, Architect, Product Manager and Recorder and false for Worker and Test Engineer", TestTags.Positive, () =>
+            {
+                AssertTrue(PersonaCatalog.IsReviewPersona("Judge"));
+                AssertTrue(PersonaCatalog.IsReviewPersona("Architect"));
+                AssertFalse(PersonaCatalog.IsReviewPersona("Worker"));
+                AssertFalse(PersonaCatalog.IsReviewPersona("TestEngineer"));
+                AssertFalse(PersonaCatalog.IsReviewPersona(null));
             }));
 
             cases.Add(CaseAsync("ensure_local_branch_async_missing_branch_uses_existing_repo_history", "EnsureLocalBranchAsync MissingBranch UsesExistingRepoHistory", TestTags.Positive, async () =>

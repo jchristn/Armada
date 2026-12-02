@@ -89,6 +89,17 @@ namespace Armada.Core
         }
 
         /// <summary>
+        /// Whether the persona reviews or plans rather than changes code (Judge, Architect, Product Manager, Recorder).
+        /// Such a stage is not stage-checked, and files it leaves untracked in its dock are scratch, not work.
+        /// </summary>
+        /// <param name="persona">Persona name.</param>
+        /// <returns>True for a review persona.</returns>
+        public static bool IsReviewPersona(string? persona)
+        {
+            return Matches(persona, Judge) || Matches(persona, Architect) || Matches(persona, ProductManager) || Matches(persona, Recorder);
+        }
+
+        /// <summary>
         /// Replace legacy built-in persona references in free-form text.
         /// </summary>
         /// <param name="value">Input text.</param>

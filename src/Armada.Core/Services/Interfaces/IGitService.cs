@@ -427,6 +427,17 @@ namespace Armada.Core.Services.Interfaces
         Task<GitWorkingTreeStatus> GetWorkingTreeStatusAsync(string repoPath, CancellationToken token = default);
 
         /// <summary>
+        /// Remove untracked files that are not ignored (git clean -fd) and return their paths. Tracked changes and ignored
+        /// files are left as they are. Landing uses it for scratch a review stage leaves in its dock.
+        /// </summary>
+        /// <param name="worktreePath">Working tree path.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The removed paths, relative to the working tree.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when worktreePath is null or empty.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when git fails.</exception>
+        Task<List<string>> RemoveUntrackedFilesAsync(string worktreePath, CancellationToken token = default) => Task.FromResult(new List<string>());
+
+        /// <summary>
         /// Stage and commit every change in a worktree (respecting .gitignore and the repository's exclude rules), so
         /// work a captain left uncommitted is not lost. Untracked scratch files (see <see cref="ScratchFileMatcher"/>)
         /// are left in the worktree, uncommitted. Uses the repository's git identity, falling back to "Armada" when

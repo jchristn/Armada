@@ -374,6 +374,18 @@ namespace Armada.Core.Services
             _Logging.Debug(_Header + "worktree repaired: " + worktreePath);
         }
 
+        /// <inheritdoc />
+        public async Task<List<string>> RemoveUntrackedFilesAsync(string worktreePath, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(worktreePath)) throw new ArgumentNullException(nameof(worktreePath));
+            string listed = await RunGitAsync(worktreePath, token, "ls-files", "--others", "--exclude-standard", "-z").ConfigureAwait(false);
+            List<string> removed = GitMachineOutputParser.SplitNul(listed).Where(p => !String.IsNullOrEmpty(p)).ToList();
+            if (removed.Count == 0) return removed;
+            await RunGitAsync(worktreePath, token, "clean", "-fd").ConfigureAwait(false);
+            _Logging.Info(_Header + "removed " + removed.Count + " untracked file(s) from " + worktreePath + ": " + String.Join(", ", removed.Take(10)));
+            return removed;
+        }
+
         /// <summary>
         /// Prune stale worktree registrations.
         /// </summary>

@@ -35,6 +35,10 @@ All notable changes to Armada are documented in this file.
 - **A battery task held for review waited out its whole time limit.** A Judge's SPEC_CONFLICT sends the stage to a
   person, and an evaluation run has none. Once nothing can move without a person for two minutes, the task is graded
   as it stands.
+- **A Judge's scratch file failed a correct landing.** A review stage that tried the code by hand could leave an
+  untracked file in its dock, and landing verification refused to publish from a dock with uncommitted changes. Landing
+  now removes untracked files a review stage (Judge, Architect, Product Manager, Recorder) left, records them in a
+  `mission.review_scratch_removed` event, and verifies the commit; a changed tracked file still refuses landing.
 - **A landing cut off by an Admiral restart never finished.** A MergeAndPush, LocalMerge or PullRequest mission
   whose landing was in progress when the Admiral stopped stayed WorkProduced after the restart, holding its voyage
   open; only merge-queue landings were recovered. The health loop now runs such a landing again after five minutes, up

@@ -323,6 +323,27 @@ namespace Armada.Server
                             : LocalVerificationCommands ?? new LocalHostCommandExecutor();
                         Harbor? harbor = harborDock ? await _Database.Harbors.ReadAsync(dock.HarborId!).ConfigureAwait(false) : null;
                         bool windows = harborDock ? FleetActionShellCommandBuilder.IsWindowsPlatform(harbor?.OsPlatform) : OperatingSystem.IsWindows();
+                        // A review stage (a Judge trying the code by hand) can leave scratch files in its dock. The commit is
+                        // what lands, so untracked files it left are removed; a changed tracked file still refuses landing.
+                        // Found in 1.7.0: a Judge's scratch store file failed a correct landing on the GitHub matrix.
+                        if (PersonaCatalog.IsReviewPersona(mission.Persona))
+                        {
+                            GitWorkingTreeStatus reviewTree = await git.GetWorkingTreeStatusAsync(dock.WorktreePath!).ConfigureAwait(false);
+                            if (reviewTree.ModifiedCount == 0 && reviewTree.UntrackedCount > 0)
+                            {
+                                List<string> scratch = await git.RemoveUntrackedFilesAsync(dock.WorktreePath!).ConfigureAwait(false);
+                                if (scratch.Count > 0)
+                                {
+                                    await _Database.Events.CreateAsync(new ArmadaEvent("mission.review_scratch_removed",
+                                        "Removed " + scratch.Count + " untracked file(s) the " + mission.Persona + " stage left in its dock before landing: " + String.Join(", ", scratch.Take(10)))
+                                    {
+                                        TenantId = mission.TenantId, UserId = mission.UserId, EntityType = "mission", EntityId = mission.Id,
+                                        MissionId = mission.Id, VesselId = mission.VesselId, VoyageId = mission.VoyageId
+                                    }).ConfigureAwait(false);
+                                }
+                            }
+                        }
+
                         mission.CommitHash = await LandingVerification.VerifyAsync(_Database, git, commands, dock.WorktreePath!, windows,
                             LandingVerification.Commands(profile, vessel), _Settings.StageCheckTimeoutMinutes, mission).ConfigureAwait(false);
                     }

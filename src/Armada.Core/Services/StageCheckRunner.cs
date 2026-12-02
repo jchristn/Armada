@@ -277,9 +277,7 @@ namespace Armada.Core.Services
         {
             bool checkedRuntime = captain.Runtime == AgentRuntimeEnum.Mux || captain.Runtime == AgentRuntimeEnum.ApiEndpoint;
             if (!checkedRuntime && !_Settings.VerifyAllStageRuntimes) return StageCheckResult.Skip(StageCheckReasonEnum.RuntimeNotChecked);
-            if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Judge) || PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect)
-                || PersonaCatalog.Matches(mission.Persona, PersonaCatalog.ProductManager) || PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Recorder))
-                return StageCheckResult.Skip(StageCheckReasonEnum.ReviewPersona);
+            if (PersonaCatalog.IsReviewPersona(mission.Persona)) return StageCheckResult.Skip(StageCheckReasonEnum.ReviewPersona);
             if (String.IsNullOrEmpty(mission.DockId) || String.IsNullOrEmpty(mission.VesselId)) return StageCheckResult.Skip(StageCheckReasonEnum.NoDock);
             // A verifier that reported a blocking product defect is not checked: a failing check is its evidence, and its
             // outcome goes to the Worker as rework rather than back to the verifier to "fix" (HF-25).
