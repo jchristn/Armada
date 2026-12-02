@@ -1,0 +1,123 @@
+namespace Armada.Core.Models
+{
+    using System;
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
+
+    /// <summary>
+    /// One row of the recovery decision table (R17-2.2): the situations it covers, the action, the event it emits and
+    /// the failure reason it writes when the mission fails or is held.
+    /// </summary>
+    public sealed class RecoveryTableRow
+    {
+        #region Public-Members
+
+        /// <summary>Stable row name, used in events, logs and the table test.</summary>
+        public string Name { get; }
+
+        /// <summary>Statuses the row covers.</summary>
+        public IReadOnlyCollection<MissionStatusEnum> Statuses { get; }
+
+        /// <summary>Landing modes the row covers.</summary>
+        public IReadOnlyCollection<LandingModeEnum> LandingModes { get; }
+
+        /// <summary>Causes the row covers.</summary>
+        public IReadOnlyCollection<RecoveryCauseEnum> Causes { get; }
+
+        /// <summary>Allowance states the row covers.</summary>
+        public IReadOnlyCollection<RecoveryBudgetStateEnum> Budgets { get; }
+
+        /// <summary>Stage kinds the row covers.</summary>
+        public IReadOnlyCollection<RecoveryPersonaKindEnum> PersonaKinds { get; }
+
+        /// <summary>What to do.</summary>
+        public WorkRecoveryActionEnum Action { get; }
+
+        /// <summary>Event type emitted when the action is taken, or null for no event.</summary>
+        public string? EventType { get; }
+
+        /// <summary>
+        /// Reason written when the mission is failed or held, with the placeholders {cause}, {used}, {limit} and
+        /// {history}; null when the action never writes one.
+        /// </summary>
+        public string? ReasonTemplate { get; }
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate.
+        /// </summary>
+        /// <param name="name">Row name.</param>
+        /// <param name="statuses">Statuses covered.</param>
+        /// <param name="landingModes">Landing modes covered.</param>
+        /// <param name="causes">Causes covered.</param>
+        /// <param name="budgets">Allowance states covered.</param>
+        /// <param name="personaKinds">Stage kinds covered.</param>
+        /// <param name="action">Action.</param>
+        /// <param name="eventType">Event type, or null.</param>
+        /// <param name="reasonTemplate">Reason template, or null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when name or any set is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when a set is empty.</exception>
+        public RecoveryTableRow(
+            string name,
+            IReadOnlyCollection<MissionStatusEnum> statuses,
+            IReadOnlyCollection<LandingModeEnum> landingModes,
+            IReadOnlyCollection<RecoveryCauseEnum> causes,
+            IReadOnlyCollection<RecoveryBudgetStateEnum> budgets,
+            IReadOnlyCollection<RecoveryPersonaKindEnum> personaKinds,
+            WorkRecoveryActionEnum action,
+            string? eventType,
+            string? reasonTemplate)
+        {
+            if (String.IsNullOrEmpty(name)) throw new ArgumentNullException(nameof(name));
+            Name = name;
+            Statuses = NotEmpty(statuses, nameof(statuses));
+            LandingModes = NotEmpty(landingModes, nameof(landingModes));
+            Causes = NotEmpty(causes, nameof(causes));
+            Budgets = NotEmpty(budgets, nameof(budgets));
+            PersonaKinds = NotEmpty(personaKinds, nameof(personaKinds));
+            Action = action;
+            EventType = eventType;
+            ReasonTemplate = reasonTemplate;
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Whether the row covers a situation.
+        /// </summary>
+        /// <param name="key">The situation.</param>
+        /// <returns>True when every dimension of the key is covered.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when key is null.</exception>
+        public bool Matches(RecoveryTableKey key)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            return Contains(Statuses, key.Status) && Contains(LandingModes, key.LandingMode) && Contains(Causes, key.Cause)
+                && Contains(Budgets, key.Budget) && Contains(PersonaKinds, key.PersonaKind);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static IReadOnlyCollection<T> NotEmpty<T>(IReadOnlyCollection<T> values, string name)
+        {
+            if (values == null) throw new ArgumentNullException(name);
+            if (values.Count == 0) throw new ArgumentException(name + " must not be empty.", name);
+            return values;
+        }
+
+        private static bool Contains<T>(IReadOnlyCollection<T> values, T value)
+        {
+            foreach (T candidate in values)
+                if (EqualityComparer<T>.Default.Equals(candidate, value)) return true;
+            return false;
+        }
+
+        #endregion
+    }
+}

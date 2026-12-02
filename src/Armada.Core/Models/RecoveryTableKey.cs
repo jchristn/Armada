@@ -1,0 +1,44 @@
+namespace Armada.Core.Models
+{
+    using System;
+    using Armada.Core.Enums;
+
+    /// <summary>
+    /// The situation a recovery decision is looked up by (R17-2.2): the mission's status and landing mode, the cause,
+    /// whether that cause's allowance is left, and the kind of stage.
+    /// </summary>
+    public sealed class RecoveryTableKey
+    {
+        #region Public-Members
+
+        /// <summary>The mission's status.</summary>
+        public MissionStatusEnum Status { get; set; } = MissionStatusEnum.InProgress;
+
+        /// <summary>The landing mode that applies to the mission (voyage, then vessel, then global).</summary>
+        public LandingModeEnum LandingMode { get; set; } = LandingModeEnum.MergeAndPush;
+
+        /// <summary>Why the stage stopped or its landing was lost.</summary>
+        public RecoveryCauseEnum Cause { get; set; } = RecoveryCauseEnum.ProcessExit;
+
+        /// <summary>Whether the cause's allowance is left.</summary>
+        public RecoveryBudgetStateEnum Budget { get; set; } = RecoveryBudgetStateEnum.Within;
+
+        /// <summary>The kind of stage.</summary>
+        public RecoveryPersonaKindEnum PersonaKind { get; set; } = RecoveryPersonaKindEnum.Work;
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Describe the key for logs and test failures.
+        /// </summary>
+        /// <returns>The description.</returns>
+        public override string ToString()
+        {
+            return Status + "/" + LandingMode + "/" + Cause + "/" + Budget + "/" + PersonaKind;
+        }
+
+        #endregion
+    }
+}

@@ -143,6 +143,40 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 15. An exit with no PID mapping is lost; the health check later reports it as -1 and requeues work that may have
     finished cleanly.
 
+## Decision table (R17-2.2)
+
+`RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
+(`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp), whether the cause's allowance is
+left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryPersonaKindEnum`: Work; Review is Judge; Planning is
+Architect, Product Manager, Recorder). Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
+does not, and when a new mission status is neither in the table nor listed as needing no recovery.
+
+| Row | Statuses | Modes | Cause | Allowance | Kind | Action | Event |
+|---|---|---|---|---|---|---|---|
+| restart_requeue_unlaunched | Assigned | any | AdmiralRestart | left | any | Requeue | mission.redispatched |
+| restart_relaunch | InProgress, Testing, Review, Verifying | any | AdmiralRestart | left | any | Relaunch | mission.resumed |
+| restart_exhausted | stopped | any | AdmiralRestart | used up | any | Fail | mission.failed |
+| stage_failure_relaunch | stopped | any | ModelTimeout, ProcessExit | left | any | Relaunch | mission.resumed |
+| stage_failure_escalate | stopped | any | ModelTimeout, ProcessExit | used up | Work | Escalate | mission.escalated |
+| stage_failure_fail | stopped | any | ModelTimeout, ProcessExit | used up | Review, Planning | Fail | mission.failed |
+| host_lost_relaunch | stopped | any | HostLost | left | any | Relaunch | mission.resumed |
+| host_lost_exhausted | stopped | any | HostLost | used up | any | Fail | mission.failed |
+| no_op_not_yet_complete | stopped | any | NoOp | any | any | NoAction | |
+| restart_resume_landing | WorkProduced | MergeAndPush, LocalMerge, PullRequest | AdmiralRestart | left | any | ResumeLanding | mission.landing_handoff_resumed |
+| restart_requeue_merge_entry | WorkProduced | MergeQueue | AdmiralRestart | left | any | ResumeLanding | mission.landing_handoff_requeued |
+| restart_landing_held | WorkProduced | all but None | AdmiralRestart | used up | any | HoldForPerson | mission.landing_handoff_missing |
+| manual_landing_waits | WorkProduced | None | AdmiralRestart | any | any | NoAction | |
+| settled_landing_restart | LandingFailed, PullRequestOpen | any | AdmiralRestart | any | any | NoAction | |
+| no_op_requeue | WorkProduced | any | NoOp | left | Work | Requeue | mission.redispatched |
+| no_op_escalate | WorkProduced | any | NoOp | used up | Work | Escalate | mission.escalated |
+| no_op_not_a_work_stage | WorkProduced | any | NoOp | any | Review, Planning | NoAction | |
+| no_op_settled | LandingFailed, PullRequestOpen | any | NoOp | any | any | NoAction | |
+| finished_run_unaffected | unlanded | any | ModelTimeout, ProcessExit, HostLost | any | any | NoAction | |
+
+Fail, HoldForPerson and Escalate rows carry a reason naming the cause that ran out, for example "Model timeouts used
+up (3 of 3: first response over 300 s at 04:28, 04:31, 04:39)."; an escalation that finds no stronger captain fails
+with its row's reason.
+
 ## Where the 1.7.0 work goes
 
 R17-2.2 turns sections A, B and D into one decision table keyed by (status, landing mode, recovery cause, attempts

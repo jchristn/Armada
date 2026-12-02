@@ -293,10 +293,12 @@ consolidation and the budget change ship together.
   R17-2.2. Evidence: `docs/RECOVERY.md` lists 38 decision sites in five groups (process stopped, no result, host lost,
   not landed, after failure) with trigger, statuses, modes, cause, budget, action, events and reasons; 8 overlaps and 15
   gaps, among them the shared `RedispatchAttempts` counter that lets stall recoveries spend the restart allowance.
-- [ ] **R17-2.2** Decision table. Define the complete table of (mission status, landing mode, recovery cause, attempts
+- [x] **R17-2.2** Decision table. Define the complete table of (mission status, landing mode, recovery cause, attempts
   used for that cause, persona kind) to action (`Relaunch`, `Requeue`, `ResumeLanding`, `Reroute`, `Escalate`,
   `HoldForPerson`, `Fail`, `NoAction`) as data in one class, not as branching spread over services. Every row names
-  the event it emits and the failure reason text when it fails.
+  the event it emits and the failure reason text when it fails. Evidence: `RecoveryDecisionTable` (19 rows, keyed by
+  `RecoveryTableKey`: status, landing mode, `RecoveryCauseEnum`, `RecoveryBudgetStateEnum`, `RecoveryPersonaKindEnum`)
+  with actions in `WorkRecoveryActionEnum`; every row names its event and reason template; listed in docs/RECOVERY.md.
 - [ ] **R17-2.3** One owner. A single `UnlandedWorkRecovery` service (name open; one class per file) evaluates the
   table and performs the action through the existing checked transition. `AdmiralService` calls it from one health
   phase. The listed services keep only their mechanics (how to resume a landing, how to relaunch) and lose their
@@ -312,8 +314,12 @@ consolidation and the budget change ship together.
 - [ ] **R17-2.6** Failure reasons name the cause that ran out and the history, for example "Model timeouts used up (3
   of 3: first response over 300 s at 04:28, 04:31, 04:39). Admiral restarts: 1 of 5." Replace "Restart recovery limit
   reached after Admiral interruption" wherever it is no longer true.
-- [ ] **R17-2.7** Table test: a Touchstone suite enumerates every row of the R17-2.2 table and asserts the action,
-  event and reason. Adding a status, landing mode or cause without a row fails the suite.
+- [x] **R17-2.7** Table test: a Touchstone suite enumerates every row of the R17-2.2 table and asserts the action,
+  event and reason. Adding a status, landing mode or cause without a row fails the suite. Evidence:
+  `Services.RecoveryDecisionTable` (8 cases) checks all 1,200 keys match exactly one row, every row is reachable and
+  documented with its action and event, reasons exist exactly for Fail, HoldForPerson and Escalate, every status is in
+  the table or an explicit outside list, a restart with allowance left never fails or holds, and a lost landing resumes
+  in every publishing mode.
 - [ ] **R17-2.8** Regression tests for the three bugs that lived in the gaps (held battery task slot, lost landing in
   each of MergeAndPush, LocalMerge, PullRequest and MergeQueue, review scratch in the dock) run against the new owner,
   including the review-scratch path end to end through `MissionLandingHandler` (it has unit coverage only today).

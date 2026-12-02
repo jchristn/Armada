@@ -1,0 +1,202 @@
+namespace Armada.Core.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.Linq;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+
+    /// <summary>
+    /// The complete recovery decision table for interrupted and unlanded work (R17-2.2), as data: every situation in
+    /// <see cref="Statuses"/> by every landing mode, cause, allowance state and stage kind matches exactly one row. The
+    /// table decides; the recovery owner (R17-2.3) and the services it calls only carry the action out. See
+    /// docs/RECOVERY.md for the sites it replaces.
+    /// </summary>
+    public static class RecoveryDecisionTable
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Statuses of a stage that stopped without a result.
+        /// </summary>
+        public static readonly IReadOnlyList<MissionStatusEnum> StoppedStatuses = new[]
+        {
+            MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.Testing, MissionStatusEnum.Review, MissionStatusEnum.Verifying
+        };
+
+        /// <summary>
+        /// Statuses of work that exists but is not on its target branch.
+        /// </summary>
+        public static readonly IReadOnlyList<MissionStatusEnum> UnlandedStatuses = new[]
+        {
+            MissionStatusEnum.WorkProduced, MissionStatusEnum.LandingFailed, MissionStatusEnum.PullRequestOpen
+        };
+
+        /// <summary>
+        /// Every status the table covers.
+        /// </summary>
+        public static readonly IReadOnlyList<MissionStatusEnum> Statuses = StoppedStatuses.Concat(UnlandedStatuses).ToArray();
+
+        /// <summary>
+        /// The rows.
+        /// </summary>
+        public static IReadOnlyList<RecoveryTableRow> Rows => _Rows;
+
+        #endregion
+
+        #region Private-Members
+
+        private static readonly LandingModeEnum[] _AllModes = Enum.GetValues<LandingModeEnum>();
+        private static readonly LandingModeEnum[] _LandingModes = _AllModes.Where(m => m != LandingModeEnum.None).ToArray();
+        private static readonly RecoveryBudgetStateEnum[] _AnyBudget = Enum.GetValues<RecoveryBudgetStateEnum>();
+        private static readonly RecoveryPersonaKindEnum[] _AnyKind = Enum.GetValues<RecoveryPersonaKindEnum>();
+        private static readonly RecoveryBudgetStateEnum[] _Within = { RecoveryBudgetStateEnum.Within };
+        private static readonly RecoveryBudgetStateEnum[] _Exhausted = { RecoveryBudgetStateEnum.Exhausted };
+
+        // Built last: it reads every field above (static initializers run in declaration order).
+        private static readonly IReadOnlyList<RecoveryTableRow> _Rows = BuildRows();
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The row for a situation.
+        /// </summary>
+        /// <param name="key">The situation.</param>
+        /// <returns>The row.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when key is null.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when no row covers the key (a status outside <see cref="Statuses"/>).</exception>
+        public static RecoveryTableRow Find(RecoveryTableKey key)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            foreach (RecoveryTableRow row in Rows)
+                if (row.Matches(key)) return row;
+            throw new InvalidOperationException("No recovery table row covers " + key + ".");
+        }
+
+        /// <summary>
+        /// The stage kind of a persona: Judge reviews; Architect, ProductManager and Recorder plan or record; every other
+        /// persona, including custom ones, does the work.
+        /// </summary>
+        /// <param name="persona">Persona name, or null.</param>
+        /// <returns>The kind.</returns>
+        public static RecoveryPersonaKindEnum PersonaKindOf(string? persona)
+        {
+            if (PersonaCatalog.Matches(persona, PersonaCatalog.Judge)) return RecoveryPersonaKindEnum.Review;
+            if (PersonaCatalog.Matches(persona, PersonaCatalog.Architect) || PersonaCatalog.Matches(persona, PersonaCatalog.ProductManager)
+                || PersonaCatalog.Matches(persona, PersonaCatalog.Recorder))
+                return RecoveryPersonaKindEnum.Planning;
+            return RecoveryPersonaKindEnum.Work;
+        }
+
+        /// <summary>
+        /// The plural label of a cause used in failure reasons, for example "Model timeouts".
+        /// </summary>
+        /// <param name="cause">The cause.</param>
+        /// <returns>The label.</returns>
+        public static string CauseLabel(RecoveryCauseEnum cause)
+        {
+            switch (cause)
+            {
+                case RecoveryCauseEnum.ModelTimeout: return "Model timeouts";
+                case RecoveryCauseEnum.ProcessExit: return "Process exits";
+                case RecoveryCauseEnum.AdmiralRestart: return "Admiral restarts";
+                case RecoveryCauseEnum.HostLost: return "Host losses";
+                case RecoveryCauseEnum.NoOp: return "No-op completions";
+                default: return cause.ToString();
+            }
+        }
+
+        /// <summary>
+        /// Render a row's reason.
+        /// </summary>
+        /// <param name="row">The row.</param>
+        /// <param name="cause">The cause that applied.</param>
+        /// <param name="used">Attempts used for the cause.</param>
+        /// <param name="limit">The cause's limit.</param>
+        /// <param name="history">History text starting with ": " (for example ": first response over 300 s at 04:28"), or empty.</param>
+        /// <returns>The reason, or null when the row has none.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when row is null.</exception>
+        public static string? RenderReason(RecoveryTableRow row, RecoveryCauseEnum cause, int used, int limit, string? history)
+        {
+            ArgumentNullException.ThrowIfNull(row);
+            if (row.ReasonTemplate == null) return null;
+            return row.ReasonTemplate
+                .Replace("{cause}", CauseLabel(cause), StringComparison.Ordinal)
+                .Replace("{used}", used.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace("{limit}", limit.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace("{history}", history ?? String.Empty, StringComparison.Ordinal);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static IReadOnlyList<RecoveryTableRow> BuildRows()
+        {
+            MissionStatusEnum[] stopped = StoppedStatuses.ToArray();
+            MissionStatusEnum[] running = { MissionStatusEnum.InProgress, MissionStatusEnum.Testing, MissionStatusEnum.Review, MissionStatusEnum.Verifying };
+            MissionStatusEnum[] workProduced = { MissionStatusEnum.WorkProduced };
+            MissionStatusEnum[] settled = { MissionStatusEnum.LandingFailed, MissionStatusEnum.PullRequestOpen };
+            MissionStatusEnum[] unlanded = UnlandedStatuses.ToArray();
+            RecoveryCauseEnum[] restart = { RecoveryCauseEnum.AdmiralRestart };
+            RecoveryCauseEnum[] stageFailure = { RecoveryCauseEnum.ModelTimeout, RecoveryCauseEnum.ProcessExit };
+            RecoveryCauseEnum[] hostLost = { RecoveryCauseEnum.HostLost };
+            RecoveryCauseEnum[] noOp = { RecoveryCauseEnum.NoOp };
+            RecoveryCauseEnum[] afterRun = { RecoveryCauseEnum.ModelTimeout, RecoveryCauseEnum.ProcessExit, RecoveryCauseEnum.HostLost };
+            RecoveryPersonaKindEnum[] work = { RecoveryPersonaKindEnum.Work };
+            RecoveryPersonaKindEnum[] notWork = { RecoveryPersonaKindEnum.Review, RecoveryPersonaKindEnum.Planning };
+            const string UsedUp = "{cause} used up ({used} of {limit}{history}).";
+
+            return new List<RecoveryTableRow>
+            {
+                // A stage that stopped without a result.
+                new RecoveryTableRow("restart_requeue_unlaunched", new[] { MissionStatusEnum.Assigned }, _AllModes, restart, _Within, _AnyKind,
+                    WorkRecoveryActionEnum.Requeue, "mission.redispatched", null),
+                new RecoveryTableRow("restart_relaunch", running, _AllModes, restart, _Within, _AnyKind,
+                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null),
+                new RecoveryTableRow("restart_exhausted", stopped, _AllModes, restart, _Exhausted, _AnyKind,
+                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
+                new RecoveryTableRow("stage_failure_relaunch", stopped, _AllModes, stageFailure, _Within, _AnyKind,
+                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null),
+                new RecoveryTableRow("stage_failure_escalate", stopped, _AllModes, stageFailure, _Exhausted, work,
+                    WorkRecoveryActionEnum.Escalate, "mission.escalated", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
+                new RecoveryTableRow("stage_failure_fail", stopped, _AllModes, stageFailure, _Exhausted, notWork,
+                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
+                new RecoveryTableRow("host_lost_relaunch", stopped, _AllModes, hostLost, _Within, _AnyKind,
+                    WorkRecoveryActionEnum.Relaunch, "mission.resumed", null),
+                new RecoveryTableRow("host_lost_exhausted", stopped, _AllModes, hostLost, _Exhausted, _AnyKind,
+                    WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp),
+                new RecoveryTableRow("no_op_not_yet_complete", stopped, _AllModes, noOp, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.NoAction, null, null),
+
+                // Work that exists but is not landed.
+                new RecoveryTableRow("restart_resume_landing", workProduced, _LandingModes.Where(m => m != LandingModeEnum.MergeQueue).ToArray(), restart, _Within, _AnyKind,
+                    WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_resumed", null),
+                new RecoveryTableRow("restart_requeue_merge_entry", workProduced, new[] { LandingModeEnum.MergeQueue }, restart, _Within, _AnyKind,
+                    WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_requeued", null),
+                new RecoveryTableRow("restart_landing_held", workProduced, _LandingModes, restart, _Exhausted, _AnyKind,
+                    WorkRecoveryActionEnum.HoldForPerson, "mission.landing_handoff_missing",
+                    "The landing did not finish and was not run again: " + UsedUp + " Inspect the preserved branch and retry landing."),
+                new RecoveryTableRow("manual_landing_waits", workProduced, new[] { LandingModeEnum.None }, restart, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.NoAction, null, null),
+                new RecoveryTableRow("settled_landing_restart", settled, _AllModes, restart, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.NoAction, null, null),
+                new RecoveryTableRow("no_op_requeue", workProduced, _AllModes, noOp, _Within, work,
+                    WorkRecoveryActionEnum.Requeue, "mission.redispatched", null),
+                new RecoveryTableRow("no_op_escalate", workProduced, _AllModes, noOp, _Exhausted, work,
+                    WorkRecoveryActionEnum.Escalate, "mission.escalated", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
+                new RecoveryTableRow("no_op_not_a_work_stage", workProduced, _AllModes, noOp, _AnyBudget, notWork,
+                    WorkRecoveryActionEnum.NoAction, null, null),
+                new RecoveryTableRow("no_op_settled", settled, _AllModes, noOp, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.NoAction, null, null),
+                new RecoveryTableRow("finished_run_unaffected", unlanded, _AllModes, afterRun, _AnyBudget, _AnyKind,
+                    WorkRecoveryActionEnum.NoAction, null, null)
+            };
+        }
+
+        #endregion
+    }
+}
