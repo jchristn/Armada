@@ -31,6 +31,9 @@ namespace Armada.Core.Models
         /// <summary>Effective positive captain capacity.</summary>
         public int Capacity { get; set; } = 1;
 
+        /// <summary>When an at-capacity captain is expected to have a free slot (R17-1.4), or null when unknown.</summary>
+        public DateTime? ExpectedFreeUtc { get; set; } = null;
+
         /// <summary>Known assignment timestamp; unknown never wins by being zero.</summary>
         public DateTime? LastAssignedUtc { get; set; } = null;
 

@@ -4039,7 +4039,9 @@ Selection bodies follow the REST conventions above: PascalCase properties, strin
 the standard error envelope (`Error`, `Message`, `Data`). A mission that has never recorded a decision returns `200`
 without `CurrentAttempt` or `LatestDecision`; no historical decision is invented. Preview returns `200` with a blocked `ReasonCode` when scheduling cannot proceed, for
 example `MissionNotPending`, `BelowReserve` or `CandidateLimitExceeded`. A preview is not a promise of admission: actual
-admission re-checks placement, capacity and usage inside its transaction.
+admission re-checks placement, capacity and usage inside its transaction. Candidates carry optional `ActiveMissionCount` and `MaxConcurrency` (1.7.0); a captain the
+mission would run on whose slots are all in use has `ReasonCode` `AtCapacity` and its expected free slot in
+`NextReconsiderUtc` (see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#explained-decisions)).
 
 ```json
 GET /api/v1/missions/msn_abc123/captain-selection

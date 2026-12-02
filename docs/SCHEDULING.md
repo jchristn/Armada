@@ -107,7 +107,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `NoCaptains` | No captains exist. |
 | `NoIdleCaptain` | Every captain is in a state that takes no new work (planning, refining, analyzing, quarantined, stalled, or stopping). |
 | `NoEligibleCaptain` | Idle captains exist, but none may take this mission's persona or required tier. |
-| `CaptainConcurrencyLimit` | Eligible captains exist, but every one of them is running `MaxConcurrency` missions. |
+| `CaptainConcurrencyLimit` | Eligible captains exist, but every one of them is running `MaxConcurrency` missions. In the captain selection comparison (1.7.0) each such captain shows `AtCapacity` with its slot counts (for example 4 of 4 in use) and an expected free slot estimated from the median duration of its recent stages. |
 | `RuntimeMissionLimit` | The runtime's `MaxConcurrent` cap is reached by running missions. |
 | `EndpointMissionLimit` | The model endpoint's `MaxConcurrentMissions` cap is reached by running missions. |
 | `EndpointUnavailable` | An eligible model endpoint is disabled, unhealthy or temporarily circuit-broken. |

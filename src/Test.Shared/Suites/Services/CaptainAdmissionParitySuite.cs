@@ -387,6 +387,83 @@ namespace Test.Shared.Suites.Services
                 AssertContains(roomier.Id, envelopeEvent.Payload ?? "", "the envelope decision names the excluded captain");
                 AssertContains("no model profile", envelopeEvent.Payload ?? "");
             });
+            // R17-1.5: a full captain the mission would run on reports AtCapacity with its counts and expected free slot,
+            // not "routing excludes this captain"; a captain routing really excludes still reports routing.
+            Add("full_requested_captain_reports_at_capacity_not_routing", async () =>
+            {
+                using Harness h = await Harness.CreateAsync();
+                TenantMetadata tenant = await h.Db.Tenants.CreateAsync(new TenantMetadata("at-capacity"));
+                UserMaster owner = await h.Db.Users.CreateAsync(new UserMaster(tenant.Id, "at-capacity@example.invalid", "fixture-password"));
+                Captain busy = await h.Db.Captains.CreateAsync(new Captain("busy") { TenantId = tenant.Id, UserId = owner.Id, MaxConcurrency = 4 });
+                DateTime now = DateTime.UtcNow;
+                for (int i = 0; i < 3; i++)
+                {
+                    DateTime started = now.AddHours(-3 + i);
+                    await h.Db.Missions.CreateAsync(new Mission("earlier stage " + i) { TenantId = tenant.Id, UserId = owner.Id, CaptainId = busy.Id, Persona = "Worker",
+                        Status = MissionStatusEnum.Complete, StartedUtc = started, CompletedUtc = started.AddMinutes(10) });
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    Mission held = await h.Db.Missions.CreateAsync(new Mission("running " + i) { TenantId = tenant.Id, UserId = owner.Id, Persona = "Worker", StartedUtc = now.AddMinutes(-2 - i) });
+                    AssertTrue(await h.Db.Captains.TryClaimAsync(busy.Id, held.Id, null), "slot " + i + " claimed");
+                }
+                h.Mission.TenantId = tenant.Id; h.Mission.UserId = owner.Id; h.Mission.RequestedCaptainId = busy.Id;
+                await h.Db.Missions.UpdateAsync(h.Mission);
+
+                CaptainSelectionPreview preview = await h.Service.PreviewCaptainSelectionAsync((await h.Db.Missions.ReadAsync(h.Mission.Id))!);
+                CaptainSelectionCandidateView row = preview.Candidates.Objects.Single(c => c.CaptainId == busy.Id);
+                AssertEqual(UsageSelectionReasonCodes.AtCapacity, row.ReasonCode, "a full captain is waited on, not excluded");
+                AssertEqual("usageSelection.reason.atCapacity", UsageSelectionText.ReasonKey(row.ReasonCode));
+                AssertEqual(4, row.ActiveMissionCount); AssertEqual(4, row.MaxConcurrency);
+                AssertNotNull(row.NextReconsiderUtc, "the expected free slot is estimated from the captain's recent stages");
+                DateTime expected = now.AddMinutes(-5).AddMinutes(10);
+                AssertTrue(Math.Abs((row.NextReconsiderUtc!.Value - expected).TotalSeconds) < 60, "earliest running stage plus the 10 minute median, got " + row.NextReconsiderUtc);
+                AssertContains("4 of 4 mission slots in use", UsageSelectionText.CapacityDetail(row));
+                AssertEqual(0, h.Launches);
+            });
+            Add("persona_priority_exclusion_still_reports_routing", async () =>
+            {
+                using Harness h = await Harness.CreateAsync();
+                TenantMetadata tenant = await h.Db.Tenants.CreateAsync(new TenantMetadata("routing-exclusion"));
+                UserMaster owner = await h.Db.Users.CreateAsync(new UserMaster(tenant.Id, "routing-exclusion@example.invalid", "fixture-password"));
+                Captain codex = await h.Db.Captains.CreateAsync(new Captain("codex", AgentRuntimeEnum.Codex) { TenantId = tenant.Id, UserId = owner.Id, MaxConcurrency = 1 });
+                Captain claude = await h.Db.Captains.CreateAsync(new Captain("claude", AgentRuntimeEnum.ClaudeCode) { TenantId = tenant.Id, UserId = owner.Id, MaxConcurrency = 1 });
+                await h.Occupy(codex); await h.Occupy(claude);
+                Persona persona = await h.Db.Personas.CreateAsync(new Persona("ParityRole", "persona.worker")
+                {
+                    TenantId = tenant.Id, PriorityExhaustion = PersonaPriorityExhaustionEnum.Wait,
+                    CaptainPriorities = new() { new PersonaCaptainPriority { Runtime = AgentRuntimeEnum.Codex } }
+                });
+                h.Mission.TenantId = tenant.Id; h.Mission.UserId = owner.Id; h.Mission.Persona = persona.Name;
+                await h.Db.Missions.UpdateAsync(h.Mission);
+
+                CaptainSelectionPreview preview = await h.Service.PreviewCaptainSelectionAsync((await h.Db.Missions.ReadAsync(h.Mission.Id))!);
+                CaptainSelectionCandidateView priority = preview.Candidates.Objects.Single(c => c.CaptainId == codex.Id);
+                CaptainSelectionCandidateView excluded = preview.Candidates.Objects.Single(c => c.CaptainId == claude.Id);
+                AssertEqual(UsageSelectionReasonCodes.AtCapacity, priority.ReasonCode, "the full priority captain is waited on");
+                AssertEqual(1, priority.ActiveMissionCount); AssertEqual(1, priority.MaxConcurrency);
+                AssertNull(priority.NextReconsiderUtc, "no completed stages, so no estimate");
+                AssertFalse(excluded.ReasonCode == UsageSelectionReasonCodes.AtCapacity, "a captain the priorities exclude is not 'at capacity' even when full");
+                AssertEqual("usageSelection.reason.routing", UsageSelectionText.ReasonKey(excluded.ReasonCode), "its explanation is still routing, got " + excluded.ReasonCode);
+                AssertEqual(String.Empty, UsageSelectionText.CapacityDetail(excluded));
+            });
+            Add("free_slot_estimate_uses_persona_median_when_known", () =>
+            {
+                DateTime start = new DateTime(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
+                List<MissionDurationSample> samples = new List<MissionDurationSample>();
+                foreach (int minutes in new[] { 2, 4, 6 }) samples.Add(new MissionDurationSample { Persona = "Judge", StartedUtc = start, CompletedUtc = start.AddMinutes(minutes) });
+                foreach (int minutes in new[] { 30, 40 }) samples.Add(new MissionDurationSample { Persona = "TestEngineer", StartedUtc = start, CompletedUtc = start.AddMinutes(minutes) });
+                List<MissionSummary> running = new List<MissionSummary>
+                {
+                    new MissionSummary { Persona = "Judge", StartedUtc = start },
+                    new MissionSummary { Persona = "TestEngineer", StartedUtc = start }
+                };
+                AssertEqual(start.AddMinutes(4), CaptainFreeSlotEstimator.Estimate(samples, running, 3), "the Judge median (3 samples) ends first");
+                AssertEqual(start.AddMinutes(6), CaptainFreeSlotEstimator.Estimate(samples, running.Skip(1).ToList(), 3), "TestEngineer has 2 samples, so the overall median (6) is used");
+                AssertNull(CaptainFreeSlotEstimator.Estimate(new List<MissionDurationSample>(), running, 3), "no samples, no estimate");
+                AssertEqual(TimeSpan.FromMinutes(5), CaptainFreeSlotEstimator.Median(new[] { TimeSpan.FromMinutes(4), TimeSpan.FromMinutes(6) }));
+                return Task.CompletedTask;
+            });
             return new TestSuiteDescriptor(suite, "Captain admission parity", cases);
         }
 

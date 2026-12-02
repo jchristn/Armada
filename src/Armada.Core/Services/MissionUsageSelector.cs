@@ -31,6 +31,7 @@ namespace Armada.Core.Services
         private readonly LoggingModule _Logging;
         private readonly ArmadaSettings _Settings;
         private readonly UsageSelectionBlockerStore _UsageSelection;
+        private readonly CaptainFreeSlotEstimator _FreeSlots;
 
         #endregion
 
@@ -52,6 +53,7 @@ namespace Armada.Core.Services
             _Logging = context.Logging;
             _Settings = context.Settings;
             _UsageSelection = context.UsageSelection;
+            _FreeSlots = new CaptainFreeSlotEstimator(context.Database);
         }
 
         #endregion
@@ -219,6 +221,7 @@ namespace Armada.Core.Services
                 List<CaptainSelectionCandidateView> routed = ordered.Select((c, index) => new CaptainSelectionCandidateView
                 {
                     CaptainId = c.Id, CaptainAvailable = true, CaptainName = UsageSelectionEvidenceSanitizer.Label(c.Name)!, Model = UsageSelectionEvidenceSanitizer.Label(c.Model),
+                    ActiveMissionCount = c.ActiveMissionCount, MaxConcurrency = c.MaxConcurrency,
                     Band = UsageSelectionBandEnum.Unknown, ReasonCode = UsageSelectionReasonCodes.SelectedByRouting, CanSelect = true, Rank = index + 1, LoginId = c.LoginId,
                     ActualSelection = c.Id == selection.Selected?.Id, HypotheticalSelection = c.Id == selection.Selected?.Id,
                     LossReasonCode = c.Id == selection.Selected?.Id ? null : UsageSelectionReasonCodes.LowerRoutingPreference
@@ -391,7 +394,16 @@ namespace Armada.Core.Services
                 CaptainEligibilityFailure? failure = MissionCaptainRouter.EvaluateCaptainIneligibility(captain, selection.Mission, selection.Eligibility);
                 candidate.IneligibilityReason = failure?.Code;
                 if (selection.CapacityExclusions.TryGetValue(captain.Id, out MissionAssignmentBlocker? capacity)) candidate.IneligibilityReason = capacity.Reason.ToString();
-                if (candidate.IneligibilityReason == null && !buckets.ContainsKey(captain.Id)) candidate.IneligibilityReason = UsageSelectionReasonCodes.RoutingPreferenceExcluded;
+                if (candidate.IneligibilityReason == null && !buckets.ContainsKey(captain.Id))
+                {
+                    // R17-1.4: a full captain that routing would choose from if it had a free slot is waited on for
+                    // capacity, not excluded by routing.
+                    candidate.IneligibilityReason = selection.CapacityRoutable.Contains(captain.Id)
+                        ? UsageSelectionReasonCodes.AtCapacity : UsageSelectionReasonCodes.RoutingPreferenceExcluded;
+                }
+                if (candidate.IneligibilityReason == UsageSelectionReasonCodes.AtCapacity
+                    || (candidate.IneligibilityReason == null && candidate.OccupiedSlots >= candidate.Capacity))
+                    candidate.ExpectedFreeUtc = await EstimateFreeSlotAsync(captain, snapshot.EvaluatedUtc, token).ConfigureAwait(false);
                 UsageSelectionEvidenceBuilder.MarkCaptureOff(candidate, captain, _Settings.UsageCapture.EffectiveEnabled);
                 if (snapshot.Evidence.TryGetValue(captain.Id, out UsageSelectionAccountEvidence? account))
                 {
@@ -429,6 +441,19 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
+        private async Task<DateTime?> EstimateFreeSlotAsync(Captain captain, DateTime nowUtc, CancellationToken token)
+        {
+            try
+            {
+                return await _FreeSlots.EstimateAsync(captain, nowUtc, token).ConfigureAwait(false);
+            }
+            catch (System.Data.Common.DbException ex)
+            {
+                _Logging.Debug(_Header + "no free slot estimate for captain " + captain.Id + ": " + ex.Message);
+                return null;
+            }
+        }
+
         private static void FillPreview(CaptainSelectionPreview preview, UsageSelectionSnapshot snapshot, int pageNumber, int pageSize)
         {
             CaptainSelectionDecision explained = new CaptainSelectionDecision { SelectedCaptainId = snapshot.ActualCaptainId ?? snapshot.Evaluation.SelectedCaptainId };
@@ -449,6 +474,7 @@ namespace Armada.Core.Services
                 Model = UsageSelectionEvidenceSanitizer.Label(result.Candidate.Model), Band = result.Band, ReasonCode = result.ReasonCode, CanSelect = result.CanSelect,
                 AvailablePercent = result.AvailablePercent, CapturedUtc = result.Candidate.CapturedUtc,
                 NextReconsiderUtc = result.NextReconsiderUtc, Rank = index + 1,
+                ActiveMissionCount = result.Candidate.OccupiedSlots, MaxConcurrency = result.Candidate.Capacity,
                 ActualSelection = result.Candidate.CaptainId == snapshot.ActualCaptainId,
                 HypotheticalSelection = result.Candidate.CaptainId == snapshot.Evaluation.SelectedCaptainId,
                 LoginId = result.Candidate.LoginId, LossReasonCode = result.LossReasonCode

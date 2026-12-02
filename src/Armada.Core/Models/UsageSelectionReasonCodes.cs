@@ -29,8 +29,18 @@ namespace Armada.Core.Models
         /// <summary>More candidates than MaximumCandidates; nothing is selected from a truncated set.</summary>
         public const string CandidateLimitExceeded = "CandidateLimitExceeded";
 
-        /// <summary>The captain has no free mission slot.</summary>
+        /// <summary>
+        /// The captain has no free mission slot. Recorded by Armada before 1.7.0; 1.7.0 records <see cref="AtCapacity"/>
+        /// for a captain whose own slots are full. Kept so stored decisions still explain themselves.
+        /// </summary>
         public const string CaptainConcurrencyLimit = "CaptainConcurrencyLimit";
+
+        /// <summary>
+        /// R17-1.4: every mission slot of the captain is in use, and routing would choose from it if one were free. The
+        /// candidate carries its active and maximum count, and NextReconsiderUtc carries the expected free slot when the
+        /// captain's recent stage durations allow an estimate. Distinct from <see cref="RoutingPreferenceExcluded"/>.
+        /// </summary>
+        public const string AtCapacity = "AtCapacity";
 
         /// <summary>The candidate is outside the mission's allowed routing preference buckets.</summary>
         public const string RoutingPreferenceExcluded = "RoutingPreferenceExcluded";

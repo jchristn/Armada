@@ -13,5 +13,7 @@ namespace Armada.Core.Services
         internal Dictionary<string, MissionAssignmentBlocker> CapacityExclusions = new(StringComparer.Ordinal);
         internal Captain? Selected;
         internal List<CaptainRoutingBucket> RoutingBuckets = new List<CaptainRoutingBucket>();
+        // R17-1.4: captains whose own slots are all in use and that routing would choose from if one were free.
+        internal HashSet<string> CapacityRoutable = new HashSet<string>(StringComparer.Ordinal);
     }
 }

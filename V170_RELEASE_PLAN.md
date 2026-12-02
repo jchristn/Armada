@@ -232,13 +232,28 @@ on the clone lock and the heartbeat column.
   busy ref lock for 100 ms, so a local origin never hit the window; the fixture's `SlowRemoteRefTransactions` hook holds
   remote-tracking ref locks 150 ms, as GitHub latency did. With the lock disabled the case fails with the matrix's
   error ("cannot lock ref 'refs/remotes/origin/armada/vessel-0': is at ... but expected ..."); with it, 50/50 pass.
-- [ ] **R17-1.4** Honest waiting reasons. The usage selection reason `usageSelection.reason.routing` ("Existing routing
+- [x] **R17-1.4** Honest waiting reasons. The usage selection reason `usageSelection.reason.routing` ("Existing routing
   or safety rules exclude this captain.", `src/Armada.Core/Resources/UsageSelectionMessages.json:96`) is shown when a
   captain is simply full. Add a distinct `AtCapacity` reason with the captain's active and maximum count and, when
   computable, the earliest expected free slot from observed stage durations. Keep `routing` for real exclusions.
-  Surfaces: Core messages, REST and MCP selection explanations, dashboard, TUI, all nine locales.
-- [ ] **R17-1.5** Test: a captain at `MaxConcurrency` with a Pending stage targeted at it reports `AtCapacity (4/4)`,
-  not `routing`; a captain excluded by a persona priority still reports `routing`.
+  Surfaces: Core messages, REST and MCP selection explanations, dashboard, TUI, all nine locales. Evidence: full
+  captains were never routing candidates, so the selector labelled them `RoutingPreferenceExcluded`. The router now
+  also routes the full eligible captains as if free (`MissionCaptainRouter.IsAtOwnCapacity`, `CapacityRoutable`); one
+  that lands in a bucket gets `AtCapacity` from `UsageSelectionPolicy.HardGate`, with `ActiveMissionCount` and
+  `MaxConcurrency` on `CaptainSelectionCandidateView` and the expected free slot (`CaptainFreeSlotEstimator`: start of
+  each running mission plus the captain's median stage duration for that persona or overall, over its last 50
+  completed stages read by `IMissionMethods.EnumerateRecentDurationsByCaptainAsync`) in `NextReconsiderUtc`. Keys
+  `usageSelection.reason.atCapacity`, `usageSelection.slotsInUse`, `usageSelection.expectedFree` in the English
+  catalog and all eight translated locales; dashboard `CaptainSelectionCard`, TUI `MissionSelectionPanel`, CLI
+  `armada mission selection`; REST, MCP, CAPTAIN_ROUTING and SCHEDULING docs. No route changed, so Postman and the
+  api-surface file are unchanged.
+- [x] **R17-1.5** Test: a captain at `MaxConcurrency` with a Pending stage targeted at it reports `AtCapacity (4/4)`,
+  not `routing`; a captain excluded by a persona priority still reports `routing`. Evidence:
+  `Services.CaptainAdmissionParity` `full_requested_captain_reports_at_capacity_not_routing` (4/4, estimate within a
+  minute of the expected end), `persona_priority_exclusion_still_reports_routing`,
+  `free_slot_estimate_uses_persona_median_when_known`; both preview cases fail before the fix with
+  `RoutingPreferenceExcluded`. Dashboard: `CaptainSelectionCard.test.tsx` renders "4 of 4 mission slots in use" and
+  the expected free slot. Selection suites 166/166.
 - [ ] **R17-1.6** Heartbeats stop moving `LastUpdateUtc`. `UpdateHeartbeatAsync` in
   `src/Armada.Core/Database/Sqlite/Implementations/MissionMethods.cs` (the `UPDATE missions SET last_heartbeat_utc =
   @last_update_utc, last_update_utc = @last_update_utc` statement) and the same method in

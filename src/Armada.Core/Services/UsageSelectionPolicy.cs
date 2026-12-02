@@ -143,7 +143,8 @@ namespace Armada.Core.Services
             string? gate = HardGate(candidate, nowUtc, gatesApply);
             if (gate != null)
             {
-                DateTime? next = gate == UsageSelectionReasonCodes.AccountCooldown ? candidate.CooldownUntilUtc : null;
+                DateTime? next = gate == UsageSelectionReasonCodes.AccountCooldown ? candidate.CooldownUntilUtc
+                    : gate == UsageSelectionReasonCodes.AtCapacity ? candidate.ExpectedFreeUtc : null;
                 // Show the account's headroom even when a routing or capacity gate blocks the captain, so an operator can
                 // tell whether allowing fallback would help. Display only: a blocked candidate is never compared or chosen.
                 if (EvidenceGate(candidate, settings, nowUtc) == null)
@@ -182,7 +183,7 @@ namespace Armada.Core.Services
         {
             if (!String.IsNullOrEmpty(candidate.IneligibilityReason)) return candidate.IneligibilityReason;
             if (candidate.Capacity < 1 || candidate.OccupiedSlots < 0 || candidate.OccupiedSlots >= candidate.Capacity)
-                return UsageSelectionReasonCodes.CaptainConcurrencyLimit;
+                return UsageSelectionReasonCodes.AtCapacity;
             if (candidate.HasAuthoritativeQuotaHold) return UsageSelectionReasonCodes.AccountQuotaExhausted;
             if (gatesApply && candidate.CooldownUntilUtc > nowUtc) return UsageSelectionReasonCodes.AccountCooldown;
             return null;

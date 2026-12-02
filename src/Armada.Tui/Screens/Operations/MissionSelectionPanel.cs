@@ -510,8 +510,21 @@ namespace Armada.Tui.Screens.Operations
             }).ToList();
             List<string?> details = rows.Select(row => (string?)(CaptainTargetText.Reason(_Screen.Context.Loc, row.ReasonCode)
                 + (row.LossReasonCode != null && row.LossReasonCode != row.ReasonCode ? " " + CaptainTargetText.Reason(_Screen.Context.Loc, row.LossReasonCode) : "")
+                + CapacityDetail(row)
                 + (row.LoginId != null ? "  [" + _Screen.Tr("Login") + ": " + LoginName(row.LoginId) + "]" : ""))).ToList();
             doc.TableWithDetails(new List<string> { "#", "Captain", "State", "usageSelection.headroom" }, body, details, 48);
+        }
+
+        // R17-1.4: a full captain's slot counts and expected free slot, after its AtCapacity reason.
+        private string CapacityDetail(CaptainSelectionCandidateView row)
+        {
+            if (row.ReasonCode != UsageSelectionReasonCodes.AtCapacity) return "";
+            string detail = "";
+            if (row.ActiveMissionCount.HasValue && row.MaxConcurrency.HasValue)
+                detail += " " + _Screen.Tr("usageSelection.slotsInUse", LocalizationArgs.Of("active", row.ActiveMissionCount.Value, "max", row.MaxConcurrency.Value));
+            if (row.NextReconsiderUtc.HasValue)
+                detail += " " + _Screen.Tr("usageSelection.expectedFree", LocalizationArgs.Of("time", _Screen.Context.Loc.FormatDateTime(row.NextReconsiderUtc.Value)));
+            return detail;
         }
 
         private void HistoryTable(OpsDocument doc)

@@ -104,6 +104,20 @@ describe('mission captain selection', () => {
     await waitFor(() => expect(within(table).getAllByText('Proposed')).toHaveLength(2));
     expect(within(table).queryByText('Selected')).not.toBeInTheDocument();
   });
+  it('explains a full captain with its slot counts and expected free slot instead of routing', async () => {
+    const full = structuredClone(details);
+    full.candidates.objects = [{ captainId: 'cpt_full', captainName: 'Full captain', captainAvailable: true, model: 'configured-model', rank: 1, band: 'Blocked', reasonCode: 'AtCapacity',
+      canSelect: false, actualSelection: false, hypotheticalSelection: false, activeMissionCount: 4, maxConcurrency: 4, nextReconsiderUtc: '2026-12-02T10:15:00Z' }];
+    vi.mocked(getCaptainSelectionDecision).mockResolvedValue(full);
+    mount();
+    await screen.findByText('runtime-model');
+    fireEvent.click(screen.getByRole('button', { name: 'Compare captains' }));
+    const table = await screen.findByRole('table', { name: 'Comparison' });
+    expect(await within(table).findByText('At capacity: every mission slot of this captain is in use.')).toBeInTheDocument();
+    expect(within(table).getByText('4 of 4 mission slots in use')).toBeInTheDocument();
+    expect(within(table).getByText('Expected free slot: 2026-12-02T10:15:00Z (estimated from recent stage durations)')).toBeInTheDocument();
+    expect(within(table).queryByText(/routing/i)).not.toBeInTheDocument();
+  });
   it('separates intended and reported models and only links currently visible captains', async () => {
     mount();
     await screen.findByText('runtime-model');

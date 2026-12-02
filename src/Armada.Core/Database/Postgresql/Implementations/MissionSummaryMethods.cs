@@ -349,6 +349,48 @@ LENGTH(COALESCE(agent_output, '')) AS agent_output_length";
             }
         }
 
+        /// <inheritdoc />
+        public async Task<List<MissionDurationSample>> EnumerateRecentDurationsByCaptainAsync(string captainId, int limit, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(captainId)) throw new ArgumentNullException(nameof(captainId));
+            if (limit < 1 || limit > 1000) throw new ArgumentOutOfRangeException(nameof(limit), limit, "limit must be between 1 and 1000.");
+            List<MissionDurationSample> results = new List<MissionDurationSample>();
+
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                using (NpgsqlCommand cmd = new NpgsqlCommand())
+                {
+                    cmd.Connection = conn;
+                    cmd.CommandText =
+                        "SELECT id, persona, started_utc, completed_utc FROM missions " +
+                        "WHERE captain_id = @captain_id AND status = @status AND started_utc IS NOT NULL AND completed_utc IS NOT NULL " +
+                        "ORDER BY completed_utc DESC LIMIT @limit;";
+                    cmd.Parameters.AddWithValue("@captain_id", captainId);
+                    cmd.Parameters.AddWithValue("@status", MissionStatusEnum.Complete.ToString());
+                    cmd.Parameters.AddWithValue("@limit", limit);
+                    using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
+                    {
+                        while (await reader.ReadAsync(token).ConfigureAwait(false))
+                        {
+                            DateTime? started = NullableDateTime(reader["started_utc"]);
+                            DateTime? completed = NullableDateTime(reader["completed_utc"]);
+                            if (!started.HasValue || !completed.HasValue) continue;
+                            results.Add(new MissionDurationSample
+                            {
+                                MissionId = reader["id"]?.ToString() ?? String.Empty,
+                                Persona = reader["persona"] is DBNull ? null : reader["persona"]?.ToString(),
+                                StartedUtc = started.Value,
+                                CompletedUtc = completed.Value
+                            });
+                        }
+                    }
+                }
+            }
+
+            return results;
+        }
+
         internal async Task<List<MissionSummary>> EnumerateSummariesByColumnAsync(string column, string value, CancellationToken token)
         {
             List<MissionSummary> results = new List<MissionSummary>();

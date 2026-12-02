@@ -340,6 +340,28 @@ namespace Armada.Core.Services
             List<Captain> idleCaptains = selection.Available.Where(c => CaptainIneligibilityReason(c, mission, context) == null).ToList();
             selection.RoutingEligible = idleCaptains.ToList();
             HashSet<string> reviewAuthors = await ReviewAuthorCaptainIdsAsync(mission, token).ConfigureAwait(false);
+            bool? strictCache = null;
+            async Task<bool> StrictRequestAsync()
+            {
+                strictCache ??= !String.IsNullOrEmpty(requestedCaptainId)
+                    && (IntegrationBarrier.IsEscalatedRework(mission) || mission.EscalationCount > 0
+                        || await HasStrictCaptainOverrideAsync(mission, token).ConfigureAwait(false));
+                return strictCache.Value;
+            }
+
+            // R17-1.4: a captain whose own slots are all in use is not in any bucket below, so the explanation used to
+            // read "routing excludes this captain". Route the full captains as though they were free: those that would
+            // be in a bucket are waited on for capacity, not excluded.
+            List<Captain> fullEligible = selection.Visible.Where(c => IsAtOwnCapacity(c) && CaptainIneligibilityReason(c, mission, context) == null).ToList();
+            if (fullEligible.Count > 0)
+            {
+                List<Captain> pool = selection.RoutingEligible.Concat(fullEligible).ToList();
+                bool strictRequest = await StrictRequestAsync().ConfigureAwait(false);
+                foreach (CaptainRoutingBucket bucket in AssembleRoutingBuckets(mission, persona, requiredTier, requestedCaptainId, strictRequest, pool, reviewAuthors, context, _Settings.ExcludeReviewAuthorsFromJudge))
+                    foreach (Captain captain in bucket.Captains)
+                        if (IsAtOwnCapacity(captain)) selection.CapacityRoutable.Add(captain.Id);
+            }
+
             idleCaptains = await _Context.MissionLauncher.ApplyCapacityLimitsAsync(idleCaptains, mission, token, selection.CapacityExclusions).ConfigureAwait(false);
             if (envelopeGate != null) envelopeGate.IdlePool = idleCaptains;
             if (idleCaptains.Count == 0)
@@ -360,7 +382,25 @@ namespace Armada.Core.Services
                 }
             }
 
-            List<CaptainRoutingBucket> groups = selection.RoutingBuckets;
+            bool strict = await StrictRequestAsync().ConfigureAwait(false);
+            selection.RoutingBuckets.AddRange(AssembleRoutingBuckets(mission, persona, requiredTier, requestedCaptainId, strict, idleCaptains, reviewAuthors, context, _Settings.ExcludeReviewAuthorsFromJudge));
+            return selection.RoutingBuckets.FirstOrDefault()?.Captains.FirstOrDefault();
+        }
+
+        // A captain running as many missions as its limit allows (not one that is idle, inactive or in a session).
+        internal static bool IsAtOwnCapacity(Captain captain)
+        {
+            return captain.Active && captain.CurrentSessionId == null && captain.ActiveMissionCount > 0
+                && captain.ActiveMissionCount >= captain.MaxConcurrency;
+        }
+
+        // The ordered routing buckets for a pool of eligible captains: requested captain or target, persona default,
+        // Judge rules, then persona priorities, tiers and the rest. A strict request or strict target has no fallback
+        // buckets. Pure: the same pool always yields the same buckets.
+        private static List<CaptainRoutingBucket> AssembleRoutingBuckets(Mission mission, string? persona, CaptainTierEnum? requiredTier,
+            string? requestedCaptainId, bool strictRequest, List<Captain> pool, HashSet<string> reviewAuthors, CaptainEligibilityContext context, bool excludeReviewAuthors)
+        {
+            List<CaptainRoutingBucket> groups = new List<CaptainRoutingBucket>();
             HashSet<string> grouped = new HashSet<string>(StringComparer.Ordinal);
             void AddGroup(string reason, IEnumerable<Captain> captains)
             {
@@ -375,11 +415,9 @@ namespace Armada.Core.Services
 
             if (!String.IsNullOrEmpty(requestedCaptainId))
             {
-                AddGroup("RequestedCaptain", idleCaptains.Where(c => c.Id == requestedCaptainId));
+                AddGroup("RequestedCaptain", pool.Where(c => c.Id == requestedCaptainId));
                 // Strict and recovery assignments have no fallback buckets, including when their captain is absent.
-                if (IntegrationBarrier.IsEscalatedRework(mission) || mission.EscalationCount > 0
-                    || await HasStrictCaptainOverrideAsync(mission, token).ConfigureAwait(false))
-                    return groups.FirstOrDefault()?.Captains.FirstOrDefault();
+                if (strictRequest) return groups;
             }
             else if (context.Routing.BucketTarget != null)
             {
@@ -387,31 +425,31 @@ namespace Armada.Core.Services
                 // compares every matching login together. Judge rules still apply on top: a non-author that meets the
                 // Judge strength rule first, then a non-author that does not, then an author.
                 CaptainTarget target = context.Routing.BucketTarget;
-                List<Captain> matching = idleCaptains.Where(c => CaptainTargetResolver.Matches(target, c))
+                List<Captain> matching = pool.Where(c => CaptainTargetResolver.Matches(target, c))
                     .OrderBy(c => c.ActiveMissionCount).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
                 bool judgeRule = context.JudgePolicy != JudgeStrengthPolicyEnum.Off;
                 AddGroup("RequestedTarget", matching.Where(c => !reviewAuthors.Contains(c.Id) && (!judgeRule || JudgeStrengthRule.Meets(c, context.JudgeRequiredTier))));
                 AddGroup("RequestedTargetJudgeException", matching.Where(c => !reviewAuthors.Contains(c.Id)));
                 AddGroup("RequestedTargetAuthor", matching);
                 // A strict target has no fallback buckets, including when none of its captains is idle.
-                if (target.Strict) return groups.FirstOrDefault()?.Captains.FirstOrDefault();
-                if (context.DefaultCaptainId != null) AddGroup("PersonaDefaultCaptain", idleCaptains.Where(c => c.Id == context.DefaultCaptainId));
+                if (target.Strict) return groups;
+                if (context.DefaultCaptainId != null) AddGroup("PersonaDefaultCaptain", pool.Where(c => c.Id == context.DefaultCaptainId));
             }
             else if (context.DefaultCaptainId != null)
-                AddGroup("PersonaDefaultCaptain", idleCaptains.Where(c => c.Id == context.DefaultCaptainId));
+                AddGroup("PersonaDefaultCaptain", pool.Where(c => c.Id == context.DefaultCaptainId));
 
             if (context.JudgePolicy != JudgeStrengthPolicyEnum.Off)
             {
                 // RS-8.7: a Judge that meets the rule and is of another model family than every author first, then one that
                 // meets the rule (ProceedAndFlag also falls through to the rest, and the assignment is flagged).
-                AddGeneral(idleCaptains.Where(c => !reviewAuthors.Contains(c.Id) && !context.SameFamilyAsAuthors.Contains(c.Id)
+                AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && !context.SameFamilyAsAuthors.Contains(c.Id)
                     && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
-                AddGeneral(idleCaptains.Where(c => !reviewAuthors.Contains(c.Id) && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
+                AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
             }
-            if (reviewAuthors.Count > 0 && !_Settings.ExcludeReviewAuthorsFromJudge)
-                AddGeneral(idleCaptains.Where(c => !reviewAuthors.Contains(c.Id)));
-            AddGeneral(idleCaptains);
-            return groups.FirstOrDefault()?.Captains.FirstOrDefault();
+            if (reviewAuthors.Count > 0 && !excludeReviewAuthors)
+                AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id)));
+            AddGeneral(pool);
+            return groups;
         }
 
         /// <summary>

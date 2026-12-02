@@ -36,5 +36,12 @@ namespace Armada.Core.Models
         public string? LoginId { get; set; }
         /// <summary>Why this candidate was not chosen (for example LessRemainingAllowance), or null for the chosen one.</summary>
         public string? LossReasonCode { get; set; }
+        /// <summary>
+        /// Missions the captain was running when this was evaluated (R17-1.4; optional, absent from a 1.6.0 Admiral). With
+        /// <see cref="MaxConcurrency"/> it explains an AtCapacity reason, for example 4 of 4.
+        /// </summary>
+        public int? ActiveMissionCount { get; set; }
+        /// <summary>The captain's mission slot limit when this was evaluated (R17-1.4; optional).</summary>
+        public int? MaxConcurrency { get; set; }
     }
 }

@@ -26,6 +26,10 @@ All notable changes to Armada are documented in this file.
     `LaunchFailing` blocker that names the cause;
   - once the same cause repeats `MaxIdenticalProvisionFailures` times (default 8; 0 retries forever) the mission fails
     as `Infra` with that reason, so its voyage ends instead of staying open.
+- **A full captain was explained as "Existing routing or safety rules exclude this captain."** The captain selection
+  comparison now shows `AtCapacity` with the captain's slot counts (for example "4 of 4 mission slots in use") and an
+  expected free slot estimated from the median duration of its recent stages. A captain that routing really excludes
+  still shows the routing reason. Candidates gain optional `ActiveMissionCount` and `MaxConcurrency`.
 - **Battery runs that started together on a new Admiral failed with "remote origin already exists".** Fixture repository
   and fixture vessel creation are serialized per pack and idempotent.
 - **An Admiral restart left battery missions running for runs it had marked Failed.** At startup the open missions of

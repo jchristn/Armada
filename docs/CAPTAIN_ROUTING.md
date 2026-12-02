@@ -486,7 +486,11 @@ effective strategy and its source (the same, or `Server`), the selected captain'
 the routing bucket it came from (for example `RequestedTarget` or `PersonaPriority2`: which matcher won). Each stored
 candidate records its login and why it lost (`LossReasonCode`: `LessRemainingAllowance`, `MoreRemainingAllowance`,
 `UnknownUsageRankedLast`, `ApiKeyRankedAfterSubscription`, `MoreApiKeySpend`, `LowerRoutingPreference`, `TieBreak`,
-or its blocking reason). The mission preview and a dispatch preview without a mission
+or its blocking reason). A captain the mission would run on but whose slots are all in use reports `AtCapacity` (1.7.0;
+before 1.7.0 it was reported as excluded by routing) with `ActiveMissionCount`, `MaxConcurrency` and, in
+`NextReconsiderUtc`, the expected free slot: for each running mission, its start plus the captain's median stage
+duration for that persona (or over all its recent stages), the earliest of those. A captain that routing excludes
+still reports a routing reason even when it is full. The mission preview and a dispatch preview without a mission
 (`IMissionService.PreviewCaptainTargetAsync`, for a target and an optional persona) return the same fields and the
 runner-up.
 

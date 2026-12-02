@@ -178,9 +178,16 @@ namespace Armada.Helm.Commands
                 string loss = String.IsNullOrEmpty(row.LossReasonCode) ? "" : "\nLost because: " + SelectionReasonText.For(row.LossReasonCode);
                 string login = String.IsNullOrEmpty(row.LoginId) ? "host default login" : logins.TryGetValue(row.LoginId!, out string? text) ? text : row.LoginId!;
                 table.AddRow(Markup.Escape((row.CaptainName ?? row.CaptainId) + "\n" + (row.Model ?? "Unknown") + "\n" + login), Markup.Escape(state),
-                    Markup.Escape(SelectionReasonText.For(row.ReasonCode) + "\nEffective headroom: " + available + loss));
+                    Markup.Escape(SelectionReasonText.For(row.ReasonCode) + CapacityLine(row) + "\nEffective headroom: " + available + loss));
             }
             AnsiConsole.Write(table);
+        }
+
+        // R17-1.4: "4 of 4 mission slots in use" and the expected free slot under an AtCapacity reason.
+        private static string CapacityLine(CaptainSelectionCandidateView row)
+        {
+            string detail = UsageSelectionText.CapacityDetail(row);
+            return detail.Length == 0 ? "" : "\n" + detail;
         }
     }
 }

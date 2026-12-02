@@ -162,6 +162,18 @@ namespace Armada.Core.Database.Interfaces
         Task<List<MissionSummary>> EnumerateSummariesByCaptainAsync(string captainId, CancellationToken token = default);
 
         /// <summary>
+        /// The captain's most recently completed missions that have a start and a completion time, newest completion
+        /// first: id, persona, start and completion only (no large columns).
+        /// </summary>
+        /// <param name="captainId">Captain identifier.</param>
+        /// <param name="limit">Maximum rows, 1 to 1000.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The samples.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when captainId is null or empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when limit is outside 1 to 1000.</exception>
+        Task<List<MissionDurationSample>> EnumerateRecentDurationsByCaptainAsync(string captainId, int limit, CancellationToken token = default);
+
+        /// <summary>
         /// Enumerate missions by status.
         /// </summary>
         Task<List<Mission>> EnumerateByStatusAsync(MissionStatusEnum status, CancellationToken token = default);

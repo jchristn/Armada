@@ -1055,6 +1055,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
             => _Summaries.EnumerateSummariesByCaptainAsync(captainId, token);
 
         /// <inheritdoc />
+        public Task<List<MissionDurationSample>> EnumerateRecentDurationsByCaptainAsync(string captainId, int limit, CancellationToken token = default)
+            => _Summaries.EnumerateRecentDurationsByCaptainAsync(captainId, limit, token);
+
+        /// <inheritdoc />
         public Task<Dictionary<MissionStatusEnum, int>> CountByStatusAsync(CancellationToken token = default)
             => _Summaries.CountByStatusAsync(token);
 

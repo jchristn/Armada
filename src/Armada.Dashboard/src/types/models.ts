@@ -5238,6 +5238,10 @@ export interface CaptainSelectionCandidateView {
   loginId?: string | null;
   /** Why a selectable candidate lost (1.6.0), for example LessRemainingAllowance. */
   lossReasonCode?: string | null;
+  /** Missions the captain was running when evaluated (1.7.0); with maxConcurrency it explains AtCapacity. */
+  activeMissionCount?: number | null;
+  /** The captain's mission slot limit when evaluated (1.7.0). */
+  maxConcurrency?: number | null;
 }
 export interface CaptainSelectionDecisionView {
   id: string;

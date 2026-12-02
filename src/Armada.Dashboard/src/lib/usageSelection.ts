@@ -13,6 +13,7 @@ export const selectionReasons: Record<string, string> = {
   UsageNotAuthoritative: 'usageSelection.reason.authority', UsageUncertainDebt: 'usageSelection.reason.debt', NoApplicableWindows: 'usageSelection.reason.windows',
   UsageEvidenceInvalid: 'usageSelection.reason.invalid', UsageModelUnknown: 'usageSelection.reason.model', UsageScopeUnknown: 'usageSelection.reason.scope',
   AwaitingFreshUsage: 'usageSelection.reason.reset', NoEligibleCaptain: 'usageSelection.reason.eligible', CaptainConcurrencyLimit: 'usageSelection.reason.capacity',
+  AtCapacity: 'usageSelection.reason.atCapacity',
   CandidateLimitExceeded: 'usageSelection.reason.limit', SelectionPersistenceUnavailable: 'usageSelection.reason.persistence',
   UsageHostMismatch: 'usageSelection.reason.host', UsageHostUnresolved: 'usageSelection.reason.hostUnknown', MissionScopeUnavailable: 'usageSelection.reason.missionScope',
   MissionNotPending: 'usageSelection.reason.notPending', VesselMissing: 'usageSelection.reason.vessel', VesselMisconfigured: 'usageSelection.reason.vesselConfiguration',
@@ -85,4 +86,9 @@ export function selectionOutcomeKey(row: CaptainSelectionCandidateView, preview 
   if (preview && (row.actualSelection || row.hypotheticalSelection)) return 'usageSelection.proposed';
   return row.actualSelection ? 'usageSelection.selected' : row.hypotheticalSelection ? 'usageSelection.proposed'
     : row.band === 'Blocked' ? 'usageSelection.blocked' : row.band === 'Unknown' ? 'usageSelection.unknownState' : 'usageSelection.eligible';
+}
+
+/** R17-1.4: a captain whose own mission slots are all in use; its counts and expected free slot explain the wait. */
+export function isAtCapacity(row: Pick<CaptainSelectionCandidateView, 'reasonCode'>): boolean {
+  return row.reasonCode === 'AtCapacity';
 }

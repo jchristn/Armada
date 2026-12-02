@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, getCaptainSelection, getCaptainSelectionHistory, getCaptainSelectionDecision, previewCaptainSelection } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import { useCaptainSelectionRevision } from '../../context/WebSocketContext';
-import { selectionOutcomeKey, selectionReasonKey, selectionStrategyKey } from '../../lib/usageSelection';
+import { isAtCapacity, selectionOutcomeKey, selectionReasonKey, selectionStrategyKey } from '../../lib/usageSelection';
 import type { CaptainSelectionCandidateView, CaptainSelectionDecisionDetail, CaptainSelectionDecisionView, CaptainSelectionPreview, CaptainSelectionSummary, EnumerationResult } from '../../types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import RefreshButton from '../shared/RefreshButton';
@@ -107,7 +107,8 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
       {row.lossReasonCode && row.lossReasonCode !== row.reasonCode && <span className="selection-loss-reason">{t('Lost because: {{reason}}', { reason: t(selectionReasonKey(row.lossReasonCode)) })}</span>}
       <span className="text-dim" title={row.availablePercent == null || !Number.isFinite(row.availablePercent) ? undefined : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 6 }).format(row.availablePercent / 100)}>{t('usageSelection.headroomValue', { value: percent(row.availablePercent) })}</span>
       {row.capturedUtc && <span className="text-dim">{t('usageSelection.observedAt', { time: formatDateTime(row.capturedUtc) })}</span>}
-      {row.nextReconsiderUtc && <span className="text-dim">{t('usageSelection.reconsiderAt', { time: formatDateTime(row.nextReconsiderUtc) })}</span>}
+      {isAtCapacity(row) && row.activeMissionCount != null && row.maxConcurrency != null && <span className="text-dim">{t('usageSelection.slotsInUse', { active: row.activeMissionCount, max: row.maxConcurrency })}</span>}
+      {row.nextReconsiderUtc && <span className="text-dim">{t(isAtCapacity(row) ? 'usageSelection.expectedFree' : 'usageSelection.reconsiderAt', { time: formatDateTime(row.nextReconsiderUtc) })}</span>}
     </div> },
   ];
   const historyColumns: DataTableColumn<CaptainSelectionDecisionView>[] = [

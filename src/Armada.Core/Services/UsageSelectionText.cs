@@ -6,6 +6,7 @@ namespace Armada.Core.Services
     using System.IO;
     using System.Text.Json;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>Shared semantic English fallback catalog for web and native selection inspection. Thread safe.</summary>
     public static class UsageSelectionText
@@ -47,6 +48,7 @@ namespace Armada.Core.Services
             "AwaitingFreshUsage" => "usageSelection.reason.reset",
             "NoEligibleCaptain" => "usageSelection.reason.eligible",
             "CaptainConcurrencyLimit" => "usageSelection.reason.capacity",
+            "AtCapacity" => "usageSelection.reason.atCapacity",
             "CandidateLimitExceeded" => "usageSelection.reason.limit",
             "SelectionPersistenceUnavailable" => "usageSelection.reason.persistence",
             "UsageHostMismatch" => "usageSelection.reason.host",
@@ -83,6 +85,26 @@ namespace Armada.Core.Services
 
         /// <summary>Resolve the English explanation used by CLI output; native UI translates ReasonKey instead.</summary>
         public static string ForReason(string? code) => Get(ReasonKey(code));
+
+        /// <summary>
+        /// English detail for an AtCapacity candidate (R17-1.4): "4 of 4 mission slots in use" and the expected free slot
+        /// when known, or an empty string for any other reason.
+        /// </summary>
+        /// <param name="row">Candidate.</param>
+        /// <returns>Detail text, or empty.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when row is null.</exception>
+        public static string CapacityDetail(CaptainSelectionCandidateView row)
+        {
+            ArgumentNullException.ThrowIfNull(row);
+            if (row.ReasonCode != UsageSelectionReasonCodes.AtCapacity) return String.Empty;
+            List<string> parts = new List<string>();
+            if (row.ActiveMissionCount.HasValue && row.MaxConcurrency.HasValue)
+                parts.Add(Get("usageSelection.slotsInUse").Replace("{{active}}", row.ActiveMissionCount.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                    .Replace("{{max}}", row.MaxConcurrency.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+            if (row.NextReconsiderUtc.HasValue)
+                parts.Add(Get("usageSelection.expectedFree").Replace("{{time}}", row.NextReconsiderUtc.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC", StringComparison.Ordinal));
+            return String.Join("; ", parts);
+        }
 
         /// <summary>Resolve a human-readable English strategy label.</summary>
         public static string ForStrategy(CaptainSelectionStrategyEnum strategy) => Get(strategy switch
