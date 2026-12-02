@@ -135,10 +135,10 @@ namespace Test.Shared.Suites.Services
                     ArmadaSettings settings = CreateSettings();
                     settings.ToolWaitHardLimitMinutes = 45;
                     StallTestFixture fixture = await StallTestFixture.CreateAsync(testDb.Driver, settings, DateTime.UtcNow.AddMinutes(-20)).ConfigureAwait(false);
-                    fixture.Admiral.OnGetToolWaitStartedUtc = _ => DateTime.UtcNow.AddMinutes(-20);
+                    fixture.Processes.ToolWaitStartedUtc = _ => DateTime.UtcNow.AddMinutes(-20);
                     await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
                     AssertEqual(0, fixture.Stopped.Count, "busy child/tool must survive output silence");
-                    fixture.Admiral.OnGetToolWaitStartedUtc = _ => DateTime.UtcNow.AddMinutes(-46);
+                    fixture.Processes.ToolWaitStartedUtc = _ => DateTime.UtcNow.AddMinutes(-46);
                     await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
                     AssertEqual(1, fixture.Stopped.Count, "hung tool must not hold the captain forever");
                 }

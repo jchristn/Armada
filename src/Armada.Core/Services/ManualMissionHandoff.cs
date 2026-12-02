@@ -41,7 +41,9 @@ namespace Armada.Core.Services
         /// <exception cref="InvalidOperationException">Landing is unavailable, no active dock exists and no change cannot be proven, or the mission changed concurrently.</exception>
         public static async Task<Mission> LandAsync(DatabaseDriver database, IAdmiralService admiral, Mission mission, MissionStatusEnum target = MissionStatusEnum.WorkProduced, IGitService? git = null, ArmadaSettings? settings = null, MissionTransitions? transitions = null)
         {
-            if (admiral.OnMissionComplete == null || admiral.OnCaptureDiff == null)
+            Func<Mission, Dock, Task>? complete = admiral.Missions.OnMissionComplete;
+            Func<Mission, Dock, Task>? capture = admiral.Missions.OnCaptureDiff;
+            if (complete == null || capture == null)
                 throw new InvalidOperationException("Landing is not available; mission status was not changed.");
             transitions ??= admiral.Transitions;
             Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await database.Docks.ReadAsync(mission.DockId).ConfigureAwait(false);
@@ -53,7 +55,7 @@ namespace Armada.Core.Services
             }
             DateTime version = mission.LastUpdateUtc;
             MissionStatusEnum status = mission.Status;
-            await admiral.OnCaptureDiff(mission, dock).ConfigureAwait(false);
+            await capture(mission, dock).ConfigureAwait(false);
             if (String.IsNullOrEmpty(mission.CommitHash))
                 throw new InvalidOperationException("The mission branch head could not be resolved; mission status was not changed.");
             // CaptureDiff can persist metadata. Re-read that version, while retaining the original status/attempt guard.
@@ -66,7 +68,7 @@ namespace Armada.Core.Services
             handoff.AllowedFrom.Add(status);
             if (!await transitions.TryTransitionAsync(current, handoff, CancellationToken.None).ConfigureAwait(false))
                 throw new InvalidOperationException("Mission changed during manual handoff; its newer state was preserved.");
-            await admiral.OnMissionComplete(current, dock).ConfigureAwait(false);
+            await complete(current, dock).ConfigureAwait(false);
             return await database.Missions.ReadAsync(current.Id).ConfigureAwait(false) ?? current;
         }
 

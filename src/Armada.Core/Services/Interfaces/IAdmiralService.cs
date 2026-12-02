@@ -15,46 +15,16 @@ namespace Armada.Core.Services.Interfaces
         IBlackBoxCapture? BlackBox => null;
 
         /// <summary>
-        /// Delegate invoked when a captain needs an agent process started.
-        /// The handler receives (captain, mission, dock) and should return the process ID.
+        /// The captain service the Admiral runs captains through. Agent launch and stop are its hooks
+        /// (<see cref="ICaptainService.OnLaunchAgent"/>, <see cref="ICaptainService.OnStopAgent"/>).
         /// </summary>
-        Func<Captain, Mission, Dock, Task<int>>? OnLaunchAgent { get; set; }
+        ICaptainService Captains { get; }
 
         /// <summary>
-        /// Delegate invoked when a captain's agent process should be stopped.
+        /// The mission service the Admiral runs missions through. Diff capture and completion are its hooks
+        /// (<see cref="IMissionService.OnCaptureDiff"/>, <see cref="IMissionService.OnMissionComplete"/>).
         /// </summary>
-        Func<Captain, Task>? OnStopAgent { get; set; }
-
-        /// <summary>
-        /// Delegate invoked synchronously at completion to capture the diff before the worktree can be reclaimed.
-        /// </summary>
-        Func<Mission, Dock, Task>? OnCaptureDiff { get; set; }
-
-        /// <summary>
-        /// Delegate invoked when a mission completes and branch should be pushed/PR created.
-        /// The handler receives (mission, dock).
-        /// </summary>
-        Func<Mission, Dock, Task>? OnMissionComplete { get; set; }
-
-        /// <summary>
-        /// Delegate invoked when a voyage completes (all missions done).
-        /// The handler receives the completed voyage.
-        /// </summary>
-        Func<Voyage, Task>? OnVoyageComplete { get; set; }
-
-        /// <summary>
-        /// Delegate invoked during health check to reconcile PullRequestOpen missions.
-        /// The handler receives a mission and should check if its PR has been merged,
-        /// returning true if the mission was reconciled (transitioned to Complete or LandingFailed).
-        /// </summary>
-        Func<Mission, Task<bool>>? OnReconcilePullRequest { get; set; }
-
-        /// <summary>
-        /// Delegate that checks whether a process exit has already been received and is being
-        /// handled by the async exit callback. The health check uses this to avoid triggering
-        /// recovery for a process whose exit handler is still in progress.
-        /// </summary>
-        Func<int, bool>? OnIsProcessExitHandled { get; set; }
+        IMissionService Missions { get; }
 
         /// <summary>
         /// Create a voyage and its missions through <see cref="Armada.Core.Services.VoyageCreationService"/>, the one

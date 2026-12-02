@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Settings;
     using Armada.Runtimes;
     using Armada.Server;
@@ -261,7 +262,9 @@ namespace Test.Shared.Suites.Services
                 DockService docks = new DockService(_Logging, db.Driver, Settings, gitService);
                 CaptainService captains = new CaptainService(_Logging, db.Driver, Settings, gitService, docks);
                 Missions = new MissionService(_Logging, db.Driver, Settings, docks, captains, git: gitService);
-                Admiral = new AdmiralService(_Logging, db.Driver, Settings, captains, Missions, new VoyageService(_Logging, db.Driver), docks);
+                TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                Admiral = new AdmiralService(_Logging, db.Driver, Settings, captains, Missions, new VoyageService(_Logging, db.Driver), docks,
+                    hosts: new AdmiralHosts { Processes = processes });
 
                 Handler = new AgentLifecycleHandler(
                     _Logging, db.Driver, Settings, runtimes, Admiral, new MessageTemplateService(_Logging), null, null,
@@ -271,11 +274,11 @@ namespace Test.Shared.Suites.Services
                     new MessageTemplateService(_Logging), null, docks, null);
 
                 Missions.OnGetMissionOutput = missionId => Handler.GetAndClearMissionOutput(missionId);
-                Admiral.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
-                Admiral.OnCaptureDiff = landing.HandleCaptureDiffAsync;
-                Admiral.OnMissionComplete = landing.HandleMissionCompleteAsync;
-                Admiral.OnIsProcessTracked = Handler.IsProcessTracked;
-                Admiral.OnIsProcessExitHandled = Handler.IsProcessExitHandled;
+                Admiral.Captains.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
+                Admiral.Missions.OnCaptureDiff = landing.HandleCaptureDiffAsync;
+                Admiral.Missions.OnMissionComplete = landing.HandleMissionCompleteAsync;
+                processes.Tracked = Handler.IsProcessTracked;
+                processes.ExitHandled = Handler.IsProcessExitHandled;
             }
 
             public static async Task<Scenario> CreateAsync(HarborDockGitFixture git, StubCaptainBehavior behavior)

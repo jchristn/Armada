@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -273,7 +274,8 @@ namespace Test.Shared.Suites.Services
                 h.Captains.OnLaunchAgent = (_, _, _) => { Interlocked.Increment(ref h.Launches); return Task.FromResult(8001); };
                 h.Admiral = h.NewAdmiral(); return h;
             }
-            internal AdmiralService NewAdmiral() => new AdmiralService(Log, Db, Settings, Captains, Missions, new VoyageService(Log, Db), Docks) { OnIsProcessTracked = _ => true };
+            internal AdmiralService NewAdmiral() => new AdmiralService(Log, Db, Settings, Captains, Missions, new VoyageService(Log, Db), Docks,
+                hosts: new AdmiralHosts { Processes = new TestAgentProcessMonitor { Tracked = _ => true } });
             internal async Task<Mission> MarkVerifyingAsync()
             {
                 AssertTrue(await Db.Missions.TryClaimProcessExitAsync(Mission.Id, 4242));

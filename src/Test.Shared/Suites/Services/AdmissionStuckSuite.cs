@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -99,7 +100,8 @@ namespace Test.Shared.Suites.Services
                     DirCreatingGitService git = new(); DockService docks = new(log, db, settings, git); CaptainService captains = new(log, db, settings, git, docks);
                     MissionService service = new(log, db, settings, docks, captains, git: git);
                     captains.OnLaunchAgent = (_, _, _) => Task.FromResult(8001);
-                    AdmiralService admiral = new(log, db, settings, captains, service, new VoyageService(log, db), docks) { OnIsProcessTracked = _ => true };
+                    AdmiralService admiral = new(log, db, settings, captains, service, new VoyageService(log, db), docks,
+                        hosts: new AdmiralHosts { Processes = new TestAgentProcessMonitor { Tracked = _ => true } });
                     Vessel vessel = await db.Vessels.CreateAsync(new Vessel("healthy", "https://example.invalid/repo"));
                     await db.Captains.CreateAsync(new Captain("healthy"));
                     Mission mission = await db.Missions.CreateAsync(new Mission("healthy") { VesselId = vessel.Id, Mode = MissionModeEnum.Research });

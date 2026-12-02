@@ -8,6 +8,7 @@ namespace Test.Shared.Infrastructure
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -24,6 +25,11 @@ namespace Test.Shared.Infrastructure
         /// Admiral service under test.
         /// </summary>
         public AdmiralService Admiral { get; private set; } = null!;
+
+        /// <summary>
+        /// The process monitor the Admiral was built with (R17-3.1); set its delegates to answer the health check.
+        /// </summary>
+        public TestAgentProcessMonitor Processes { get; } = new TestAgentProcessMonitor();
 
         /// <summary>
         /// The stalled captain.
@@ -66,7 +72,7 @@ namespace Test.Shared.Infrastructure
             CaptainService captains = new CaptainService(logging, db, settings, git, docks);
             IMissionService missions = new MissionService(logging, db, settings, docks, captains);
             IVoyageService voyages = new VoyageService(logging, db);
-            fixture.Admiral = new AdmiralService(logging, db, settings, captains, missions, voyages, docks);
+            fixture.Admiral = new AdmiralService(logging, db, settings, captains, missions, voyages, docks, hosts: new AdmiralHosts { Processes = fixture.Processes });
             captains.OnStopAgent = (Captain c) =>
             {
                 fixture.Stopped.Add(c.Id);

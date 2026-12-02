@@ -14,6 +14,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -689,7 +690,8 @@ namespace Test.Shared.Suites.Services
                     int relaunches = 0;
                     captainService.OnLaunchAgent = (_, _, _) => { relaunches++; return Task.FromResult(7200 + relaunches); };
                     IMissionService missionService = new MissionService(logging, db, settings, dockService, captainService);
-                    AdmiralService service = new AdmiralService(logging, db, settings, captainService, missionService, new VoyageService(logging, db), dockService);
+                    TestCaptainLoginVerifier verifier = new TestCaptainLoginVerifier();
+                    AdmiralService service = new AdmiralService(logging, db, settings, captainService, missionService, new VoyageService(logging, db), dockService, hosts: new AdmiralHosts { LoginVerifier = verifier });
 
                     RuntimeLoginService logins = new RuntimeLoginService(db, logging);
                     RuntimeLogin foundation = await db.RuntimeLogins.CreateAsync(new RuntimeLogin
@@ -698,7 +700,7 @@ namespace Test.Shared.Suites.Services
                         ConfigDirectory = Path.Combine(Path.GetTempPath(), "armada_ut01_login_" + Guid.NewGuid().ToString("N")), Status = RuntimeLoginStatusEnum.SignedIn
                     }).ConfigureAwait(false);
                     int verifies = 0;
-                    service.OnVerifyCaptainLogin = async (failed, token) =>
+                    verifier.Verify = async (failed, token) =>
                     {
                         verifies++;
                         AssertEqual(foundation.Id, failed.LoginId, "the failed captain's own login is checked");
@@ -769,7 +771,7 @@ namespace Test.Shared.Suites.Services
                         Name = "work@example.net", Runtime = AgentRuntimeEnum.ClaudeCode, Mode = RuntimeLoginModeEnum.ConfigDirectory,
                         ConfigDirectory = Path.Combine(Path.GetTempPath(), "armada_ut01_login_" + Guid.NewGuid().ToString("N")), Status = RuntimeLoginStatusEnum.SignedIn
                     }).ConfigureAwait(false);
-                    service.OnVerifyCaptainLogin = (failed, token) => db.RuntimeLogins.ReadAsync(failed.LoginId!, token);
+                    verifier.Verify = (failed, token) => db.RuntimeLogins.ReadAsync(failed.LoginId!, token);
                     Captain healthy = new Captain("claude-work", AgentRuntimeEnum.ClaudeCode);
                     healthy.LoginId = work.Id;
                     healthy.State = CaptainStateEnum.Working;
@@ -1380,10 +1382,11 @@ namespace Test.Shared.Suites.Services
                         ArmadaSettings settings = CreateSettings();
                         settings.StallThresholdMinutes = 1;
                         settings.MaxRecoveryAttempts = 1;
-                        AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService());
-                        service.OnIsProcessTracked = _ => true;
-                        service.OnStopAgent = _ => Task.CompletedTask;
-                        service.OnLaunchAgent = (captain, mission, dock) => Task.FromResult(2000000033);
+                        TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                        AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService(), new AdmiralHosts { Processes = processes });
+                        processes.Tracked = _ => true;
+                        service.Captains.OnStopAgent = _ => Task.CompletedTask;
+                        service.Captains.OnLaunchAgent = (captain, mission, dock) => Task.FromResult(2000000033);
                         TenantMetadata tenant = await db.Tenants.CreateAsync(new TenantMetadata { Name = "recovery-owner" });
                         UserMaster user = await db.Users.CreateAsync(new UserMaster { TenantId = tenant.Id, Email = "recovery-owner@acceptance.invalid" });
                         Vessel vessel = await db.Vessels.CreateAsync(new Vessel("recovery", "https://example.invalid/repo.git") { TenantId = tenant.Id, UserId = user.Id });
@@ -1431,11 +1434,12 @@ namespace Test.Shared.Suites.Services
                         ArmadaSettings settings = CreateSettings();
                         settings.StallThresholdMinutes = 1;
                         settings.MaxRecoveryAttempts = 1;
-                        AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService());
-                        service.OnIsProcessTracked = _ => true;
+                        TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                        AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService(), new AdmiralHosts { Processes = processes });
+                        processes.Tracked = _ => true;
                         int replacementLaunches = 0;
-                        service.OnStopAgent = _ => throw new TimeoutException("The Harbor stop could not be delivered; original job remains running.");
-                        service.OnLaunchAgent = (captain, mission, dock) =>
+                        service.Captains.OnStopAgent = _ => throw new TimeoutException("The Harbor stop could not be delivered; original job remains running.");
+                        service.Captains.OnLaunchAgent = (captain, mission, dock) =>
                         {
                             replacementLaunches++;
                             return Task.FromResult(2000000033);
@@ -1473,9 +1477,10 @@ namespace Test.Shared.Suites.Services
                     ArmadaSettings settings = CreateSettings();
                     settings.StallThresholdMinutes = 1;
                     settings.MaxRecoveryAttempts = 0;
-                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService());
-                    service.OnIsProcessTracked = _ => true;
-                    service.OnStopAgent = _ => Task.CompletedTask;
+                    TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService(), new AdmiralHosts { Processes = processes });
+                    processes.Tracked = _ => true;
+                    service.Captains.OnStopAgent = _ => Task.CompletedTask;
                     TenantMetadata tenant = await db.Tenants.CreateAsync(new TenantMetadata { Name = "stall-owner" });
                     UserMaster user = await db.Users.CreateAsync(new UserMaster { TenantId = tenant.Id, Email = "stall-owner@acceptance.invalid" });
                     Voyage voyage = await db.Voyages.CreateAsync(new Voyage("stall-history") { TenantId = tenant.Id, UserId = user.Id, Status = VoyageStatusEnum.InProgress });
@@ -2119,7 +2124,8 @@ namespace Test.Shared.Suites.Services
                     ArmadaSettings settings = CreateSettings();
                     settings.MaxNoOpRedispatchAttempts = 1;
                     settings.LogDirectory = Path.Combine(Path.GetTempPath(), "armada_test_logs_" + Guid.NewGuid().ToString("N"));
-                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService());
+                    TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService(), new AdmiralHosts { Processes = processes });
 
                     // A synthetic process id, as an in-process ApiEndpoint captain reports: no OS process has it, so an
                     // OS probe always reads it as vanished (exit -1, an interruption) even while the loop is running.
@@ -2146,7 +2152,7 @@ namespace Test.Shared.Suites.Services
                     // Hold the health check at its exit-handled consult: it has already read the mission as InProgress
                     // and has not yet recorded an exit decision. The run finishes (exit 0) in exactly that window, as it
                     // did in the docker install verification, and its exit callback runs to completion.
-                    service.OnIsProcessExitHandled = pid =>
+                    processes.ExitHandled = pid =>
                     {
                         if (pid == processId)
                         {
@@ -2187,13 +2193,14 @@ namespace Test.Shared.Suites.Services
                     IDockService dockService = new DockService(logging, db, settings, git);
                     ICaptainService captainService = new CaptainService(logging, db, settings, git, dockService);
                     MissionService missionService = new MissionService(logging, db, settings, dockService, captainService);
-                    AdmiralService service = new AdmiralService(logging, db, settings, captainService, missionService, new VoyageService(logging, db), dockService);
+                    TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                    AdmiralService service = new AdmiralService(logging, db, settings, captainService, missionService, new VoyageService(logging, db), dockService, hosts: new AdmiralHosts { Processes = processes });
 
                     // A Harbor job's synthetic handle: an OS probe reads it as vanished (exit -1), and the time-limited
                     // handled-exit record has expired, as it did 5 minutes into msn_mvmiaphg_7NXYdbigLoJ's stage check.
                     const int processId = 1000000006;
-                    service.OnIsProcessTracked = pid => false;
-                    service.OnIsProcessExitHandled = pid => false;
+                    processes.Tracked = pid => false;
+                    processes.ExitHandled = pid => false;
                     // The stage check pauses where it reads the verifier's output, standing in for a long test run.
                     missionService.OnPeekMissionOutput = id =>
                     {
@@ -2249,11 +2256,12 @@ namespace Test.Shared.Suites.Services
                     ArmadaSettings settings = CreateSettings();
                     settings.MaxNoOpRedispatchAttempts = 1;
                     settings.LogDirectory = Path.Combine(Path.GetTempPath(), "armada_test_logs_" + Guid.NewGuid().ToString("N"));
-                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService());
+                    TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService(), new AdmiralHosts { Processes = processes });
 
                     const int processId = 2000000501;
                     bool running = true;
-                    service.OnIsProcessTracked = pid => pid == processId && running;
+                    processes.Tracked = pid => pid == processId && running;
 
                     Mission mission = new Mission("Tracked Mission");
                     mission.Status = MissionStatusEnum.InProgress;
@@ -2343,13 +2351,14 @@ namespace Test.Shared.Suites.Services
                     CaptainService captains = new CaptainService(logging, db, settings, git, docks);
                     List<int> stopped = new List<int>();
                     captains.OnStopAgent = captain => { stopped.Add(captain.ProcessId!.Value); return Task.CompletedTask; };
-                    AdmiralService service = new AdmiralService(logging, db, settings, captains, new MissionService(logging, db, settings, docks, captains), new VoyageService(logging, db), docks);
+                    TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                    AdmiralService service = new AdmiralService(logging, db, settings, captains, new MissionService(logging, db, settings, docks, captains), new VoyageService(logging, db), docks, hosts: new AdmiralHosts { Processes = processes });
                     foreach (var execution in new[] { ("Harbor", 2000000007), ("Local", 2000000008) })
                     {
                         Mission held = await db.Missions.CreateAsync(new Mission(execution.Item1) { Status=MissionStatusEnum.InProgress, ProcessId=execution.Item2 });
                         await CaptainAssignmentFixture.CreateAsync(db, new Captain(execution.Item1) { State=CaptainStateEnum.Working, ProcessId=execution.Item2, Assignment=held });
                     }
-                    service.OnIsRemoteProcessTracked = pid => pid == 2000000007;
+                    processes.RemoteTracked = pid => pid == 2000000007;
                     await service.StopAllAgentProcessesAsync().ConfigureAwait(false);
                     AssertEqual(1, stopped.Count);
                     AssertEqual(2000000008, stopped[0], "only the local process stops");
@@ -2371,7 +2380,8 @@ namespace Test.Shared.Suites.Services
                         CaptainService captains = new CaptainService(logging, db, settings, git, docks);
                         int launches = 0;
                         captains.OnLaunchAgent = (_, _, _) => Task.FromResult(2000000010 + ++launches);
-                        AdmiralService service = new AdmiralService(logging, db, settings, captains, new MissionService(logging, db, settings, docks, captains), new VoyageService(logging, db), docks);
+                        TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                        AdmiralService service = new AdmiralService(logging, db, settings, captains, new MissionService(logging, db, settings, docks, captains), new VoyageService(logging, db), docks, hosts: new AdmiralHosts { Processes = processes });
                         Vessel vessel = await db.Vessels.CreateAsync(new Vessel("startup", "https://github.com/test/startup.git")).ConfigureAwait(false);
                         string path = Path.Combine(Path.GetTempPath(), "armada_startup_" + Guid.NewGuid().ToString("N"));
                         Directory.CreateDirectory(path);
@@ -2381,7 +2391,7 @@ namespace Test.Shared.Suites.Services
                         Mission mission = await db.Missions.CreateAsync(new Mission("restart") { Status = MissionStatusEnum.InProgress, CaptainId = captain.Id, ProcessId = captain.ProcessId, VesselId = vessel.Id, DockId = dock.Id, StartedUtc = DateTime.UtcNow.AddMinutes(-2), BranchName = dock.BranchName }).ConfigureAwait(false);
                         captain.Assignment = mission;
                         await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
-                        service.OnIsProcessTracked = pid => captured || pid == 2000000011;
+                        processes.Tracked = pid => captured || pid == 2000000011;
                         await service.CleanupStaleCaptainsAsync().ConfigureAwait(false);
                         await service.CleanupStaleCaptainsAsync().ConfigureAwait(false);
                         Mission after = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
@@ -2395,7 +2405,7 @@ namespace Test.Shared.Suites.Services
                         {
                             captain.LastHeartbeatUtc = DateTime.UtcNow.AddHours(-2);
                             await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
-                            service.OnIsProcessAwaitingReconnect = _ => true;
+                            processes.AwaitingReconnect = _ => true;
                             await service.HealthCheckAsync().ConfigureAwait(false);
                             AssertEqual(0, launches, "startup must not stall-recover an old heartbeat before the Harbor reports");
                         }
@@ -2462,13 +2472,13 @@ namespace Test.Shared.Suites.Services
             return settings;
         }
 
-        private static AdmiralService CreateAdmiralService(LoggingModule logging, DatabaseDriver db, ArmadaSettings settings, StubGitService git)
+        private static AdmiralService CreateAdmiralService(LoggingModule logging, DatabaseDriver db, ArmadaSettings settings, StubGitService git, AdmiralHosts? hosts = null)
         {
             IDockService dockService = new DockService(logging, db, settings, git);
             ICaptainService captainService = new CaptainService(logging, db, settings, git, dockService);
             IMissionService missionService = new MissionService(logging, db, settings, dockService, captainService);
             IVoyageService voyageService = new VoyageService(logging, db);
-            return new AdmiralService(logging, db, settings, captainService, missionService, voyageService, dockService);
+            return new AdmiralService(logging, db, settings, captainService, missionService, voyageService, dockService, hosts: hosts);
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)

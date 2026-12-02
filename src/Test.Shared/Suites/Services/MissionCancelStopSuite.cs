@@ -92,9 +92,9 @@ namespace Test.Shared.Suites.Services
             await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
 
             IAdmiralService admiral = (IAdmiralService)typeof(Armada.Server.ArmadaServer).GetField("_Admiral", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(fx.Server)!;
-            Func<Captain, Task>? originalStop = admiral.OnStopAgent;
+            Func<Captain, Task>? originalStop = admiral.Captains.OnStopAgent;
             List<string> stops = new List<string>();
-            admiral.OnStopAgent = held =>
+            admiral.Captains.OnStopAgent = held =>
             {
                 stops.Add(held.Id + "|" + held.ActiveMissionIds.SingleOrDefault());
                 if (!confirmed) throw new TimeoutException("Owner did not confirm exit.");
@@ -135,7 +135,7 @@ namespace Test.Shared.Suites.Services
                 captain = (await db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!;
                 captain.ProcessId = null; captain.Assignment = null; captain.State = CaptainStateEnum.Idle;
                 await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
-                admiral.OnStopAgent = originalStop;
+                admiral.Captains.OnStopAgent = originalStop;
             }
         }
 
@@ -163,9 +163,9 @@ namespace Test.Shared.Suites.Services
             await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
 
             IAdmiralService admiral = (IAdmiralService)typeof(Armada.Server.ArmadaServer).GetField("_Admiral", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(fx.Server)!;
-            Func<Captain, Task>? originalStop = admiral.OnStopAgent;
+            Func<Captain, Task>? originalStop = admiral.Captains.OnStopAgent;
             List<string> stops = new List<string>();
-            admiral.OnStopAgent = held =>
+            admiral.Captains.OnStopAgent = held =>
             {
                 stops.Add(held.Id + "|" + held.ActiveMissionIds.SingleOrDefault());
                 if (!confirmed) throw new TimeoutException("Owner did not confirm exit.");
@@ -220,7 +220,7 @@ namespace Test.Shared.Suites.Services
                 captain = (await db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!;
                 captain.ProcessId = null; captain.Assignment = null; captain.State = CaptainStateEnum.Idle;
                 await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
-                admiral.OnStopAgent = originalStop;
+                admiral.Captains.OnStopAgent = originalStop;
             }
         }
 

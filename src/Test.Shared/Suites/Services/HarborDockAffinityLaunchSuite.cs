@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Runtimes;
@@ -490,7 +491,9 @@ namespace Test.Shared.Suites.Services
                 // As the Admiral wires it: recovery checks the dock's Harbor through the same resolver.
                 Captains.DockHosts = new DockHostResolver(git, Logging, Manager);
                 Missions = new MissionService(Logging, db.Driver, Settings, docks, Captains, git: git);
-                Admiral = new AdmiralService(Logging, db.Driver, Settings, Captains, Missions, new VoyageService(Logging, db.Driver), docks);
+                TestAgentProcessMonitor processes = new TestAgentProcessMonitor();
+                Admiral = new AdmiralService(Logging, db.Driver, Settings, Captains, Missions, new VoyageService(Logging, db.Driver), docks,
+                    hosts: new AdmiralHosts { Processes = processes });
 
                 Handler = new AgentLifecycleHandler(
                     Logging, db.Driver, Settings, runtimeFactory, Admiral, new MessageTemplateService(Logging), null, null,
@@ -498,10 +501,10 @@ namespace Test.Shared.Suites.Services
                 Handler.SetHarborConnections(Manager);
                 Captains.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
                 // As the Admiral wires it, so the health check knows a relaunched Harbor process is live.
-                Admiral.OnIsProcessExitHandled = Handler.IsProcessExitHandled;
-                Admiral.OnIsProcessTracked = Handler.IsProcessTracked;
-                Admiral.OnIsRemoteProcessTracked = Manager.IsProcessTracked;
-                Admiral.OnIsProcessAwaitingReconnect = Manager.IsProcessAwaitingReconnect;
+                processes.ExitHandled = Handler.IsProcessExitHandled;
+                processes.Tracked = Handler.IsProcessTracked;
+                processes.RemoteTracked = Manager.IsProcessTracked;
+                processes.AwaitingReconnect = Manager.IsProcessAwaitingReconnect;
                 Admiral.HarborLinks = Manager;
             }
 

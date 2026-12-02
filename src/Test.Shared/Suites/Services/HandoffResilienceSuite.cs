@@ -11,6 +11,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Runtimes;
@@ -158,8 +159,8 @@ namespace Test.Shared.Suites.Services
                 CaptainService captains = new CaptainService(logging, db, settings, git, docks);
                 captains.OnLaunchAgent = (_, _, _) => Task.FromResult(9200);
                 MissionService missions = new MissionService(logging, db, settings, docks, captains, git: git);
-                AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks);
-                admiral.OnLandingReconciliation = _ => throw new InvalidOperationException("simulated reconciliation failure");
+                AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks,
+                    hosts: new AdmiralHosts { Landing = new TestLandingHost { ReconcileLandings = _ => throw new InvalidOperationException("simulated reconciliation failure") } });
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 await CaptainAssignmentFixture.CreateAsync(db, new Captain("dispatch-after-failure")).ConfigureAwait(false);
@@ -890,8 +891,8 @@ namespace Test.Shared.Suites.Services
                 RecordingMergeQueueService queue = new RecordingMergeQueueService();
                 Armada.Server.MissionLandingHandler landing = new Armada.Server.MissionLandingHandler(logging, testDb.Driver, h.Settings, git, queue, new MessageTemplateService(logging), null, docks, null);
                 AdmiralService admiral = new AdmiralService(logging, testDb.Driver, h.Settings, h.Captains, h.Missions, new VoyageService(logging, testDb.Driver), docks);
-                admiral.OnCaptureDiff = landing.HandleCaptureDiffAsync;
-                admiral.OnMissionComplete = landing.HandleMissionCompleteAsync;
+                admiral.Missions.OnCaptureDiff = landing.HandleCaptureDiffAsync;
+                admiral.Missions.OnMissionComplete = landing.HandleMissionCompleteAsync;
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 vessel.LandingMode = LandingModeEnum.MergeQueue;
                 vessel.LocalPath = TestTemp.NewDirectory("manual-handoff");
@@ -1013,7 +1014,7 @@ namespace Test.Shared.Suites.Services
                 int launches = 0;
                 int handoffs = 0;
                 fx.Captains.OnLaunchAgent = (_, _, _) => { launches++; return Task.FromResult(9999); };
-                fx.Admiral.OnMissionComplete = (_, _) => { handoffs++; return Task.CompletedTask; };
+                fx.Admiral.Missions.OnMissionComplete = (_, _) => { handoffs++; return Task.CompletedTask; };
                 await fx.Admiral.HandleProcessExitAsync(8282, new RuntimeExitInfo { ExitCode = 0 }, fx.Captain.Id, fx.Mission.Id).ConfigureAwait(false);
                 Mission handed = (await fx.Db.Driver.Missions.ReadAsync(fx.Mission.Id).ConfigureAwait(false))!;
                 AssertEqual(MissionStatusEnum.WorkProduced, handed.Status);
@@ -1446,8 +1447,8 @@ namespace Test.Shared.Suites.Services
                 fx.Settings = h.Settings;
                 IDockService docks = new DockService(logging, testDb.Driver, h.Settings, fx.Git);
                 fx.Admiral = new AdmiralService(logging, testDb.Driver, h.Settings, h.Captains, h.Missions, new VoyageService(logging, testDb.Driver), docks);
-                fx.Admiral.OnCaptureDiff = (_, _) => { fx.Captures++; return Task.CompletedTask; };
-                fx.Admiral.OnMissionComplete = (_, _) => { fx.Landings++; return Task.CompletedTask; };
+                fx.Admiral.Missions.OnCaptureDiff = (_, _) => { fx.Captures++; return Task.CompletedTask; };
+                fx.Admiral.Missions.OnMissionComplete = (_, _) => { fx.Landings++; return Task.CompletedTask; };
 
                 Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
                 fx.Repo = vessel.LocalPath!;

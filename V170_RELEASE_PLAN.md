@@ -323,14 +323,22 @@ consolidation and the budget change ship together.
 These make Phases 2, 4 and 5 cheaper and safer, so they run early. Each is a refactor with no behavior change; the
 full suite must stay at 0 failed after each item.
 
-- [ ] **R17-3.1** Replace `AdmiralService`'s public hooks with constructor-injected interfaces. At plan time it exposes
+- [x] **R17-3.1** Replace `AdmiralService`'s public hooks with constructor-injected interfaces. At plan time it exposes
   17 `Func<>`/`Action<>` properties (`OnLaunchAgent`, `OnStopAgent`, `OnCaptureDiff`, `OnMissionComplete`,
   `OnVoyageComplete`, `OnReconcilePullRequest`, `OnIsProcessExitHandled`, `OnGetRemoteTunnelStatus`,
   `OnMissionEscalated`, `OnConcurrencyEvent`, `OnLandingReconciliation`, `OnResumeLanding`, `OnIsProcessTracked`,
   `OnVerifyCaptainLogin`, `OnGetToolWaitStartedUtc`, `OnIsRemoteProcessTracked`, `OnIsProcessAwaitingReconnect`).
   Group them into a handful of small interfaces by job (process host, landing host, notifications, login verification,
   remote tunnel status), implemented in `Armada.Server` and passed through the constructor. Test doubles implement
-  the interfaces.
+  the interfaces. Evidence: `AdmiralService` has 0 public `Func<>`/`Action<>` properties (17 before). Five interfaces
+  in `Armada.Core.Services.Hosting`, bundled in `AdmiralHosts` (optional constructor argument; a missing one behaves as
+  an unset hook). The four hooks that only forwarded (`OnLaunchAgent`, `OnStopAgent`, `OnCaptureDiff`,
+  `OnMissionComplete`) belong to `CaptainService` and `MissionService` and are reached through the new read-only
+  `IAdmiralService.Captains` and `Missions`. Server adapters in `Armada.Server/Hosting` (`ServerAgentProcessMonitor`,
+  `ServerLandingHost`, `ServerAdmiralNotifications`, `ServerCaptainLoginVerifier`, `ServerRemoteTunnelStatusSource`)
+  resolve their targets per call, because those are built after the Admiral. Test doubles: `TestAgentProcessMonitor`,
+  `TestLandingHost`, `TestCaptainLoginVerifier`. Phase 1 full suite before the change: 8,274 total, 0 failed, 28
+  skipped; the 17 affected suites after it: 371/371.
 - [ ] **R17-3.2** Split the five large files below 1,500 lines each into collaborating classes, one per file, no
   partial classes: `AdmiralService` (3,384 lines; health phases move to one class per phase group),
   `ArmadaServer` (2,872; composition root separate from route registration), `AgentLifecycleHandler` (2,472),

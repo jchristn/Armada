@@ -344,7 +344,7 @@ namespace Test.Shared.Suites.Services
                 clock.Advance(DateTimeOffset.UtcNow - clock.GetUtcNow());
                 fixture.Admiral.Time = clock;
                 int stops = 0;
-                fixture.Admiral.OnStopAgent = _ =>
+                fixture.Admiral.Captains.OnStopAgent = _ =>
                 {
                     Interlocked.Increment(ref stops);
                     throw new TimeoutException("The stop was not confirmed.");

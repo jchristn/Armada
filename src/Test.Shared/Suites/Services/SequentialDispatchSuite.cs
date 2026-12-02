@@ -11,6 +11,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -417,8 +418,8 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(await db.Captains.TryClaimAsync(work.Captains[0].Id, work.Missions[0].Id, null), "the slot claim succeeded");
                 Mission orphan = (await db.Missions.ReadAsync(work.Missions[0].Id))!;
                 AssertNull(orphan.ProcessId); AssertNull(orphan.DockId);
-                AdmiralService restarted = new AdmiralService(CreateLogging(), db, CreateSettings(), services.Captains, services.Missions, new VoyageService(CreateLogging(), db), services.Docks);
-                restarted.OnIsProcessTracked = _ => false;
+                AdmiralService restarted = new AdmiralService(CreateLogging(), db, CreateSettings(), services.Captains, services.Missions, new VoyageService(CreateLogging(), db), services.Docks,
+                    hosts: new AdmiralHosts { Processes = new TestAgentProcessMonitor { Tracked = _ => false } });
                 await restarted.CleanupStaleCaptainsAsync();
                 await db.Captains.ReconcileMissionSlotsAsync();
                 Mission recovered = (await db.Missions.ReadAsync(orphan.Id))!;
@@ -550,10 +551,10 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(siblingPid, (await db.Missions.ReadAsync(running[0].Id))!.ProcessId);
                 AssertEqual(2, (await db.Captains.ReadAsync(captain.Id))!.ActiveMissionCount);
                 // A new service instance must recognize every durable slot when checking startup liveness.
-                AdmiralService admiral = new AdmiralService(CreateLogging(), db, settings, services.Captains, services.Missions,
-                    new VoyageService(CreateLogging(), db), services.Docks);
                 List<int> checkedPids = new List<int>();
-                admiral.OnIsProcessTracked = pid => { checkedPids.Add(pid); return true; };
+                AdmiralService admiral = new AdmiralService(CreateLogging(), db, settings, services.Captains, services.Missions,
+                    new VoyageService(CreateLogging(), db), services.Docks,
+                    hosts: new AdmiralHosts { Processes = new TestAgentProcessMonitor { Tracked = pid => { checkedPids.Add(pid); return true; } } });
                 await admiral.CleanupStaleCaptainsAsync();
                 AssertTrue(checkedPids.Contains(siblingPid!.Value));
                 AssertTrue(checkedPids.Contains(recovery.ProcessId!.Value));

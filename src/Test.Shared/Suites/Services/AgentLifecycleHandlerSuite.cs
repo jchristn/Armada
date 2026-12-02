@@ -1695,13 +1695,8 @@ namespace Test.Shared.Suites.Services
         /// </summary>
         private sealed class StubAdmiralService : IAdmiralService
         {
-            public Func<Captain, Mission, Dock, Task<int>>? OnLaunchAgent { get; set; }
-            public Func<Captain, Task>? OnStopAgent { get; set; }
-            public Func<Mission, Dock, Task>? OnCaptureDiff { get; set; }
-            public Func<Mission, Dock, Task>? OnMissionComplete { get; set; }
-            public Func<Voyage, Task>? OnVoyageComplete { get; set; }
-            public Func<Mission, Task<bool>>? OnReconcilePullRequest { get; set; }
-            public Func<int, bool>? OnIsProcessExitHandled { get; set; }
+            public ICaptainService Captains => throw new NotImplementedException();
+            public IMissionService Missions => throw new NotImplementedException();
             public MissionTransitions Transitions => throw new NotImplementedException();
 
             public Task<Voyage> CreateVoyageAsync(AuthContext? caller, VoyageCreationRequest request, CancellationToken token = default)

@@ -10,8 +10,9 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
-    using Armada.Core.Settings;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Settings;
 
     /// <summary>
     /// Top-level orchestration service for coordinating missions and captains.
@@ -57,36 +58,15 @@ namespace Armada.Core.Services
             set => _VoyageCreation.DispatchAdvisor = value;
         }
 
-        /// <inheritdoc />
-        public Func<Captain, Mission, Dock, Task<int>>? OnLaunchAgent
-        {
-            get => _Captains.OnLaunchAgent;
-            set => _Captains.OnLaunchAgent = value;
-        }
+        /// <summary>
+        /// The captain service this Admiral runs captains through (agent launch and stop hooks live there).
+        /// </summary>
+        public ICaptainService Captains => _Captains;
 
-        /// <inheritdoc />
-        public Func<Captain, Task>? OnStopAgent
-        {
-            get => _Captains.OnStopAgent;
-            set => _Captains.OnStopAgent = value;
-        }
-
-        /// <inheritdoc />
-        public Func<Mission, Dock, Task>? OnCaptureDiff
-        {
-            get => _Missions.OnCaptureDiff;
-            set => _Missions.OnCaptureDiff = value;
-        }
-
-        /// <inheritdoc />
-        public Func<Mission, Dock, Task>? OnMissionComplete
-        {
-            get => _Missions.OnMissionComplete;
-            set => _Missions.OnMissionComplete = value;
-        }
-
-        /// <inheritdoc />
-        public Func<Voyage, Task>? OnVoyageComplete { get; set; }
+        /// <summary>
+        /// The mission service this Admiral runs missions through (diff capture and completion hooks live there).
+        /// </summary>
+        public IMissionService Missions => _Missions;
 
         /// <summary>
         /// When true, every dispatch the Admiral starts (mission and voyage creation and the health-check retry of Pending
@@ -115,72 +95,10 @@ namespace Armada.Core.Services
         /// </summary>
         public VoyageCreationService VoyageCreation => _VoyageCreation;
 
-        /// <inheritdoc />
-        public Func<Mission, Task<bool>>? OnReconcilePullRequest { get; set; }
-
-        /// <inheritdoc />
-        public Func<int, bool>? OnIsProcessExitHandled { get; set; }
-
         /// <summary>
-        /// Optional callback for retrieving outbound remote-tunnel status.
-        /// This is kept as a concrete AdmiralService hook so server-only infrastructure
-        /// can surface tunnel state without expanding the public orchestration interface yet.
+        /// The host services this Admiral was constructed with (R17-3.1).
         /// </summary>
-        public Func<RemoteTunnelStatus>? OnGetRemoteTunnelStatus { get; set; }
-
-        /// <summary>
-        /// Called after an escalation is applied and its <c>mission.escalated</c> event recorded, with the escalated mission
-        /// and the captain it moved to (push notifications), or null. Exceptions are logged and ignored.
-        /// </summary>
-        public Action<Mission, Captain>? OnMissionEscalated { get; set; }
-
-        /// <summary>Called after a <c>concurrency.limit_exceeded</c> event is recorded, for live delivery.</summary>
-        public Action<ArmadaEvent>? OnConcurrencyEvent
-        {
-            get => _ConcurrencyInvariants.EventRecorded;
-            set => _ConcurrencyInvariants.EventRecorded = value;
-        }
-
-        /// <summary>
-        /// Optional health-check hook for the one landing reconciler (<see cref="LandingReconciler.SweepAsync"/>, RS-9.2):
-        /// one scan of unlanded missions per tick, then its cases (missions whose merge entry landed, manual-landing
-        /// missions merged by hand, missing dock worktrees, deferred landings, LandingFailed missions whose work is on
-        /// the remote). Returns the number of missions changed. Concrete hook, like <see cref="OnGetRemoteTunnelStatus"/>,
-        /// so the orchestration interface does not change.
-        /// </summary>
-        public Func<CancellationToken, Task<int>>? OnLandingReconciliation { get; set; }
-
-        /// <summary>
-        /// Runs the landing of a WorkProduced mission again (the landing service's retry), for a mission whose landing
-        /// handoff was lost. Returns whether a landing ran. When null, a lost landing is flagged LandingFailed instead.
-        /// </summary>
-        public Func<string, CancellationToken, Task<bool>>? OnResumeLanding { get; set; }
-
-        /// <summary>
-        /// Optional hook reporting whether an agent process was launched by this admiral and is still running under
-        /// its runtime's exit callback. Such a process is owned by that callback: the health check and the orphan
-        /// sweep treat it as alive instead of probing the operating system, which cannot see in-process captains
-        /// (an ApiEndpoint loop has a synthetic process id) or Harbor-hosted ones. Concrete hook, like
-        /// <see cref="OnGetRemoteTunnelStatus"/>, so the orchestration interface does not change.
-        /// </summary>
-        public Func<int, bool>? OnIsProcessTracked { get; set; }
-
-        /// <summary>
-        /// Optional hook that verifies a captain's runtime login now and returns the login after the probe, or null when
-        /// it cannot be checked (UT-01). Called when a bound captain's launch ends in an auth failure or an unexplained
-        /// exit; a login found signed out sends the mission back to routing instead of resuming or failing it. Concrete
-        /// hook, like <see cref="OnGetRemoteTunnelStatus"/>, so the orchestration interface does not change.
-        /// </summary>
-        public Func<Captain, CancellationToken, Task<RuntimeLogin?>>? OnVerifyCaptainLogin { get; set; }
-
-        /// <summary>Oldest outstanding runtime tool call for a process, or null. Does not refresh output heartbeats.</summary>
-        public Func<int, DateTime?>? OnGetToolWaitStartedUtc { get; set; }
-
-        /// <summary>Whether a process is owned by a Harbor and can outlive this Admiral.</summary>
-        public Func<int, bool>? OnIsRemoteProcessTracked { get; set; }
-
-        /// <summary>Bounded startup wait for a restored Harbor process to report its status.</summary>
-        public Func<int, bool>? OnIsProcessAwaitingReconnect { get; set; }
+        public AdmiralHosts Hosts => _Hosts;
 
         /// <summary>
         /// Time source. In-process waits and windows (the wait for a fast-exiting captain's launch to be recorded, the
@@ -249,6 +167,12 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, byte> _VerificationsInProgress = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
         private const string _StallRemediation = "Remediation: inspect provider/tool progress and pending background work; correct blocked configuration or job lifetime before restarting.";
         private IMissionService _Missions;
+        private readonly AdmiralHosts _Hosts;
+        private readonly IAgentProcessMonitor? _Processes;
+        private readonly ILandingHost? _Landing;
+        private readonly IAdmiralNotifications? _Notifications;
+        private readonly ICaptainLoginVerifier? _LoginVerifier;
+        private readonly IRemoteTunnelStatusSource? _RemoteTunnel;
         private IVoyageService _Voyages;
         private IDockService _Docks;
         private IPlaybookService _Playbooks;
@@ -284,7 +208,8 @@ namespace Armada.Core.Services
             IMissionService missions,
             IVoyageService voyages,
             IDockService docks,
-            IEscalationService? escalation = null)
+            IEscalationService? escalation = null,
+            AdmiralHosts? hosts = null)
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Database = database ?? throw new ArgumentNullException(nameof(database));
@@ -306,6 +231,17 @@ namespace Armada.Core.Services
             _StageOutcomes = new StageOutcomeService(_Database, _Logging, new StageProvenanceProbe(_Logging, ProvenanceCommandsFor), () => (_Missions as MissionService)?.DockHosts);
             if (_Missions is MissionService wired) wired.DispatchRequested = RequestDispatch;
             _VoyageCreation.DispatchRequested = RequestDispatch;
+            _Hosts = hosts ?? new AdmiralHosts();
+            _Processes = _Hosts.Processes;
+            _Landing = _Hosts.Landing;
+            _Notifications = _Hosts.Notifications;
+            _LoginVerifier = _Hosts.LoginVerifier;
+            _RemoteTunnel = _Hosts.RemoteTunnel;
+            if (_Notifications != null)
+            {
+                IAdmiralNotifications notifications = _Notifications;
+                _ConcurrencyInvariants.EventRecorded = evt => notifications.ConcurrencyEventRecorded(evt);
+            }
         }
 
         #endregion
@@ -406,7 +342,7 @@ namespace Armada.Core.Services
                 // No tenant means no tenant data; only the server-wide fields are reported.
                 ArmadaStatus empty = new ArmadaStatus();
                 empty.MemoryPressureDeferrals = System.Threading.Interlocked.Read(ref _MemoryPressureDeferrals);
-                if (OnGetRemoteTunnelStatus != null) empty.RemoteTunnel = OnGetRemoteTunnelStatus();
+                if (_RemoteTunnel != null) empty.RemoteTunnel = _RemoteTunnel.GetRemoteTunnelStatus();
                 return empty;
             }
 
@@ -535,7 +471,7 @@ namespace Armada.Core.Services
             foreach (Captain captain in await ExpandAssignmentsAsync(owner, token).ConfigureAwait(false))
             {
                 if (!captain.ProcessId.HasValue) continue;
-                if (OnIsRemoteProcessTracked?.Invoke(captain.ProcessId.Value) == true)
+                if (_Processes?.IsRemoteProcessTracked(captain.ProcessId.Value) == true)
                 {
                     _Logging.Info(_Header + "shutdown: leaving Harbor agent running for captain " + captain.Id);
                     continue;
@@ -663,11 +599,11 @@ namespace Armada.Core.Services
             await RunHealthPhaseAsync("voyage completion", async () =>
             {
                 List<Voyage> completedVoyages = await _Voyages.CheckCompletionsAsync(_Missions.IsCompletionInFlight, token).ConfigureAwait(false);
-                if (OnVoyageComplete == null) return;
+                if (_Notifications == null) return;
                 foreach (Voyage completedVoyage in completedVoyages)
                 {
-                    try { await OnVoyageComplete.Invoke(completedVoyage).ConfigureAwait(false); }
-                    catch (Exception ex) { _Logging.Warn(_Header + "error in OnVoyageComplete callback: " + ex.ToString()); }
+                    try { await _Notifications.VoyageCompleteAsync(completedVoyage).ConfigureAwait(false); }
+                    catch (Exception ex) { _Logging.Warn(_Header + "voyage completion notification failed: " + ex.ToString()); }
                 }
             }, token).ConfigureAwait(false);
 
@@ -675,11 +611,11 @@ namespace Armada.Core.Services
             await RunHealthPhaseAsync("pull request reconciliation", () => ReconcilePullRequestMissionsAsync(token), token).ConfigureAwait(false);
 
             // One landing reconciliation sweep (RS-9.2): one scan of unlanded missions, then each case.
-            if (OnLandingReconciliation != null)
+            if (_Landing != null)
             {
                 await RunHealthPhaseAsync("landing reconciliation", async () =>
                 {
-                    int changed = await OnLandingReconciliation.Invoke(token).ConfigureAwait(false);
+                    int changed = await _Landing.ReconcileLandingsAsync(token).ConfigureAwait(false);
                     if (changed > 0) _Logging.Info(_Header + "landing reconciliation changed " + changed + " mission(s) or dock(s)");
                 }, token).ConfigureAwait(false);
             }
@@ -748,8 +684,8 @@ namespace Armada.Core.Services
                 if (currentMission?.Status == MissionStatusEnum.Verifying) continue; // Replayed by HealthCheckCaptainAsync after a restart.
 
                 bool processAlive = captain.ProcessId.HasValue &&
-                    (OnIsProcessTracked?.Invoke(captain.ProcessId.Value) == true ||
-                     OnIsProcessExitHandled?.Invoke(captain.ProcessId.Value) == true ||
+                    (_Processes?.IsProcessTracked(captain.ProcessId.Value) == true ||
+                     _Processes?.IsProcessExitHandled(captain.ProcessId.Value) == true ||
                      ProcessSupervisor.IsTrackedProcessAlive(captain.ProcessId.Value, currentMission?.StartedUtc,
                          currentMission?.ProcessStartedPid, currentMission?.ProcessStartedUtc));
 
@@ -842,7 +778,7 @@ namespace Armada.Core.Services
         private void StopOrphanedLaunch(Mission mission)
         {
             if (!mission.ProcessStartedPid.HasValue || !mission.ProcessStartedUtc.HasValue) return;
-            if (OnIsProcessTracked?.Invoke(mission.ProcessStartedPid.Value) == true) return;
+            if (_Processes?.IsProcessTracked(mission.ProcessStartedPid.Value) == true) return;
             if (ProcessSupervisor.StopIfVerified(mission.ProcessStartedPid.Value, mission.ProcessStartedUtc.Value))
                 _Logging.Warn(_Header + "stopped agent process " + mission.ProcessStartedPid.Value + " for mission " + mission.Id
                     + ", left running by an earlier Admiral run before its launch was recorded");
@@ -1373,9 +1309,9 @@ namespace Armada.Core.Services
                 ? await _Database.Signals.EnumerateRecentAsync(tenantId!, ArmadaStatus.RecentSignalCount, token).ConfigureAwait(false)
                 : await _Database.Signals.EnumerateRecentAsync(ArmadaStatus.RecentSignalCount, token).ConfigureAwait(false);
 
-            if (OnGetRemoteTunnelStatus != null)
+            if (_RemoteTunnel != null)
             {
-                status.RemoteTunnel = OnGetRemoteTunnelStatus();
+                status.RemoteTunnel = _RemoteTunnel.GetRemoteTunnelStatus();
             }
 
             return status;
@@ -1452,7 +1388,7 @@ namespace Armada.Core.Services
 
             // Determine the process ID to check
             int? processId = captain.ProcessId ?? mission?.ProcessId;
-            if (processId.HasValue && OnIsProcessAwaitingReconnect?.Invoke(processId.Value) == true) return;
+            if (processId.HasValue && _Processes?.IsProcessAwaitingReconnect(processId.Value) == true) return;
 
             // A stall-recovery relaunch that was refused (requireHarborForLaunch with the user's Harbor offline) leaves
             // the captain Working on its active mission with no process and a spent recovery attempt. Treat it as a
@@ -1471,7 +1407,7 @@ namespace Armada.Core.Services
             // A process this admiral launched and still tracks is owned by its runtime's exit callback, which reports the
             // real outcome. Probing the OS here would misread an in-process ApiEndpoint loop (synthetic process id) or a
             // Harbor-hosted process as vanished and race the callback with a second, conflicting exit decision.
-            else if (OnIsProcessTracked != null && OnIsProcessTracked(processId!.Value))
+            else if (_Processes != null && _Processes.IsProcessTracked(processId!.Value))
             {
                 isAlive = true;
             }
@@ -1482,7 +1418,7 @@ namespace Armada.Core.Services
                 _Logging.Debug(_Header + "captain " + captain.Id + " process " + processId + " exit is still being handled -- skipping");
                 return;
             }
-            else if (OnIsProcessExitHandled != null && OnIsProcessExitHandled(processId!.Value))
+            else if (_Processes != null && _Processes.IsProcessExitHandled(processId!.Value))
             {
                 // The exit callback already fired for this process: its async handler owns the outcome, so the
                 // health check must not race it with a second, conflicting decision.
@@ -1653,7 +1589,7 @@ namespace Armada.Core.Services
                 {
                     DateTime nowUtc = UtcNow();
                     TimeSpan elapsed = nowUtc - outputHeartbeat.Value;
-                    DateTime? toolStarted = processId.HasValue ? OnGetToolWaitStartedUtc?.Invoke(processId.Value) : null;
+                    DateTime? toolStarted = processId.HasValue ? _Processes?.GetToolWaitStartedUtc(processId.Value) : null;
                     bool awaitingFirstOutput = timeouts.FirstOutputMinutes != timeouts.StallThresholdMinutes && AwaitingFirstOutput(mission);
                     int stallMinutes = awaitingFirstOutput ? timeouts.FirstOutputMinutes : timeouts.StallThresholdMinutes;
                     if (RuntimeToolWaitTracker.IsStalled(nowUtc, outputHeartbeat, toolStarted,
@@ -2080,7 +2016,7 @@ namespace Armada.Core.Services
         // Returns true when a landing ran (it records its own outcome, failed or not).
         private async Task<bool> ResumeLostLandingAsync(Mission mission, LandingModeEnum landingMode, CancellationToken token)
         {
-            if (OnResumeLanding == null || String.IsNullOrEmpty(mission.BranchName) || _Settings.MergeQueueRequeueLimit <= 0) return false;
+            if (_Landing == null || String.IsNullOrEmpty(mission.BranchName) || _Settings.MergeQueueRequeueLimit <= 0) return false;
             EnumerationResult<ArmadaEvent> resumes = await _Database.Events.EnumerateAsync(new EnumerationQuery
             {
                 MissionId = mission.Id, EventType = LandingHandoffResumedEventType, PageSize = 1
@@ -2095,7 +2031,7 @@ namespace Armada.Core.Services
                 voyageId: mission.VoyageId, tenantId: mission.TenantId, userId: mission.UserId, token: token).ConfigureAwait(false);
             try
             {
-                return await OnResumeLanding(mission.Id, token).ConfigureAwait(false);
+                return await _Landing.ResumeLandingAsync(mission.Id, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -2143,7 +2079,7 @@ namespace Armada.Core.Services
         /// </summary>
         private async Task ReconcilePullRequestMissionsAsync(CancellationToken token)
         {
-            if (OnReconcilePullRequest == null) return;
+            if (_Landing == null) return;
 
             try
             {
@@ -2160,7 +2096,7 @@ namespace Armada.Core.Services
 
                     try
                     {
-                        await OnReconcilePullRequest.Invoke(mission).ConfigureAwait(false);
+                        await _Landing.ReconcilePullRequestAsync(mission, token).ConfigureAwait(false);
                         checked_count++;
                     }
                     catch (Exception ex)
@@ -2272,7 +2208,7 @@ namespace Armada.Core.Services
 
                     // Check if the mission's process exited (work may already be done)
                     bool processAlive = false;
-                    if (mission.ProcessId.HasValue && OnIsProcessTracked != null && OnIsProcessTracked(mission.ProcessId.Value))
+                    if (mission.ProcessId.HasValue && _Processes != null && _Processes.IsProcessTracked(mission.ProcessId.Value))
                     {
                         // Still running under its runtime's exit callback, which owns its outcome.
                         processAlive = true;
@@ -2816,7 +2752,7 @@ namespace Armada.Core.Services
                 vesselId: mission.VesselId, voyageId: mission.VoyageId, token: token).ConfigureAwait(false);
             try
             {
-                OnMissionEscalated?.Invoke(mission, choice.Captain);
+                _Notifications?.MissionEscalated(mission, choice.Captain);
             }
             catch (Exception ex)
             {
@@ -2853,14 +2789,14 @@ namespace Armada.Core.Services
         private async Task<bool> TryRerouteAfterLoginSignOutAsync(Captain captain, Mission mission, string missionId, RuntimeExitInfo exitInfo, CancellationToken token)
         {
             if (!RuntimeLoginLaunchFailure.ShouldVerify(captain, exitInfo.FailureKind)) return false;
-            Func<Captain, CancellationToken, Task<RuntimeLogin?>>? verify = OnVerifyCaptainLogin;
+            ICaptainLoginVerifier? verify = _LoginVerifier;
             if (verify == null) return false;
             if (mission.RedispatchAttempts >= InterruptedRedispatchLimit) return false;
 
             RuntimeLogin? login;
             try
             {
-                login = await verify(captain, token).ConfigureAwait(false);
+                login = await verify.VerifyCaptainLoginAsync(captain, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {

@@ -772,9 +772,9 @@ namespace Test.Shared.Suites.Services
                     new MessageTemplateService(Logging), null, Docks, null) { DockHosts = hosts };
 
                 Missions.ResolveDockPlacementAsync = Handler.ResolveDockPlacementAsync;
-                admiral.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
-                admiral.OnCaptureDiff = Landing.HandleCaptureDiffAsync;
-                admiral.OnMissionComplete = Landing.HandleMissionCompleteAsync;
+                admiral.Captains.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
+                admiral.Missions.OnCaptureDiff = Landing.HandleCaptureDiffAsync;
+                admiral.Missions.OnMissionComplete = Landing.HandleMissionCompleteAsync;
             }
 
             public static async Task<Scenario> CreateAsync(HarborDockGitFixture git)

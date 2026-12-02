@@ -191,9 +191,9 @@ namespace Test.Shared.Suites.Services
                     TakenTelemetry = Handler.TakeMissionTelemetry(missionId);
                     return Handler.GetAndClearMissionOutput(missionId);
                 };
-                admiral.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
-                admiral.OnCaptureDiff = landing.HandleCaptureDiffAsync;
-                admiral.OnMissionComplete = landing.HandleMissionCompleteAsync;
+                admiral.Captains.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
+                admiral.Missions.OnCaptureDiff = landing.HandleCaptureDiffAsync;
+                admiral.Missions.OnMissionComplete = landing.HandleMissionCompleteAsync;
             }
 
             public static async Task<Scenario> CreateAsync(HarborDockGitFixture git)

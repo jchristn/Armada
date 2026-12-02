@@ -284,9 +284,9 @@ namespace Test.Shared.Suites.Services
 
                 Missions.ResolveDockPlacementAsync = Handler.ResolveDockPlacementAsync;
                 Missions.OnGetMissionOutput = Handler.GetAndClearMissionOutput;
-                admiral.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
-                admiral.OnCaptureDiff = landing.HandleCaptureDiffAsync;
-                admiral.OnMissionComplete = landing.HandleMissionCompleteAsync;
+                admiral.Captains.OnLaunchAgent = Handler.HandleLaunchAgentAsync;
+                admiral.Missions.OnCaptureDiff = landing.HandleCaptureDiffAsync;
+                admiral.Missions.OnMissionComplete = landing.HandleMissionCompleteAsync;
             }
 
             public static async Task<Scenario> CreateAsync(HarborDockGitFixture git)

@@ -13,6 +13,15 @@ All notable changes to Armada are documented in this file.
   move to SQLite or PostgreSQL (export and re-import) or stay on 1.6.x; see `docs/UPGRADING.md`. The frozen 0.x scripts
   in `migrations/` are kept as history.
 
+### Changed
+
+- **`AdmiralService` takes its host services through the constructor (for code that embeds Armada.Core).** The 17
+  public `Func<>`/`Action<>` hook properties are gone. Process tracking, landing, notifications, login verification and
+  tunnel status are five small interfaces in `Armada.Core.Services.Hosting` (`IAgentProcessMonitor`, `ILandingHost`,
+  `IAdmiralNotifications`, `ICaptainLoginVerifier`, `IRemoteTunnelStatusSource`), passed in one optional `AdmiralHosts`
+  argument; a missing one behaves as an unset hook did. Agent launch and stop, diff capture and completion stay hooks of
+  the captain and mission services, reached through the new read-only `IAdmiralService.Captains` and `Missions`.
+
 ### Fixed
 
 - **A mission could flap between Assigned and Pending forever when its dock could not be created.** Found by running the

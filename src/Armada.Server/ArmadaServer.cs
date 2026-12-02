@@ -9,10 +9,12 @@ namespace Armada.Server
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Core.Storage;
     using Armada.Runtimes;
+    using Armada.Server.Hosting;
     using Armada.Server.Mcp;
     using Armada.Server.Mcp.Tools;
     using Armada.Server.Routes;
@@ -382,7 +384,17 @@ namespace Armada.Server
             missionService.BlackBox = _BlackBox.Capture;
             IVoyageService voyageService = new VoyageService(_Logging, _Database);
             IEscalationService escalationService = new EscalationService(_Logging, _Database, _Settings);
-            AdmiralService admiralService = new AdmiralService(_Logging, _Database, _Settings, captainService, missionService, voyageService, dockService, escalationService);
+            // R17-3.1: the host services the Admiral asks (process tracking, landing, notifications, login verification,
+            // tunnel status). Their targets are built later in startup, so each adapter resolves its target per call.
+            AdmiralHosts admiralHosts = new AdmiralHosts
+            {
+                Processes = new ServerAgentProcessMonitor(() => _AgentLifecycle, () => _HarborConnectionManager),
+                Landing = new ServerLandingHost(() => _MissionLanding, () => _LandingReconciler, () => _LandingService),
+                Notifications = new ServerAdmiralNotifications(() => _MissionLanding, () => _PushNotifications, () => _WebSocketHub),
+                LoginVerifier = new ServerCaptainLoginVerifier(() => _RuntimeLoginVerification),
+                RemoteTunnel = new ServerRemoteTunnelStatusSource(() => _RemoteTunnel)
+            };
+            AdmiralService admiralService = new AdmiralService(_Logging, _Database, _Settings, captainService, missionService, voyageService, dockService, escalationService, admiralHosts);
             admiralService.Transitions = _Transitions;
             // Dispatch returns once a mission is admitted; dock provisioning and launch continue in the background, so neither
             // create requests nor the health check wait on per-repository git work.
@@ -391,7 +403,6 @@ namespace Armada.Server
             missionService.ShutdownToken = _TokenSource.Token;
             _Transitions.DispatchWake = admiralService.RequestDispatch;
             // Concurrency limit overruns reach the owning tenant's sockets; one without a tenant reaches only global admins.
-            admiralService.OnConcurrencyEvent = evt => _WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, evt.Message, evt);
             _Admiral = admiralService;
             _MergeQueue = new MergeQueueService(_Logging, _Database, _Settings, _Git);
             if (_MergeQueue is MergeQueueService transitionQueue) transitionQueue.Transitions = _Transitions;
@@ -498,8 +509,6 @@ namespace Armada.Server
                 });
                 return Task.CompletedTask;
             };
-            admiralService.OnLandingReconciliation = (ct) => _LandingReconciler.SweepAsync(ct);
-            admiralService.OnResumeLanding = (missionId, ct) => _LandingService.RetryLandingAsync(missionId, null, ct);
             _HistoricalTimelineService = new HistoricalTimelineService(_Database);
             _ModelEndpointService = new ModelEndpointService(_Database, _Logging);
             _HarborService = new HarborService(_Database, _Logging, _Settings.Harbor);
@@ -535,11 +544,7 @@ namespace Armada.Server
             };
             _RuntimeLoginOperations = loginOperations;
             _RuntimeLoginVerification = new RuntimeLoginVerificationService(loginOperations, _Database, _Settings.RuntimeLogins, _Logging);
-            // UT-01: a bound captain's failed launch re-checks its login at once instead of waiting for the next scheduled pass.
-            RuntimeLoginVerificationService launchVerifier = _RuntimeLoginVerification;
-            admiralService.OnVerifyCaptainLogin = (failedCaptain, verifyToken) => String.IsNullOrEmpty(failedCaptain.LoginId)
-                ? Task.FromResult<RuntimeLogin?>(null)
-                : launchVerifier.VerifyNowAsync(failedCaptain.LoginId, verifyToken);
+            // UT-01: a bound captain's failed launch re-checks its login at once (ServerCaptainLoginVerifier).
             _RuntimeLoginVerification.OnNotification = (notifiedLogin, message) => NotifyRuntimeLoginAsync(notifiedLogin, message);
             _HarborMetricsRecorder = new HarborMetricsRecorder(_Database, _Logging, _Settings.Harbor);
             _HarborConnectionManager.RestoredJobReconnectGrace = TimeSpan.FromSeconds(_Settings.Harbor.HeartbeatTimeoutSeconds);
@@ -570,7 +575,6 @@ namespace Armada.Server
                 DefaultCredentialService.IsLoopbackHostname(_Settings.Rest.Hostname));
             _RemoteTunnel = new RemoteTunnelManager(_Logging, _Settings);
             _RemoteDashboardRelay = new RemoteDashboardRelayService(_Logging, _Settings, _RemoteTunnel.PublishEventAsync);
-            admiralService.OnGetRemoteTunnelStatus = _RemoteTunnel.GetStatus;
             // Seed built-in prompt templates, personas, and pipelines
             await _PromptTemplateService.SeedDefaultsAsync().ConfigureAwait(false);
             _Logging.Debug(_Header + "prompt template seeding completed");
@@ -704,14 +708,9 @@ namespace Armada.Server
             _LaunchRouter = new CaptainLaunchRouter(_Settings, _RuntimeFactory, _HarborConnectionManager, ResolveInferenceEndpoint, _Logging);
 
             // Wire up agent lifecycle events
-            _Admiral.OnLaunchAgent = _AgentLifecycle.HandleLaunchAgentAsync;
-            _Admiral.OnStopAgent = _AgentLifecycle.HandleStopAgentAsync;
-            _Admiral.OnCaptureDiff = _MissionLanding.HandleCaptureDiffAsync;
-            _Admiral.OnIsProcessExitHandled = _AgentLifecycle.IsProcessExitHandled;
-            admiralService.OnIsProcessTracked = _AgentLifecycle.IsProcessTracked;
-            admiralService.OnGetToolWaitStartedUtc = _AgentLifecycle.GetToolWaitStartedUtc;
-            admiralService.OnIsRemoteProcessTracked = _HarborConnectionManager.IsProcessTracked;
-            admiralService.OnIsProcessAwaitingReconnect = _HarborConnectionManager.IsProcessAwaitingReconnect;
+            _Admiral.Captains.OnLaunchAgent = _AgentLifecycle.HandleLaunchAgentAsync;
+            _Admiral.Captains.OnStopAgent = _AgentLifecycle.HandleStopAgentAsync;
+            _Admiral.Missions.OnCaptureDiff = _MissionLanding.HandleCaptureDiffAsync;
             // A captain on a Harbor that lost its link is held as unreachable, not judged stalled, and reconciled on reconnect.
             admiralService.HarborLinks = _HarborConnectionManager;
             // Starvation and gate changes reach the owning tenant's sockets.
@@ -837,9 +836,7 @@ namespace Armada.Server
                 };
             }
 
-            _Admiral.OnMissionComplete = _MissionLanding.HandleMissionCompleteAsync;
-            _Admiral.OnVoyageComplete = _MissionLanding.HandleVoyageCompleteAsync;
-            _Admiral.OnReconcilePullRequest = _MissionLanding.HandleReconcilePullRequestAsync;
+            _Admiral.Missions.OnMissionComplete = _MissionLanding.HandleMissionCompleteAsync;
             _LandingService.OnPerformLanding = _MissionLanding.HandleMissionCompleteAsync;
 
             // Initialize REST API (Watson7)
@@ -1075,8 +1072,6 @@ namespace Armada.Server
                 if (_Settings.ModelAlerts.PushEnabled) pushNotifications.OnModelAlertRaised(alert);
             };
             _AskThreads.OnProposalCreated = proposal => pushNotifications.OnAskProposalCreated(proposal);
-            if (_Admiral is AdmiralService escalatingAdmiral)
-                escalatingAdmiral.OnMissionEscalated = (mission, captain) => pushNotifications.OnMissionEscalated(mission, captain?.Name);
             _MissionRecovery.OnRecoveryExhausted = (original, incident) => pushNotifications.OnRecoveryExhausted(original, incident.Id, incident.RecoveryAttempts);
             _PushNotifications.Start();
             _AskTracker.ExpireProposals = async (CancellationToken expireToken) =>

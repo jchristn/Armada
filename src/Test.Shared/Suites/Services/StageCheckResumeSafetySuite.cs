@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -357,9 +358,12 @@ namespace Test.Shared.Suites.Services
                     DockService docks = new DockService(logging, db, settings, git);
                     CaptainService captains = new CaptainService(logging, db, settings, git, docks);
                     MissionService missions = new MissionService(logging, db, settings, docks, captains);
-                    AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks);
                     List<string> resumed = new List<string>();
-                    if (scenario != "no_hook") admiral.OnResumeLanding = (id, ct) => { resumed.Add(id); return Task.FromResult(true); };
+                    // "no_hook": no landing host, so a lost landing is flagged instead of run again.
+                    TestLandingHost? landingHost = scenario == "no_hook" ? null
+                        : new TestLandingHost { ResumeLanding = (id, ct) => { resumed.Add(id); return Task.FromResult(true); } };
+                    AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks,
+                        hosts: new AdmiralHosts { Landing = landingHost });
                     Vessel vessel = await db.Vessels.CreateAsync(new Vessel("lost-landing", "https://example.invalid/repo.git")).ConfigureAwait(false);
                     Voyage voyage = await db.Voyages.CreateAsync(new Voyage("lost landing")).ConfigureAwait(false);
                     Mission mission = await db.Missions.CreateAsync(new Mission("judge")
@@ -418,9 +422,9 @@ namespace Test.Shared.Suites.Services
                 DockService docks = new DockService(logging, db, settings, git);
                 CaptainService captains = new CaptainService(logging, db, settings, git, docks);
                 MissionService missions = new MissionService(logging, db, settings, docks, captains);
-                AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks);
+                AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks,
+                    hosts: new AdmiralHosts { Processes = new TestAgentProcessMonitor { Tracked = pid => pid == 1234 } });
                 Captain captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("moved on")).ConfigureAwait(false);
-                admiral.OnIsProcessTracked = pid => pid == 1234;
                 foreach (int? processId in new int?[] { null, Int32.MaxValue, 1234 })
                 {
                     Mission mission = await db.Missions.CreateAsync(new Mission("unverified orphan") { CaptainId = captain.Id, Status = MissionStatusEnum.InProgress, StartedUtc = DateTime.UtcNow, ProcessId = processId, Mode = MissionModeEnum.Research }).ConfigureAwait(false);

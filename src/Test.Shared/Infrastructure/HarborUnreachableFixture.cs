@@ -11,6 +11,7 @@ namespace Test.Shared.Infrastructure
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -322,12 +323,16 @@ namespace Test.Shared.Infrastructure
 
         private AdmiralService NewAdmiral()
         {
-            AdmiralService admiral = new AdmiralService(_Logging, _Db, Settings, _Captains, _Missions, new VoyageService(_Logging, _Db), _Docks);
+            TestAgentProcessMonitor processes = new TestAgentProcessMonitor
+            {
+                Tracked = Manager.IsProcessTracked,
+                RemoteTracked = Manager.IsProcessTracked,
+                AwaitingReconnect = Manager.IsProcessAwaitingReconnect
+            };
+            AdmiralService admiral = new AdmiralService(_Logging, _Db, Settings, _Captains, _Missions, new VoyageService(_Logging, _Db), _Docks,
+                hosts: new AdmiralHosts { Processes = processes });
             admiral.Time = Clock;
             admiral.HarborLinks = Manager;
-            admiral.OnIsProcessTracked = Manager.IsProcessTracked;
-            admiral.OnIsRemoteProcessTracked = Manager.IsProcessTracked;
-            admiral.OnIsProcessAwaitingReconnect = Manager.IsProcessAwaitingReconnect;
             return admiral;
         }
 
