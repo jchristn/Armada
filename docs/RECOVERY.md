@@ -1,0 +1,152 @@
+# Recovery of interrupted and unlanded work
+
+Developer-facing inventory (R17-2.1) of every place that decides what happens to a mission that stopped without a
+result, or whose work exists but is not on its target branch. It is the specification for the 1.7.0 decision table
+(R17-2.2) and its single owner (R17-2.3). Line numbers are as of the 1.7.0 branch after R17-3.2 and will drift; the
+class and method names are the stable reference.
+
+Abbreviations: AS `AdmiralService`, PEH `AdmiralProcessExitHandler`, CHC `AdmiralCaptainHealthCheck`, ARP
+`AdmiralRecoveryPhases`, SCH `StageCompletionHandler`, MLH `MissionLandingHandler` (Server).
+
+There is no `Landing` mission status. A landing in flight, or one cut off by a restart, is `WorkProduced`.
+
+## Budgets
+
+| Budget | Stored as | Default | Notes |
+|---|---|---|---|
+| `InterruptedRedispatchLimit` | computed, `max(MaxNoOpRedispatchAttempts, 3)` (AS) | 3 | Compared against `Mission.RedispatchAttempts` by startup cleanup, the exit handler (through `RecoveryPolicyEngine`), the login reroute and the health check. |
+| `Mission.RedispatchAttempts` | mission column | 0 | Incremented by requeue after interruption (PEH), login reroute (PEH), the legacy startup loop (AS, no limit check) and **every** `CaptainService.TryRecoverAsync` relaunch. |
+| `MaxNoOpRedispatchAttempts` / `Mission.NoOpRedispatchAttempts` | setting / column | 1 / 0 | No-op completion re-dispatch (SCH). |
+| `MaxRecoveryAttempts` / `Mission.StallRecoveryAttempts` | constant 3 / column | 3 / 0 | Stall recovery, verification resume and the engine's resume allowance all read the same number (`Captain.ForMission` copies it into `Captain.RecoveryAttempts`). |
+| `UnclassifiedResumeLimit` | setting | 1 | Resume allowance for an unclassified exit. |
+| `TransientOutageGraceMinutes` | setting, persisted in `RecoveryStateStore` | 10 | Resume window for transient provider failures. |
+| `MaxLandingRetries`, `MaxLandingRetriesPerSweep`, `LandingDeferralDeadlineHours` | settings, counted from events | 3, 3, 24 | Dirty-checkout landing deferrals only. |
+| `MergeQueueRequeueLimit` | setting, counted from events | 3 | Lost landing handoff, **every** landing mode, not only MergeQueue. |
+| `MaxMissionRecoveryAttempts` | setting, `Incident.RecoveryAttempts` | 2 | Rescue missions. |
+| `MaxEscalations` | setting, `Mission.EscalationCount` | 2 | Escalation to another captain. |
+| `HarborDisconnectGraceMinutes` | setting | 60 | Hold before an unreachable captain is treated as stalled. |
+| `MaxOutputRepairAttempts` | setting, `Mission.OutputRepairAttempts` | 1 | Broken output contract. |
+| Crash loop | `CaptainCrashLoopThreshold` / `WindowMinutes`, in memory | | Quarantines the captain, not a mission budget. |
+
+## Decision sites
+
+### A. The agent process stopped
+
+| # | Site | Trigger | Handles | Cause | Budget | Action | Events; failure reason |
+|---|---|---|---|---|---|---|---|
+| A1 | `AS.CleanupStaleCaptainsAsync` | startup, before the first health check | Assigned, never launched | restart before launch | none | Pending | none |
+| A2 | same | startup | InProgress/Assigned current assignment, process gone (Verifying and Review skipped) | Admiral restart | `RedispatchAttempts < InterruptedRedispatchLimit` | under: A6; over: A7 | "Restart recovery limit reached after Admiral interruption" (the only writer), step `Interrupted` |
+| A3 | same, legacy loop | startup | other active missions of a stale captain | Admiral restart | `RedispatchAttempts++`, **no check** | Pending, dock kept | `mission.dock_preserved` |
+| A4 | `PEH.HandleProcessExitCoreAsync` | runtime exit callback; health check | Assigned (waits 30 s), Verifying (to A12), InProgress, Testing | any exit; claimed through `TryClaimProcessExitAsync` | below | exit 0: Verifying then A12; non-zero: A4a, A4b, else A7 | `captain.process_exited` |
+| A4a | `PEH.TryRerouteAfterLoginSignOutAsync` | A4 | InProgress/Testing | login signed out | `RedispatchAttempts` vs limit, `++` | Pending, dock reclaimed, login gate | `mission.redispatched` |
+| A4b | `PEH.DecideRuntimeExitAsync` + `RecoveryPolicyEngine.DecideRuntimeExit` | A4 | InProgress/Testing | interruption (exit < 0), transient, task failure, unclassified, repeated malformed tool call or iteration limit; usage limit, auth, model unavailable and crash get no step | redispatch: `RedispatchAttempts`; resume: `StallRecoveryAttempts` vs `MaxRecoveryAttempts`, unclassified allowance, outage grace | redispatch A6, resume A5, escalate A8, else A7 | as targets |
+| A5 | `PEH.TryResumeInPlaceAsync` / `ResumeInPlaceAsync` | A4b, A6, A12 | InProgress/Assigned/Testing only; **returns handled without acting** on any other status (Review) | caller's | via A13 | relaunch in place | `mission.resumed` |
+| A6 | `PEH.HandleInterruptedProcessExitAsync` | A2, A4b, A9 | InProgress/Assigned/Testing | interruption | caller checks; `RedispatchAttempts++` on requeue | active dock: A5; else Pending with DockId cleared | `mission.redispatched` |
+| A7 | `PEH.HandleTerminalProcessExitFailureAsync` | A2, A4, A9, A12 | moves to Failed | exhausted interruption, usage limit, auth, crash, model unavailable, stage check | crash loop quarantine | Failed; halt voyage (E2); dock reclaimed; captain quarantined, stalled or released; `Escalation.FireAsync(MissionFailed)`; error signal | `mission.failed`, `captain.quarantined`; reason `RuntimeExitInfo.Describe()` |
+| A8 | `MissionEscalationService.ChooseEscalationAsync` / `ApplyEscalationAsync` | A4b, A12, B1 | not Judge, Architect, ProductManager, Recorder; not a strict captain override | caller's | `EscalationCount < MaxEscalations` | Pending pinned to another captain | `mission.escalated` |
+| A9 | `CHC.HealthCheckCaptainAsync`, exit branch | health phase "captain health checks" | InProgress/Assigned/Review/Testing | dead or reused PID, reported as exit -1 | engine ProcessLost: `RedispatchAttempts` vs limit | claim the exit; A6, A4 or A7 | `captain.completed`; step `RedispatchExhausted` |
+| A10 | `CHC.FailMaxRuntimeAsync` | same phase; confirmed stop | active | max runtime | none | stop, Failed, dock reclaimed, captain released; **no voyage halt, no escalation fire** | `mission.failed`; "Mission exceeded max runtime of N minutes" |
+| A11 | `CHC` stall branch, `FailStallRecoveryExhaustedAsync` | same phase | active, or awaiting relaunch | stall, first-output timeout | `StallRecoveryAttempts < MaxRecoveryAttempts` | under: stop and A13; over: Failed, dock retained; **no voyage halt, no escalation fire** | `captain.stalled`, `mission.failed`; "Captain stalled, recovery exhausted. ..." |
+| A12 | `CHC.FinishVerificationAsync` | A4 exit 0; health check; restart replay | Verifying | blocking stage check | `StallRecoveryAttempts < MaxRecoveryAttempts` | A5, else A8, else A7 (step `StageCheck`) | `mission.stage_check_started`, `mission.stage_check_stale` |
+| A13 | `CaptainService.TryRecoverAsync` | A5, A11, C2, A14 | Assigned/InProgress/Testing/Review | caller's; Harbor offline waits | `StallRecoveryAttempts++` and `RedispatchAttempts++` on every relaunch | relaunch to InProgress; voyage cancelled: Cancelled; failure: Failed with **no event, no halt, no escalation** | "Auto-recovery failed ..." (five texts) |
+| A14 | `CaptainService.RetryRelaunchesAwaitingHarborAsync` | health phase "relaunch captains whose Harbor reconnected" | Assigned/InProgress without a process | host lost, then back | `MaxRecoveryAttempts` | A13 | none |
+| A15 | `ARP.RecoverOrphanedMissionAsync` | health phase "orphaned mission recovery" | active, captain moved on | process gone | none | never launched: Pending; gone: WorkProduced held with kind Infra | `mission.orphan_recovered`; "Orphaned agent exit was not verified; stage checks and landing remain outstanding." |
+| A16 | `AgentLifecycleHandler.RestoreHarborMissionsAsync`, `ReplayRecordedExitAsync` | startup, before listening | Assigned/InProgress on a Harbor dock with a job record | Admiral restart during a Harbor job | none | reattach; an ended job replays its exit into A4 after up to 10 minutes | none |
+| A17 | `AgentLifecycleHandler.HandleAgentProcessExited` | exit event | any | exit with no PID mapping after retries | none | **no action**; A9 is the backstop | log only |
+| A18 | `ARP.FailInterruptedVoyageCreationsAsync` | health phase | Pending missions of a voyage still Building | restart during creation | none | Cancelled; voyage Failed | "Voyage creation did not finish ..." |
+
+### B. Finished without a result
+
+| # | Site | Trigger | Handles | Budget | Action | Events; reason |
+|---|---|---|---|---|---|---|
+| B1 | `SCH.TryRejectNoOpCompletionAsync` | completion | work stages (not read-only, not a blocked TestEngineer) | `NoOpRedispatchAttempts` vs `MaxNoOpRedispatchAttempts` | Pending on a fresh dock; then A8 (counter reset); else Failed, dependents cancelled | "Unfinished completion: ..." / "No-op completion: ..." |
+| B2 | `OutputRepairService.TryScheduleOutputRepairAsync` | completion | output contract broken | `MaxOutputRepairAttempts` | Pending | none |
+
+### C. Host lost
+
+| # | Site | Trigger | Budget | Action | Events |
+|---|---|---|---|---|---|
+| C1 | `CaptainLinkMonitor.HoldUnreachableCaptainAsync` | CHC, alive branch | `HarborDisconnectGraceMinutes` | hold, then A11 | `captain.unreachable` |
+| C2 | `CaptainLinkMonitor.ReconcileAfterReconnectAsync`, `RecordUnconfirmedStopAsync` | CHC | recovery purpose spends `RecoveryAttempts`, rolled back on resume | resume monitoring, re-send stop, or continue to A10, A13 or A11 | `captain.stop_redelivered`, `captain.stop_unconfirmed`, `captain.reconciled` |
+
+### D. Work produced, not landed
+
+| # | Site | Trigger | Handles | Modes | Budget | Action | Events; reason |
+|---|---|---|---|---|---|---|---|
+| D1 | `SCH` landing handoff | completion | WorkProduced with a dock, no dependents | all; MergeQueue must show a durable entry | none | exception: LandingFailed | "Landing handoff failed: ..." |
+| D2 | `MLH.HandleMissionCompleteAsync` | D1, D4b, D10 | WorkProduced (owner checks); review personas have untracked scratch removed | PR: PullRequestOpen; MergeAndPush/LocalMerge: Complete or LandingFailed; no snapshot or branch: stays WorkProduced; MergeQueue: enqueue (failure only logged); None or Harbor without checkout: stays WorkProduced | none | as listed | `mission.completed`, `mission.landing_failed`, `mission.pull_request_open`, `merge_queue.enqueued`, `mission.landing_target_advanced`, `mission.review_scratch_removed`, `mission.landing_deferred` |
+| D3 | `ARP.FlagMissingLandingHandoffsAsync` | health phase "missing landing handoff recovery" | WorkProduced over 5 min, completion not in flight, no review required, **no dependents**, latest stage check non-blocking | **None skipped**; MergeQueue with **any** entry skipped | `MergeQueueRequeueLimit` | D4a or D4b; neither ran: LandingFailed | `mission.landing_handoff_missing` |
+| D4a | `ARP.RequeueLostMergeHandoffAsync` | D3 | | MergeQueue | requeue events vs limit | new Queued merge entry | `mission.landing_handoff_requeued` |
+| D4b | `ARP.ResumeLostLandingAsync` to `LandingService.RetryLandingAsync` | D3 | | MergeAndPush, LocalMerge, PullRequest | resume events vs limit | D10; "ran" means **Complete only** | `mission.landing_handoff_resumed` |
+| D5 | `ARP.ReconcilePullRequestMissionsAsync` to `MLH.HandleReconcilePullRequestAsync` | health phase | PullRequestOpen, merged | PullRequest | 10 per tick | Complete; Harbor offline skipped | log only |
+| D6 | `MLH.PollAndPullAfterMergeAsync` | fire and forget after auto-merge; lost on restart | PullRequestOpen | PullRequest | 30 polls | Complete | `mission.completed` |
+| D7 | `LandingReconciler.SweepAsync` | health phase "landing reconciliation" | WorkProduced, LandingFailed, Review, PullRequestOpen | see D7.x | | | |
+| D7.1 | `MergeQueueService.CompleteMissionsOfLandedEntriesAsync` | D7 | WorkProduced, LandingFailed | MergeQueue, entry Landed | none | Complete | "Landed via merge queue entry X (completed after a restart)" |
+| D7.2 | `ManualLandingReconciler.ReconcileMissionAsync` | D7 | WorkProduced, no active entry | **None only** | 25 per cycle | Complete | "Mission completed (branch merged by hand)" |
+| D7.3 | `LandingIntegrityService.RepairMissingDocksAsync` | D7 | WorkProduced, LandingFailed, Review, PullRequestOpen | all | 25 checks, 5 repairs | restore worktree | `dock.repair_failed` |
+| D7.4 | `LandingIntegrityService.RetryDeferredLandingsAsync` | D7 | LandingFailed, kind Infra, current deferral | LocalMerge, MergeAndPush | retry budgets | D10 | `mission.landing_auto_retry`, `mission.landing_retries_exhausted`, `mission.landing_deferral_expired` |
+| D7.5 | `LandingReconciler.ReconcileMissionAsync` | D7 | LandingFailed | any, proven on `origin/<default>` | 25 per cycle | Complete | `mission.landing_reconciled` |
+| D8 | `MergeQueueService.ProcessQueueAsync` | timer | merge entry Testing past its lease | MergeQueue | none | entry Queued | none |
+| D9 | `MergeQueueService` failure paths | D8 | WorkProduced | MergeQueue | none | LandingFailed | entry failure reason |
+| D10 | `LandingService.RetryLandingAsync` | REST, MCP, D4b, D7.4 | LandingFailed, WorkProduced, Review without review required | resolved mode | none | WorkProduced then D2 | `mission.landing_retry`; "Landing retry failed ..." |
+| D11 | `MissionHandoffService.RecoverDanglingHandoffsAsync` | health phase "dangling handoff recovery" | WorkProduced with an unprepared Pending dependent; Architect fan-out; Judge only on a substantiated PASS | none | none | re-run the handoff, else cancel dependents | none |
+
+### E. After Failed or LandingFailed
+
+| # | Site | Trigger | Handles | Budget | Action | Events |
+|---|---|---|---|---|---|---|
+| E1 | `MissionRecoveryCoordinator.MaintainCoreAsync` | timer | Failed/LandingFailed in 24 h, kind Compile, TestFail, LandingConflict, Timeout or Crash, Worker only, no dependencies | `MaxMissionRecoveryAttempts` | rescue mission; a landed rescue completes the original | `mission.rescue_deduplicated`, `Escalation(RecoveryExhausted)` |
+| E2 | `ARP.HaltVoyageAsync` | A7 only | siblings | | pipeline: cancel or block the failed chain; otherwise cancel the voyage | `voyage.stage_failed`, `voyage.cancelled` |
+| E3 | `MissionHandoffService.SettleStagesBehindFailedDependenciesAsync`, `CancelDependentPipelineStagesAsync` | health phase; B1 | Pending dependents of a failed stage | | Blocked or Cancelled | none |
+| E4 | `ARP.RecoverOverdueReviewsAsync` | health phase | Review past its deadline | | release the captain or apply the approval default | `mission.review_overdue` |
+
+## Overlaps
+
+1. Exit callback (A4), health check (A9) and orphan recovery (A15) can all act on one InProgress mission whose process
+   is gone. `TryClaimProcessExitAsync` picks one, but they decide differently: the health check reports exit -1 and
+   requeues, the callback may resume or escalate, orphan recovery holds the work.
+2. Startup cleanup (A2) and Harbor restore (A16) are kept apart only by ordering and `IsProcessTracked`; A2 is the only
+   caller of A6 that does not claim the exit.
+3. Five paths relaunch the same captain with no process (stall, awaiting relaunch, Harbor back, confirmed stop,
+   resume) and share `MaxRecoveryAttempts` and `RedispatchAttempts`.
+4. Resume in place has three callers (A4b, A6, A12), serialized by `_ResumingMissions`.
+5. "Assigned, never launched, back to Pending" is implemented twice (A1, A15).
+6. The block-or-cancel rule for dependents of a failed stage is implemented in E2 and E3.
+7. LandingFailed to Complete has five paths (D7.1, D7.4, D7.5, D10, E1); PullRequestOpen to Complete has two (D5, D6).
+8. A failed mission's voyage is cancelled (E2) while E1 may dispatch a rescue into it.
+
+## Gaps
+
+1. A lost landing is handled differently per mode: None is never flagged, MergeQueue is requeued, the others are
+   resumed through D10, which counts only Complete as "ran". A PullRequest resume that opens a PR is reported as not
+   run; a retry that returns early without writing flags LandingFailed after one attempt.
+2. A MergeQueue mission with any entry is never flagged, so an operator-cancelled entry leaves it WorkProduced forever.
+3. WorkProduced with any dependent is never landed or flagged; if the dependent is Cancelled or Blocked, or the Judge
+   output is not a substantiated PASS, the mission rests in WorkProduced with no event.
+4. Orphan-held WorkProduced (A15) never times out, and D11 can hand its unverified work to the next stage.
+5. A PullRequestOpen mission whose PR was closed without merging, or whose Harbor never returns, stays open forever.
+6. Most Infra landing failures have no automatic path (not rescue-eligible; D7.5 needs the commit on origin), and a
+   LandingConflict on a pipeline stage is not rescue-eligible.
+7. Terminal side effects differ: only A7 halts the voyage, fires escalation and quarantines; A10 and A11 emit
+   `mission.failed` without them; A13's failure emits nothing; B1 cancels dependents instead of halting.
+8. One counter serves three budgets: every relaunch through A13 increments `RedispatchAttempts`, so stall recoveries
+   spend the interruption allowance, and a single Admiral restart can then fail work with "Restart recovery limit
+   reached after Admiral interruption". A3 increments it with no check.
+9. The engine's resume allowance is the stall recovery counter.
+10. Usage limit, auth failure, model unavailable and crash never resume or escalate but are rescue-eligible as Crash;
+    stall exhaustion and max runtime never escalate or rescue; review personas never escalate.
+11. A Review mission with a dead process and an active dock is marked handled by A5 without any action.
+12. InProgress with no process id and no recovery attempt (an exit handler that threw) is left until the next restart.
+13. An interrupted mission without an active dock loses its partial work (DockId cleared); the legacy startup loop
+    keeps the dock.
+14. Verifying with no recorded process id is skipped by both the health check and startup.
+15. An exit with no PID mapping is lost; the health check later reports it as -1 and requeues work that may have
+    finished cleanly.
+
+## Where the 1.7.0 work goes
+
+R17-2.2 turns sections A, B and D into one decision table keyed by (status, landing mode, recovery cause, attempts
+used for that cause, persona kind). R17-2.3 makes one service evaluate it; the sites above keep their mechanics
+(resume a landing, relaunch, requeue) and lose their decisions. R17-2.4 splits the shared counters into one budget per
+cause (model timeout, process exit, Admiral restart, host lost, no-op), which closes gaps 8 and 9; R17-2.5 and R17-2.6
+make an Admiral restart never spend another cause's allowance and make failure reasons name the cause that ran out.

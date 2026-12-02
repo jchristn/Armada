@@ -287,10 +287,12 @@ that kept its slot, a landing lost to a restart in every mode except MergeQueue,
 that blocked a correct commit. Adding per-cause budgets on top of that spread would add a fourth gap, so the
 consolidation and the budget change ship together.
 
-- [ ] **R17-2.1** Inventory. Write `docs/RECOVERY.md` (developer-facing) listing every place that decides what happens
+- [x] **R17-2.1** Inventory. Write `docs/RECOVERY.md` (developer-facing) listing every place that decides what happens
   to a mission that stopped without a result or has work that is not landed: class, method, trigger, statuses and
   landing modes it handles, the action it takes, the event it emits. Mark overlaps and gaps. This table is the spec for
-  R17-2.2.
+  R17-2.2. Evidence: `docs/RECOVERY.md` lists 38 decision sites in five groups (process stopped, no result, host lost,
+  not landed, after failure) with trigger, statuses, modes, cause, budget, action, events and reasons; 8 overlaps and 15
+  gaps, among them the shared `RedispatchAttempts` counter that lets stall recoveries spend the restart allowance.
 - [ ] **R17-2.2** Decision table. Define the complete table of (mission status, landing mode, recovery cause, attempts
   used for that cause, persona kind) to action (`Relaunch`, `Requeue`, `ResumeLanding`, `Reroute`, `Escalate`,
   `HoldForPerson`, `Fail`, `NoAction`) as data in one class, not as branching spread over services. Every row names
