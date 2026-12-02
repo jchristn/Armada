@@ -135,7 +135,7 @@ namespace Armada.Core.BlackBox
                     Area = "Landing",
                     Hypothesis = "Land into a dedicated integration worktree instead of the operator's checkout, so local edits never block a landing.",
                     Evidence = "{dirtyCount|Several} dirty paths in {checkoutPath|the checkout} blocked the landing of {missionId}.",
-                    SourcePointers = { "src/Armada.Server/MissionLandingHandler.cs:HandleMissionCompleteAsync", "src/Armada.Core/Services/GitService.cs:EnsureTrackedFilesCleanAsync" },
+                    SourcePointers = { "src/Armada.Server/MissionLandingHandler.cs:HandleMissionCompleteAsync", "src/Armada.Core/Services/GitMergeOperations.cs:EnsureTrackedFilesCleanAsync" },
                     Severity = BlackBoxSeverityEnum.Medium
                 })
                 .Recover(new BlackBoxRulePath
@@ -171,8 +171,8 @@ namespace Armada.Core.BlackBox
                     "A landing never depends on the cleanliness of a human working copy: it integrates in an Armada-owned worktree and only fast-forwards the checkout when it is clean.",
                     "Services.LandingPipeline",
                     "Land {missionId|a mission} while {checkoutPath|the vessel's working directory} has {dirtyCount|several} uncommitted tracked changes and assert it lands through the integration worktree without touching them.",
-                    new[] { D.LandingHandler, "src/Armada.Core/Services/GitService.cs:EnsureTrackedFilesCleanAsync", D.Deferrals },
-                    BlackBoxRuleChange.Of("Land through an integration worktree when the checkout is dirty", "When the vessel's working directory has uncommitted tracked changes, MissionLandingHandler should merge {branchName|the mission branch} into {targetBranch|the target} in an Armada-owned integration worktree, push from there and leave the operator's checkout untouched (fast-forwarding it later only when it is clean), instead of failing the landing with DirtyCheckout.", "Services.LandingPipeline: a checkout with unrelated uncommitted edits still lands the mission through the integration worktree, and the dirty files are unchanged.", BlackBoxSeverityEnum.High, D.LandingHandler, "src/Armada.Core/Services/GitService.cs:EnsureTrackedFilesCleanAsync"),
+                    new[] { D.LandingHandler, "src/Armada.Core/Services/GitMergeOperations.cs:EnsureTrackedFilesCleanAsync", D.Deferrals },
+                    BlackBoxRuleChange.Of("Land through an integration worktree when the checkout is dirty", "When the vessel's working directory has uncommitted tracked changes, MissionLandingHandler should merge {branchName|the mission branch} into {targetBranch|the target} in an Armada-owned integration worktree, push from there and leave the operator's checkout untouched (fast-forwarding it later only when it is clean), instead of failing the landing with DirtyCheckout.", "Services.LandingPipeline: a checkout with unrelated uncommitted edits still lands the mission through the integration worktree, and the dirty files are unchanged.", BlackBoxSeverityEnum.High, D.LandingHandler, "src/Armada.Core/Services/GitMergeOperations.cs:EnsureTrackedFilesCleanAsync"),
                     BlackBoxRuleChange.Of("Auto-defer dirty-checkout landings and retry them", "Instead of LandingFailed, record a landing deferral (mission.landing_deferred) naming the {dirtyCount|dirty} files that block it, and let LandingIntegrityService retry the landing with backoff once the checkout is clean.", "Services.LandingPipeline: a DirtyCheckout landing is deferred, not failed, and lands on the next integrity sweep after the checkout is cleaned.", BlackBoxSeverityEnum.Medium, D.Deferrals, D.LandingHandler))));
 
             rules.Add(new BlackBoxRule("BBX-LAND-002", "Dock deleted before landing", r =>
@@ -1057,7 +1057,7 @@ namespace Armada.Core.BlackBox
                     "Before a worktree is added or reused, git's worktree registrations match the dock directories on disk (pruned, unlocked).",
                     "Services.DockService",
                     "Leave a stale worktree registration for {worktreePath|a dock path} and assert provisioning prunes it and creates the dock.",
-                    new[] { D.Provision, D.RepairDock, "src/Armada.Core/Services/GitService.cs:PruneWorktreesAsync", "src/Armada.Core/Services/GitService.cs:IsWorktreeRegisteredAsync" },
+                    new[] { D.Provision, D.RepairDock, "src/Armada.Core/Services/GitService.cs:PruneWorktreesAsync", "src/Armada.Core/Services/GitWorktreeProvisioner.cs:IsWorktreeRegisteredAsync" },
                     BlackBoxRuleChange.Of("Reconcile worktree registrations before provisioning or landing", "Before git worktree add (and before landing from a dock), run a prune, unlock locks whose process is gone and remove registrations without a directory, then retry the operation once.", "Services.DockService: a stale registration at the dock path is pruned and the dock provisions on the first try.", BlackBoxSeverityEnum.High, D.Provision, "src/Armada.Core/Services/GitService.cs:PruneWorktreesAsync"))));
 
             rules.Add(new BlackBoxRule("BBX-PROV-003", "Branch creation failed", r => BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.BranchCreate)
