@@ -334,9 +334,14 @@ consolidation and the budget change ship together.
   documented with its action and event, reasons exist exactly for Fail, HoldForPerson and Escalate, every status is in
   the table or an explicit outside list, a restart with allowance left never fails or holds, and a lost landing resumes
   in every publishing mode.
-- [ ] **R17-2.8** Regression tests for the three bugs that lived in the gaps (held battery task slot, lost landing in
+- [x] **R17-2.8** Regression tests for the three bugs that lived in the gaps (held battery task slot, lost landing in
   each of MergeAndPush, LocalMerge, PullRequest and MergeQueue, review scratch in the dock) run against the new owner,
   including the review-scratch path end to end through `MissionLandingHandler` (it has unit coverage only today).
+  Evidence: `Services.RecoveryGapRegression` (battery release cancels a graded voyage's Review Judge and WorkProduced
+  stages and the recovery owner leaves them cancelled; a Judge's untracked scratch is removed by a real-git MergeAndPush
+  landing through `MissionLandingHandler`, which completes and records `mission.review_scratch_removed`; a Worker's
+  untracked file is kept as a negative control) and `Services.LostLandingRecovery` (lost landing resumed in
+  MergeAndPush, LocalMerge, PullRequest and MergeQueue through the owner).
 - [x] **R17-2.9** Surfaces: mission detail on the dashboard, TUI and `armada mission show` list attempts per cause.
   REST and MCP mission payloads gain the per-cause counts as optional fields. Black box records carry the cause.
   Evidence: `Mission`, `MissionAttemptHistory` (`GET /api/v1/missions/{id}/attempts`, MCP `get_mission_attempts`) and
