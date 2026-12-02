@@ -241,7 +241,12 @@ def settle(admiral, cell_state, missions, now, timeout_s, review_grace_s):
         return "terminal"
     if now - cell_state["dispatched_at"] > timeout_s:
         return "timeout"
-    running = [m for m in missions if m["Status"] in RUNNING]
+    # A Pending stage whose dependency has produced its work is waiting for a captain (a strict assignment to a busy
+    # captain queues), not held; only a voyage with nothing running and nothing ready to run is held for review.
+    status_of = dict((m["Id"], m["Status"]) for m in missions)
+    ready = [m for m in missions if m["Status"] == "Pending"
+             and status_of.get(m.get("DependsOnMissionId") or "", "Complete") in ("WorkProduced", "Complete")]
+    running = [m for m in missions if m["Status"] in RUNNING] + ready
     if not running and any(m["Status"] in ("Review", "WorkProduced") for m in missions):
         last = max(m.get("LastUpdateUtc") or "" for m in missions)
         if last and last != cell_state.get("last_change"):
