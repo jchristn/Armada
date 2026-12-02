@@ -68,6 +68,11 @@ All notable changes to Armada are documented in this file.
   measures the captains an Admiral already runs, including Claude Code on a Harbor login. `--email` with
   `--password-env` signs in when the default bearer token is off. SIGTERM cancels the run on the Admiral, and polling
   survives an Admiral restart.
+- **End-to-end matrix (`benchmarks/e2e/`).** Runs staffings (which model serves each pipeline stage) against tasks on a
+  temporary GitHub repository, lands every cell for real and grades it with hidden acceptance tests. Resumable, with a
+  `report` command; `--defer` runs cells that queue on one slow captain last, and a stage waiting for a busy captain is
+  no longer counted as held for review. The 2026-12-02 run (45 cells) is written up in
+  `benchmarks/e2e/reports/20261202-armada-stability-report.md` and is the basis of the 1.7.0 work below.
 
 ---
 
