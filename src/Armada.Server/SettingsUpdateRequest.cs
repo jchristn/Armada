@@ -256,6 +256,26 @@ namespace Armada.Server
         public int? MaxEscalations { get; set; }
 
         /// <summary>
+        /// Recoveries one mission gets for model timeouts (R17-2.4). Must be in range [0, 10]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? MaxModelTimeoutRecoveries { get; set; }
+
+        /// <summary>
+        /// Recoveries one mission gets for process exits (R17-2.4). Must be in range [0, 10]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? MaxProcessExitRecoveries { get; set; }
+
+        /// <summary>
+        /// Recoveries one mission gets for Admiral restarts (R17-2.4). Must be in range [1, 20]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? MaxAdmiralRestartRecoveries { get; set; }
+
+        /// <summary>
+        /// Recoveries one mission gets for host losses (R17-2.4). Must be in range [0, 10]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? MaxHostLostRecoveries { get; set; }
+
+        /// <summary>
         /// When true, a transient failure on a captain whose endpoint circuit breaker is open escalates right away. Null leaves it unchanged.
         /// </summary>
         public bool? EscalateOnOpenEndpointBreaker { get; set; }

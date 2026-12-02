@@ -833,6 +833,10 @@ namespace Armada.Core.Database.Sqlite
             try { object v = reader["redispatch_attempts"]; if (v != DBNull.Value) mission.RedispatchAttempts = Convert.ToInt32(v); } catch { }
             try { object v = reader["output_repair_attempts"]; if (v != DBNull.Value) mission.OutputRepairAttempts = Convert.ToInt32(v); } catch { }
             try { object v = reader["noop_redispatch_attempts"]; if (v != DBNull.Value) mission.NoOpRedispatchAttempts = Convert.ToInt32(v); } catch { }
+            try { object v = reader["model_timeout_recoveries"]; if (v != DBNull.Value) mission.ModelTimeoutRecoveries = Convert.ToInt32(v); } catch { }
+            try { object v = reader["process_exit_recoveries"]; if (v != DBNull.Value) mission.ProcessExitRecoveries = Convert.ToInt32(v); } catch { }
+            try { object v = reader["admiral_restart_recoveries"]; if (v != DBNull.Value) mission.AdmiralRestartRecoveries = Convert.ToInt32(v); } catch { }
+            try { object v = reader["host_lost_recoveries"]; if (v != DBNull.Value) mission.HostLostRecoveries = Convert.ToInt32(v); } catch { }
             try { mission.IsRescue = reader["is_rescue"] != DBNull.Value && Convert.ToInt64(reader["is_rescue"]) == 1; } catch { }
             try { mission.IsEvaluation = reader["is_evaluation"] != DBNull.Value && Convert.ToInt64(reader["is_evaluation"]) == 1; } catch { }
             try { mission.WorkerEnvelope = Armada.Core.Services.WorkerEnvelopeRules.FromJson(NullableString(reader["worker_envelope_json"])); } catch { }

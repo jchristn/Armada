@@ -2559,7 +2559,8 @@ namespace Armada.Core.Database.Postgresql.Queries
                 Armada.Core.Database.PersonaLoginMatchersSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.PipelineStageCaptainTargetSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.VoyageCaptainAssignmentsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
-                Armada.Core.Database.UsageSnapshotLoginSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
+                Armada.Core.Database.UsageSnapshotLoginSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.RecoveryCauseAttemptsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
 
             };
         }

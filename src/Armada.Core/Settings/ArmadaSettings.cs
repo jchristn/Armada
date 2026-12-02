@@ -367,6 +367,66 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Recoveries one mission gets for model timeouts (a first-response timeout, a stall with no output, a transient provider timeout), before the recovery table escalates or fails it (R17-2.4).
+        /// Default 3; minimum 0; maximum 10.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
+        public int MaxModelTimeoutRecoveries
+        {
+            get => _MaxModelTimeoutRecoveries;
+            set
+            {
+                if (value < 0 || value > 10) throw new ArgumentOutOfRangeException(nameof(MaxModelTimeoutRecoveries), "Must be in range [0, 10].");
+                _MaxModelTimeoutRecoveries = value;
+            }
+        }
+
+        /// <summary>
+        /// Recoveries one mission gets for agent process exits or crashes without a result, before the recovery table escalates or fails it (R17-2.4).
+        /// Default 3; minimum 0; maximum 10.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
+        public int MaxProcessExitRecoveries
+        {
+            get => _MaxProcessExitRecoveries;
+            set
+            {
+                if (value < 0 || value > 10) throw new ArgumentOutOfRangeException(nameof(MaxProcessExitRecoveries), "Must be in range [0, 10].");
+                _MaxProcessExitRecoveries = value;
+            }
+        }
+
+        /// <summary>
+        /// Recoveries one mission gets for Admiral restarts that interrupt it. A restart never spends any other cause's allowance (R17-2.5), before the recovery table escalates or fails it (R17-2.4).
+        /// Default 5; minimum 1; maximum 20.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1 or above 20.</exception>
+        public int MaxAdmiralRestartRecoveries
+        {
+            get => _MaxAdmiralRestartRecoveries;
+            set
+            {
+                if (value < 1 || value > 20) throw new ArgumentOutOfRangeException(nameof(MaxAdmiralRestartRecoveries), "Must be in range [1, 20].");
+                _MaxAdmiralRestartRecoveries = value;
+            }
+        }
+
+        /// <summary>
+        /// Recoveries one mission gets for losses of the host (a Harbor) running it, before the recovery table escalates or fails it (R17-2.4).
+        /// Default 3; minimum 0; maximum 10.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
+        public int MaxHostLostRecoveries
+        {
+            get => _MaxHostLostRecoveries;
+            set
+            {
+                if (value < 0 || value > 10) throw new ArgumentOutOfRangeException(nameof(MaxHostLostRecoveries), "Must be in range [0, 10].");
+                _MaxHostLostRecoveries = value;
+            }
+        }
+
+        /// <summary>
         /// Maximum number of times a mission is automatically re-dispatched (to a fresh captain) after a
         /// detected no-op completion before it is failed and surfaced to the operator inbox. Set to 0 to
         /// fail immediately on the first no-op. Must be in range [0, 5].
@@ -1326,6 +1386,10 @@ namespace Armada.Core.Settings
         private int _PlanningSessionAbandonmentTimeoutMinutes = Constants.DefaultPlanningSessionAbandonmentTimeoutMinutes;
         private int _MaxLandingRetries = 3;
         private int _MaxNoOpRedispatchAttempts = 1;
+        private int _MaxModelTimeoutRecoveries = 3;
+        private int _MaxProcessExitRecoveries = 3;
+        private int _MaxAdmiralRestartRecoveries = 5;
+        private int _MaxHostLostRecoveries = 3;
         private int _MaxIdenticalProvisionFailures = 8;
         private int _MaxOutputRepairAttempts = 1;
         private int _MaxMissionRecoveryAttempts = 2;

@@ -6,6 +6,13 @@ All notable changes to Armada are documented in this file.
 
 ## 1.7.0 (in progress on `feature/v1.7.0`)
 
+### Added
+
+- **Recovery allowance per cause.** `MaxModelTimeoutRecoveries` (default 3), `MaxProcessExitRecoveries` (3),
+  `MaxAdmiralRestartRecoveries` (5) and `MaxHostLostRecoveries` (3) sit beside `MaxNoOpRedispatchAttempts`, and each
+  mission counts its recoveries per cause (migration 151). `PUT /api/v1/settings` refuses an out-of-range value with
+  `400`. See docs/RECOVERY.md.
+
 ### Removed
 
 - **MySQL and SQL Server.** Armada now runs on SQLite or PostgreSQL only. The two removed providers were about 64k lines,

@@ -580,6 +580,10 @@ dashboard Settings page under Reliability and Routing. They apply live. The two 
 | `UnclassifiedResumeLimit` | 1 | 0 to 3 | In-place resumes after an `Unclassified` exit (non-zero, no recognized provider error) before the mission escalates. Never more than `MaxRecoveryAttempts` |
 | `JudgeReworkRounds` | 2 | 1 to 5 | Automatic Judge rework rounds for one Worker slice before Armada tries another Worker captain and then stops |
 | `MaxEscalations` | 2 | 0 to 5 | Hops one mission may take up its persona's escalation ladder, or to a strictly higher tier without a ladder. 0 turns automatic escalation off |
+| `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Recoveries for model timeouts (first-response timeout, a stall with no output, a transient provider timeout) before the stage escalates or fails. Out of range is refused with `400` |
+| `MaxProcessExitRecoveries` | 3 | 0 to 10 | Recoveries for agent process exits or crashes without a result. Out of range is refused with `400` |
+| `MaxAdmiralRestartRecoveries` | 5 | 1 to 20 | Recoveries for Admiral restarts that interrupt a stage or its landing. A restart never spends another cause's allowance. Out of range is refused with `400` |
+| `MaxHostLostRecoveries` | 3 | 0 to 10 | Recoveries for losing the Harbor that runs a stage. Out of range is refused with `400` |
 | `EscalateOnOpenEndpointBreaker` | false | | Escalates a transient failure at once when the captain's endpoint circuit breaker is open, instead of riding out the outage on resumes |
 | `TimeoutScaleReferenceTokensPerSecond` | 30 | 0 to 1000 | Reference speed for scaling the timeouts of slow models; see [Per-model timeouts](#per-model-timeouts-and-endpoint-concurrency). 0 turns scaling off |
 | `PromptVariantCompactMaxContextTokens` | 32768 | 0 to 2097152 | Served context at or below which a mission gets the Compact prompt when nothing else picks a variant. 0 turns the automatic choice off |

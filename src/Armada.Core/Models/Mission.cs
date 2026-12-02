@@ -158,6 +158,30 @@ namespace Armada.Core.Models
         public int NoOpRedispatchAttempts { get; set; } = 0;
 
         /// <summary>
+        /// Recoveries spent on model timeouts (a first-response timeout, a stall with no output, a transient provider timeout) (R17-2.4), bounded by <c>ArmadaSettings.MaxModelTimeoutRecoveries</c> and counted apart from
+        /// every other cause.
+        /// </summary>
+        public int ModelTimeoutRecoveries { get; set; } = 0;
+
+        /// <summary>
+        /// Recoveries spent on agent process exits or crashes without a result (R17-2.4), bounded by <c>ArmadaSettings.MaxProcessExitRecoveries</c> and counted apart from
+        /// every other cause.
+        /// </summary>
+        public int ProcessExitRecoveries { get; set; } = 0;
+
+        /// <summary>
+        /// Recoveries spent on Admiral restarts that interrupted the stage or its landing (R17-2.4), bounded by <c>ArmadaSettings.MaxAdmiralRestartRecoveries</c> and counted apart from
+        /// every other cause.
+        /// </summary>
+        public int AdmiralRestartRecoveries { get; set; } = 0;
+
+        /// <summary>
+        /// Recoveries spent on losses of the host (a Harbor) running the stage (R17-2.4), bounded by <c>ArmadaSettings.MaxHostLostRecoveries</c> and counted apart from
+        /// every other cause.
+        /// </summary>
+        public int HostLostRecoveries { get; set; } = 0;
+
+        /// <summary>
         /// True for a mission that autonomous recovery dispatched to rescue a failed one. A rescue's failure is handled by
         /// the incident that dispatched it and never opens a rescue of its own, even after that incident or the original
         /// mission is purged.

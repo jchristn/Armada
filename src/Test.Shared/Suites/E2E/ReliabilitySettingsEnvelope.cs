@@ -34,6 +34,26 @@ namespace Test.Shared.Suites.E2E
         /// <summary>Maximum escalations.</summary>
         public int? MaxEscalations { get; set; }
 
+        /// <summary>
+        /// MaxModelTimeoutRecoveries.
+        /// </summary>
+        public int? MaxModelTimeoutRecoveries { get; set; }
+
+        /// <summary>
+        /// MaxProcessExitRecoveries.
+        /// </summary>
+        public int? MaxProcessExitRecoveries { get; set; }
+
+        /// <summary>
+        /// MaxAdmiralRestartRecoveries.
+        /// </summary>
+        public int? MaxAdmiralRestartRecoveries { get; set; }
+
+        /// <summary>
+        /// MaxHostLostRecoveries.
+        /// </summary>
+        public int? MaxHostLostRecoveries { get; set; }
+
         /// <summary>Escalate on an open endpoint breaker.</summary>
         public bool? EscalateOnOpenEndpointBreaker { get; set; }
 

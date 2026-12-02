@@ -87,6 +87,51 @@ namespace Test.Shared.Suites.E2E
                 },
                 tags: new List<string> { TestTags.Positive, TestTags.EndToEnd }));
 
+            cases.Add(new TestCaseDescriptor(
+                suiteId: SuiteId,
+                caseId: "recovery_allowance_per_cause",
+                displayName: "R17-2.4: GET returns the per-cause recovery allowances; PUT refuses out-of-range values whole and persists valid ones",
+                executeAsync: async (CancellationToken ct) =>
+                {
+                    string dataDir = TestTemp.NewDirectory("recovery_allowance_settings");
+                    DatabaseSettings db = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dataDir, "armada.db") };
+                    using (InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDir, db).ConfigureAwait(false))
+                    {
+                        HttpResponseMessage get = await server.Client.GetAsync("/api/v1/settings", ct).ConfigureAwait(false);
+                        AssertStatusCode(HttpStatusCode.OK, get, "GET settings");
+                        ReliabilitySettingsEnvelope before = await JsonHelper.DeserializeAsync<ReliabilitySettingsEnvelope>(get).ConfigureAwait(false);
+                        AssertEqual((int?)3, before.MaxModelTimeoutRecoveries, "model timeout default");
+                        AssertEqual((int?)3, before.MaxProcessExitRecoveries, "process exit default");
+                        AssertEqual((int?)5, before.MaxAdmiralRestartRecoveries, "Admiral restart default");
+                        AssertEqual((int?)3, before.MaxHostLostRecoveries, "host lost default");
+
+                        using (HttpResponseMessage bad = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { MaxModelTimeoutRecoveries = 4, MaxAdmiralRestartRecoveries = 0 }), ct).ConfigureAwait(false))
+                            AssertStatusCode(HttpStatusCode.BadRequest, bad, "restart allowance below 1");
+                        AssertEqual(3, server.Settings.MaxModelTimeoutRecoveries, "refused PUT changes nothing");
+                        using (HttpResponseMessage badHost = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { MaxHostLostRecoveries = 11 }), ct).ConfigureAwait(false))
+                            AssertStatusCode(HttpStatusCode.BadRequest, badHost, "host allowance above 10");
+
+                        HttpResponseMessage put = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new
+                        {
+                            MaxModelTimeoutRecoveries = 4,
+                            MaxProcessExitRecoveries = 0,
+                            MaxAdmiralRestartRecoveries = 7,
+                            MaxHostLostRecoveries = 2
+                        }), ct).ConfigureAwait(false);
+                        AssertStatusCode(HttpStatusCode.OK, put, "PUT settings");
+                        ReliabilitySettingsEnvelope after = await JsonHelper.DeserializeAsync<ReliabilitySettingsEnvelope>(put).ConfigureAwait(false);
+                        AssertEqual((int?)4, after.MaxModelTimeoutRecoveries, "model timeout updated");
+                        AssertEqual((int?)0, after.MaxProcessExitRecoveries, "process exit updated");
+                        AssertEqual((int?)7, after.MaxAdmiralRestartRecoveries, "Admiral restart updated");
+                        AssertEqual(2, server.Settings.MaxHostLostRecoveries, "applied live");
+
+                        ArmadaSettings reloaded = await ArmadaSettings.LoadAsync(Path.Combine(dataDir, "settings.json")).ConfigureAwait(false);
+                        AssertEqual(7, reloaded.MaxAdmiralRestartRecoveries, "persisted restart allowance");
+                        AssertEqual(0, reloaded.MaxProcessExitRecoveries, "persisted process exit allowance");
+                    }
+                },
+                tags: new List<string> { TestTags.Positive, TestTags.EndToEnd }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Reliability Settings API", cases: cases);
         }
     }

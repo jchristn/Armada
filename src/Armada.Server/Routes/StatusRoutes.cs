@@ -682,6 +682,14 @@ namespace Armada.Server.Routes
                     rangeError = "PromptVariantCompactMaxContextTokens must be between 0 and 2097152.";
                 else if (body.PromptVariantLeanMaxContextTokens.HasValue && (body.PromptVariantLeanMaxContextTokens.Value < 0 || body.PromptVariantLeanMaxContextTokens.Value > 2097152))
                     rangeError = "PromptVariantLeanMaxContextTokens must be between 0 and 2097152.";
+                else if (body.MaxModelTimeoutRecoveries.HasValue && (body.MaxModelTimeoutRecoveries.Value < 0 || body.MaxModelTimeoutRecoveries.Value > 10))
+                    rangeError = "MaxModelTimeoutRecoveries must be between 0 and 10.";
+                else if (body.MaxProcessExitRecoveries.HasValue && (body.MaxProcessExitRecoveries.Value < 0 || body.MaxProcessExitRecoveries.Value > 10))
+                    rangeError = "MaxProcessExitRecoveries must be between 0 and 10.";
+                else if (body.MaxAdmiralRestartRecoveries.HasValue && (body.MaxAdmiralRestartRecoveries.Value < 1 || body.MaxAdmiralRestartRecoveries.Value > 20))
+                    rangeError = "MaxAdmiralRestartRecoveries must be between 1 and 20.";
+                else if (body.MaxHostLostRecoveries.HasValue && (body.MaxHostLostRecoveries.Value < 0 || body.MaxHostLostRecoveries.Value > 10))
+                    rangeError = "MaxHostLostRecoveries must be between 0 and 10.";
                 if (rangeError != null)
                 {
                     req.Http.Response.StatusCode = 400;
@@ -759,6 +767,10 @@ namespace Armada.Server.Routes
                 if (body.UnclassifiedResumeLimit.HasValue) _settings.UnclassifiedResumeLimit = body.UnclassifiedResumeLimit.Value;
                 if (body.JudgeReworkRounds.HasValue) _settings.JudgeReworkRounds = body.JudgeReworkRounds.Value;
                 if (body.MaxEscalations.HasValue) _settings.MaxEscalations = body.MaxEscalations.Value;
+                if (body.MaxModelTimeoutRecoveries.HasValue) _settings.MaxModelTimeoutRecoveries = body.MaxModelTimeoutRecoveries.Value;
+                if (body.MaxProcessExitRecoveries.HasValue) _settings.MaxProcessExitRecoveries = body.MaxProcessExitRecoveries.Value;
+                if (body.MaxAdmiralRestartRecoveries.HasValue) _settings.MaxAdmiralRestartRecoveries = body.MaxAdmiralRestartRecoveries.Value;
+                if (body.MaxHostLostRecoveries.HasValue) _settings.MaxHostLostRecoveries = body.MaxHostLostRecoveries.Value;
                 if (body.EscalateOnOpenEndpointBreaker.HasValue) _settings.EscalateOnOpenEndpointBreaker = body.EscalateOnOpenEndpointBreaker.Value;
                 if (body.RoutingData != null) _settings.RoutingData = body.RoutingData;
                 if (body.RuntimeLogins != null)
@@ -1048,6 +1060,10 @@ namespace Armada.Server.Routes
                 UnclassifiedResumeLimit = _settings.UnclassifiedResumeLimit,
                 JudgeReworkRounds = _settings.JudgeReworkRounds,
                 MaxEscalations = _settings.MaxEscalations,
+                MaxModelTimeoutRecoveries = _settings.MaxModelTimeoutRecoveries,
+                MaxProcessExitRecoveries = _settings.MaxProcessExitRecoveries,
+                MaxAdmiralRestartRecoveries = _settings.MaxAdmiralRestartRecoveries,
+                MaxHostLostRecoveries = _settings.MaxHostLostRecoveries,
                 EscalateOnOpenEndpointBreaker = _settings.EscalateOnOpenEndpointBreaker,
                 RoutingData = _settings.RoutingData,
                 RuntimeLogins = _settings.RuntimeLogins,
