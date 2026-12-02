@@ -354,6 +354,10 @@ def cmd_run(args):
         todo = [c for c in todo if any(part in c["id"] for part in args.only.split(","))]
     inflight = state.setdefault("inflight", {})
     todo = [c for c in todo if c["id"] not in inflight]
+    if args.defer:
+        # Cells that queue on one slow captain go last, so they do not hold every slot while other captains sit idle.
+        deferred = args.defer.split(",")
+        todo = sorted(todo, key=lambda c: any(part in c["id"] for part in deferred))
     log("%d cell(s) to run, %d in flight, %d done; concurrency %d" % (len(todo), len(inflight), len(state["results"]), args.concurrency))
     timeout_s = args.timeout_min * 60
     while todo or inflight:
@@ -507,6 +511,7 @@ def main():
     parser.add_argument("--review-grace-min", type=int, default=10, help="a voyage held for review with nothing running this long is ended")
     parser.add_argument("--poll", type=int, default=20)
     parser.add_argument("--only", help="comma-separated substrings; run only matching cells")
+    parser.add_argument("--defer", help="comma-separated substrings; run matching cells after all others")
     parser.add_argument("--keep-repo", action="store_true", help="cleanup: keep the GitHub repository")
     args = parser.parse_args()
     return {"setup": cmd_setup, "run": cmd_run, "report": cmd_report, "cleanup": cmd_cleanup}[args.command](args)
