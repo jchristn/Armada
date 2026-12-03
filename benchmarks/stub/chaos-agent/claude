@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Stub Claude Code CLI for the restart chaos run (R17-8.3): no model, no network, but real work.
+
+benchmarks/chaos/run-chaos.py puts this directory first on the chaos Admiral's PATH. A launch reads its prompt (stdin)
+and the dock's CLAUDE.md, answers by persona, and prints stream-json the way `claude --print --output-format
+stream-json` does:
+
+- Architect: a contract version 4 plan with two disjoint slices (CHAOS-SLICE-A owns slices/a.md, CHAOS-SLICE-B owns
+  slices/b.md) and an integration slice.
+- Judge: a PASS verdict that covers every required lens.
+- Anything else (Worker): writes one file and commits it in the dock, so the stage produces work to land. A slice
+  Worker writes the file its slice owns.
+
+ARMADA_CHAOS_STUB_SECONDS (default 3) is how long a launch takes. Standard library only.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import uuid
+
+
+def emit(event):
+    sys.stdout.write(json.dumps(event) + "\n")
+    sys.stdout.flush()
+
+
+def criterion(cid):
+    return {"id": cid, "requirementIds": ["REQ-1"], "decisionIndexes": [1], "scenario": "Read the file the slice writes",
+            "expected": "It holds the slice's text", "verification": "git --version",
+            "negativeCasesNotApplicableReason": "Static file content; no execution path."}
+
+
+def slice_mission(title, description, kind, waits, owned, cid):
+    return {"title": title, "description": description, "kind": kind, "waitForOtherMissions": waits, "ownedPaths": owned,
+            "readsPaths": [], "validationCommands": ["git --version"], "acceptanceCriteria": [criterion(cid)]}
+
+
+def plan():
+    body = {"contractVersion": 4, "requirements": ["REQ-1"], "decisions": ["Each slice writes only the file it owns."],
+            "missions": [
+                slice_mission("Slice A", "CHAOS-SLICE-A Write slices/a.md.", "implementation", False, ["slices/a.md"], "AC-1"),
+                slice_mission("Slice B", "CHAOS-SLICE-B Write slices/b.md.", "implementation", False, ["slices/b.md"], "AC-2"),
+                slice_mission("Integration", "Integrate the chaos slices.", "integration", True, [], "AC-INT"),
+            ]}
+    return "```armada-plan\n" + json.dumps(body) + "\n```"
+
+
+def judge(text_in):
+    target = "README.md"
+    for key in ("A", "B"):
+        if "CHAOS-SLICE-" + key in text_in:
+            target = "slices/%s.md" % key.lower()
+    text = ""
+    for lens in ("Correctness", "Blast Radius", "Source Fidelity"):
+        text += "## %s\nInspected `%s` and ran `git --version` (exit 0); the change does what the slice asks.\n" % (lens, target)
+    return text + "## Verdict\nThe criterion is met.\n[ARMADA:VERDICT] PASS"
+
+
+def git(args):
+    subprocess.run(["git"] + args, cwd=os.getcwd(), capture_output=True, text=True)
+
+
+def work(text):
+    path = "chaos/%s.md" % uuid.uuid4().hex[:12]
+    for key in ("A", "B"):
+        if "CHAOS-SLICE-" + key in text:
+            path = "slices/%s.md" % key.lower()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write("chaos work %s\n" % uuid.uuid4().hex)
+    git(["add", path])
+    git(["-c", "user.name=chaos", "-c", "user.email=chaos@example.invalid", "commit", "-q", "-m", "Chaos stub: write " + path])
+    return "Wrote %s.\n[ARMADA:RESULT] COMPLETE" % path
+
+
+def main():
+    if "--version" in sys.argv[1:]:
+        print("2.0.0 (Claude Code)")
+        return 0
+    prompt = sys.stdin.read() if not sys.stdin.isatty() else ""
+    instructions = ""
+    if os.path.exists("CLAUDE.md"):
+        with open("CLAUDE.md", "r", encoding="utf-8", errors="replace") as handle:
+            instructions = handle.read()
+    text = prompt + "\n" + instructions + "\n" + " ".join(sys.argv[1:])
+    session = str(uuid.uuid4())
+    emit({"type": "system", "subtype": "init", "session_id": session, "model": "chaos-stub", "tools": []})
+    time.sleep(max(0.0, float(os.environ.get("ARMADA_CHAOS_STUB_SECONDS", "3"))))
+    if "You are an Armada architect agent" in text:
+        result = plan()
+    elif "You are an Armada judge agent" in text:
+        result = judge(text)
+    else:
+        result = work(text)
+    emit({"type": "assistant", "session_id": session, "message": {"role": "assistant", "content": [{"type": "text", "text": result}]}})
+    emit({"type": "result", "subtype": "success", "is_error": False, "session_id": session, "result": result,
+          "duration_ms": 1000, "num_turns": 1, "total_cost_usd": 0, "usage": {"input_tokens": 1, "output_tokens": 1}})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
