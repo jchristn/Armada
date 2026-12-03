@@ -58,6 +58,19 @@ namespace Armada.Core.Services
 
         #region Internal-Members
 
+        /// <summary>
+        /// Attempts <see cref="PushVerifiedCommitAsync"/> makes while the target can still fast-forward to the verified
+        /// commit. Default 3; at least 1.
+        /// </summary>
+        internal int PushAttempts
+        {
+            get { return _PushAttempts; }
+            set { _PushAttempts = value < 1 ? 1 : value; }
+        }
+
+        /// <summary>Wait between push attempts. Default 5 seconds; tests set it to zero.</summary>
+        internal TimeSpan PushRetryDelay { get; set; } = TimeSpan.FromSeconds(5);
+
         /// <summary>git and gh process execution (R17-3.2).</summary>
         internal GitProcessRunner Processes { get; }
 
@@ -107,6 +120,7 @@ namespace Armada.Core.Services
 
         private const string _HeadsRefPrefix = "refs/heads/";
         private string _Header = "[GitService] ";
+        private int _PushAttempts = 3;
         private string _GhExecutable = "gh";
         private LoggingModule _Logging;
         private IHostCommandExecutor? _Commands = null;
@@ -179,7 +193,31 @@ namespace Armada.Core.Services
             if (await GetHeadCommitHashAsync(worktreePath, token).ConfigureAwait(false) != commitHash)
                 throw new InvalidOperationException("The verified landing commit changed before push; rerun verification.");
             // An ordinary push refuses a concurrently advanced, divergent target. No force push and no new merge.
-            await Processes.RunGitAsync(worktreePath, token, "push", "origin", commitHash + ":refs/heads/" + targetBranch).ConfigureAwait(false);
+            // A refusal for any other reason (a remote that failed the update, a dropped connection) is retried while the
+            // remote target can still fast-forward to the commit; the remote's state decides, never git's message text.
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    await Processes.RunGitAsync(worktreePath, token, "push", "origin", commitHash + ":refs/heads/" + targetBranch).ConfigureAwait(false);
+                    return;
+                }
+                catch (GitCommandException)
+                {
+                    bool? remote = await ReadPushTargetStateAsync(worktreePath, commitHash, targetBranch, token).ConfigureAwait(false);
+                    if (remote == true)
+                    {
+                        _Logging.Info(_Header + "push of " + commitHash + " to " + targetBranch + " reported a failure, but the remote already holds it");
+                        return;
+                    }
+
+                    if (remote == false || attempt >= _PushAttempts) throw;
+                    _Logging.Warn(_Header + "push of " + commitHash + " to " + targetBranch + " failed (attempt " + attempt + " of " + _PushAttempts
+                        + "); the target can still fast-forward, retrying");
+                }
+
+                if (PushRetryDelay > TimeSpan.Zero) await Task.Delay(PushRetryDelay, token).ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc />
@@ -945,6 +983,22 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // True when the remote target already holds the commit, false when it moved to history the commit does not
+        // descend from (a retry would be refused again), null when it can still fast-forward or could not be read.
+        private async Task<bool?> ReadPushTargetStateAsync(string worktreePath, string commitHash, string targetBranch, CancellationToken token)
+        {
+            GitProcessResult fetched = await Processes.ExecuteProcessAsync(worktreePath, "git", token,
+                "fetch", "--no-tags", "origin", "refs/heads/" + targetBranch).ConfigureAwait(false);
+            if (!fetched.Succeeded) return null;
+            GitProcessResult head = await Processes.ExecuteProcessAsync(worktreePath, "git", token, "rev-parse", "FETCH_HEAD").ConfigureAwait(false);
+            if (!head.Succeeded) return null;
+            string remoteHead = head.StandardOutput.Trim();
+            if (String.Equals(remoteHead, commitHash, StringComparison.OrdinalIgnoreCase)) return true;
+            bool? fastForward = await IsAncestorAsync(worktreePath, remoteHead, commitHash, token).ConfigureAwait(false);
+            return fastForward == false ? false : null;
+        }
+
 
         internal static string LocalBranchName(string refName)
         {

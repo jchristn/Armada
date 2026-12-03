@@ -16,8 +16,8 @@ All notable changes to Armada are documented in this file.
   `get_mission_attempts`, the WebSocket attempt events and black box records.
 - **Stage time: first-response timeout, stage budget and overrun action.** A pipeline stage, persona, captain, model
   endpoint (first response only) or the server can set `FirstResponseTimeoutMs`, `StageBudgetMinutes` and
-  `OverrunAction`; the first level that sets one wins (migration 152). The budget counts run time across relaunches but
-  not waits. On overrun the default `RerouteThenEscalate` moves the stage to another eligible captain in the same dock,
+  `OverrunAction`; the first level that sets one wins (migration 152). The budget counts run time across relaunches on
+  one captain but not waits, and a reroute or escalation for time gives the next captain the full budget. On overrun the default `RerouteThenEscalate` moves the stage to another eligible captain in the same dock,
   else escalates one tier, else holds it `Blocked` for a person; `WarnOnly` and `Fail` are the alternatives. Unset
   settings behave as 1.6.0. New events `mission.stage_over_budget`, `mission.stage_rerouted` and
   `mission.stage_escalated_for_time`, new settings `FirstResponseTimeoutsPerOverrun` and
@@ -96,6 +96,10 @@ All notable changes to Armada are documented in this file.
 
 ### Fixed
 
+- **A push the remote fails is retried.** `MergeAndPush` publishing made one attempt, so a push GitHub refused with a
+  bare `(failed)` held the work as LandingFailed. A failed push now reads the remote target: if it already holds the
+  commit the landing succeeded; if the target can still fast-forward to it the push is tried again (3 attempts, 5
+  seconds apart); only a target that moved to other history fails at once.
 - **`.armada/` never reaches a commit or a landing.** Everything Armada writes into a dock (handoff files, stage
   artifacts, repository context, playbooks) is git-excluded as one directory and counts as scratch, so it cannot be
   committed as work or block a landing.

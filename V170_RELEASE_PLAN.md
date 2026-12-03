@@ -803,6 +803,24 @@ call and one glance. Decision D4: every surface.
 - [ ] **R17-8.4** G2 and G5: run the release matrix on a temporary private repository; write
   `benchmarks/e2e/reports/{yyyyMMdd}-v170-release-matrix.md` (and `.html`) with the grid, events and timings; delete the
   repository and vessels afterwards.
+  First run (2026-12-03, 21:57 to 22:55 UTC, on the battery-thrash Admiral while the thrash ran, captains shared):
+  22/25 Pass; G2 and G5 FAIL. Found and fixed, then a second run is due:
+  (1) H-Claude existing-cancel-bug: GitHub refused the final push with a bare `(failed)` and `MergeAndPush` never
+  retried it (one attempt, LandingFailed kind Infra, which only a dirty-checkout deferral retries). `PushVerifiedCommitAsync`
+  now reads the remote target after a failed push: already there is success, still fast-forwardable is retried (3
+  attempts, 5 s apart), moved to other history fails at once; no git message text is read. Test:
+  `Services.LandingVerification` `push_retried_after_remote_failure`, `push_failure_final_after_attempts`.
+  (2) X-ClaudeJudge fresh-ttlcache and existing-cancel-bug: Qwen used the 20-minute Worker budget, the stage was
+  rerouted to GLM, Kimi and Claude, and each was over budget at its first health check 6 to 12 seconds after it
+  started, because the stage clock carried the 20 minutes across reroutes; with no captain left the stage was held.
+  A reroute or escalation for time now starts the next captain with the full budget (D13). Test:
+  `Services.StageOverrun` `reroute_keeps_branch` (a second health pass does not reroute again).
+  (3) The report's Test Engineer prompt gate matched persona `TestEngineer`, but stage missions carry `Test Engineer`,
+  so it counted 0 stages; fixed in `run-e2e.py`. The corrected median is 10,886 estimated tokens against the 10,000
+  target: the 20 API-captain stages carry 4,200 tokens of tool schemas each (instructions alone: 6,915). Whether G5
+  counts tool schemas is a decision for Joel.
+  (4) H-Claude existing-discounts took 10.8 minutes (G5 limit 10) while sharing captains with the thrash; it is rerun
+  alone.
 - [x] **R17-8.5** G6: record final line counts, interface sizes, hook count and reflection count against R17-0.3.
   Evidence: Validation log rows of 2026-12-03 at `428079850`. Every file is under 1,500 lines (largest AgentLifecycleHandler
   1,465); no git interface has more than 16 members (`IGitService` declares none and joins the four, 54 in all, as
@@ -903,6 +921,7 @@ call and one glance. Decision D4: every surface.
 | D10 | 2026-12-02 | Local data cleanup | All of `benchmarks/.run` removed and the local test Admiral stopped (R17-0.4). |
 | D11 | 2026-12-02 | Default `MaxParallelSlices` | 2, falling back to 1 if the release matrix (G2) fails with it (R17-5.15). |
 | D12 | 2026-12-02 | Commits and live runs for this plan | Commit locally per item; run everything including the GitHub release matrix and model spend, but never push. Work sequentially, no multi-agent workflow. |
+| D13 | 2026-12-03 | Stage budget after a reroute or escalation for time | Made by the agent from the first release matrix, for Joel to confirm: the next captain starts with the full budget. With the clock carried over, a stage that used its budget was over budget on every next captain within seconds, so `RerouteThenEscalate` could not give another captain a chance (D2). Relaunches on the same captain still share one budget, and the number of reroutes is bounded by the eligible captains. |
 
 ## Validation log
 
@@ -924,5 +943,7 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `41239da83` | R17-8.3 G4 restart chaos | 6/6 scenarios pass (four landing modes, first-response burst, parallel slices); 0 stages failed |
 | 2026-12-03 | `3f37f34ac` | R17-8.6 G7 upgrade from v1.6.0 | SQLite PASS, PostgreSQL PASS: 33 rows compared field by field, none lost or changed; both old pipelines run under 1.7.0 |
 | 2026-12-03 | `8feb62320` | R17-8.1 G1 local parts | Dashboard tsc clean, Vitest 2,318/2,318; VS Code typecheck, lint clean, 287/287 |
+| 2026-12-03 | `332a771ba` | R17-8.4 release matrix, first run | 22/25 Pass; G2 FAIL (19/20; X-ClaudeJudge 3/5), G5 FAIL (H-Claude discounts 10.8 min, TE median 10,886); causes and fixes in R17-8.4 |
+| 2026-12-03 | R17-8.4 fixes | `--suites Services.LandingVerification,Services.StageOverrun,Services.RecoveryDecisionTable,Services.VoyageBlockers,Database.StageTimeSettingsUpgrade,Services.LandingPaths,Services.SourceGuards` | 97/97 |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |

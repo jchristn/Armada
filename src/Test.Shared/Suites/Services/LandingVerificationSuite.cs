@@ -209,6 +209,42 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(newer, repos.OriginHead("main"));
                 AssertTrue(await git.BranchExistsAsync(repos.VesselRepo, "feature/stale"), "Source work remains recoverable.");
             }));
+            cases.Add(CaseAsync("push_retried_after_remote_failure", "A push the remote fails once is retried while the target can still fast-forward", async () =>
+            {
+                MergeQueueRepoSet repos = MergeQueueRepoSet.Create();
+                repos.PushBranch("feature/flaky", "flaky.txt", "flaky\n");
+                string hook = Path.Combine(repos.Origin, "hooks", "pre-receive");
+                File.WriteAllText(hook, "#!/bin/sh\nif [ ! -f \"$GIT_DIR/failed-once\" ]; then touch \"$GIT_DIR/failed-once\"; exit 1; fi\nexit 0\n");
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                GitService git = new(Logging());
+                git.PushRetryDelay = TimeSpan.Zero;
+                string dock = TestTemp.NewDirectory("flaky_dock") + "_worktree";
+                await git.CreateWorktreeAsync(repos.VesselRepo, dock, "feature/flaky");
+                string sha = (await git.GetHeadCommitHashAsync(dock))!;
+                await git.PushVerifiedCommitAsync(dock, sha, "main");
+                AssertTrue(File.Exists(Path.Combine(repos.Origin, "failed-once")), "The remote refused the first push.");
+                AssertEqual(sha, repos.OriginHead("main"));
+            }));
+            cases.Add(CaseAsync("push_failure_final_after_attempts", "A remote that keeps failing a fast-forward push fails the landing after the set attempts", async () =>
+            {
+                MergeQueueRepoSet repos = MergeQueueRepoSet.Create();
+                repos.PushBranch("feature/refused", "refused.txt", "refused\n");
+                string hook = Path.Combine(repos.Origin, "hooks", "pre-receive");
+                File.WriteAllText(hook, "#!/bin/sh\necho x >> \"$GIT_DIR/refusals\"\nexit 1\n");
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                string before = repos.OriginHead("main");
+                GitService git = new(Logging());
+                git.PushRetryDelay = TimeSpan.Zero;
+                git.PushAttempts = 2;
+                string dock = TestTemp.NewDirectory("refused_dock") + "_worktree";
+                await git.CreateWorktreeAsync(repos.VesselRepo, dock, "feature/refused");
+                string sha = (await git.GetHeadCommitHashAsync(dock))!;
+                bool failed = false;
+                try { await git.PushVerifiedCommitAsync(dock, sha, "main"); } catch (GitCommandException) { failed = true; }
+                AssertTrue(failed);
+                AssertEqual(2, File.ReadAllLines(Path.Combine(repos.Origin, "refusals")).Length);
+                AssertEqual(before, repos.OriginHead("main"));
+            }));
             return new TestSuiteDescriptor(suiteId: "Services.LandingVerification", displayName: "Final Landing Verification", cases: cases);
         }
         private static LoggingModule Logging() { LoggingModule logging = new(); logging.Settings.EnableConsole = false; return logging; }

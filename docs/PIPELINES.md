@@ -386,7 +386,8 @@ Approving a stage whose handoff then fails (for example an Architect whose outpu
 A stage can carry a first-response timeout and a stage budget (1.7.0), resolved narrowest first by `StageTimeResolver`:
 pipeline stage, persona, captain, model endpoint (first response only), server. The stage's own values are copied onto
 its mission when the voyage is created, so later pipeline edits do not change a running voyage. The budget clock counts
-only Assigned, InProgress, Testing and Verifying, across relaunches, and the health loop checks it. On an overrun the
+only Assigned, InProgress, Testing and Verifying, across relaunches on one captain, and the health loop checks it; a
+reroute or escalation for time gives the next captain the full budget. On an overrun the
 `OverrunAction` applies: `RerouteThenEscalate` moves the stage to another eligible captain on its branch, then
 escalates, then holds it for a person with an *Over budget* blocker; `WarnOnly` records and notifies; `Fail` fails the
 stage. Unset everywhere, a stage waits as in 1.6.0. Set them in the pipeline stage editor (dashboard, TUI), with

@@ -59,7 +59,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, mission.StageReroutes);
                 AssertEqual(before.BranchName, mission.BranchName, "the next captain continues on the same branch");
                 AssertContains("Its committed work is on this branch", MissionNotes.Get(mission, MissionNoteKindEnum.Resume) ?? "");
-                AssertTrue(mission.StageElapsedMs >= TimeSpan.FromMinutes(25).TotalMilliseconds, "time already spent still counts");
+                AssertTrue(mission.StageElapsed(DateTime.UtcNow) < TimeSpan.FromMinutes(1), "the next captain starts with the stage's full budget");
                 List<MissionCaptainExclusion> excluded = await testDb.Driver.Missions.ReadCaptainExclusionsAsync(mission.Id).ConfigureAwait(false);
                 AssertEqual(1, excluded.Count);
                 AssertEqual(fixture.Captain.Id, excluded[0].CaptainId, "the slow captain is excluded from this stage");
@@ -71,7 +71,15 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(StageTimeSourceEnum.Stage, payload.StageBudgetSource, "the event names the level the budget came from");
                 AssertEqual(fixture.Captain.Id, payload.FromCaptainId);
                 AssertEqual(alternative.Name, payload.ToCaptainName);
+                AssertTrue(payload.ElapsedMinutes >= 25, "the event records the time the slow captain used");
                 AssertTrue(await HasEventAsync(testDb.Driver, mission.Id, "mission.stage_over_budget").ConfigureAwait(false), "the overrun itself is recorded");
+
+                // 1.7.0 matrix: with the clock carried over, every captain the stage moved to was over budget at its first
+                // health check, and the stage ran out of captains in seconds.
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                Mission next = (await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!;
+                AssertEqual(1, next.StageReroutes, "the next captain is not rerouted the moment it starts");
+                AssertTrue(next.Status != MissionStatusEnum.Blocked, "the stage is not held while the next captain has its budget");
             }));
 
             cases.Add(CaseAsync("reroute_excludes_slow_captain_from_routing", "After a reroute the router never offers the stage to the captain it was taken from", TestTags.Reliability, async () =>

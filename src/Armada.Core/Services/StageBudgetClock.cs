@@ -6,8 +6,9 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// The stage budget clock (R17-4.4). A stage's elapsed time counts while it runs (Assigned, InProgress, Testing,
-    /// Verifying), across relaunches, reroutes and escalations of the same stage, and never while it waits Pending for
-    /// capacity or sits in Review for a person. Applied by the checked transition, so every status change keeps it.
+    /// Verifying), across relaunches of the same stage on its captain, and never while it waits Pending for capacity or
+    /// sits in Review for a person. A reroute or escalation for time starts the next captain with the full budget.
+    /// Applied by the checked transition, so every status change keeps it.
     /// </summary>
     public static class StageBudgetClock
     {

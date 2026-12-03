@@ -224,6 +224,8 @@ namespace Armada.Core.Services
                 + verdict.Reason + ". Its committed work is on this branch; continue from it rather than starting over.");
             mission.StageReroutes++;
             mission.FirstResponseTimeouts = 0;
+            int elapsedMinutes = ElapsedMinutes(mission, now);
+            StartFreshBudget(mission);
             if (String.Equals(mission.RequestedCaptainId, captain.Id, StringComparison.Ordinal)) mission.RequestedCaptainId = null;
             string? dockId = mission.DockId;
             mission.CaptainId = null;
@@ -245,7 +247,7 @@ namespace Armada.Core.Services
             await ReclaimAsync(captain, mission, dockId, token).ConfigureAwait(false);
             await _Captains.ReleaseAsync(captain, token).ConfigureAwait(false);
             _Logging.Warn(_Header + "mission " + mission.Id + " rerouted away from captain " + captain.Id + ": " + verdict.Reason);
-            await EmitAsync(ReroutedEvent, "Rerouted from " + captain.Name + ": " + verdict.Reason + ": " + mission.Title, captain, mission, verdict, options.AlternativeCaptainName, now, token).ConfigureAwait(false);
+            await EmitAsync(ReroutedEvent, "Rerouted from " + captain.Name + ": " + verdict.Reason + ": " + mission.Title, captain, mission, verdict, options.AlternativeCaptainName, now, token, elapsedMinutes).ConfigureAwait(false);
             Notify(mission, "Stage rerouted", "Stage " + Quote(mission.Title) + " was rerouted from " + Quote(captain.Name) + ": " + verdict.Reason + ".");
             _Admiral.RequestDispatch();
             return true;
@@ -255,12 +257,22 @@ namespace Armada.Core.Services
         {
             EscalationMemory memory = new EscalationMemory("Stage over its time: " + verdict.Reason, BlackBoxStepEnum.MaxRuntime, MissionFailureKindEnum.MaxRuntimeExceeded);
             mission.FirstResponseTimeouts = 0;
-            if (!await _Admiral.ProcessExits.TryEscalateAsync(captain, mission, memory, capture, token).ConfigureAwait(false)) return false;
+            int elapsedMinutes = ElapsedMinutes(mission, now);
+            long elapsedMs = mission.StageElapsedMs;
+            DateTime? segmentStarted = mission.StageSegmentStartedUtc;
+            StartFreshBudget(mission);
+            if (!await _Admiral.ProcessExits.TryEscalateAsync(captain, mission, memory, capture, token).ConfigureAwait(false))
+            {
+                // Nothing to escalate to: the stage is held with the time it used.
+                mission.StageElapsedMs = elapsedMs;
+                mission.StageSegmentStartedUtc = segmentStarted;
+                return false;
+            }
             Mission? escalated = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
             string? toName = null;
             if (!String.IsNullOrEmpty(escalated?.RequestedCaptainId))
                 toName = (await _Database.Captains.ReadAsync(escalated!.RequestedCaptainId!, token).ConfigureAwait(false))?.Name;
-            await EmitAsync(EscalatedEvent, "Escalated for time from " + captain.Name + ": " + verdict.Reason + ": " + mission.Title, captain, escalated ?? mission, verdict, toName, now, token).ConfigureAwait(false);
+            await EmitAsync(EscalatedEvent, "Escalated for time from " + captain.Name + ": " + verdict.Reason + ": " + mission.Title, captain, escalated ?? mission, verdict, toName, now, token, elapsedMinutes).ConfigureAwait(false);
             _Admiral.RequestDispatch();
             return true;
         }
@@ -300,7 +312,22 @@ namespace Armada.Core.Services
             await _Admiral.Recovery.ReclaimDockAsync(captain, holder, token).ConfigureAwait(false);
         }
 
-        private async Task EmitAsync(string eventType, string message, Captain captain, Mission mission, StageOverrunVerdict verdict, string? toCaptainName, DateTime now, CancellationToken token)
+        // A reroute or escalation for time gives the next captain the stage's full budget: the clock covers one captain's
+        // attempt (and its relaunches), so a stage that used its budget on one captain is not over budget on the next the
+        // moment it starts. Clearing the open segment first keeps the requeue's transition from adding it back.
+        private static void StartFreshBudget(Mission mission)
+        {
+            mission.StageSegmentStartedUtc = null;
+            mission.StageElapsedMs = 0;
+        }
+
+        private static int ElapsedMinutes(Mission mission, DateTime now)
+        {
+            return (int)Math.Floor(mission.StageElapsed(now).TotalMinutes);
+        }
+
+        private async Task EmitAsync(string eventType, string message, Captain captain, Mission mission, StageOverrunVerdict verdict, string? toCaptainName, DateTime now, CancellationToken token,
+            int? elapsedMinutes = null)
         {
             StageTimeEventPayload payload = new StageTimeEventPayload
             {
@@ -313,7 +340,7 @@ namespace Armada.Core.Services
                 StageBudgetSource = verdict.Settings.StageBudgetSource,
                 OverrunAction = verdict.Settings.OverrunAction,
                 OverrunActionSource = verdict.Settings.OverrunActionSource,
-                ElapsedMinutes = (int)Math.Floor(mission.StageElapsed(now).TotalMinutes),
+                ElapsedMinutes = elapsedMinutes ?? ElapsedMinutes(mission, now),
                 FirstResponseTimeouts = verdict.Trigger == StageOverrunTriggerEnum.FirstResponse ? Math.Max(1, _Settings.FirstResponseTimeoutsPerOverrun) : mission.FirstResponseTimeouts,
                 FromCaptainId = captain.Id,
                 FromCaptainName = captain.Name,

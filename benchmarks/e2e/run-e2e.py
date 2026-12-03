@@ -35,6 +35,8 @@ TERMINAL = {"Complete", "Failed", "Cancelled", "LandingFailed"}
 RUNNING = {"Assigned", "InProgress", "Verifying", "Testing", "PullRequestOpen"}
 PIPELINE = "E2E-Full"
 STAGES = ["Architect", "Worker", "TestEngineer", "Judge"]
+# Stage missions carry the persona display name ("Test Engineer"), not the stage name above.
+TE_PERSONA = "Test Engineer"
 TEST_COMMAND = "python3 -m unittest discover -s tests -t ."
 # 1.7.0 events the report counts per cell: time budgets, reroutes and escalations, plan sizing, landing conflicts,
 # speed routing, and the recovery owner's actions.
@@ -637,7 +639,7 @@ def report_prompts(results, tasks):
     lines += ["", "| Task | Test Engineer median tokens |", "|---|---|"]
     for t in tasks:
         values = [m["prompt_tokens"] for r in results.values() if r.get("task") == t for m in r.get("missions", [])
-                  if m.get("persona") == "TestEngineer" and m.get("prompt_tokens")]
+                  if m.get("persona") == TE_PERSONA and m.get("prompt_tokens")]
         lines.append("| %s | %s |" % (t, "%.0f" % median(values) if values else "-"))
     return lines + [""]
 
@@ -679,7 +681,7 @@ def report_gates(results, matrix):
     baseline = gates.get("testEngineerPromptBaselineTokens")
     if baseline:
         values = [m["prompt_tokens"] for r in results.values() for m in r.get("missions", [])
-                  if m.get("persona") == "TestEngineer" and m.get("prompt_tokens")]
+                  if m.get("persona") == TE_PERSONA and m.get("prompt_tokens")]
         med = median(values)
         ok = med is not None and med <= float(baseline) / 2
         g5 = g5 and ok
