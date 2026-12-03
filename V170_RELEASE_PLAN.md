@@ -820,8 +820,11 @@ call and one glance. Decision D4: every surface.
   were written with R17-5.2 and R17-5.14; added the three stage time fields to the `PipelineStage` and `Persona` tables,
   "Sizing the plan" (probe, cap, bounce, override; details stay in `OPERATIONS.md` "Sizing the plan"), "Stage time
   budgets" (resolution, copy at creation, clock, overrun actions, where to set them) and the over-budget restart.
-- [ ] **R17-9.5** `CLAUDE.md` and `AGENTS.md`: the recovery owner, the git interfaces and the no-reflection rule, in the
+- [x] **R17-9.5** `CLAUDE.md` and `AGENTS.md`: the recovery owner, the git interfaces and the no-reflection rule, in the
   architecture section.
+  Evidence: both files have "Architecture additions (1.7.0)" after the 1.6.0 section: schema from one source (R17-7.1),
+  the recovery owner and per-cause allowances, the four git interfaces and `SharedCloneLock`, the no-reflection rule
+  with its guard and allowlist, and `AdmiralService`'s constructor-injected host services with the 1,500-line limit.
 - [ ] **R17-9.6** README v1.7.0 section and `DOCKERHUB_README.md` updated; every publication-facing document reviewed
   per `WRITING_DOCUMENTS.md`.
 

@@ -78,6 +78,23 @@ These notes are kept in sync with `CLAUDE.md`, which has the full build, test an
   lists and add the definition to `Database.SchemaSource`. Migrations shipped in a release never change:
   `Database.SchemaSource` compares their SHA-256 with `ShippedMigrationHashes` (taken from a build of the release
   tag) and checks by introspection that upgrading keeps every shipped table, column and index.
+- Recovery: `UnlandedWorkRecovery` (`AdmiralService.WorkRecovery`) is the one owner of what happens to a stage that
+  stopped without a result, ran over its time budget, or produced work that has not landed. It decides from
+  `RecoveryDecisionTable` (status, landing mode, cause, allowance left, persona kind) and `DecideOverrun`; the other
+  services keep only the mechanics (relaunch, requeue, resume a landing, reroute). Each cause (`ModelTimeout`,
+  `ProcessExit`, `AdmiralRestart`, `HostLost`, `NoOp`) has its own counter and setting; an Admiral restart never spends
+  another cause's allowance. Add a status, mode or cause only with a table row (`Services.RecoveryDecisionTable`). See
+  `docs/RECOVERY.md`.
+- Git: `IGitService` is the union of `IDockGitOperations`, `ILandingGitOperations`, `IRemoteGitOperations` and
+  `IRepositoryInspector` (each at most 20 members, no default interface methods). Depend on the narrowest one you use.
+  Every git process that writes shared refs runs under `SharedCloneLock`.
+- Tests never reach into non-public Armada members by reflection: make the member `internal` (`InternalsVisibleTo`
+  Test.Shared) or extract a seam. `Services.SourceGuards` `no_private_reflection_in_tests` enforces it; the only
+  allowlisted file is `TuiAdminSuite`.
+- `AdmiralService` has no public `Func<>` or `Action<>` hooks: its host services (process monitor, landing host,
+  notifications, login verifier, remote tunnel status) are interfaces in `Armada.Core.Services.Hosting`, passed in
+  `AdmiralHosts` through the constructor. Keep `AdmiralService`, `ArmadaServer`, `AgentLifecycleHandler`, `GitService`
+  and `MergeQueueService` under 1,500 lines by adding collaborating classes, one per file.
 
 ## Key concepts
 - Admiral (coordinator), Captain (worker agent on Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, Pi, Mux
