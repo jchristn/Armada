@@ -785,6 +785,10 @@ call and one glance. Decision D4: every surface.
 ## Phase 8: Verification
 
 - [ ] **R17-8.1** G1: full suite on three OSes, dashboard Vitest, TUI, VS Code.
+  Partial evidence at `8feb62320`: macOS full suite 8,405 total, 0 failed (`a606aac39`, includes the `Tui.*` shape suites);
+  dashboard `tsc --noEmit` clean and Vitest 304 files, 2,318 tests passed; VS Code typecheck and lint clean, 287
+  passed, 0 failed. Open: `full.yml` on ubuntu, windows and macOS needs `feature/v1.7.0` on the remote, which is
+  Joel's push.
 - [ ] **R17-8.2** G3: battery thrash with the four pipelines on the final build against an isolated local Admiral.
 - [x] **R17-8.3** G4: restart chaos. Script restarts of the local Admiral (a) during each landing mode, (b) while three
   stages are in first-response timeouts, (c) during parallel slices. Record events and outcomes.
@@ -919,5 +923,6 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `428079850` | R17-8.5 G6: interfaces and hooks | IDockGitOperations 16, ILandingGitOperations 14, IRemoteGitOperations 9, IRepositoryInspector 15 (IGitService 54 before); AdmiralService 0 public `Func<>`/`Action<>` hooks (17); 1 `Test.Shared` file with non-public reflection, the allowlisted `TuiAdminSuite` (26) |
 | 2026-12-03 | `41239da83` | R17-8.3 G4 restart chaos | 6/6 scenarios pass (four landing modes, first-response burst, parallel slices); 0 stages failed |
 | 2026-12-03 | `3f37f34ac` | R17-8.6 G7 upgrade from v1.6.0 | SQLite PASS, PostgreSQL PASS: 33 rows compared field by field, none lost or changed; both old pipelines run under 1.7.0 |
+| 2026-12-03 | `8feb62320` | R17-8.1 G1 local parts | Dashboard tsc clean, Vitest 2,318/2,318; VS Code typecheck, lint clean, 287/287 |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
