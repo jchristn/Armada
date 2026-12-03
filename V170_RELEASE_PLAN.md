@@ -815,7 +815,11 @@ call and one glance. Decision D4: every surface.
   not a strict pin; choose from the observed p50 and p95; 6 to 8 concurrent stages on a GB10) and "End-to-end matrix,
   2026-12-02" under Measured results; `MODEL_HETEROGENEITY.md` "What the 2026-12-02 end-to-end matrix showed" and the
   1.7.0 timeouts, recovery and speed routing in the status table. Every number is quoted from the stability report.
-- [ ] **R17-9.4** Pipeline docs: slice cap, size probe, parallel slices, stage budgets.
+- [x] **R17-9.4** Pipeline docs: slice cap, size probe, parallel slices, stage budgets.
+  Evidence: `docs/PIPELINES.md`: `MaxArchitectSlices` and `MaxParallelSlices` on the pipeline and "Parallel slices"
+  were written with R17-5.2 and R17-5.14; added the three stage time fields to the `PipelineStage` and `Persona` tables,
+  "Sizing the plan" (probe, cap, bounce, override; details stay in `OPERATIONS.md` "Sizing the plan"), "Stage time
+  budgets" (resolution, copy at creation, clock, overrun actions, where to set them) and the over-budget restart.
 - [ ] **R17-9.5** `CLAUDE.md` and `AGENTS.md`: the recovery owner, the git interfaces and the no-reflection rule, in the
   architecture section.
 - [ ] **R17-9.6** README v1.7.0 section and `DOCKERHUB_README.md` updated; every publication-facing document reviewed

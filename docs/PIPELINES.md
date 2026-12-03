@@ -89,6 +89,9 @@ Key design decisions:
 | `RequiresReview` | bool | When true, the stage's mission stops in `Review` and waits for an explicit approve/deny before the pipeline continues (default false) |
 | `ReviewDenyAction` | `ReviewDenyActionEnum` | What a denied review does: `RetryStage` (default; send the same stage back for rework) or `FailPipeline` (fail the stage and cancel downstream stages) |
 | `CaptainTarget` | `CaptainTarget?` | Optional (1.6.0): who runs this stage, as a captain, any captain on a runtime login, or any captain of a runtime (optionally one model), with an optional strategy and `Strict` flag. Stored in `pipeline_stage_captain_targets` (migration 148) and copied onto each stage mission when a voyage is created. Null routes the stage by its persona as before. See [Stage targets](#stage-targets) |
+| `FirstResponseTimeoutMs` | int? | How long one model call of this stage may take to start answering (1.7.0), 1,000 to 1,800,000 ms; API endpoint captains only. Null inherits from the persona, captain, endpoint or server. See [Stage time budgets](#stage-time-budgets) |
+| `StageBudgetMinutes` | int? | Minutes this stage may run, across relaunches and not while waiting (1.7.0), 1 to 1,440. Null inherits from the persona, captain or server |
+| `OverrunAction` | `StageOverrunActionEnum?` | What an overrun does (1.7.0): `RerouteThenEscalate` (default), `WarnOnly` or `Fail`. Null inherits |
 
 **Source:** `src/Armada.Core/Models/PipelineStage.cs`
 
@@ -109,6 +112,7 @@ Key design decisions:
 | `PriorityExhaustion` | enum | Wait (default) or UseEligibleCaptain |
 | `DefaultCaptainId` | string? | Optional preferred captain for missions of this persona (see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md)) |
 | `EscalationLadder` | ordered matchers | Captain classes a stage escalates through when its captain cannot finish, lowest rung first, with the same fields as `CaptainPriorities`. Empty means escalate only to a strictly higher tier. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#escalation-ladder) |
+| `FirstResponseTimeoutMs`, `StageBudgetMinutes`, `OverrunAction` | as on `PipelineStage` | Stage time settings for this persona's stages (1.7.0); a stage's own value wins. Null inherits from the captain or server |
 
 **Source:** `src/Armada.Core/Models/Persona.cs`
 
@@ -377,9 +381,27 @@ A gated **Judge** stage that does not PASS (FAIL, NEEDS_REVISION, an unsubstanti
 
 Approving a stage whose handoff then fails (for example an Architect whose output has no parsable plan) fails that stage and cancels the stages after it, so they do not stay Pending.
 
+### Stage time budgets
+
+A stage can carry a first-response timeout and a stage budget (1.7.0), resolved narrowest first by `StageTimeResolver`:
+pipeline stage, persona, captain, model endpoint (first response only), server. The stage's own values are copied onto
+its mission when the voyage is created, so later pipeline edits do not change a running voyage. The budget clock counts
+only Assigned, InProgress, Testing and Verifying, across relaunches, and the health loop checks it. On an overrun the
+`OverrunAction` applies: `RerouteThenEscalate` moves the stage to another eligible captain on its branch, then
+escalates, then holds it for a person with an *Over budget* blocker; `WarnOnly` records and notifies; `Fail` fails the
+stage. Unset everywhere, a stage waits as in 1.6.0. Set them in the pipeline stage editor (dashboard, TUI), with
+`armada pipeline stage-time`, or through REST, MCP and WebSocket. Operator guidance is in
+[RECOVERY.md](RECOVERY.md#stage-time-budgets) and [OPEN_MODELS.md](OPEN_MODELS.md#time-budgets-for-slow-local-models-170);
+server defaults in [OPERATIONS.md](OPERATIONS.md#stage-time).
+
+**Source:** `src/Armada.Core/Services/StageTimeResolver.cs`, `StageBudgetClock.cs`, `StageOverrunHandler.cs`
+
 ### Restarting a stage
 
-`restart_mission` (MCP), `POST /api/v1/missions/{id}/restart`, and the WebSocket `restart_mission` command share one implementation. A Failed, LandingFailed, or Cancelled mission returns to Pending; a Pending mission keeps its state and only takes the new title and description. Either way the mission is then dispatched at once when a captain can take it under the normal dispatch rules (so a pipeline stage still waits for its dependency), and otherwise stays Pending for the regular dispatcher. A later pipeline stage keeps the previous stage's branch, so a restarted Judge reviews the Worker's commits; a first stage starts on a fresh branch. A finished voyage is reopened, and the stages after the restarted one that were cancelled (or Blocked) because it failed are restored to Pending.
+`restart_mission` (MCP), `POST /api/v1/missions/{id}/restart`, and the WebSocket `restart_mission` command share one implementation. A Failed, LandingFailed, or Cancelled mission returns to Pending; a Pending mission keeps its state and only takes the new title and description. Either way the mission is then dispatched at once when a captain can take it under the normal dispatch rules (so a pipeline stage still waits for its dependency), and otherwise stays Pending for the regular dispatcher. A later pipeline stage keeps the previous stage's branch, so a restarted Judge reviews the Worker's commits; a first stage starts on a fresh branch. A finished voyage is reopened, and the stages after the restarted one that were cancelled (or Blocked) because it failed are restored to Pending. A stage
+held `Blocked` over its time budget (`FailureKind` `MaxRuntimeExceeded`, 1.7.0) can be restarted too: it continues on
+its branch, optionally with a longer `StageBudgetMinutes` or a `RequestedCaptainId`, and either clears its reroute
+exclusions.
 
 **Blocked stages (opt-in).** By default the stages waiting on a stage that failed are cancelled (`DependencyFailed`) and the voyage settles as Failed. With `BlockDependentsOfFailedStages` set to true, they are marked `Blocked` instead, with the failed mission named in their reason, and the voyage stays open: a Blocked stage is never dispatched, restarting the failed stage returns it to Pending, and cancelling the voyage cancels it. This applies to the stages chained after the failed one and to a final integration slice whose sibling slice failed.
 
@@ -580,6 +602,17 @@ turn like any missing plan. Numbered summary lines are never turned into mission
 else is parsed into missions.
 
 **Source:** `src/Armada.Core/Services/ArchitectFanOutService.cs`, method `ParseArchitectOutput`
+
+### Sizing the plan
+
+Before an Architect runs, a size probe measures the request in its dock with no model call (named files and symbols that
+resolve, their lines, the repository's size, recent diff sizes on the vessel) and classes it Small, Medium or Large,
+with a slice cap of 1, 2 or 4 by default. The Architect's instructions carry a *Sizing* block with the numbers and the
+cap; a plan over the cap goes back once through output repair, and a second over-cap plan is accepted with a
+`voyage.plan_over_cap` event (1.7.0). The pipeline's `MaxArchitectSlices` overrides the probe: 1 to 50 caps it, 0 is
+unlimited (1.6.0). Thresholds, settings and commands are in [OPERATIONS.md](OPERATIONS.md#sizing-the-plan).
+
+**Source:** `src/Armada.Core/Services/SizeProbe.cs`, `SizeProbeClassifier.cs`, `ArchitectSizingService.cs`
 
 ### Mission Fan-Out
 
