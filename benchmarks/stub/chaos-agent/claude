@@ -15,6 +15,7 @@ ARMADA_CHAOS_STUB_SECONDS (default 3) is how long a launch takes. Standard libra
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -24,6 +25,18 @@ import uuid
 def emit(event):
     sys.stdout.write(json.dumps(event) + "\n")
     sys.stdout.flush()
+
+
+def slice_key(text):
+    """The stage's own slice: its mission title first (older builds pack the whole plan into every prompt), then the
+    first slice marker."""
+    titled = re.search(r"\*\*Title:\*\*\s*Slice ([AB])\b", text)
+    if titled:
+        return titled.group(1)
+    for key in ("A", "B"):
+        if "CHAOS-SLICE-" + key in text:
+            return key
+    return None
 
 
 def criterion(cid):
@@ -48,10 +61,8 @@ def plan():
 
 
 def judge(text_in):
-    target = "README.md"
-    for key in ("A", "B"):
-        if "CHAOS-SLICE-" + key in text_in:
-            target = "slices/%s.md" % key.lower()
+    key = slice_key(text_in)
+    target = "slices/%s.md" % key.lower() if key else "README.md"
     text = ""
     for lens in ("Correctness", "Blast Radius", "Source Fidelity"):
         text += "## %s\nInspected `%s` and ran `git --version` (exit 0); the change does what the slice asks.\n" % (lens, target)
@@ -63,10 +74,8 @@ def git(args):
 
 
 def work(text):
-    path = "chaos/%s.md" % uuid.uuid4().hex[:12]
-    for key in ("A", "B"):
-        if "CHAOS-SLICE-" + key in text:
-            path = "slices/%s.md" % key.lower()
+    key = slice_key(text)
+    path = "slices/%s.md" % key.lower() if key else "chaos/%s.md" % uuid.uuid4().hex[:12]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "a", encoding="utf-8") as handle:
         handle.write("chaos work %s\n" % uuid.uuid4().hex)

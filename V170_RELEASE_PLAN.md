@@ -806,7 +806,14 @@ call and one glance. Decision D4: every surface.
   reflection, the allowlisted `TuiAdminSuite` (26), guarded by `Services.SourceGuards`; the 1.7.0 migrations come from
   one `SchemaMigrationDefinition` each (`Database.SchemaSource`). G6 passes. Only the reflection rule has a guard; the
   line, hook and interface limits are CLAUDE.md rules checked here by hand.
-- [ ] **R17-8.6** G7: upgrade from the v1.6.0 baseline on SQLite and PostgreSQL.
+- [x] **R17-8.6** G7: upgrade from the v1.6.0 baseline on SQLite and PostgreSQL.
+  Evidence: `benchmarks/upgrade/run-upgrade.py` against a Release build of the `v1.6.0` tag, report
+  `benchmarks/results/1.7.0/upgrade-20261203-122921.local.md`. On each provider (PostgreSQL 17 in Docker) v1.6.0 was
+  seeded with three stub captains (one with a model and concurrency 3), a custom persona with a captain priority, two
+  pipelines (UpgradeWorker then Judge; Architect, Worker, Judge) and a completed voyage on each (2 and 7 stages), then
+  this build started on the same database. Every field v1.6.0 returned for 3 captains, 9 personas, 8 pipelines,
+  2 vessels, 2 voyages and 9 missions is unchanged; the 1.7.0 stage time fields, `MaxParallelSlices` and the per-cause
+  recovery counters are unset on upgraded rows; a new voyage on each old pipeline completed (2/2, 7/7). G7 passes.
 - [x] **R17-8.7** G8: API sync check, em-dash grep over `git diff main...`, CHANGELOG review.
   Evidence: `generate-api-surface.sh` (572 REST routes, 300 MCP tools, 68 WebSocket commands, 89 events, 131 CLI
   commands, 409 settings keys) and both parity manifests regenerate with no diff. The branch diff added one em-dash,
@@ -911,5 +918,6 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `428079850` | R17-8.5 G6: `wc -l` | AdmiralService 1,318 (3,384); ArmadaServer 1,320 (2,872); AgentLifecycleHandler 1,465 (2,472); GitService 1,110 (2,364); MergeQueueService 1,225 (2,005) |
 | 2026-12-03 | `428079850` | R17-8.5 G6: interfaces and hooks | IDockGitOperations 16, ILandingGitOperations 14, IRemoteGitOperations 9, IRepositoryInspector 15 (IGitService 54 before); AdmiralService 0 public `Func<>`/`Action<>` hooks (17); 1 `Test.Shared` file with non-public reflection, the allowlisted `TuiAdminSuite` (26) |
 | 2026-12-03 | `41239da83` | R17-8.3 G4 restart chaos | 6/6 scenarios pass (four landing modes, first-response burst, parallel slices); 0 stages failed |
+| 2026-12-03 | `3f37f34ac` | R17-8.6 G7 upgrade from v1.6.0 | SQLite PASS, PostgreSQL PASS: 33 rows compared field by field, none lost or changed; both old pipelines run under 1.7.0 |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
