@@ -563,7 +563,7 @@ namespace Test.Shared.Suites.Services
                     try { await h.Missions.RestartAsync(mission).ConfigureAwait(false); }
                     catch (InvalidOperationException ex) { message = ex.Message; }
                     AssertNotNull(message, status + " is refused");
-                    AssertContains("Only Pending, Failed, LandingFailed, or Cancelled missions can be restarted", message!);
+                    AssertContains("Only Pending, Failed, LandingFailed, or Cancelled missions, or a stage held over its time budget, can be restarted", message!);
                     AssertContains("current: " + status, message!);
                     Mission? stored = await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
                     AssertEqual(status, stored!.Status, "a refused restart changes nothing");
@@ -1269,7 +1269,7 @@ namespace Test.Shared.Suites.Services
         {
             public List<string> Calls { get; } = new List<string>();
 
-            public Task<GitCommitMergeResult> MergeCommitAsync(string worktreePath, string commitHash, string? fetchBranch, string message, CancellationToken token = default)
+            public new Task<GitCommitMergeResult> MergeCommitAsync(string worktreePath, string commitHash, string? fetchBranch, string message, CancellationToken token = default)
             {
                 Calls.Add(commitHash + "@" + fetchBranch);
                 if (commitHash == "zzz999") return Task.FromResult(new GitCommitMergeResult(GitCommitMergeOutcomeEnum.Missing, "not here"));

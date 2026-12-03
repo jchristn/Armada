@@ -37,6 +37,7 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="settings">Optional settings for log/diff cleanup during purge.</param>
         /// <param name="logging">Optional logging module for playbook validation; a default module is used when null.</param>
         /// <param name="webSocketHub">Optional WebSocket hub. When set, cancellation broadcasts the updated voyage and each cancelled mission.</param>
+        /// <param name="missionService">Optional mission service; the voyage blocker explainer reads assignment blockers through it.</param>
         public static void Register(RegisterToolDelegate register, DatabaseDriver database, IAdmiralService admiral, ArmadaSettings? settings = null, LoggingModule? logging = null, ArmadaWebSocketHub? webSocketHub = null, IMissionService? missionService = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));

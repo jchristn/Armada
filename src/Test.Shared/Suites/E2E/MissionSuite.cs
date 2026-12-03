@@ -2241,7 +2241,7 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/missions/" + created.Id + "/restart", JsonHelper.ToJsonContent(new { }));
                 AssertEqual(HttpStatusCode.Conflict, response.StatusCode);
                 string body = await response.Content.ReadAsStringAsync();
-                AssertContains("Only Pending, Failed, LandingFailed, or Cancelled missions can be restarted", body);
+                AssertContains("Only Pending, Failed, LandingFailed, or Cancelled missions, or a stage held over its time budget, can be restarted", body);
                 AssertContains("current: InProgress", body);
             }));
 
