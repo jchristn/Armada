@@ -58,8 +58,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = @"INSERT INTO voyages (id, tenant_id, user_id, title, description, status, created_utc, completed_utc, last_update_utc, auto_push, auto_create_pull_requests, auto_merge_pull_requests, landing_mode, source_planning_session_id, source_planning_message_id, captain_overrides_json, approval_options_json, is_evaluation, last_blackbox_entry_id, judge_strength, max_architect_slices)
-                            VALUES (@id, @tenant_id, @user_id, @title, @description, @status, @created_utc, @completed_utc, @last_update_utc, @auto_push, @auto_create_pull_requests, @auto_merge_pull_requests, @landing_mode, @source_planning_session_id, @source_planning_message_id, @captain_overrides_json, @approval_options_json, @is_evaluation, @last_blackbox_entry_id, @judge_strength, @max_architect_slices);";
+                    cmd.CommandText = @"INSERT INTO voyages (id, tenant_id, user_id, title, description, status, created_utc, completed_utc, last_update_utc, auto_push, auto_create_pull_requests, auto_merge_pull_requests, landing_mode, source_planning_session_id, source_planning_message_id, captain_overrides_json, approval_options_json, is_evaluation, last_blackbox_entry_id, judge_strength, max_architect_slices, max_parallel_slices)
+                            VALUES (@id, @tenant_id, @user_id, @title, @description, @status, @created_utc, @completed_utc, @last_update_utc, @auto_push, @auto_create_pull_requests, @auto_merge_pull_requests, @landing_mode, @source_planning_session_id, @source_planning_message_id, @captain_overrides_json, @approval_options_json, @is_evaluation, @last_blackbox_entry_id, @judge_strength, @max_architect_slices, @max_parallel_slices);";
                     cmd.Parameters.AddWithValue("@id", voyage.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)voyage.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)voyage.UserId ?? DBNull.Value);
@@ -80,6 +80,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@is_evaluation", (voyage.IsEvaluation ? 1 : 0));
                     cmd.Parameters.AddWithValue("@judge_strength", voyage.JudgeStrength.HasValue ? (object)voyage.JudgeStrength.Value.ToString() : DBNull.Value);
                     cmd.Parameters.AddWithValue("@max_architect_slices", voyage.MaxArchitectSlices.HasValue ? (object)voyage.MaxArchitectSlices.Value : DBNull.Value);
+                    cmd.Parameters.AddWithValue("@max_parallel_slices", voyage.MaxParallelSlices.HasValue ? (object)voyage.MaxParallelSlices.Value : DBNull.Value);
                     cmd.Parameters.AddWithValue("@last_blackbox_entry_id", (object?)voyage.LastBlackBoxEntryId ?? DBNull.Value);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
@@ -163,7 +164,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                             landing_mode = @landing_mode,
                             source_planning_session_id = @source_planning_session_id,
                             source_planning_message_id = @source_planning_message_id,
-                            captain_overrides_json = @captain_overrides_json, approval_options_json = @approval_options_json, is_evaluation = @is_evaluation, judge_strength = @judge_strength, max_architect_slices = @max_architect_slices, last_blackbox_entry_id = COALESCE(@last_blackbox_entry_id, last_blackbox_entry_id)
+                            captain_overrides_json = @captain_overrides_json, approval_options_json = @approval_options_json, is_evaluation = @is_evaluation, judge_strength = @judge_strength, max_architect_slices = @max_architect_slices, max_parallel_slices = @max_parallel_slices, last_blackbox_entry_id = COALESCE(@last_blackbox_entry_id, last_blackbox_entry_id)
                             WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", voyage.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)voyage.TenantId ?? DBNull.Value);
@@ -184,6 +185,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@is_evaluation", (voyage.IsEvaluation ? 1 : 0));
                     cmd.Parameters.AddWithValue("@judge_strength", voyage.JudgeStrength.HasValue ? (object)voyage.JudgeStrength.Value.ToString() : DBNull.Value);
                     cmd.Parameters.AddWithValue("@max_architect_slices", voyage.MaxArchitectSlices.HasValue ? (object)voyage.MaxArchitectSlices.Value : DBNull.Value);
+                    cmd.Parameters.AddWithValue("@max_parallel_slices", voyage.MaxParallelSlices.HasValue ? (object)voyage.MaxParallelSlices.Value : DBNull.Value);
                     cmd.Parameters.AddWithValue("@last_blackbox_entry_id", (object?)voyage.LastBlackBoxEntryId ?? DBNull.Value);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }

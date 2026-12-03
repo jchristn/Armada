@@ -198,6 +198,9 @@ namespace Armada.Core.Services
             PlanValidationResult result = MissionPlanValidator.Validate(ToNodes(plan), maxHierarchyDepth, plan.ContractVersion == 4);
             errors.AddRange(result.Errors.Select(e => e.Message));
             plan.Warnings.AddRange(result.Warnings.Select(w => w.Message));
+            // R17-5.12: with two or more implementation slices, admission runs slices together only when their owned
+            // paths are disjoint, so each one must say what it owns; a single slice keeps the 1.6.0 warning.
+            int implementations = plan.Missions.Count(m => m != null && m.Kind == "implementation");
             for (int i = 0; i < plan.Missions.Count; i++)
             {
                 ArchitectPlanMission? mission = plan.Missions[i];
@@ -207,9 +210,41 @@ namespace Armada.Core.Services
                     mission.Parent = result.ParentOf(i + 1);
                     mission.DependsOn = null;
                 }
-                if (plan.ContractVersion == 4 && (mission.OwnedPaths == null || mission.OwnedPaths.Count == 0) && mission.Kind == "implementation")
-                    plan.Warnings.Add("mission " + (i + 1) + ": no ownedPaths; give every implementation mission the files it may change");
+                if (plan.ContractVersion != 4) continue;
+                bool ownsNothing = mission.OwnedPaths == null || mission.OwnedPaths.All(p => OwnedPathMatcher.Normalize(p).Length == 0);
+                if (ownsNothing && mission.Kind == "implementation")
+                {
+                    if (implementations >= 2)
+                        errors.Add("mission " + (i + 1) + ": ownedPaths required when the plan has more than one implementation slice; list the files or dir/ prefixes it may change");
+                    else
+                        plan.Warnings.Add("mission " + (i + 1) + ": no ownedPaths; give every implementation mission the files it may change");
+                }
+                AddPathErrors(i + 1, "ownedPaths", mission.OwnedPaths, errors);
+                AddPathErrors(i + 1, "readsPaths", mission.ReadsPaths, errors);
             }
+        }
+
+        // R17-5.12: a declared path is relative to the repository root and never inside Armada's own .armada/ folder.
+        private static void AddPathErrors(int number, string field, List<string>? paths, List<string> errors)
+        {
+            if (paths == null) return;
+            foreach (string raw in paths)
+            {
+                string path = OwnedPathMatcher.Normalize(raw);
+                if (path.Length == 0) continue;
+                string reason = PathProblem(path);
+                if (reason.Length > 0) errors.Add("mission " + number + ": " + field + " entry \"" + path + "\" " + reason);
+            }
+        }
+
+        private static string PathProblem(string path)
+        {
+            if (path.Length >= 2 && path[1] == ':') return "must be relative to the repository root";
+            foreach (string segment in path.Split('/'))
+                if (segment == "..") return "must stay inside the repository (no ..)";
+            if (path == ".armada" || path.StartsWith(DockArtifacts.ExcludeEntry, StringComparison.Ordinal))
+                return "is inside .armada/, which holds Armada's stage artifacts and is never committed";
+            return "";
         }
 
         private static List<PlanNode> ToNodes(ArchitectPlan plan)

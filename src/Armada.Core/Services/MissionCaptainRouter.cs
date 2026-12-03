@@ -533,7 +533,15 @@ namespace Armada.Core.Services
         internal async Task<MissionAssignmentBlocker?> EvaluateVesselAdmissionAsync(Mission mission, Vessel vessel, CancellationToken token)
         {
             List<MissionAdmissionSnapshot> missions = await _Context.MissionDispatchPass.PassAdmissionSnapshotsAsync(vessel.Id, token).ConfigureAwait(false);
-            return VesselAdmission.EvaluateSnapshots(mission, vessel, missions);
+            MissionAssignmentBlocker? vesselBlocker = VesselAdmission.EvaluateSnapshots(mission, vessel, missions);
+            if (vesselBlocker != null) return vesselBlocker;
+
+            // R17-5.11, R17-5.14: the first stage of a plan slice also waits for the plan's parallel limit and for any
+            // unfinished sibling slice it is not disjoint from.
+            if (String.IsNullOrEmpty(mission.ArchitectSourceMissionId) || !mission.ArchitectPlanIndex.HasValue || mission.StartedUtc.HasValue) return null;
+            Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Context.MissionDispatchPass.PassVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false);
+            int maxParallelSlices = voyage?.MaxParallelSlices ?? _Settings.MaxParallelSlices;
+            return SliceAdmission.Evaluate(mission, missions, maxParallelSlices, SliceDisjointness.HostIgnoresCase(!String.IsNullOrEmpty(vessel.PreferredHarborId)));
         }
 
         internal Task<Persona?> ReadPersonaByNameAsync(string? tenantId, string personaName, CancellationToken token, string? userId = null)

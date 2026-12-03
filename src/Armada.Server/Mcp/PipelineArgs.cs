@@ -45,7 +45,18 @@ namespace Armada.Server.Mcp
         [System.Text.Json.Serialization.JsonIgnore]
         public bool MaxArchitectSlicesSent { get; set; } = false;
 
+        /// <summary>
+        /// Optional parallel slice limit (R17-5.14): 0 is no slice limit, 1 to 20 limits it, and null (sent explicitly on
+        /// update) clears it so the server's MaxParallelSlices applies. Update keeps the stored value when omitted.
+        /// </summary>
+        public int? MaxParallelSlices { get => _MaxParallelSlices; set { _MaxParallelSlices = value; MaxParallelSlicesSent = true; } }
+
+        /// <summary>Whether <see cref="MaxParallelSlices"/> was sent (including an explicit null).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool MaxParallelSlicesSent { get; set; } = false;
+
         private int? _MaxArchitectSlices = null;
+        private int? _MaxParallelSlices = null;
     }
 
     /// <summary>

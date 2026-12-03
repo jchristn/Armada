@@ -657,6 +657,11 @@ namespace Armada.Helm
                     .WithExample("pipeline", "slice-cap", "FullPipeline")
                     .WithExample("pipeline", "slice-cap", "FullPipeline", "2")
                     .WithExample("pipeline", "slice-cap", "FullPipeline", "probe");
+                pipeline.AddCommand<PipelineParallelSlicesCommand>("parallel-slices")
+                    .WithDescription("Show or set the most slices of one plan that run at once (server uses the server setting)")
+                    .WithExample("pipeline", "parallel-slices", "FullPipeline")
+                    .WithExample("pipeline", "parallel-slices", "FullPipeline", "3")
+                    .WithExample("pipeline", "parallel-slices", "FullPipeline", "server");
             });
 
             config.AddBranch("fleet", fleet =>

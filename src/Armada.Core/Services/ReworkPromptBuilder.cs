@@ -91,6 +91,37 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The rework section of a plan slice whose landing conflicted in the merge queue (R17-5.13): which files
+        /// conflicted with which branch, and the demands to merge it, resolve each conflict keeping both slices' intent,
+        /// test and commit. It starts with <see cref="SectionPrefix"/>, so a later round strips it like any other.
+        /// </summary>
+        /// <param name="round">Rework round (1-based).</param>
+        /// <param name="targetBranch">Branch the slice was landing on.</param>
+        /// <param name="conflictedFiles">Files git reported as conflicted.</param>
+        /// <returns>The section, starting with a blank line.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conflictedFiles is null.</exception>
+        public static string BuildLandingConflictSection(int round, string? targetBranch, IReadOnlyList<string> conflictedFiles)
+        {
+            if (conflictedFiles == null) throw new ArgumentNullException(nameof(conflictedFiles));
+            string target = String.IsNullOrWhiteSpace(targetBranch) ? "the target branch" : "`" + targetBranch!.Trim() + "`";
+            StringBuilder text = new StringBuilder();
+            text.Append("\n\n").Append(SectionPrefix).Append(round).Append(" after a landing conflict\n");
+            text.Append("This slice passed its checks and review, but Armada could not land it: merging this branch into ").Append(target)
+                .Append(" conflicted. Another slice of the same plan landed first and changed the same lines.\n\n");
+            text.Append("### Conflicted files\n");
+            if (conflictedFiles.Count == 0) text.Append("- (git did not name the files; run the merge to see them)\n");
+            foreach (string file in conflictedFiles) text.Append("- `").Append(file).Append("`\n");
+            text.Append("\n### Rework demands\n");
+            text.Append("1. Fetch and merge ").Append(target).Append(" into this branch.\n");
+            text.Append("2. Resolve every conflict so both slices' changes are kept; do not drop the other slice's work.\n");
+            text.Append("3. Change nothing beyond what the merge needs.\n");
+            text.Append("4. Build and run the relevant tests.\n");
+            text.Append("5. Commit the merge.\n");
+            text.Append("6. End with the completion line in the Output Contract section at the end of these instructions.\n");
+            return text.ToString();
+        }
+
+        /// <summary>
         /// The rework demands as a numbered list, one demand per line.
         /// </summary>
         /// <returns>The demands block with its heading.</returns>

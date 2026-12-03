@@ -56,6 +56,14 @@ namespace Armada.Core.Services
         public Func<Mission, Task>? OnMissionReconciled { get; set; } = null;
 
         /// <summary>
+        /// Called when an entry's merge conflicts, before its mission is moved to LandingFailed (R17-5.13). Returning true
+        /// means the mission service sent the mission's plan slice back for a rework round: the entry is still Failed, but
+        /// the mission stays WorkProduced (handed off to the rework) and the voyage keeps running. Null, false or an
+        /// exception keeps the 1.6.0 behavior.
+        /// </summary>
+        public Func<Mission, LandingConflictRework, CancellationToken, Task<bool>>? OnLandingConflict { get; set; } = null;
+
+        /// <summary>
         /// Black box capture for missions the queue moves to LandingFailed, or null.
         /// </summary>
         public IBlackBoxCapture? BlackBox { get; set; } = null;
@@ -776,8 +784,37 @@ namespace Armada.Core.Services
             MergeQueueFailure mergeFailure = NewFailure(entry, MergeQueueFailureStepEnum.Merge, mergeKind,
                 "Merge queue entry " + entry.Id + ": " + mergeReason, targetCommit);
             mergeFailure.ConflictedFiles = new List<string>(merge.ConflictedFiles);
+            if (mergeKind == MissionFailureKindEnum.LandingConflict && await TryReworkConflictAsync(entry, merge, token).ConfigureAwait(false)) return true;
             await ReconcileMissionStatusAsync(entry.MissionId, MissionStatusEnum.LandingFailed, mergeFailure.Reason, token, entry.TenantId, mergeFailure).ConfigureAwait(false);
             return true;
+        }
+
+        private async Task<bool> TryReworkConflictAsync(MergeEntry entry, MergeQueueMergeResult merge, CancellationToken token)
+        {
+            if (OnLandingConflict == null || String.IsNullOrEmpty(entry.MissionId)) return false;
+            try
+            {
+                Mission? mission = await _Database.Missions.ReadAsync(entry.MissionId!, token).ConfigureAwait(false);
+                if (mission == null || mission.Status != MissionStatusEnum.WorkProduced) return false;
+                LandingConflictRework conflict = new LandingConflictRework
+                {
+                    MergeEntryId = entry.Id,
+                    TargetBranch = entry.TargetBranch,
+                    ConflictedFiles = new List<string>(merge.ConflictedFiles)
+                };
+                if (!await OnLandingConflict(mission, conflict, token).ConfigureAwait(false)) return false;
+                _Logging.Info(_Header + "merge conflict for " + entry.Id + " sent mission " + mission.Id + " back for rework as " + conflict.ReworkMissionId);
+                return true;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "landing conflict rework for " + entry.Id + " failed, recording LandingFailed: " + ex.Message);
+                return false;
+            }
         }
 
         /// <summary>

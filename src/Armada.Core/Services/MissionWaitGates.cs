@@ -12,6 +12,7 @@ namespace Armada.Core.Services
             {
                 case MissionAssignmentBlockerReasonEnum.DependencyNotFinished:
                 case MissionAssignmentBlockerReasonEnum.DependencyHandoffPending:
+                case MissionAssignmentBlockerReasonEnum.SliceOverlap:
                     return MissionWaitGateEnum.Dependency;
                 case MissionAssignmentBlockerReasonEnum.ParentNotFinished:
                     return MissionWaitGateEnum.Parent;
@@ -25,6 +26,7 @@ namespace Armada.Core.Services
                 case MissionAssignmentBlockerReasonEnum.VesselVoyageLimit:
                     return MissionWaitGateEnum.VesselVoyageSlot;
                 case MissionAssignmentBlockerReasonEnum.VoyageMissionLimit:
+                case MissionAssignmentBlockerReasonEnum.SliceParallelLimit:
                     return MissionWaitGateEnum.VoyageMissionSlot;
                 case MissionAssignmentBlockerReasonEnum.GlobalMissionLimit:
                     return MissionWaitGateEnum.GlobalSlot;

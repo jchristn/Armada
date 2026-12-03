@@ -16,7 +16,8 @@ namespace Armada.Core.Services
     /// <item>waits while any of their missions is still running, while a WorkProduced mission's completion is still being
     /// decided, or while one still has an unsettled merge-queue entry (its work is landing);</item>
     /// <item>does not run when one of their missions ended Failed or LandingFailed;</item>
-    /// <item>leaves out a slice an operator cancelled, and otherwise starts from every commit the other slices produced.</item>
+    /// <item>leaves out a slice an operator cancelled, and otherwise starts from every commit the other slices produced,
+    /// merged in plan order (R17-5.13).</item>
     /// </list>
     /// A WorkProduced mission with no merge-queue entry counts as settled, so manual landing and landing mode None can
     /// never hold integration forever.
@@ -149,10 +150,13 @@ namespace Armada.Core.Services
                 if (droppedRoots.Add(root.Id)) state.DroppedSlices.Add(root);
             }
 
+            // R17-5.13: dependency order. Slices merge in plan order (a parent's index is always lower than its child's),
+            // and within a slice its stages and reworks in the order they finished, so each later commit builds on the last.
             HashSet<string> commits = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Mission produced in others
                 .Where(m => (m.Status == MissionStatusEnum.WorkProduced || m.Status == MissionStatusEnum.Complete) && !String.IsNullOrWhiteSpace(m.CommitHash))
-                .OrderBy(m => m.CompletedUtc ?? m.LastUpdateUtc).ThenBy(m => m.CreatedUtc))
+                .OrderBy(m => (SliceRoot(m, byId) ?? m).ArchitectPlanIndex ?? Int32.MaxValue)
+                .ThenBy(m => m.CompletedUtc ?? m.LastUpdateUtc).ThenBy(m => m.CreatedUtc))
             {
                 Mission root = SliceRoot(produced, byId) ?? produced;
                 if (droppedRoots.Contains(root.Id)) continue;

@@ -122,6 +122,19 @@ namespace Armada.Core.Enums
         /// <c>POST /api/v1/runtime-logins/{id}/drain</c>, or set inactive). The mission waits until the login is
         /// reactivated, or another login's captain can take it.
         /// </summary>
-        LoginInactive
+        LoginInactive,
+
+        /// <summary>
+        /// The mission starts a slice of an Architect's plan, and the plan already runs its <c>MaxParallelSlices</c>
+        /// slices at once (1.7.0). It starts when one of them finishes.
+        /// </summary>
+        SliceParallelLimit,
+
+        /// <summary>
+        /// The mission starts a slice of an Architect's plan that may not run beside another unfinished slice: they own
+        /// overlapping paths, one owns a path the other reads, one names no owned paths, or one depends on the other
+        /// (1.7.0). The earlier slice in the plan goes first; this one starts when it finishes.
+        /// </summary>
+        SliceOverlap
     }
 }

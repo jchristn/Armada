@@ -63,8 +63,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = @"INSERT INTO voyages (id, tenant_id, user_id, title, description, status, created_utc, completed_utc, last_update_utc, auto_push, auto_create_pull_requests, auto_merge_pull_requests, landing_mode, captain_overrides_json, approval_options_json, is_evaluation, last_blackbox_entry_id, judge_strength, max_architect_slices)
-                        VALUES (@id, @tenant_id, @user_id, @title, @description, @status, @created_utc, @completed_utc, @last_update_utc, @auto_push, @auto_create_pull_requests, @auto_merge_pull_requests, @landing_mode, @captain_overrides_json, @approval_options_json, @is_evaluation, @last_blackbox_entry_id, @judge_strength, @max_architect_slices);";
+                    cmd.CommandText = @"INSERT INTO voyages (id, tenant_id, user_id, title, description, status, created_utc, completed_utc, last_update_utc, auto_push, auto_create_pull_requests, auto_merge_pull_requests, landing_mode, captain_overrides_json, approval_options_json, is_evaluation, last_blackbox_entry_id, judge_strength, max_architect_slices, max_parallel_slices)
+                        VALUES (@id, @tenant_id, @user_id, @title, @description, @status, @created_utc, @completed_utc, @last_update_utc, @auto_push, @auto_create_pull_requests, @auto_merge_pull_requests, @landing_mode, @captain_overrides_json, @approval_options_json, @is_evaluation, @last_blackbox_entry_id, @judge_strength, @max_architect_slices, @max_parallel_slices);";
                     cmd.Parameters.AddWithValue("@id", voyage.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)voyage.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)voyage.UserId ?? DBNull.Value);
@@ -83,6 +83,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@is_evaluation", voyage.IsEvaluation);
                     cmd.Parameters.AddWithValue("@judge_strength", voyage.JudgeStrength.HasValue ? (object)voyage.JudgeStrength.Value.ToString() : DBNull.Value);
                     cmd.Parameters.AddWithValue("@max_architect_slices", voyage.MaxArchitectSlices.HasValue ? (object)voyage.MaxArchitectSlices.Value : DBNull.Value);
+                    cmd.Parameters.AddWithValue("@max_parallel_slices", voyage.MaxParallelSlices.HasValue ? (object)voyage.MaxParallelSlices.Value : DBNull.Value);
                     cmd.Parameters.AddWithValue("@last_blackbox_entry_id", (object?)voyage.LastBlackBoxEntryId ?? DBNull.Value);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
@@ -175,7 +176,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         auto_create_pull_requests = @auto_create_pull_requests,
                         auto_merge_pull_requests = @auto_merge_pull_requests,
                         landing_mode = @landing_mode,
-                        captain_overrides_json = @captain_overrides_json, approval_options_json = @approval_options_json, is_evaluation = @is_evaluation, judge_strength = @judge_strength, max_architect_slices = @max_architect_slices, last_blackbox_entry_id = COALESCE(@last_blackbox_entry_id, last_blackbox_entry_id)
+                        captain_overrides_json = @captain_overrides_json, approval_options_json = @approval_options_json, is_evaluation = @is_evaluation, judge_strength = @judge_strength, max_architect_slices = @max_architect_slices, max_parallel_slices = @max_parallel_slices, last_blackbox_entry_id = COALESCE(@last_blackbox_entry_id, last_blackbox_entry_id)
                         WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", voyage.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)voyage.TenantId ?? DBNull.Value);
@@ -194,6 +195,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@is_evaluation", voyage.IsEvaluation);
                     cmd.Parameters.AddWithValue("@judge_strength", voyage.JudgeStrength.HasValue ? (object)voyage.JudgeStrength.Value.ToString() : DBNull.Value);
                     cmd.Parameters.AddWithValue("@max_architect_slices", voyage.MaxArchitectSlices.HasValue ? (object)voyage.MaxArchitectSlices.Value : DBNull.Value);
+                    cmd.Parameters.AddWithValue("@max_parallel_slices", voyage.MaxParallelSlices.HasValue ? (object)voyage.MaxParallelSlices.Value : DBNull.Value);
                     cmd.Parameters.AddWithValue("@last_blackbox_entry_id", (object?)voyage.LastBlackBoxEntryId ?? DBNull.Value);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
@@ -682,6 +684,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             try { voyage.IsEvaluation = reader["is_evaluation"] != DBNull.Value && Convert.ToBoolean(reader["is_evaluation"]); } catch { }
             try { voyage.JudgeStrength = Armada.Core.Services.JudgeStrengthRule.Parse(reader["judge_strength"]); } catch { }
             try { voyage.MaxArchitectSlices = reader["max_architect_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_architect_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
+            try { voyage.MaxParallelSlices = reader["max_parallel_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_parallel_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
             try { voyage.LastBlackBoxEntryId = NullableString(reader["last_blackbox_entry_id"]); } catch { }
             return voyage;
         }

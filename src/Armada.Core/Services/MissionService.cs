@@ -363,6 +363,18 @@ namespace Armada.Core.Services
         public Task HandleClaimedCompletionAsync(Captain captain, string missionId, DateTime expectedVersion, CancellationToken token = default)
             => _Context.StageCompletionHandler.HandleClaimedCompletionAsync(captain, missionId, expectedVersion, token);
 
+        /// <summary>
+        /// R17-5.13: send a plan slice whose merge-queue landing conflicted back for a rework round on its own branch
+        /// instead of failing it. The merge queue calls this before it records LandingFailed.
+        /// </summary>
+        /// <param name="mission">The slice's last stage, WorkProduced and waiting to land.</param>
+        /// <param name="conflict">The conflict; its ReworkMissionId is set when a rework is scheduled.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when a rework was scheduled and the mission must not be failed.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when mission or conflict is null.</exception>
+        public Task<bool> TryScheduleLandingConflictReworkAsync(Mission mission, LandingConflictRework conflict, CancellationToken token = default)
+            => _Context.MissionReworkService.TryScheduleLandingConflictReworkAsync(mission, conflict, token);
+
         /// <inheritdoc />
         public Task<bool> HasStrictCaptainAssignmentAsync(Mission mission, CancellationToken token = default)
             => _Context.MissionLauncher.HasStrictCaptainAssignmentAsync(mission, token);

@@ -613,20 +613,43 @@ guidance for local hardware) is deferred to after the release (R17-11.1).
   that overlap would run at once today, and a slice with empty `ownedPaths` is treated as disjoint from everything.
   R17-5.11 makes the disjointness check gate admission, and R17-5.16 proves two disjoint slices run concurrently
   when the captain has room.
-- [ ] **R17-5.11** Disjointness check: two slices run concurrently only if neither depends on the other (directly or
+- [x] **R17-5.11** Disjointness check: two slices run concurrently only if neither depends on the other (directly or
   transitively), their owned paths do not overlap (glob-aware, host case rules), and neither owns a path the other
   reads. Slices with empty `OwnedPaths` are never parallel. The check is one class with a table test.
-- [ ] **R17-5.12** Architect instructions ask for `OwnedPaths` and `ReadsPaths` on every slice when the cap is above 1,
+  Evidence: `SliceDisjointness` (case-insensitive on Windows, macOS and Harbor-placed vessels) with the
+  `Services.SliceDisjointness` table test; `SliceAdmission` gates only an unstarted slice root, from
+  `MissionCaptainRouter.EvaluateVesselAdmissionAsync`, with the blockers `SliceOverlap` (naming the shared path) and
+  `SliceParallelLimit`. A slice counts as running until its last stage is finished, `WorkProduced` included. The
+  admission snapshot carries plan source, index, parent, owned and read paths (`Database.ParallelSlices`, both
+  providers).
+- [x] **R17-5.12** Architect instructions ask for `OwnedPaths` and `ReadsPaths` on every slice when the cap is above 1,
   and `StageOutputContract` validates them.
-- [ ] **R17-5.13** Concurrent slices get their own docks; each slice's pipeline (Worker, Test Engineer, Judge) runs
+  Evidence: the Sizing block asks for ownership when the cap is unset or above 1; a v4 plan with two or more
+  implementation slices refuses a slice without `ownedPaths`, and a declared path that is absolute, uses `..` or names
+  `.armada/` is refused (`Services.ArchitectPlanParser`, 26/26).
+- [x] **R17-5.13** Concurrent slices get their own docks; each slice's pipeline (Worker, Test Engineer, Judge) runs
   independently; slices integrate onto the voyage branch in dependency order through the merge queue. An integration
   conflict creates a rework stage on the later slice with the conflict attached, never a voyage failure.
-- [ ] **R17-5.14** Setting `MaxParallelSlices` per pipeline and server-wide.
+  Evidence: the integration slice merges settled slices in plan order (`IntegrationBarrier`); a merge-queue conflict on a
+  plan slice calls `MergeQueueService.OnLandingConflict`, which schedules a rework round on the slice's branch with the
+  conflicted files (`ReworkPromptBuilder.BuildLandingConflictSection`), releases the landing stage's dock, hands off and
+  records `mission.landing_conflict_rework`; the stage stays `WorkProduced`. Conflicts outside plan slices keep
+  `LandingFailed`.
+- [x] **R17-5.14** Setting `MaxParallelSlices` per pipeline and server-wide.
+  Evidence: migration 154 (pipelines, voyages; voyages copy it); server setting default 2, range 0 to 20; REST, MCP,
+  WebSocket (explicit null clears), dashboard and TUI pipeline forms, `armada pipeline parallel-slices`, translations
+  in 8 locales, docs (PIPELINES, OPERATIONS, SCHEDULING, REST/MCP/WEBSOCKET, CHANGELOG) and the regenerated API surface.
+  Tests: `Database.ParallelSlices` (SQLite and PostgreSQL), `Client.Contract.Config`, `E2E.McpTool`,
+  `E2E.ParallelSlices` WebSocket case, dashboard `parallelSlices.test.ts`.
 - [x] **R17-5.15** [DECISION] Default for `MaxParallelSlices`. Recommendation: ship 1.7.0 with 2 for new and existing
   pipelines once the release matrix (G2) passes with it, and fall back to 1 (the 1.6.0 behavior) if it does not.
   Answer (2026-12-02, Joel): accept the recommendation, ship 2 and fall back to 1 if G2 fails with it.
-- [ ] **R17-5.16** Tests: disjoint slices run concurrently (two docks, overlapping wall-clock); overlapping slices run
+- [x] **R17-5.16** Tests: disjoint slices run concurrently (two docks, overlapping wall-clock); overlapping slices run
   in order; integration conflict produces rework; restart during parallel slices resumes both (real-git fixture).
+  Evidence: `E2E.ParallelSlices` on real git with the stub captain, 5/5: disjoint slices live together in two docks;
+  an owned-read overlap waits with `SliceOverlap` and its Worker starts after the earlier slice's Judge; two slices
+  editing the same line land through the merge queue with one conflict rework that merges main and keeps both; an
+  Admiral restart with both slices mid-flight relaunches both and the voyage completes.
 
 ### 7.4 Route by speed
 

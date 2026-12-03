@@ -706,6 +706,8 @@ namespace Armada.Server.Routes
                     rangeError = "ArchitectSliceCapMedium must be between 1 and 50.";
                 else if (body.ArchitectSliceCapLarge.HasValue && (body.ArchitectSliceCapLarge.Value < 1 || body.ArchitectSliceCapLarge.Value > 50))
                     rangeError = "ArchitectSliceCapLarge must be between 1 and 50.";
+                else if (body.MaxParallelSlices.HasValue && (body.MaxParallelSlices.Value < 0 || body.MaxParallelSlices.Value > 20))
+                    rangeError = "MaxParallelSlices must be between 0 and 20.";
                 if (rangeError != null)
                 {
                     req.Http.Response.StatusCode = 400;
@@ -796,6 +798,7 @@ namespace Armada.Server.Routes
                 if (body.ArchitectSliceCapMedium.HasValue) _settings.ArchitectSliceCapMedium = body.ArchitectSliceCapMedium.Value;
                 if (body.ArchitectSliceCapLarge.HasValue) _settings.ArchitectSliceCapLarge = body.ArchitectSliceCapLarge.Value;
                 if (body.StageInstructionsByReference.HasValue) _settings.StageInstructionsByReference = body.StageInstructionsByReference.Value;
+                if (body.MaxParallelSlices.HasValue) _settings.MaxParallelSlices = body.MaxParallelSlices.Value;
                 if (body.EscalateOnOpenEndpointBreaker.HasValue) _settings.EscalateOnOpenEndpointBreaker = body.EscalateOnOpenEndpointBreaker.Value;
                 if (body.RoutingData != null) _settings.RoutingData = body.RoutingData;
                 if (body.RuntimeLogins != null)
@@ -1098,6 +1101,7 @@ namespace Armada.Server.Routes
                 ArchitectSliceCapMedium = _settings.ArchitectSliceCapMedium,
                 ArchitectSliceCapLarge = _settings.ArchitectSliceCapLarge,
                 StageInstructionsByReference = _settings.StageInstructionsByReference,
+                MaxParallelSlices = _settings.MaxParallelSlices,
                 EscalateOnOpenEndpointBreaker = _settings.EscalateOnOpenEndpointBreaker,
                 RoutingData = _settings.RoutingData,
                 RuntimeLogins = _settings.RuntimeLogins,

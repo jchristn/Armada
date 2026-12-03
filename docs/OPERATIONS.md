@@ -682,6 +682,22 @@ A pipeline's `MaxArchitectSlices` overrides the probe: 1 to 50 caps every Archit
 (`probe` clears it, `unlimited` is 0), or through REST, MCP and WebSocket. A voyage copies the pipeline's value when it
 is created.
 
+### Parallel slices
+
+Disjoint slices of one plan run at the same time, each in its own dock (see PIPELINES.md, Parallel slices). How many
+run at once:
+
+| Setting | Default | Range | Meaning |
+|---------|---------|-------|---------|
+| `MaxParallelSlices` | 2 | 0 to 20 | Most slices of one plan that run at once when the pipeline sets none; 0 is no slice limit, 1 runs them one at a time (the 1.6.0 behavior) |
+
+A pipeline's `MaxParallelSlices` overrides it. Set it on the pipeline form (dashboard, TUI), with
+`armada pipeline parallel-slices <pipeline> <limit>` (`server` clears it, `unlimited` is 0), or through REST, MCP and
+WebSocket; the server setting through `PUT /api/v1/settings`. A slice that waits shows `SliceParallelLimit` or
+`SliceOverlap`. A slice whose branch conflicts in the merge queue is sent back for a rework round
+(`mission.landing_conflict_rework`) instead of failing; if conflicts are frequent, give the plan's slices narrower
+`ownedPaths` or lower the limit to 1.
+
 ## Stage artifacts instead of a packed prompt
 
 A Worker, Test Engineer or Judge stage whose captain can read files (every CLI runtime, and Mux or API endpoint captains

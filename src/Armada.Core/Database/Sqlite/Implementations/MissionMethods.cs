@@ -434,7 +434,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT m.id, m.voyage_id, m.depends_on_mission_id, m.status, v.status FROM missions m LEFT JOIN voyages v ON v.id = m.voyage_id WHERE m.vessel_id = @vessel_id;";
+                    cmd.CommandText = "SELECT m.id, m.voyage_id, m.depends_on_mission_id, m.status, v.status, m.parent_mission_id, m.architect_source_mission_id, m.architect_plan_index, m.owned_paths_json, m.reads_paths_json, m.started_utc FROM missions m LEFT JOIN voyages v ON v.id = m.voyage_id WHERE m.vessel_id = @vessel_id;";
                     cmd.Parameters.AddWithValue("@vessel_id", vesselId);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
@@ -445,7 +445,13 @@ namespace Armada.Core.Database.Sqlite.Implementations
                                 VoyageId = reader.IsDBNull(1) ? null : reader.GetString(1),
                                 DependsOnMissionId = reader.IsDBNull(2) ? null : reader.GetString(2),
                                 Status = Enum.Parse<MissionStatusEnum>(reader.GetString(3)),
-                                VoyageStatus = reader.IsDBNull(4) ? null : Enum.Parse<VoyageStatusEnum>(reader.GetString(4))
+                                VoyageStatus = reader.IsDBNull(4) ? null : Enum.Parse<VoyageStatusEnum>(reader.GetString(4)),
+                                ParentMissionId = reader.IsDBNull(5) ? null : reader.GetString(5),
+                                ArchitectSourceMissionId = reader.IsDBNull(6) ? null : reader.GetString(6),
+                                ArchitectPlanIndex = reader.IsDBNull(7) ? null : Convert.ToInt32(reader.GetValue(7)),
+                                OwnedPathsJson = reader.IsDBNull(8) ? null : reader.GetString(8),
+                                ReadsPathsJson = reader.IsDBNull(9) ? null : reader.GetString(9),
+                                Started = !reader.IsDBNull(10)
                             });
                     }
                 }

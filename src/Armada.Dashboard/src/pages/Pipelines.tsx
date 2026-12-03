@@ -26,6 +26,8 @@ import { useDeleteProgress } from '../lib/useDeleteProgress';
 import JudgeStrengthField from '../components/pipelines/JudgeStrengthField';
 import MaxArchitectSlicesField from '../components/pipelines/MaxArchitectSlicesField';
 import { sliceCapFormError, sliceCapFormFrom, sliceCapPayload } from '../lib/sliceCap';
+import MaxParallelSlicesField from '../components/pipelines/MaxParallelSlicesField';
+import { parallelSlicesFormError, parallelSlicesFormFrom, parallelSlicesPayload } from '../lib/parallelSlices';
 
 interface StageFormEntry {
   personaName: string;
@@ -58,7 +60,7 @@ export default function Pipelines() {
   // Modal state
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Pipeline | null>(null);
-  const [form, setForm] = useState<{ name: string; description: string; stages: StageFormEntry[]; scope: ScopeEnum; judgeStrength: JudgeStrengthPolicy; maxArchitectSlices: string }>({ name: '', description: '', stages: [{ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }], scope: resolveCreateScope(viewer), judgeStrength: 'Wait', maxArchitectSlices: '' });
+  const [form, setForm] = useState<{ name: string; description: string; stages: StageFormEntry[]; scope: ScopeEnum; judgeStrength: JudgeStrengthPolicy; maxArchitectSlices: string; maxParallelSlices: string }>({ name: '', description: '', stages: [{ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }], scope: resolveCreateScope(viewer), judgeStrength: 'Wait', maxArchitectSlices: '', maxParallelSlices: '' });
   const [templateName, setTemplateName] = useState('');
   const [personaNames, setPersonaNames] = useState<string[]>([]);
 
@@ -107,7 +109,7 @@ export default function Pipelines() {
 
   // CRUD
   function openCreate() {
-    setForm({ name: '', description: '', stages: [{ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }], scope: resolveCreateScope(viewer), judgeStrength: 'Wait', maxArchitectSlices: '' });
+    setForm({ name: '', description: '', stages: [{ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' }], scope: resolveCreateScope(viewer), judgeStrength: 'Wait', maxArchitectSlices: '', maxParallelSlices: '' });
     setTemplateName('');
     setEditing(null);
     setShowForm(true);
@@ -118,7 +120,7 @@ export default function Pipelines() {
       .sort((a, b) => a.order - b.order)
       .map(s => ({ personaName: s.personaName, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, captainTarget: s.captainTarget ?? null }));
     if (stages.length === 0) stages.push({ personaName: '', isOptional: false, requiresReview: false, reviewDenyAction: 'RetryStage' });
-    setForm({ name: p.name, description: p.description ?? '', stages, scope: p.scope, judgeStrength: p.judgeStrength ?? 'Off', maxArchitectSlices: sliceCapFormFrom(p.maxArchitectSlices) });
+    setForm({ name: p.name, description: p.description ?? '', stages, scope: p.scope, judgeStrength: p.judgeStrength ?? 'Off', maxArchitectSlices: sliceCapFormFrom(p.maxArchitectSlices), maxParallelSlices: parallelSlicesFormFrom(p.maxParallelSlices) });
     setEditing(p);
     setShowForm(true);
   }
@@ -131,7 +133,7 @@ export default function Pipelines() {
     const stages: StageFormEntry[] = (template.stages ?? []).slice()
       .sort((a, b) => a.order - b.order)
       .map(s => ({ personaName: s.personaName, isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, captainTarget: s.captainTarget ?? null }));
-    setForm(f => ({ ...f, description: template.description ?? '', stages: stages.length > 0 ? stages : f.stages, judgeStrength: template.judgeStrength ?? 'Wait', maxArchitectSlices: sliceCapFormFrom(template.maxArchitectSlices) }));
+    setForm(f => ({ ...f, description: template.description ?? '', stages: stages.length > 0 ? stages : f.stages, judgeStrength: template.judgeStrength ?? 'Wait', maxArchitectSlices: sliceCapFormFrom(template.maxArchitectSlices), maxParallelSlices: parallelSlicesFormFrom(template.maxParallelSlices) }));
   }
 
   function addStage() {
@@ -174,7 +176,9 @@ export default function Pipelines() {
         .map((s, i) => ({ personaName: s.personaName.trim(), isOptional: s.isOptional, requiresReview: s.requiresReview, reviewDenyAction: s.reviewDenyAction, order: i + 1, captainTarget: s.captainTarget ?? null }));
       const capError = sliceCapFormError(form.maxArchitectSlices);
       if (capError) throw new Error(t(capError));
-      const payload = { name: form.name, description: form.description || null, stages: stagesPayload, scope: form.scope, judgeStrength: form.judgeStrength, maxArchitectSlices: sliceCapPayload(form.maxArchitectSlices) } as unknown as Partial<Pipeline>;
+      const parallelError = parallelSlicesFormError(form.maxParallelSlices);
+      if (parallelError) throw new Error(t(parallelError));
+      const payload = { name: form.name, description: form.description || null, stages: stagesPayload, scope: form.scope, judgeStrength: form.judgeStrength, maxArchitectSlices: sliceCapPayload(form.maxArchitectSlices), maxParallelSlices: parallelSlicesPayload(form.maxParallelSlices) } as unknown as Partial<Pipeline>;
       if (editing) await updatePipeline(editing.name, payload as Partial<Pipeline>);
       else await createPipeline(payload);
       setShowForm(false);
@@ -285,6 +289,7 @@ export default function Pipelines() {
             <ScopeSelect viewer={viewer} value={form.scope} onChange={(scope) => setForm({ ...form, scope })} />
             <JudgeStrengthField value={form.judgeStrength} onChange={(judgeStrength) => setForm({ ...form, judgeStrength })} />
             <MaxArchitectSlicesField value={form.maxArchitectSlices} onChange={(maxArchitectSlices) => setForm({ ...form, maxArchitectSlices })} />
+            <MaxParallelSlicesField value={form.maxParallelSlices} onChange={(maxParallelSlices) => setForm({ ...form, maxParallelSlices })} />
             <div style={{ marginTop: '1rem' }}>
               <strong title={t('Stages run top to bottom. Each stage creates a mission for its persona that starts when the stage before it finishes.')}>{t('Stages')}</strong>
               {form.stages.map((stage, i) => (

@@ -2335,7 +2335,9 @@ unknown id is a `command.error` with code `InvalidArgument` naming the field and
 `ReviewDenyAction` when the sent stage omits them (matched by `Id`, else `Order`, else position, for the same persona);
 an explicit `"CaptainTarget": null` clears the target. See `PUT /api/v1/pipelines/{name}` in REST_API.md.
 `MaxArchitectSlices` (1.7.0) changes only when `data` carries it: 0 is unlimited, 1 to 50 caps the Architect, and an
-explicit `"MaxArchitectSlices": null` clears it so the size probe decides.
+explicit `"MaxArchitectSlices": null` clears it so the size probe decides. `MaxParallelSlices` (1.7.0) works the same way:
+0 is no slice limit, 1 to 20 limits how many disjoint slices of one plan run at once, and an explicit
+`"MaxParallelSlices": null` clears it so the server's `MaxParallelSlices` applies.
 
 ---
 

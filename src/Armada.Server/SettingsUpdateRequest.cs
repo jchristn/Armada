@@ -331,6 +331,13 @@ namespace Armada.Server
         public bool? StageInstructionsByReference { get; set; }
 
         /// <summary>
+        /// Most slices of one Architect's plan that run at once when the pipeline sets no MaxParallelSlices (R17-5.14,
+        /// default 2; 0 is no slice limit). Must be in range [0, 20]; out of range is refused with 400. Null leaves it
+        /// unchanged.
+        /// </summary>
+        public int? MaxParallelSlices { get; set; }
+
+        /// <summary>
         /// When true, a transient failure on a captain whose endpoint circuit breaker is open escalates right away. Null leaves it unchanged.
         /// </summary>
         public bool? EscalateOnOpenEndpointBreaker { get; set; }

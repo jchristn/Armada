@@ -14,6 +14,8 @@ import { loginIdentity } from '../lib/runtimeLogins';
 import { buildPipelineStagesPayload, emptyStageForm, stageFormFromStage, stagesWithTarget, type StageForm, pipelineStagesError } from '../lib/pipelineStageTargets';
 import JudgeStrengthField, { JUDGE_STRENGTH_TIP, judgeStrengthLabel } from '../components/pipelines/JudgeStrengthField';
 import MaxArchitectSlicesField from '../components/pipelines/MaxArchitectSlicesField';
+import MaxParallelSlicesField from '../components/pipelines/MaxParallelSlicesField';
+import { MAX_PARALLEL_SLICES_TIP, parallelSlicesFormError, parallelSlicesFormFrom, parallelSlicesLabel, parallelSlicesPayload } from '../lib/parallelSlices';
 import { MAX_ARCHITECT_SLICES_TIP, sliceCapFormError, sliceCapFormFrom, sliceCapLabel, sliceCapPayload } from '../lib/sliceCap';
 import { useAuth } from '../context/AuthContext';
 import { canEdit as canEditScoped, type ScopeViewer } from '../lib/scoping';
@@ -96,7 +98,7 @@ export default function PipelineDetail() {
 
   // Edit modal
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<{ description: string; stages: StageForm[]; judgeStrength: JudgeStrengthPolicy; maxArchitectSlices: string }>({ description: '', stages: [], judgeStrength: 'Off', maxArchitectSlices: '' });
+  const [form, setForm] = useState<{ description: string; stages: StageForm[]; judgeStrength: JudgeStrengthPolicy; maxArchitectSlices: string; maxParallelSlices: string }>({ description: '', stages: [], judgeStrength: 'Off', maxArchitectSlices: '', maxParallelSlices: '' });
   const [personaNames, setPersonaNames] = useState<string[]>([]);
 
   // JSON viewer
@@ -165,6 +167,7 @@ export default function PipelineDetail() {
       stages: pipeline.stages.map(stageFormFromStage),
       judgeStrength: pipeline.judgeStrength ?? 'Off',
       maxArchitectSlices: sliceCapFormFrom(pipeline.maxArchitectSlices),
+      maxParallelSlices: parallelSlicesFormFrom(pipeline.maxParallelSlices),
     });
     setShowForm(true);
   }
@@ -209,7 +212,9 @@ export default function PipelineDetail() {
       const stagesPayload = buildPipelineStagesPayload(form.stages);
       const capError = sliceCapFormError(form.maxArchitectSlices);
       if (capError) throw new Error(t(capError));
-      const payload = { description: form.description || null, stages: stagesPayload, judgeStrength: form.judgeStrength, maxArchitectSlices: sliceCapPayload(form.maxArchitectSlices) } as unknown as Partial<Pipeline>;
+      const parallelError = parallelSlicesFormError(form.maxParallelSlices);
+      if (parallelError) throw new Error(t(parallelError));
+      const payload = { description: form.description || null, stages: stagesPayload, judgeStrength: form.judgeStrength, maxArchitectSlices: sliceCapPayload(form.maxArchitectSlices), maxParallelSlices: parallelSlicesPayload(form.maxParallelSlices) } as unknown as Partial<Pipeline>;
       await updatePipeline(pipeline.name, payload);
       setShowForm(false);
       pushToast('success', t('Pipeline "{{name}}" saved.', { name: pipeline.name }));
@@ -320,6 +325,7 @@ export default function PipelineDetail() {
             <label title={t(PIPELINE_DESCRIPTION_TIP)}>{t('Description')}<textarea title={t(PIPELINE_DESCRIPTION_TIP)} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} /></label>
             <JudgeStrengthField value={form.judgeStrength} onChange={(judgeStrength) => setForm({ ...form, judgeStrength })} />
             <MaxArchitectSlicesField value={form.maxArchitectSlices} onChange={(maxArchitectSlices) => setForm({ ...form, maxArchitectSlices })} />
+            <MaxParallelSlicesField value={form.maxParallelSlices} onChange={(maxParallelSlices) => setForm({ ...form, maxParallelSlices })} />
             <div style={{ marginTop: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                 <strong title={t('Stages run top to bottom. Each stage creates a mission for its persona that starts when the stage before it finishes.')}>{t('Stages')}</strong>
@@ -464,6 +470,7 @@ export default function PipelineDetail() {
         <div className="detail-field"><span className="detail-label" title={t('Marks the pipeline as in use or retired. It is a label only: dispatch does not skip inactive pipelines.')}>{t('Active')}</span><span>{pipeline.active !== false ? <span className="tag passed" title={t('Active (a label only; it does not change dispatch).')}>{t('Yes')}</span> : <span className="tag" title={t('Inactive (a label only; dispatch can still use it).')}>{t('No')}</span>}</span></div>
         <div className="detail-field"><span className="detail-label" title={t(JUDGE_STRENGTH_TIP)}>{t('Judge strength rule')}</span><span>{t(judgeStrengthLabel(pipeline.judgeStrength))}</span></div>
         <div className="detail-field"><span className="detail-label" title={t(MAX_ARCHITECT_SLICES_TIP)}>{t('Architect slice cap')}</span><span>{t(sliceCapLabel(pipeline.maxArchitectSlices), { count: pipeline.maxArchitectSlices ?? 0 })}</span></div>
+        <div className="detail-field"><span className="detail-label" title={t(MAX_PARALLEL_SLICES_TIP)}>{t('Parallel slices')}</span><span>{t(parallelSlicesLabel(pipeline.maxParallelSlices), { count: pipeline.maxParallelSlices ?? 0 })}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Created')}</span><span title={pipeline.createdUtc}>{formatDateTime(pipeline.createdUtc)}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Last Updated')}</span><span>{formatDateTime(pipeline.lastUpdateUtc)}</span></div>
       </div>

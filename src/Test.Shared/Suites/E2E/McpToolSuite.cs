@@ -351,6 +351,17 @@ namespace Test.Shared.Suites.E2E
                     })).ConfigureAwait(false);
                     AssertEqual(McpToolErrorCodeEnum.InvalidArgument, McpToolResultProbe.From(invalid).ErrorCode);
 
+                    // R17-5.14: maxParallelSlices is set, kept when omitted, cleared by an explicit null, and range-checked.
+                    Armada.Runtimes.Mcp.McpToolCallResult limited = await client.CallToolResultAsync("update_pipeline", JsonHelper.Serialize(new { name = name, maxParallelSlices = 3 })).ConfigureAwait(false);
+                    AssertFalse(limited.IsError, limited.Text);
+                    AssertEqual(3, JsonHelper.Deserialize<Pipeline>(limited.Text).MaxParallelSlices, "set");
+                    Armada.Runtimes.Mcp.McpToolCallResult kept = await client.CallToolResultAsync("update_pipeline", JsonHelper.Serialize(new { name = name, description = "kept" })).ConfigureAwait(false);
+                    AssertEqual(3, JsonHelper.Deserialize<Pipeline>(kept.Text).MaxParallelSlices, "kept when omitted");
+                    Armada.Runtimes.Mcp.McpToolCallResult clearedLimit = await client.CallToolResultAsync("update_pipeline", "{\"name\":\"" + name + "\",\"maxParallelSlices\":null}").ConfigureAwait(false);
+                    AssertNull(JsonHelper.Deserialize<Pipeline>(clearedLimit.Text).MaxParallelSlices, "an explicit null clears it");
+                    Armada.Runtimes.Mcp.McpToolCallResult tooMany = await client.CallToolResultAsync("update_pipeline", JsonHelper.Serialize(new { name = name, maxParallelSlices = 21 })).ConfigureAwait(false);
+                    AssertEqual(McpToolErrorCodeEnum.InvalidArgument, McpToolResultProbe.From(tooMany).ErrorCode);
+
                     await client.CallToolResultAsync("delete_pipeline", JsonHelper.Serialize(new { name = name })).ConfigureAwait(false);
                 }
             }));

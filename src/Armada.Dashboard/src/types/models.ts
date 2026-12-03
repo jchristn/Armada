@@ -470,7 +470,9 @@ export type MissionAssignmentBlockerReason =
   | 'LaunchFailing'
   | 'PlacementWaiting'
   | 'BranchInUse'
-  | 'ParentNotFinished';
+  | 'ParentNotFinished'
+  | 'SliceParallelLimit'
+  | 'SliceOverlap';
 
 export interface MissionAssignmentCaptainStatus {
   captainId: string;
@@ -862,6 +864,8 @@ export interface Voyage {
   judgeStrength?: JudgeStrengthPolicy | null;
   /** Architect slice cap copied from the pipeline at creation (R17-5.2): null uses the size probe, 0 is unlimited. Absent on older servers. */
   maxArchitectSlices?: number | null;
+  /** Parallel slice limit copied from the pipeline at creation (R17-5.14): null uses the server setting, 0 is no slice limit. Absent on older servers. */
+  maxParallelSlices?: number | null;
 }
 
 /**
@@ -3205,6 +3209,8 @@ export interface Pipeline {
   judgeStrength?: JudgeStrengthPolicy | null;
   /** Most slices the Architect may plan (R17-5.2): null uses the size probe's recommendation, 0 is unlimited. Absent on older servers. */
   maxArchitectSlices?: number | null;
+  /** Most slices of one plan that run at once (R17-5.14): null uses the server's MaxParallelSlices, 0 is no slice limit. Absent on older servers. */
+  maxParallelSlices?: number | null;
   createdUtc: string;
   lastUpdateUtc: string;
 }

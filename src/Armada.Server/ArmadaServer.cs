@@ -781,6 +781,8 @@ namespace Armada.Server
             if (_Components.MergeQueue is MergeQueueService mergeQueueImpl)
             {
                 mergeQueueImpl.DockHosts = dockHosts;
+                if (_Components.MissionService is MissionService conflictMissions)
+                    mergeQueueImpl.OnLandingConflict = (mission, conflict, ct) => conflictMissions.TryScheduleLandingConflictReworkAsync(mission, conflict, ct);
                 mergeQueueImpl.OnMissionReconciled = (mission) =>
                 {
                     bool done = mission.Status == MissionStatusEnum.Complete;

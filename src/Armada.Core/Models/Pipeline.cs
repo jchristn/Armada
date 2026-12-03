@@ -19,6 +19,12 @@ namespace Armada.Core.Models
         /// <summary>Highest MaxArchitectSlices.</summary>
         public const int MaxMaxArchitectSlices = 50;
 
+        /// <summary>Lowest MaxParallelSlices (0 is no slice limit).</summary>
+        public const int MinMaxParallelSlices = 0;
+
+        /// <summary>Highest MaxParallelSlices.</summary>
+        public const int MaxMaxParallelSlices = 20;
+
         /// <summary>
         /// Unique identifier.
         /// </summary>
@@ -106,6 +112,19 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Most slices of one Architect's plan that run at once (R17-5.14). Null (the default) uses the server's
+        /// MaxParallelSlices; 0 is no slice limit (the voyage and captain limits still apply). Range 0 to 20. Slices run
+        /// together only when they are disjoint; see docs/PIPELINES.md.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+        public int? MaxParallelSlices
+        {
+            get => _MaxParallelSlices;
+            set => _MaxParallelSlices = CheckMaxParallelSlices(value, nameof(MaxParallelSlices));
+        }
+
+        /// <summary>
         /// Creation timestamp in UTC.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
@@ -120,6 +139,7 @@ namespace Armada.Core.Models
         #region Private-Members
 
         private int? _MaxArchitectSlices = null;
+        private int? _MaxParallelSlices = null;
         private string _Id = Constants.IdGenerator.GenerateKSortable("ppl_", 24);
         private string _Name = "WorkerOnly";
         private List<PipelineStage> _Stages = new List<PipelineStage>();
@@ -159,6 +179,20 @@ namespace Armada.Core.Models
         {
             if (value.HasValue && (value.Value < MinMaxArchitectSlices || value.Value > MaxMaxArchitectSlices))
                 throw new ArgumentOutOfRangeException(name, "Must be null or in range [" + MinMaxArchitectSlices + ", " + MaxMaxArchitectSlices + "].");
+            return value;
+        }
+
+        /// <summary>
+        /// Check a MaxParallelSlices value (R17-5.14): null, or 0 to 20.
+        /// </summary>
+        /// <param name="value">Value.</param>
+        /// <param name="name">Parameter name for the exception.</param>
+        /// <returns>The value.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        public static int? CheckMaxParallelSlices(int? value, string name)
+        {
+            if (value.HasValue && (value.Value < MinMaxParallelSlices || value.Value > MaxMaxParallelSlices))
+                throw new ArgumentOutOfRangeException(name, "Must be null or in range [" + MinMaxParallelSlices + ", " + MaxMaxParallelSlices + "].");
             return value;
         }
 

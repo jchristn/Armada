@@ -32,8 +32,8 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 89 | 0 |
-| CLI commands | 129 | 0 |
-| Settings keys | 407 | 12 |
+| CLI commands | 130 | 0 |
+| Settings keys | 408 | 12 |
 
 ## REST API
 
@@ -660,7 +660,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `create_model_endpoint` | Authenticated | `apiKey: string`, `authHeaderName: string`, `authQueryParameter: string`, `authType: string`, `authUsername: string`, `baseUrl*: string`, `dimensionality: integer`, `enabled: boolean`, `headers: array<object>`, `inferenceOptions: object`, `kind: string`, `model: string`, `name*: string`, `provider: string`, `timeoutMs: integer` |  |
 | `create_objective` | TenantAdmin | `acceptanceCriteria: array<string>`, `backlogState: string`, `blockedByObjectiveIds: array<string>`, `category: string`, `checkRunIds: array<string>`, `deploymentIds: array<string>`, `description: string`, `dueUtc: string`, `effort: string`, `evidenceLinks: array<string>`, `fleetIds: array<string>`, `incidentIds: array<string>`, `kind: string`, `missionIds: array<string>`, `nonGoals: array<string>`, `owner: string`, `parentObjectiveId: string`, `planningSessionIds: array<string>`, `priority: string`, `rank: integer`, `refinementSessionIds: array<string>`, `refinementSummary: string`, `releaseIds: array<string>`, `rolloutConstraints: array<string>`, `status: string`, `suggestedPipelineId: string`, `tags: array<string>`, `targetVersion: string`, `title*: string`, `vesselIds: array<string>`, `voyageIds: array<string>` |  |
 | `create_persona` | Authenticated | `captainPriorities: array<object>`, `defaultCaptainId: string`, `description: string`, `escalationLadder: array<object>`, `firstResponseTimeoutMs: integer\|null`, `name*: string`, `overrunAction: string\|null`, `priorityAvailability: string`, `priorityExhaustion: string`, `promptTemplateName*: string`, `scope: string`, `selectionStrategy: string`, `stageBudgetMinutes: integer\|null` |  |
-| `create_pipeline` | Authenticated | `description: string`, `judgeStrength: string`, `maxArchitectSlices: integer\|null`, `name*: string`, `scope: string`, `stages*: array<object>` |  |
+| `create_pipeline` | Authenticated | `description: string`, `judgeStrength: string`, `maxArchitectSlices: integer\|null`, `maxParallelSlices: integer\|null`, `name*: string`, `scope: string`, `stages*: array<object>` |  |
 | `create_playbook` | TenantAdmin | `active: boolean`, `content*: string`, `description: string`, `fileName*: string`, `scope: string` |  |
 | `create_prompt_template` | Authenticated | `active: boolean`, `category*: string`, `content*: string`, `description: string`, `name*: string`, `scope: string` |  |
 | `create_release` | TenantAdmin | `checkRunIds: array<string>`, `missionIds: array<string>`, `notes: string`, `status: string`, `summary: string`, `tagName: string`, `title: string`, `version: string`, `vesselId: string`, `voyageIds: array<string>`, `workflowProfileId: string` |  |
@@ -896,7 +896,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `update_model_profile` | TenantAdmin | `capabilities: object`, `id*: string`, `notes: string`, `recovery: object`, `rendering: object`, `tiering: object`, `timeouts: object` |  |
 | `update_objective` | TenantAdmin | `acceptanceCriteria: array<string>`, `backlogState: string`, `blockedByObjectiveIds: array<string>`, `category: string`, `checkRunIds: array<string>`, `deploymentIds: array<string>`, `description: string`, `dueUtc: string`, `effort: string`, `evidenceLinks: array<string>`, `fleetIds: array<string>`, `incidentIds: array<string>`, `kind: string`, `missionIds: array<string>`, `nonGoals: array<string>`, `objectiveId*: string`, `owner: string`, `parentObjectiveId: string`, `planningSessionIds: array<string>`, `priority: string`, `rank: integer`, `refinementSessionIds: array<string>`, `refinementSummary: string`, `releaseIds: array<string>`, `rolloutConstraints: array<string>`, `status: string`, `suggestedPipelineId: string`, `tags: array<string>`, `targetVersion: string`, `title: string`, `vesselIds: array<string>`, `voyageIds: array<string>` |  |
 | `update_persona` | Authenticated | `captainPriorities: array<object>`, `defaultCaptainId: string`, `description: string`, `escalationLadder: array<object>`, `firstResponseTimeoutMs: integer\|null`, `name*: string`, `overrunAction: string\|null`, `priorityAvailability: string`, `priorityExhaustion: string`, `promptTemplateName: string`, `scope: string`, `selectionStrategy: string\|null`, `stageBudgetMinutes: integer\|null` |  |
-| `update_pipeline` | Authenticated | `description: string`, `maxArchitectSlices: integer\|null`, `name*: string`, `stages: array<object>` |  |
+| `update_pipeline` | Authenticated | `description: string`, `maxArchitectSlices: integer\|null`, `maxParallelSlices: integer\|null`, `name*: string`, `stages: array<object>` |  |
 | `update_playbook` | TenantAdmin | `active: boolean`, `content: string`, `description: string`, `fileName: string`, `id*: string` |  |
 | `update_prompt_template` | Authenticated | `content*: string`, `description: string`, `name*: string` |  |
 | `update_runtime_login` | TenantAdmin | `active: boolean`, `apiKey: string`, `configDirectory: string`, `harborId: string`, `loginId*: string`, `maxConcurrentMissions: integer`, `mode: string`, `name: string`, `notes: string`, `runtime: string` |  |
@@ -1121,6 +1121,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada persona priorities` | `<name>*` | `--clear`, `--json`, `--page`, `--page-size`, `--priority`, `--profile`, `--server`, `--strategy`, `--token`, `--verbose` |
 | `armada persona show` | `<name>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada persona stage-time` | `<name>*` | `--first-response-timeout`, `--json`, `--overrun-action`, `--page`, `--page-size`, `--profile`, `--server`, `--stage-budget`, `--token`, `--verbose` |
+| `armada pipeline parallel-slices` | `<limit>` `<pipeline>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada pipeline slice-cap` | `<cap>` `<pipeline>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada pipeline stage-target` | `<pipeline>*` `<stage-order>` | `--captain`, `--clear`, `--json`, `--login`, `--model`, `--no-strict`, `--page`, `--page-size`, `--profile`, `--runtime`, `--server`, `--strategy`, `--strict`, `--token`, `--verbose` |
 | `armada pipeline stage-time` | `<pipeline>*` `<stage-order>` | `--first-response-timeout`, `--json`, `--overrun-action`, `--page`, `--page-size`, `--profile`, `--server`, `--stage-budget`, `--token`, `--verbose` |
@@ -1385,6 +1386,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `maxModelTimeoutRecoveries` | int | `3` |  |
 | `maxNoOpRedispatchAttempts` | int | `1` |  |
 | `maxOutputRepairAttempts` | int | `1` |  |
+| `maxParallelSlices` | int | `2` |  |
 | `maxProcessExitRecoveries` | int | `3` |  |
 | `maxRecoveryAttempts` | int | `3` |  |
 | `mcp` | object |  |  |

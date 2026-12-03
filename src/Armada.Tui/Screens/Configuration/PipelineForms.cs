@@ -57,6 +57,7 @@ namespace Armada.Tui.Screens.Configuration
             SelectField<string> judge = form.Select("Judge strength", JudgeStrengthOptions(context), judgeDefault.ToString(), null, true,
                 "When the only Judge captain is not stronger than the Worker: Off reviews anyway, Wait blocks until a stronger Judge is available, Proceed and flag reviews and flags the result");
             InputField sliceCap = form.Number(SliceCapLabel, existing?.MaxArchitectSlices, Pipeline.MinMaxArchitectSlices, Pipeline.MaxMaxArchitectSlices, false, SliceCapHint);
+            InputField parallelSlices = form.Number(ParallelSlicesLabel, existing?.MaxParallelSlices, Pipeline.MinMaxParallelSlices, Pipeline.MaxMaxParallelSlices, false, ParallelSlicesHint);
             List<PipelineStage> stages = existing != null ? existing.Stages.OrderBy(s => s.Order).Select(CopyStage).ToList() : new List<PipelineStage>();
             RecordListField<PipelineStage> stageList = form.List<PipelineStage>("Stages", s => Describe(context, s), stages, 7, "a adds a stage; Enter edits; Del removes; Alt+Up/Down reorders.");
             stageList.Fingerprint = s => s.PersonaName + "|" + s.IsOptional + "|" + s.RequiresReview + "|" + s.ReviewDenyAction + "|" + s.Description + "|" + s.FirstResponseTimeoutMs + "|" + s.StageBudgetMinutes + "|" + s.OverrunAction;
@@ -82,6 +83,7 @@ namespace Armada.Tui.Screens.Configuration
                 body.Stages = payloadStages;
                 body.JudgeStrength = EntityForm.EnumValue(judge, judgeDefault);
                 body.MaxArchitectSlices = EntityForm.IntValue(sliceCap);
+                body.MaxParallelSlices = EntityForm.IntValue(parallelSlices);
                 if (existing != null)
                 {
                     body.Id = existing.Id;
@@ -180,6 +182,7 @@ namespace Armada.Tui.Screens.Configuration
                 body.Description = pipeline.Description;
                 body.JudgeStrength = pipeline.JudgeStrength;
                 body.MaxArchitectSlices = pipeline.MaxArchitectSlices;
+                body.MaxParallelSlices = pipeline.MaxParallelSlices;
                 int order = 1;
                 body.Stages = pipeline.Stages.OrderBy(s => s.Order).Select(s =>
                 {
@@ -304,6 +307,28 @@ namespace Armada.Tui.Screens.Configuration
             if (maxArchitectSlices.Value == 0) return context.Loc.T("Unlimited");
             return maxArchitectSlices.Value == 1 ? context.Loc.T("1 slice")
                 : context.Loc.T("{{count}} slices", new Dictionary<string, object?> { { "count", maxArchitectSlices.Value } });
+        }
+
+        /// <summary>English label of the parallel slice limit field (R17-5.14).</summary>
+        public const string ParallelSlicesLabel = "Parallel slices";
+
+        /// <summary>English hint of the parallel slice limit field.</summary>
+        public const string ParallelSlicesHint = "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.";
+
+        /// <summary>
+        /// Translated text of a pipeline's parallel slice limit (R17-5.14).
+        /// </summary>
+        /// <param name="context">Context.</param>
+        /// <param name="maxParallelSlices">Stored limit, or null.</param>
+        /// <returns>The text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when context is null.</exception>
+        public static string ParallelSlicesText(TuiContext context, int? maxParallelSlices)
+        {
+            if (context == null) throw new ArgumentNullException(nameof(context));
+            if (!maxParallelSlices.HasValue) return context.Loc.T("Server setting");
+            if (maxParallelSlices.Value == 0) return context.Loc.T("No slice limit");
+            return maxParallelSlices.Value == 1 ? context.Loc.T("One at a time")
+                : context.Loc.T("{{count}} at once", new Dictionary<string, object?> { { "count", maxParallelSlices.Value } });
         }
 
         /// <summary>

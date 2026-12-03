@@ -424,6 +424,64 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(ArchitectPlanParser.TryParse(Fence(input), out _, out _));
             }));
 
+            cases.Add(Case("multi_slice_plan_requires_owned_paths", "R17-5.12: with two or more implementation slices, each one must declare ownedPaths; one slice keeps the warning", TestTags.Negative, () =>
+            {
+                ArchitectPlan input = OwnershipPlan();
+                AssertTrue(ArchitectPlanParser.TryParse(Fence(input), out _, out string? okError), okError);
+                input.Missions[2].OwnedPaths = new List<string> { " ", "" };
+                AssertFalse(ArchitectPlanParser.TryParse(Fence(input), out ArchitectPlan? rejected, out string? error));
+                AssertNull(rejected);
+                AssertContains("mission 3: ownedPaths required when the plan has more than one implementation slice", error!);
+
+                ArchitectPlan single = ValidDecisionContract();
+                single.ContractVersion = 4;
+                single.Missions.RemoveAt(1);
+                single.Missions[0].OwnedPaths = new List<string>();
+                AssertTrue(ArchitectPlanParser.TryParse(Fence(single), out ArchitectPlan? accepted, out string? singleError), singleError);
+                AssertTrue(accepted!.Warnings.Any(w => w.Contains("no ownedPaths", StringComparison.Ordinal)), "a lone slice is only warned");
+            }));
+
+            cases.Add(Case("declared_paths_stay_in_the_repository", "R17-5.12: ownedPaths and readsPaths may not leave the repository or point into .armada/", TestTags.Negative, () =>
+            {
+                Dictionary<string, string> bad = new Dictionary<string, string>
+                {
+                    { "../other/File.cs", "no .." },
+                    { "src/../../etc/passwd", "no .." },
+                    { "C:/work/File.cs", "relative to the repository root" },
+                    { ".armada/handoff/worker.md", ".armada/" },
+                    { ".armada", ".armada/" }
+                };
+                foreach (KeyValuePair<string, string> entry in bad)
+                {
+                    ArchitectPlan owned = OwnershipPlan();
+                    owned.Missions[1].OwnedPaths.Add(entry.Key);
+                    AssertFalse(ArchitectPlanParser.TryParse(Fence(owned), out _, out string? ownedError), entry.Key + " owned");
+                    AssertContains("mission 2: ownedPaths entry", ownedError!);
+                    AssertContains(entry.Value, ownedError!);
+
+                    ArchitectPlan reads = OwnershipPlan();
+                    reads.Missions[0].ReadsPaths = new List<string> { entry.Key };
+                    AssertFalse(ArchitectPlanParser.TryParse(Fence(reads), out _, out string? readsError), entry.Key + " reads");
+                    AssertContains("mission 1: readsPaths entry", readsError!);
+                }
+                ArchitectPlan fine = OwnershipPlan();
+                fine.Missions[0].ReadsPaths = new List<string> { "./docs/", "/src/Shared/Util.cs", "src/**/*.json", ".armadafile" };
+                AssertTrue(ArchitectPlanParser.TryParse(Fence(fine), out _, out string? fineError), fineError);
+            }));
+
+            cases.Add(Case("sizing_asks_for_ownership_when_the_cap_allows_slices", "R17-5.12: the Sizing block asks for ownedPaths and readsPaths when the cap is above 1 or unlimited, not when it is 1", TestTags.Positive, () =>
+            {
+                SizeProbeResult probe = new SizeProbeResult { SizeClass = SizeClassEnum.Medium, RecommendedCap = 2, SliceCap = 2, CapSource = SliceCapSourceEnum.Probe };
+                AssertContains("Ownership: give every implementation slice ownedPaths", ArchitectPlanText.SizingBlock(probe));
+                probe.SliceCap = null;
+                probe.CapSource = SliceCapSourceEnum.Unlimited;
+                AssertContains("readsPaths", ArchitectPlanText.SizingBlock(probe));
+                probe.SliceCap = 1;
+                probe.CapSource = SliceCapSourceEnum.Pipeline;
+                AssertFalse(ArchitectPlanText.SizingBlock(probe).Contains("Ownership:", StringComparison.Ordinal), "one slice needs no ownership");
+                AssertContains("Required on every implementation slice", StageOutputContract.PlanFieldMeaning("missions[].ownedPaths")!);
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Services.ArchitectPlanParser",
                 displayName: "Architect Plan Parser",

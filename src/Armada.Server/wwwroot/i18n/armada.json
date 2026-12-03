@@ -8868,7 +8868,16 @@
         "Size probe decides": "Decide la sonda de tamaño",
         "1 slice": "1 porción",
         "{{count}} slices": "{{count}} porciones",
-        "The slice cap must be 0 (unlimited) or between 1 and 50.": "El límite de porciones debe ser 0 (sin límite) o estar entre 1 y 50."
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "El límite de porciones debe ser 0 (sin límite) o estar entre 1 y 50.",
+        "Parallel slices": "Slices en paralelo",
+        "No slice limit": "Sin límite de slices",
+        "One at a time": "Uno a la vez",
+        "{{count}} at once": "{{count}} a la vez",
+        "Most slices of one plan that run at once. Blank uses the server setting (default 2). 0 is no slice limit; 1 runs slices one at a time. Slices run together only when the files they own do not overlap, neither owns a file the other reads, and neither depends on the other; the voyage and captain limits still apply.": "Máximo de slices de un plan que se ejecutan a la vez. En blanco usa la configuración del servidor (predeterminado 2). 0 significa sin límite de slices; 1 ejecuta los slices de uno en uno. Los slices se ejecutan juntos solo cuando los archivos que poseen no se solapan, ninguno posee un archivo que el otro lee y ninguno depende del otro; los límites del viaje y del capitán siguen aplicándose.",
+        "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.": "Máximo de slices de un plan que se ejecutan a la vez, cuando no se solapan. En blanco usa la configuración del servidor (predeterminado 2); 0 significa sin límite de slices; 1 los ejecuta de uno en uno.",
+        "The parallel slice limit must be 0 (no limit) or between 1 and 20.": "El límite de slices en paralelo debe ser 0 (sin límite) o estar entre 1 y 20.",
+        "Waiting for a parallel slot in its plan": "Esperando un hueco en paralelo de su plan",
+        "Waiting for an overlapping slice to finish": "Esperando a que termine un slice que se solapa"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16686,7 +16695,16 @@
         "Size probe decides": "由规模探测决定",
         "1 slice": "1 个切片",
         "{{count}} slices": "{{count}} 个切片",
-        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限必须为 0（不限）或介于 1 到 50 之间。"
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限必须为 0（不限）或介于 1 到 50 之间。",
+        "Parallel slices": "并行切片",
+        "No slice limit": "不限制切片数",
+        "One at a time": "一次一个",
+        "{{count}} at once": "一次 {{count}} 个",
+        "Most slices of one plan that run at once. Blank uses the server setting (default 2). 0 is no slice limit; 1 runs slices one at a time. Slices run together only when the files they own do not overlap, neither owns a file the other reads, and neither depends on the other; the voyage and captain limits still apply.": "一个计划中同时运行的切片数上限。留空则使用服务器设置（默认 2）。0 表示不限制切片数；1 表示逐个运行切片。只有当各切片拥有的文件互不重叠、任一切片都不拥有另一切片读取的文件且互不依赖时，切片才会同时运行；航程和舰长的限制仍然适用。",
+        "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.": "一个计划中同时运行的切片数上限（切片互不重叠时）。留空则使用服务器设置（默认 2）；0 表示不限制切片数；1 表示逐个运行。",
+        "The parallel slice limit must be 0 (no limit) or between 1 and 20.": "并行切片上限必须为 0（不限制）或介于 1 到 20 之间。",
+        "Waiting for a parallel slot in its plan": "正在等待其计划中的并行名额",
+        "Waiting for an overlapping slice to finish": "正在等待重叠的切片完成"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -24467,7 +24485,16 @@
         "Size probe decides": "由規模探測決定",
         "1 slice": "1 個切片",
         "{{count}} slices": "{{count}} 個切片",
-        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限必須為 0（不限）或介於 1 到 50 之間。"
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限必須為 0（不限）或介於 1 到 50 之間。",
+        "Parallel slices": "並行切片",
+        "No slice limit": "不限制切片數",
+        "One at a time": "一次一個",
+        "{{count}} at once": "一次 {{count}} 個",
+        "Most slices of one plan that run at once. Blank uses the server setting (default 2). 0 is no slice limit; 1 runs slices one at a time. Slices run together only when the files they own do not overlap, neither owns a file the other reads, and neither depends on the other; the voyage and captain limits still apply.": "一個計畫中同時執行的切片數上限。留空則使用伺服器設定（預設 2）。0 表示不限制切片數；1 表示逐一執行切片。只有當各切片擁有的檔案互不重疊、任一切片都不擁有另一切片讀取的檔案且互不依賴時，切片才會同時執行；航程與艦長的限制仍然適用。",
+        "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.": "一個計畫中同時執行的切片數上限（切片互不重疊時）。留空則使用伺服器設定（預設 2）；0 表示不限制切片數；1 表示逐一執行。",
+        "The parallel slice limit must be 0 (no limit) or between 1 and 20.": "並行切片上限必須為 0（不限制）或介於 1 到 20 之間。",
+        "Waiting for a parallel slot in its plan": "正在等待其計畫中的並行名額",
+        "Waiting for an overlapping slice to finish": "正在等待重疊的切片完成"
       },
       "sections": {}
     },
@@ -32209,7 +32236,16 @@
         "Size probe decides": "由規模探測決定",
         "1 slice": "1 個切片",
         "{{count}} slices": "{{count}} 個切片",
-        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限一定要係 0（唔限）或者喺 1 至 50 之間。"
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限一定要係 0（唔限）或者喺 1 至 50 之間。",
+        "Parallel slices": "並行切片",
+        "No slice limit": "唔限制切片數",
+        "One at a time": "一次一個",
+        "{{count}} at once": "一次 {{count}} 個",
+        "Most slices of one plan that run at once. Blank uses the server setting (default 2). 0 is no slice limit; 1 runs slices one at a time. Slices run together only when the files they own do not overlap, neither owns a file the other reads, and neither depends on the other; the voyage and captain limits still apply.": "一個計劃入面同時運行嘅切片數上限。留空就用伺服器設定（預設 2）。0 即係唔限制切片數；1 即係逐個運行切片。只有當各切片擁有嘅檔案互不重疊、冇一個切片擁有另一個切片讀取嘅檔案，而且互不依賴，切片先會同時運行；航程同艦長嘅限制仍然適用。",
+        "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.": "一個計劃入面同時運行嘅切片數上限（切片互不重疊時）。留空就用伺服器設定（預設 2）；0 即係唔限制切片數；1 即係逐個運行。",
+        "The parallel slice limit must be 0 (no limit) or between 1 and 20.": "並行切片上限必須係 0（唔限制）或者喺 1 至 20 之間。",
+        "Waiting for a parallel slot in its plan": "等緊佢計劃入面嘅並行名額",
+        "Waiting for an overlapping slice to finish": "等緊重疊嘅切片完成"
       },
       "sections": {}
     },
@@ -39968,7 +40004,16 @@
         "Size probe decides": "サイズ測定で決定",
         "1 slice": "1 スライス",
         "{{count}} slices": "{{count}} スライス",
-        "The slice cap must be 0 (unlimited) or between 1 and 50.": "スライス上限は 0（無制限）か 1 から 50 の間にしてください。"
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "スライス上限は 0（無制限）か 1 から 50 の間にしてください。",
+        "Parallel slices": "並列スライス",
+        "No slice limit": "スライス数の制限なし",
+        "One at a time": "一度に1つ",
+        "{{count}} at once": "一度に {{count}} 個",
+        "Most slices of one plan that run at once. Blank uses the server setting (default 2). 0 is no slice limit; 1 runs slices one at a time. Slices run together only when the files they own do not overlap, neither owns a file the other reads, and neither depends on the other; the voyage and captain limits still apply.": "1つの計画で同時に実行するスライスの最大数。空欄の場合はサーバー設定（既定値 2）を使います。0 はスライス数の制限なし、1 はスライスを1つずつ実行します。各スライスが所有するファイルが重ならず、どちらも相手が読むファイルを所有せず、互いに依存しない場合にのみ同時に実行されます。航海とキャプテンの制限は引き続き適用されます。",
+        "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.": "1つの計画で同時に実行するスライスの最大数（重ならない場合）。空欄の場合はサーバー設定（既定値 2）を使います。0 は制限なし、1 は1つずつ実行します。",
+        "The parallel slice limit must be 0 (no limit) or between 1 and 20.": "並列スライスの上限は 0（制限なし）または 1 から 20 の範囲で指定してください。",
+        "Waiting for a parallel slot in its plan": "計画内の並列枠を待っています",
+        "Waiting for an overlapping slice to finish": "重なるスライスの完了を待っています"
       },
       "sections": {}
     },
@@ -47717,7 +47762,16 @@
         "Size probe decides": "Größenmessung entscheidet",
         "1 slice": "1 Slice",
         "{{count}} slices": "{{count}} Slices",
-        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Die Slice-Obergrenze muss 0 (unbegrenzt) oder zwischen 1 und 50 sein."
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Die Slice-Obergrenze muss 0 (unbegrenzt) oder zwischen 1 und 50 sein.",
+        "Parallel slices": "Parallele Slices",
+        "No slice limit": "Kein Slice-Limit",
+        "One at a time": "Einzeln nacheinander",
+        "{{count}} at once": "{{count}} gleichzeitig",
+        "Most slices of one plan that run at once. Blank uses the server setting (default 2). 0 is no slice limit; 1 runs slices one at a time. Slices run together only when the files they own do not overlap, neither owns a file the other reads, and neither depends on the other; the voyage and captain limits still apply.": "Höchstzahl an Slices eines Plans, die gleichzeitig laufen. Leer verwendet die Servereinstellung (Standard 2). 0 bedeutet kein Slice-Limit; 1 führt Slices nacheinander aus. Slices laufen nur gleichzeitig, wenn sich die Dateien, die sie besitzen, nicht überschneiden, keiner eine Datei besitzt, die der andere liest, und keiner vom anderen abhängt; die Grenzen der Reise und des Captains gelten weiterhin.",
+        "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.": "Höchstzahl an Slices eines Plans, die gleichzeitig laufen, wenn sie sich nicht überschneiden. Leer verwendet die Servereinstellung (Standard 2); 0 bedeutet kein Slice-Limit; 1 führt sie nacheinander aus.",
+        "The parallel slice limit must be 0 (no limit) or between 1 and 20.": "Das Limit für parallele Slices muss 0 (kein Limit) oder zwischen 1 und 20 liegen.",
+        "Waiting for a parallel slot in its plan": "Wartet auf einen parallelen Platz in seinem Plan",
+        "Waiting for an overlapping slice to finish": "Wartet, bis ein überschneidender Slice fertig ist"
       },
       "sections": {}
     },
@@ -55466,7 +55520,16 @@
         "Size probe decides": "La sonde de taille décide",
         "1 slice": "1 tranche",
         "{{count}} slices": "{{count}} tranches",
-        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Le plafond de tranches doit être 0 (illimité) ou compris entre 1 et 50."
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Le plafond de tranches doit être 0 (illimité) ou compris entre 1 et 50.",
+        "Parallel slices": "Slices en parallèle",
+        "No slice limit": "Aucune limite de slices",
+        "One at a time": "Un à la fois",
+        "{{count}} at once": "{{count}} à la fois",
+        "Most slices of one plan that run at once. Blank uses the server setting (default 2). 0 is no slice limit; 1 runs slices one at a time. Slices run together only when the files they own do not overlap, neither owns a file the other reads, and neither depends on the other; the voyage and captain limits still apply.": "Nombre maximal de slices d'un plan exécutés en même temps. Vide utilise le paramètre du serveur (2 par défaut). 0 signifie aucune limite de slices ; 1 exécute les slices un par un. Les slices ne s'exécutent ensemble que si les fichiers qu'ils possèdent ne se chevauchent pas, qu'aucun ne possède un fichier que l'autre lit et qu'aucun ne dépend de l'autre ; les limites du voyage et du capitaine s'appliquent toujours.",
+        "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.": "Nombre maximal de slices d'un plan exécutés en même temps, s'ils ne se chevauchent pas. Vide utilise le paramètre du serveur (2 par défaut) ; 0 signifie aucune limite de slices ; 1 les exécute un par un.",
+        "The parallel slice limit must be 0 (no limit) or between 1 and 20.": "La limite de slices en parallèle doit être 0 (aucune limite) ou comprise entre 1 et 20.",
+        "Waiting for a parallel slot in its plan": "En attente d'une place en parallèle dans son plan",
+        "Waiting for an overlapping slice to finish": "En attente de la fin d'un slice qui chevauche"
       },
       "sections": {}
     },
@@ -63215,7 +63278,16 @@
         "Size probe decides": "Decide la sonda di dimensione",
         "1 slice": "1 sezione",
         "{{count}} slices": "{{count}} sezioni",
-        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Il limite di sezioni deve essere 0 (illimitato) o compreso tra 1 e 50."
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Il limite di sezioni deve essere 0 (illimitato) o compreso tra 1 e 50.",
+        "Parallel slices": "Slice in parallelo",
+        "No slice limit": "Nessun limite di slice",
+        "One at a time": "Uno alla volta",
+        "{{count}} at once": "{{count}} alla volta",
+        "Most slices of one plan that run at once. Blank uses the server setting (default 2). 0 is no slice limit; 1 runs slices one at a time. Slices run together only when the files they own do not overlap, neither owns a file the other reads, and neither depends on the other; the voyage and captain limits still apply.": "Numero massimo di slice di un piano eseguite contemporaneamente. Vuoto usa l'impostazione del server (predefinito 2). 0 significa nessun limite di slice; 1 esegue le slice una alla volta. Le slice vengono eseguite insieme solo quando i file che possiedono non si sovrappongono, nessuna possiede un file che l'altra legge e nessuna dipende dall'altra; i limiti del viaggio e del capitano restano validi.",
+        "Most slices of one plan that run at once, when they do not overlap. Blank uses the server setting (default 2); 0 is no slice limit; 1 runs them one at a time.": "Numero massimo di slice di un piano eseguite contemporaneamente, quando non si sovrappongono. Vuoto usa l'impostazione del server (predefinito 2); 0 significa nessun limite di slice; 1 le esegue una alla volta.",
+        "The parallel slice limit must be 0 (no limit) or between 1 and 20.": "Il limite di slice in parallelo deve essere 0 (nessun limite) o compreso tra 1 e 20.",
+        "Waiting for a parallel slot in its plan": "In attesa di un posto in parallelo nel suo piano",
+        "Waiting for an overlapping slice to finish": "In attesa che finisca una slice sovrapposta"
       },
       "sections": {}
     }

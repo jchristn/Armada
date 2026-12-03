@@ -34,6 +34,16 @@ All notable changes to Armada are documented in this file.
   the cap goes back once through output repair; a second is accepted with a `voyage.plan_over_cap` event. Editable in
   the dashboard and TUI pipeline forms, MCP, REST, WebSocket and with `armada pipeline slice-cap`. See
   docs/OPERATIONS.md#sizing-the-plan.
+- **Parallel slices.** Disjoint slices of one Architect plan run at the same time, each in its own dock: neither depends
+  on the other, both name owned paths, the owned paths do not overlap and neither owns what the other reads (glob-aware,
+  case-insensitive on Windows, macOS and Harbors). A slice waits with the new blockers `SliceOverlap` (naming the shared
+  path) or `SliceParallelLimit`. How many run at once is the pipeline's `MaxParallelSlices`, else the server's
+  (default 2; 0 is no limit, 1 is the 1.6.0 behavior; migration 154). A v4 plan with more than one implementation slice
+  must give each `ownedPaths`, and declared paths must stay inside the repository and outside `.armada/`. The
+  integration slice merges in plan order, and a slice whose branch conflicts in the merge queue gets a rework round
+  naming the conflicted files (`mission.landing_conflict_rework`) instead of `LandingFailed`. Editable in the dashboard
+  and TUI pipeline forms, MCP, REST, WebSocket and with `armada pipeline parallel-slices`. See
+  docs/PIPELINES.md#parallel-slices.
 - **Stage artifacts instead of a packed prompt.** Worker, Test Engineer and Judge stages whose captain can read files
   get the prior stage, its diff, the earlier stages and the repository context as files under `.armada/` in the dock,
   named in the instructions with the diff stat, the changed files and the relevant tests, instead of pasted. Captains

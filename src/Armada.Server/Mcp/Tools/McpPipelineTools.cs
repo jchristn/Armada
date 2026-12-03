@@ -41,6 +41,7 @@ namespace Armada.Server.Mcp.Tools
                         description = new { type = "string", description = "Human-readable description of the pipeline workflow" },
                         judgeStrength = new { type = "string", @enum = Enum.GetNames<JudgeStrengthPolicyEnum>(), description = "Judge strength rule: a Judge must be at least the highest tier among the stages it reviews. Wait (default for new pipelines) holds the Judge with a judge_strength blocker until such a captain is free; ProceedAndFlag runs the best available Judge and records a judge strength exception; Off disables the rule" },
                         maxArchitectSlices = new { type = new[] { "integer", "null" }, description = "Most slices this pipeline's Architect may plan (R17-5.2): 0 is unlimited (the 1.6.0 behavior), 1 to 50 caps it; null or omitted on create uses the size probe's recommendation (server defaults 1, 2 and 4 for Small, Medium and Large); on update an explicit null clears it and an omitted value keeps it" },
+                        maxParallelSlices = new { type = new[] { "integer", "null" }, description = "Most slices of this pipeline's plan that run at once (R17-5.14): 0 is no slice limit, 1 to 20 limits it; null or omitted on create uses the server's MaxParallelSlices (default 2). Slices run together only when disjoint." },
                         scope = new { type = "string", @enum = Enum.GetNames<ScopeEnum>(), description = "Ownership: UserSpecific (only you) or TenantWide (default for administrators); a regular user can create only UserSpecific pipelines" },
                         stages = new
                         {
@@ -82,6 +83,8 @@ namespace Armada.Server.Mcp.Tools
                     pipeline.JudgeStrength = request.JudgeStrength ?? JudgeStrengthPolicyEnum.Wait;
                     try { pipeline.MaxArchitectSlices = request.MaxArchitectSlices; }
                     catch (ArgumentOutOfRangeException) { return (object)McpToolError.InvalidArgument("maxArchitectSlices must be 0 (unlimited) or between 1 and 50"); }
+                    try { pipeline.MaxParallelSlices = request.MaxParallelSlices; }
+                    catch (ArgumentOutOfRangeException) { return (object)McpToolError.InvalidArgument("maxParallelSlices must be 0 (no slice limit) or between 1 and 20"); }
                     if (request.Description != null)
                         pipeline.Description = request.Description;
 
@@ -139,6 +142,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         name = new { type = "string", description = "Pipeline name (used to look up the pipeline)" },
                         maxArchitectSlices = new { type = new[] { "integer", "null" }, description = "Most slices this pipeline's Architect may plan (R17-5.2): 0 is unlimited, 1 to 50 caps it, an explicit null clears it so the size probe decides (server defaults 1, 2 and 4 for Small, Medium and Large); omitted keeps the stored value" },
+                        maxParallelSlices = new { type = new[] { "integer", "null" }, description = "Most slices of this pipeline's plan that run at once (R17-5.14): 0 is no slice limit, 1 to 20 limits it, an explicit null clears it so the server's MaxParallelSlices applies; omitted keeps the stored value. Slices run together only when disjoint." },
                         description = new { type = "string", description = "New description" },
                         stages = new
                         {
@@ -185,6 +189,11 @@ namespace Armada.Server.Mcp.Tools
                     {
                         try { pipeline.MaxArchitectSlices = request.MaxArchitectSlices; }
                         catch (ArgumentOutOfRangeException) { return (object)McpToolError.InvalidArgument("maxArchitectSlices must be 0 (unlimited) or between 1 and 50"); }
+                    }
+                    if (request.MaxParallelSlicesSent)
+                    {
+                        try { pipeline.MaxParallelSlices = request.MaxParallelSlices; }
+                        catch (ArgumentOutOfRangeException) { return (object)McpToolError.InvalidArgument("maxParallelSlices must be 0 (no slice limit) or between 1 and 20"); }
                     }
 
                     if (request.Stages != null)

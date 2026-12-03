@@ -24,6 +24,9 @@ namespace Armada.Core.Services
         private readonly LoggingModule _Logging;
         private readonly ArmadaSettings _Settings;
 
+        /// <summary>Event recorded when a plan slice's landing conflict is sent back for rework (R17-5.13).</summary>
+        internal const string LandingConflictReworkEvent = "mission.landing_conflict_rework";
+
         private const string _ReworkTitlePrefix = IntegrationBarrier.ReworkTitlePrefix;
 
         private const string _EscalatedMarker = IntegrationBarrier.EscalatedMarker;
@@ -53,7 +56,7 @@ namespace Armada.Core.Services
         #region Internal-Methods
 
         internal async Task<bool> TryScheduleReworkAsync(Mission judge, CancellationToken token, Action<string>? onUnavailable = null,
-            bool operatorRestart = false, Action<string>? onReviewerCreated = null, string? operatorGuidance = null)
+            bool operatorRestart = false, Action<string>? onReviewerCreated = null, string? operatorGuidance = null, LandingConflictRework? landingConflict = null)
         {
             bool Unavailable(string reason) { onUnavailable?.Invoke(reason); return false; }
             if (String.IsNullOrEmpty(judge.VoyageId) || String.IsNullOrEmpty(judge.DependsOnMissionId))
@@ -133,7 +136,9 @@ namespace Armada.Core.Services
             string taskSpec = ReworkPromptBuilder.StripSection(worker.Description);
             Mission rework = new Mission(_ReworkTitlePrefix + round + (escalateTo != null ? _EscalatedMarker : "") + ": " + baseTitle,
                 // Numbered demands, one per line; the reviewer's findings are filled in from its handoff artifact at launch.
-                taskSpec + ReworkPromptBuilder.BuildSection(round, judge.Persona)
+                taskSpec + (landingConflict != null
+                    ? ReworkPromptBuilder.BuildLandingConflictSection(round, landingConflict.TargetBranch, landingConflict.ConflictedFiles)
+                    : ReworkPromptBuilder.BuildSection(round, judge.Persona))
                 + (String.IsNullOrWhiteSpace(operatorGuidance) ? String.Empty : "\n\n## Operator restart guidance\n" + operatorGuidance!.Trim() + "\n"));
             rework.TenantId = judge.TenantId;
             rework.UserId = judge.UserId;
@@ -219,6 +224,79 @@ namespace Armada.Core.Services
 
             _Logging.Info(_Header + "judge " + judge.Id + ": rework round " + round + " as Worker mission " + rework.Id + ", re-review " + nextJudge.Id
                 + (escalateTo != null ? "; escalating to " + escalateTo + ": " + decision.First.Reason : ""));
+            if (landingConflict != null) landingConflict.ReworkMissionId = rework.Id;
+            return true;
+        }
+
+        /// <summary>
+        /// R17-5.13: send a plan slice whose landing conflicted in the merge queue back for a rework round on its own
+        /// branch (rework Worker, the slice's verification stages again, then a new review), instead of failing it. Only
+        /// for the last stage of a slice of an Architect's plan that is WorkProduced and has a reviewed Worker above it;
+        /// the rework budget and escalation ladder are the Judge rework's. Returns false, leaving the caller to fail the
+        /// landing, when the mission is not such a slice or no rework round is left.
+        /// </summary>
+        internal async Task<bool> TryScheduleLandingConflictReworkAsync(Mission mission, LandingConflictRework conflict, CancellationToken token)
+        {
+            if (mission == null) throw new ArgumentNullException(nameof(mission));
+            if (conflict == null) throw new ArgumentNullException(nameof(conflict));
+            if (mission.Status != MissionStatusEnum.WorkProduced || String.IsNullOrEmpty(mission.VoyageId)) return false;
+            List<Mission> voyageMissions = await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false);
+            Mission? root = IntegrationBarrier.SliceRoot(mission, voyageMissions);
+            if (root == null || String.IsNullOrEmpty(root.ArchitectSourceMissionId) || root.Id == mission.Id) return false;
+
+            string? unavailable = null;
+            bool scheduled = await TryScheduleReworkAsync(mission, token, reason => unavailable = reason, landingConflict: conflict).ConfigureAwait(false);
+            if (!scheduled)
+            {
+                _Logging.Info(_Header + "landing conflict on mission " + mission.Id + " not reworked: " + (unavailable ?? "no rework round available"));
+                return false;
+            }
+
+            // The stage that tried to land still holds a worktree on the slice's branch, and git checks a branch out in one
+            // worktree only, so the rework could never start. Its work is committed on the branch, which the rework continues.
+            if (!String.IsNullOrEmpty(mission.DockId))
+            {
+                try
+                {
+                    await _Context.Docks.ReclaimAsync(mission.DockId!, mission.TenantId, token,
+                        forceReason: "landing conflict sent back for rework " + conflict.ReworkMissionId + "; the commit stays on branch " + mission.BranchName).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                {
+                    _Logging.Warn(_Header + "could not release dock " + mission.DockId + " of mission " + mission.Id + " for its conflict rework: " + ex.Message);
+                }
+            }
+
+            // As after a Judge's rejection: the handoff gives the rework Worker the slice's branch and the review's context.
+            await _Context.MissionHandoffService.TryHandoffToNextStageAsync(mission, token).ConfigureAwait(false);
+            // No status changed (the slice's last stage stays WorkProduced), so nothing else wakes the dispatcher for the rework.
+            _Context.MissionWaitCoordinator.RequestDispatch();
+
+            LandingConflictReworkPayload payload = new LandingConflictReworkPayload
+            {
+                MergeEntryId = conflict.MergeEntryId,
+                TargetBranch = conflict.TargetBranch,
+                ConflictedFiles = conflict.ConflictedFiles.Take(CollectionLimits.MaxConfigItems).ToList(),
+                ReworkMissionId = conflict.ReworkMissionId
+            };
+            try
+            {
+                ArmadaEvent evt = new ArmadaEvent(LandingConflictReworkEvent, "Landing conflict sent back for rework: " + mission.Title);
+                evt.TenantId = mission.TenantId;
+                evt.UserId = mission.UserId;
+                evt.EntityType = "mission";
+                evt.EntityId = mission.Id;
+                evt.CaptainId = mission.CaptainId;
+                evt.MissionId = mission.Id;
+                evt.VesselId = mission.VesselId;
+                evt.VoyageId = mission.VoyageId;
+                evt.Payload = JsonSerializer.Serialize(payload);
+                await _Database.Events.CreateAsync(evt, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not record " + LandingConflictReworkEvent + " for mission " + mission.Id + ": " + ex.Message);
+            }
             return true;
         }
 

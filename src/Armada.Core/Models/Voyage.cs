@@ -155,6 +155,12 @@ namespace Armada.Core.Models
         public int? MaxArchitectSlices { get; set; } = null;
 
         /// <summary>
+        /// The parallel slice limit its pipeline set when the voyage was created (R17-5.14): null uses the server's
+        /// MaxParallelSlices, 0 is no slice limit. Copied once.
+        /// </summary>
+        public int? MaxParallelSlices { get; set; } = null;
+
+        /// <summary>
         /// The voyage's current black box entry (bbx_ prefix), or null when it has none.
         /// </summary>
         public string? LastBlackBoxEntryId { get; set; } = null;

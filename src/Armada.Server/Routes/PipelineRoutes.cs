@@ -181,6 +181,8 @@ namespace Armada.Server.Routes
                 if (body.JudgeStrength.HasValue) existing.JudgeStrength = body.JudgeStrength;
                 // R17-5.2: an explicit null clears the slice cap (the size probe decides); an omitted member keeps it.
                 if (sent != null && sent.MaxArchitectSlicesSent) existing.MaxArchitectSlices = body.MaxArchitectSlices;
+                // R17-5.14: the same for the parallel slice limit (null uses the server's MaxParallelSlices).
+                if (sent != null && sent.MaxParallelSlicesSent) existing.MaxParallelSlices = body.MaxParallelSlices;
                 if (ctx.IsAdmin || ctx.IsTenantAdmin) existing.Scope = body.Scope;
                 existing.LastUpdateUtc = DateTime.UtcNow;
                 CollectionBounds.Validate(existing);
@@ -190,7 +192,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Pipelines")
                 .WithSummary("Update a pipeline")
-                .WithDescription("Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. Replaces stages if provided, keeping each stage member the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same persona; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
+                .WithDescription("Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices (R17-5.14) is the same: null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same persona; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Pipeline name (e.g. WorkerOnly, FullPipeline)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Updated pipeline data", true))
                 .WithResponse(200, OpenApiJson.For<Pipeline>("Updated pipeline"))

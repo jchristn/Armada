@@ -156,6 +156,8 @@ export const ASSIGNMENT_BLOCKER_TITLES: Record<MissionAssignmentBlockerReason, s
   PlacementWaiting: 'Waiting for a host to run the mission',
   BranchInUse: 'Its branch is in use by another mission',
   ParentNotFinished: 'Waiting for the parent mission to finish',
+  SliceParallelLimit: 'Waiting for a parallel slot in its plan',
+  SliceOverlap: 'Waiting for an overlapping slice to finish',
 };
 
 export function assignmentBlockerTitle(reason: string): string {

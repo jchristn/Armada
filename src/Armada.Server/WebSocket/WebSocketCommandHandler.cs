@@ -1314,6 +1314,7 @@ namespace Armada.Server.WebSocket
                         if (patchPipeline.JudgeStrength.HasValue) existPipeline.JudgeStrength = patchPipeline.JudgeStrength;
                         PipelineStagesPresence? sentPipeline = JsonSerializer.Deserialize<WebSocketDataCommand<PipelineStagesPresence>>(rawBody, _JsonOptions)?.Data;
                         if (sentPipeline != null && sentPipeline.MaxArchitectSlicesSent) existPipeline.MaxArchitectSlices = patchPipeline.MaxArchitectSlices;
+                        if (sentPipeline != null && sentPipeline.MaxParallelSlicesSent) existPipeline.MaxParallelSlices = patchPipeline.MaxParallelSlices;
                         if (patchPipeline.Stages != null && patchPipeline.Stages.Count > 0)
                         {
                             string? updPipelineReferenceError = await new CaptainReferenceValidator(_Database).CheckStagesAsync(null, patchPipeline.Stages).ConfigureAwait(false);

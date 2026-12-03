@@ -113,6 +113,8 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `EndpointUnavailable` | An eligible model endpoint is disabled, unhealthy or temporarily circuit-broken. |
 | `ParentNotFinished` | The mission's parent has not finished its last stage. This is not a capacity wait. |
 | `BranchInUse` | Another active mission is working on the branch this mission continues. |
+| `SliceParallelLimit` | The first stage of a plan slice waits because the plan already runs its `MaxParallelSlices` slices (1.7.0). |
+| `SliceOverlap` | The first stage of a plan slice waits for an earlier or running slice of the same plan that is not disjoint from it; the summary names the shared path (1.7.0). |
 | `LaunchFailing` | The captain could not be started on the host the mission was placed on; the next attempt is shown as "Automatic retry". |
 | `PlacementWaiting` | A captain is free, but no host can take the mission's dock yet (for example Require Harbor is on and no Harbor is connected). |
 

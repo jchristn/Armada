@@ -537,6 +537,22 @@ namespace Armada.Core.Settings
         public bool StageInstructionsByReference { get; set; } = true;
 
         /// <summary>
+        /// Most slices of one Architect's plan that run at once when the pipeline sets no MaxParallelSlices (R17-5.14).
+        /// Slices run together only when they are disjoint (owned paths do not overlap, neither owns what the other reads,
+        /// neither depends on the other). Default 2; 0 is no slice limit; 1 runs slices one at a time. Range 0 to 20.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 20.</exception>
+        public int MaxParallelSlices
+        {
+            get => _MaxParallelSlices;
+            set
+            {
+                if (value < 0 || value > 20) throw new ArgumentOutOfRangeException(nameof(MaxParallelSlices), "Must be in range [0, 20].");
+                _MaxParallelSlices = value;
+            }
+        }
+
+        /// <summary>
         /// Maximum number of times a mission is automatically re-dispatched (to a fresh captain) after a
         /// detected no-op completion before it is failed and surfaced to the operator inbox. Set to 0 to
         /// fail immediately on the first no-op. Must be in range [0, 5].
@@ -1503,6 +1519,7 @@ namespace Armada.Core.Settings
         private int _ArchitectSliceCapSmall = 1;
         private int _ArchitectSliceCapMedium = 2;
         private int _ArchitectSliceCapLarge = 4;
+        private int _MaxParallelSlices = 2;
         private int _MaxModelTimeoutRecoveries = 3;
         private int _MaxProcessExitRecoveries = 3;
         private int _MaxAdmiralRestartRecoveries = 5;

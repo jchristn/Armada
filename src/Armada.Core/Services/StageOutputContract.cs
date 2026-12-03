@@ -99,8 +99,8 @@ namespace Armada.Core.Services
             ["missions[].title"] = "Short title, under 80 characters.",
             ["missions[].description"] = "Stands alone: Outcome; Components (verified paths, mark new); Approach; Scope exclusions; Invariants; Uncertainties.",
             ["missions[].parent"] = "1-based index of an earlier slice whose code this one needs, or null. A child starts after its parent finishes and branches from its result; siblings run in parallel.",
-            ["missions[].ownedPaths"] = "Files or dir/ prefixes this slice may change. Slices that can run at the same time never own the same file.",
-            ["missions[].readsPaths"] = "Context the slice needs but must not change.",
+            ["missions[].ownedPaths"] = "Files or dir/ prefixes this slice may change, relative to the repository root. Required on every implementation slice when the plan has more than one. Slices that can run at the same time never own the same file.",
+            ["missions[].readsPaths"] = "Files or dir/ prefixes the slice reads but must not change. A slice never runs beside one that owns a path it reads.",
             ["missions[].branchStrategy"] = "Optional, needs parent: continue or fork.",
             ["missions[].waitForOtherMissions"] = "True only for a slice that waits for every other slice, such as the final integration."
         };

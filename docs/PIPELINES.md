@@ -72,6 +72,7 @@ Key design decisions:
 | `Active` | bool | Whether the pipeline is active |
 | `JudgeStrength` | `JudgeStrengthPolicyEnum?` | Judge strength rule for its voyages: `Off`, `Wait` or `ProceedAndFlag`. Null reads as Off (pipelines stored before 1.5.0); a pipeline created through the API without a value gets `Wait`. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#judge-strength-rule) |
 | `MaxArchitectSlices` | `int?` | Most slices the Architect may plan (1.7.0). Null uses the size probe's recommendation for the request (1, 2 or 4 for Small, Medium or Large by default); 0 is unlimited, the 1.6.0 behavior; 1 to 50 caps it. Voyages copy it when they are created. See [OPERATIONS.md](OPERATIONS.md#sizing-the-plan) |
+| `MaxParallelSlices` | `int?` | Most slices of one plan that run at once (1.7.0). Null uses the server's `MaxParallelSlices` (default 2); 0 is no slice limit; 1 runs slices one at a time; up to 20. Slices run together only when they are disjoint. Voyages copy it when they are created. See [Parallel slices](#parallel-slices) |
 
 **Source:** `src/Armada.Core/Models/Pipeline.cs`
 
@@ -539,7 +540,7 @@ Dispatch offers **Wait for selected captain**. Its API field is `captainAssignme
 Each mission in a version 4 plan may also carry:
 
 - `parent`: the 1-based index of an earlier mission whose code this one needs, or null. The child starts after the parent's last stage finishes and builds on its result. A parent must name an earlier mission, never itself, and the chain may be at most `Concurrency.MaxHierarchyDepth` deep (4).
-- `ownedPaths`: the files or `dir/` prefixes (globs `*` and `**` allowed) the mission may change. Implementation missions without them get a warning.
+- `ownedPaths`: the files or `dir/` prefixes (globs `*` and `**` allowed) the mission may change. When the plan has more than one implementation mission each must name them (1.7.0); a single implementation mission without them gets a warning. Paths must stay inside the repository and outside `.armada/`.
 - `readsPaths`: context the mission must read but not change.
 - `branchStrategy`: `continue` (build on the parent's branch) or `fork` (branch from the parent's head). It needs a parent. When omitted, the first child continues the parent's branch and later children fork.
 
@@ -611,6 +612,31 @@ Result for an Architect that produces 2 mission definitions in a FullPipeline:
 If the Architect produces no valid mission definitions, the Architect mission is marked `Failed` (failure kind `InvalidOutput`, reason "Architect produced no ```armada-plan plan block in output", or one naming the removed `[ARMADA:MISSION]` markers when the output used them) rather than handing its raw output to the Worker.
 
 **Source:** `src/Armada.Core/Services/ArchitectFanOutService.cs`, called from `MissionHandoffService.TryHandoffToNextStageAsync`
+
+### Parallel slices
+
+Slices of one plan run at the same time, each in its own dock, when they are disjoint (1.7.0). Two slices are disjoint
+when neither is the other's ancestor, both name `ownedPaths`, their owned paths do not overlap (globs included), and
+neither owns a path the other reads. Paths are compared without case on Windows and macOS and for a vessel placed on a
+Harbor. A version 4 plan with more than one implementation slice must give every slice `ownedPaths`, and a declared path
+may not be absolute, climb out with `..`, or name `.armada/`.
+
+- **Gate.** Before the first stage of a slice starts, it waits with `SliceOverlap` while an earlier or running slice of
+  the same plan is not disjoint from it (the summary names the shared path), and with `SliceParallelLimit` while the plan
+  already runs its limit. A slice counts as running from its first stage's start until its last stage is finished
+  (including `WorkProduced`). A slice that already started is never held back, so an Admiral restart resumes every
+  running slice.
+- **Limit.** The pipeline's `MaxParallelSlices` (copied to the voyage), else the server's `MaxParallelSlices` (default 2).
+  0 is no slice limit; 1 runs slices one at a time in plan order, as in 1.6.0. Set it on the pipeline form (dashboard,
+  TUI), with `armada pipeline parallel-slices <pipeline> <limit|server|unlimited>`, or through REST, MCP and WebSocket.
+- **Landing order.** The integration slice merges settled slices in plan order.
+- **Conflicts.** When a slice's branch conflicts with its target in the merge queue, Armada does not fail it: the slice
+  gets a rework round on its own branch whose instructions list the conflicted files (`## Rework round N after a landing
+  conflict`), then its checks and review run again, and a `mission.landing_conflict_rework` event is recorded. The
+  stage that tried to land stays `WorkProduced`, and its dock is released so the rework can check the branch out.
+  Conflicts outside plan slices keep the 1.6.0 behavior (`LandingFailed`).
+
+**Source:** `src/Armada.Core/Services/SliceAdmission.cs`, `SliceDisjointness.cs`, `MissionReworkService.cs`
 
 ---
 

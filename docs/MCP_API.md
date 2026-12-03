@@ -7062,6 +7062,7 @@ Create a custom pipeline with stages. `stages` holds at most 256 entries (also o
 | `stages` | array | Yes | Ordered list of pipeline stages, each with `personaName` (required), `isOptional` (optional, default false), `description` (optional), `requiresReview` (optional, default false), and `reviewDenyAction` (optional, `RetryStage` or `FailPipeline`, default `RetryStage`; any other value is `InvalidArgument`), and the 1.7.0 stage time settings `firstResponseTimeoutMs` (1000 to 1800000), `stageBudgetMinutes` (1 to 1440) and `overrunAction` (`RerouteThenEscalate`, `WarnOnly`, `Fail`), each optional and null to inherit |
 | `judgeStrength` | string | No | Judge strength rule (RS-8.7): `Wait` (the default for a new pipeline), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews. `Wait` holds it with a `judge_strength` blocker until such a captain is free; `ProceedAndFlag` runs the best available Judge and records `mission.judge_strength_exception` |
 | `maxArchitectSlices` | integer \| null | No | Most slices the pipeline's Architect may plan (1.7.0): 0 is unlimited, 1 to 50 caps it; null or omitted uses the size probe's recommendation (server defaults 1, 2 and 4 for Small, Medium and Large) |
+| `maxParallelSlices` | integer \| null | No | Most slices of one plan that run at once (1.7.0): 0 is no slice limit, 1 to 20 limits it; null or omitted uses the server's `MaxParallelSlices` (default 2). Slices run together only when they are disjoint |
 
 **Example Input:**
 
@@ -7150,6 +7151,7 @@ the stage at the same position when its persona is the same. Send `description: 
 | `stages` | array | No | New ordered list of pipeline stages (replaces all existing stages if provided); each stage takes the same fields as in `create_pipeline`, including `requiresReview` and `reviewDenyAction` |
 | `judgeStrength` | string | No | New Judge strength rule (`Off`, `Wait`, `ProceedAndFlag`); omitted keeps the current rule |
 | `maxArchitectSlices` | integer \| null | No | New slice cap: 0 is unlimited, 1 to 50 caps the Architect, an explicit null clears it so the size probe decides; omitted keeps it |
+| `maxParallelSlices` | integer \| null | No | New parallel slice limit: 0 is no slice limit, 1 to 20 limits it, an explicit null clears it so the server's `MaxParallelSlices` applies; omitted keeps it. A value outside 0 to 20 is `InvalidArgument` |
 
 **Response:** Updated [Pipeline](#pipeline) object with stages, or `{ "Error": "Pipeline not found: <name>", "ErrorCode": "NotFound" }`.
 
@@ -8019,6 +8021,7 @@ A registered host-side runner. Only `name`, `maxConcurrentJobs`, and `enabled` a
 | `Active` | bool | Whether the pipeline is active |
 | `JudgeStrength` | string \| null | Judge strength rule (`Off`, `Wait`, `ProceedAndFlag`). Null reads as `Off`, which is what a pipeline stored before 1.5.0 has; voyages copy the rule when they are created |
 | `MaxArchitectSlices` | int \| null | Most slices the Architect may plan (1.7.0): null uses the size probe's recommendation, 0 is unlimited; voyages copy it when they are created |
+| `MaxParallelSlices` | int \| null | Most slices of one plan that run at once (1.7.0): null uses the server's `MaxParallelSlices`, 0 is no slice limit; voyages copy it when they are created |
 | `TenantId` | string \| null | Tenant identifier. |
 | `UserId` | string \| null | Owning user identifier (null for tenant-wide objects). |
 | `Scope` | string | Armada.Core.Enums.ScopeEnum value. Ownership scope: tenant-wide objects are visible to everyone in the tenant but editable only by tenant/global admins; user-specific objects are owned by `UserId`. Defaults tenant-wide. |
