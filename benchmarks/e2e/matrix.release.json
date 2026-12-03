@@ -1,5 +1,5 @@
 {
-  "_comment": "Release gate (docs/RELEASING.md, G2): 5 staffings x 5 tasks. Copy to matrix.release.local.json (git-ignored) and set roles to the captain names on your Admiral. X-ClaudeJudge puts Qwen on the Worker stage, which runs once per slice and again on every rework; in the 2026-12-02 matrix three of its five cells reached the 180-minute cap (X-ClaudeArchitect, Qwen as Test Engineer: two). Its Worker is a preference, not a strict pin, so a stage over its budget can be rerouted; every other role is pinned strictly. Every stage has a 20-minute budget: the cloud models finish a stage in 1 to 3 minutes, Qwen took 27 to 49.",
+  "_comment": "Release gate (docs/RELEASING.md, G2): 5 staffings x 5 tasks. Copy to matrix.release.local.json (git-ignored) and set roles to the captain names on your Admiral. X-ClaudeJudge puts Qwen on the Worker stage, which runs once per slice and again on every rework; in the 2026-12-02 matrix three of its five cells reached the 180-minute cap (X-ClaudeArchitect, Qwen as Test Engineer: two). Its Worker is a preference, not a strict pin, so a stage over its budget can be rerouted; every other role is pinned strictly. Every stage has a 20-minute budget: the cloud models averaged 0.5 to 2.5 minutes a stage, Qwen 27 to 49.",
   "roles": {
     "claude": "Claude Code",
     "deepseek": "gate-deepseek",

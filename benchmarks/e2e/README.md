@@ -61,7 +61,7 @@ five staffings times the five tasks, 25 cells, with a 180-minute cap per cell.
   on every rework, so it gives Armada the most stages to rescue; in the 2026-12-02 matrix three of its five cells
   reached the cap. It must finish all five cells inside the cap with at least one recorded reroute or escalation.
 - The matrix runs its own pipeline, `E2E-Release`, with a 20-minute budget and `RerouteThenEscalate` on every stage
-  (the cloud models finish a stage in 1 to 3 minutes; Qwen took 27 to 49). The driver applies the `pipeline.stages`
+  (the cloud models averaged 0.5 to 2.5 minutes a stage on 2026-12-02; Qwen 27 to 49). The driver applies the `pipeline.stages`
   settings on every run.
 - Roles are strict pins, except those a staffing lists under `preferred`: the X-ClaudeJudge Worker is a preference,
   because a strict pin that runs over budget is held for a person, never rerouted.
