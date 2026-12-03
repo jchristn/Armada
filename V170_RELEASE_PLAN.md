@@ -653,18 +653,34 @@ guidance for local hardware) is deferred to after the release (R17-11.1).
 
 ### 7.4 Route by speed
 
-- [ ] **R17-5.17** Record stage duration per captain and persona (rolling window, default 50 stages), alongside the
+- [x] **R17-5.17** Record stage duration per captain and persona (rolling window, default 50 stages), alongside the
   first-response statistics from R17-4.7.
-- [ ] **R17-5.18** Among captains that are otherwise equal for a stage (same priority bucket, same strategy result),
+  Evidence: `StageSpeedService` reads the newest `StageDurationObservationWindow` (default 50, 5 to 1000) completed,
+  non-evaluation stage outcomes per captain and persona (`ReadRecentStageDurationsAsync`, window function on SQLite and
+  PostgreSQL) and computes p50 and p95 by nearest rank, ranked from 3 samples, cached 60 s per tenant.
+- [x] **R17-5.18** Among captains that are otherwise equal for a stage (same priority bucket, same strategy result),
   prefer the one with the lowest observed stage duration for that persona. Add `Fastest` to
   `CaptainSelectionStrategyEnum` for targets that want speed as the primary rule. Strict pins and explicit captain
   choices are never overridden. `CaptainTargetResolver` stays the one place that applies precedence.
-- [ ] **R17-5.19** Selection explanations say when speed decided ("chosen over gate-qwen: p50 1.2 min vs. 38 min for
+  Evidence: `StageSpeedOrder` adds speed to the router's bucket ordering only after the existing keys, and only when
+  every captain in the bucket has a speed; `Fastest` (enum value 3, every client) ranks by speed first. Buckets never
+  gain or lose captains, so the resolver's precedence and strict pins are unchanged; usage selection ranks `Fastest`
+  by routing order and breaks a load tie by speed.
+- [x] **R17-5.19** Selection explanations say when speed decided ("chosen over gate-qwen: p50 1.2 min vs. 38 min for
   Test Engineer").
-- [ ] **R17-5.20** Surfaces: captain list and detail show observed speed per persona and a *slow* chip when a captain's
+  Evidence: the `mission.routing_speed` event carries the sentence when speed decided; the selection comparison shows
+  each candidate's stage p50 and the loss reason `SlowerStageDuration`.
+- [x] **R17-5.20** Surfaces: captain list and detail show observed speed per persona and a *slow* chip when a captain's
   p50 is more than 5 times the fleet median for that persona; REST, MCP, client, TUI, dashboard, locales.
-- [ ] **R17-5.21** Tests: tie-break by speed; `Fastest` strategy; strict pin untouched; no statistics means 1.6.0
+  Evidence: `GET /api/v1/stage-speed`, `GET /api/v1/captains/{id}/stage-speed`, MCP `get_stage_speed` and
+  `get_captain_stage_speed`, `client.Captains.GetStageSpeedAsync` and `GetStageSpeedReportAsync`, the *slow* chip on the
+  dashboard captain list, speed per persona on the dashboard and TUI captain pages, `Fastest` in Helm, TUI, dashboard and
+  VS Code, 13 strings in 8 locales, Postman, API surface and parity manifests regenerated.
+- [x] **R17-5.21** Tests: tie-break by speed; `Fastest` strategy; strict pin untouched; no statistics means 1.6.0
   ordering.
+  Evidence: `Services.StageSpeed` 8/8 on SQLite and PostgreSQL (percentiles, fleet median and slow, the duration read
+  filters, tie-break with the recorded sentence, partial and absent statistics keep the 1.6.0 order, `Fastest`, strict
+  pin, usage-selection loss reason); dashboard 2311/2311 including `stageSpeed.test.ts`.
 
 ## Phase 6: Why isn't this voyage finished? (report 6.8)
 

@@ -2,7 +2,7 @@ import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTa
 
 export const selectionStrategyKey: Record<CaptainSelectionStrategy, string> = {
   // One set of operator terms on every surface: Lowest usage and Drain one login first (the plan's ML-15.4 terms).
-  FirstAvailable: 'First available', MostRemainingAllowance: 'Lowest usage', MostUsedAllowance: 'Drain one login first',
+  FirstAvailable: 'First available', MostRemainingAllowance: 'Lowest usage', MostUsedAllowance: 'Drain one login first', Fastest: 'Fastest',
 };
 export const selectionReasons: Record<string, string> = {
   SelectedForHeadroom: 'usageSelection.reason.selected', SelectedByRouting: 'usageSelection.reason.routed',
@@ -37,6 +37,7 @@ export const selectionReasons: Record<string, string> = {
   MoreApiKeySpend: 'usageSelection.reason.moreApiKeySpend',
   LowerRoutingPreference: 'usageSelection.reason.lowerPreference',
   TieBreak: 'usageSelection.reason.tieBreak',
+  SlowerStageDuration: 'usageSelection.reason.slowerStage',
 };
 
 /** Where a target or strategy came from, as English catalog keys. */

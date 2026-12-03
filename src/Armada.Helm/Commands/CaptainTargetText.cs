@@ -17,7 +17,7 @@ namespace Armada.Helm.Commands
         /// </summary>
         public static string AcceptedStrategies
         {
-            get { return "lowest-usage, first-available, drain"; }
+            get { return "lowest-usage, first-available, drain, fastest"; }
         }
 
         #endregion
@@ -25,8 +25,9 @@ namespace Armada.Helm.Commands
         #region Public-Methods
 
         /// <summary>
-        /// Parse a <c>--strategy</c> value: <c>lowest-usage</c>, <c>first-available</c> or <c>drain</c>, or the enum
-        /// names <c>MostRemainingAllowance</c>, <c>FirstAvailable</c> and <c>MostUsedAllowance</c>, in any case.
+        /// Parse a <c>--strategy</c> value: <c>lowest-usage</c>, <c>first-available</c>, <c>drain</c> or <c>fastest</c>, or
+        /// the enum names <c>MostRemainingAllowance</c>, <c>FirstAvailable</c>, <c>MostUsedAllowance</c> and <c>Fastest</c>,
+        /// in any case.
         /// </summary>
         /// <param name="value">Value to parse.</param>
         /// <param name="strategy">The parsed strategy.</param>
@@ -49,6 +50,9 @@ namespace Armada.Helm.Commands
                 case "mostusedallowance":
                     strategy = CaptainSelectionStrategyEnum.MostUsedAllowance;
                     return true;
+                case "fastest":
+                    strategy = CaptainSelectionStrategyEnum.Fastest;
+                    return true;
                 default:
                     return false;
             }
@@ -58,13 +62,14 @@ namespace Armada.Helm.Commands
         /// The CLI spelling of a strategy.
         /// </summary>
         /// <param name="strategy">Strategy.</param>
-        /// <returns>lowest-usage, first-available or drain.</returns>
+        /// <returns>lowest-usage, first-available, drain or fastest.</returns>
         public static string StrategyName(CaptainSelectionStrategyEnum strategy)
         {
             switch (strategy)
             {
                 case CaptainSelectionStrategyEnum.MostRemainingAllowance: return "lowest-usage";
                 case CaptainSelectionStrategyEnum.MostUsedAllowance: return "drain";
+                case CaptainSelectionStrategyEnum.Fastest: return "fastest";
                 default: return "first-available";
             }
         }
@@ -81,6 +86,7 @@ namespace Armada.Helm.Commands
             {
                 case CaptainSelectionStrategyEnum.MostRemainingAllowance: return "Lowest usage";
                 case CaptainSelectionStrategyEnum.MostUsedAllowance: return "Drain one login first";
+                case CaptainSelectionStrategyEnum.Fastest: return "Fastest";
                 default: return "First available";
             }
         }

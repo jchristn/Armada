@@ -49,6 +49,8 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/captains/{id}/tools"] = "One captain's tool sources (at most 256) and counts; its tools are one EnumerationResult page (POST .../tools/enumerate twin)",
             ["GET /api/v1/captains/{id}/first-response"] = "One captain's observed first response (FirstResponseObservation), a single summary of at most FirstResponseObservationWindow attempts",
             ["GET /api/v1/model-endpoints/{id}/first-response"] = "One model endpoint's observed first response (FirstResponseObservation), a single summary",
+            ["GET /api/v1/captains/{id}/stage-speed"] = "One captain's observed stage speed (CaptainStageSpeed): one entry per persona, at most 256",
+            ["GET /api/v1/stage-speed"] = "Observed stage speed (StageSpeedReport): one entry per captain with completed stages, at most 1000 (CollectionLimits.MaxSummaryBuckets)",
             ["GET /api/v1/captains/{id}/log"] = "Log read bounded by lines (1-5000) with offset paging",
             ["GET /api/v1/harbors/{id}/metrics"] = "One Harbor's metrics",
             ["GET /api/v1/missions/{id}/attempts"] = "One mission's attempt history (MissionAttemptHistory), bounded by its recovery and escalation budget",

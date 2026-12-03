@@ -35,6 +35,8 @@ namespace Armada.Core.Authorization
             Add("get_captain_tools", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_captain", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_captain_first_response", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("get_captain_stage_speed", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("get_stage_speed", "Captain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_check_run", "CheckRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_deployment", "Deployment", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("get_dock", "Dock", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

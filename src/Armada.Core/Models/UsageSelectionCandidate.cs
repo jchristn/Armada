@@ -34,6 +34,12 @@ namespace Armada.Core.Models
         /// <summary>When an at-capacity captain is expected to have a free slot (R17-1.4), or null when unknown.</summary>
         public DateTime? ExpectedFreeUtc { get; set; } = null;
 
+        /// <summary>
+        /// Observed stage duration p50 in milliseconds for the mission's persona, or null when the captain has too few
+        /// completed stages of it (R17-5.17). Breaks a tie inside a comparable group and explains a loss to a faster captain.
+        /// </summary>
+        public long? StageP50Ms { get; set; } = null;
+
         /// <summary>Known assignment timestamp; unknown never wins by being zero.</summary>
         public DateTime? LastAssignedUtc { get; set; } = null;
 

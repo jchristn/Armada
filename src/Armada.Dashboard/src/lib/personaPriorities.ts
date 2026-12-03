@@ -68,7 +68,7 @@ export function personaPriorityTargets(endpoints: ModelEndpoint[]): { value: str
 }
 
 /** Persona strategy choices (1.6.0): '' is the server setting, the rest are CaptainSelectionStrategy values. */
-export const PERSONA_STRATEGIES: readonly CaptainSelectionStrategy[] = ['FirstAvailable', 'MostRemainingAllowance', 'MostUsedAllowance'];
+export const PERSONA_STRATEGIES: readonly CaptainSelectionStrategy[] = ['FirstAvailable', 'MostRemainingAllowance', 'MostUsedAllowance', 'Fastest'];
 
 /** The `selectionStrategy` a persona save sends: null returns the persona to the server setting. */
 export function personaStrategyPayload(value: string): CaptainSelectionStrategy | null {

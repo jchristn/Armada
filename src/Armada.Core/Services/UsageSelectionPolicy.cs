@@ -47,7 +47,8 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(settings);
             settings.Validate();
             UsageSelectionRankingOptions ranking = options ?? new UsageSelectionRankingOptions();
-            bool explicitRanking = ranking.ExplicitStrategy && settings.Strategy != CaptainSelectionStrategyEnum.FirstAvailable;
+            // FirstAvailable and Fastest rank by routing order (Fastest's speed order is applied when routing builds the buckets).
+            bool explicitRanking = ranking.ExplicitStrategy && !RanksByRoutingOrder(settings.Strategy);
 
             UsageSelectionEvaluation evaluation = new UsageSelectionEvaluation();
             if (candidates.Count > settings.MaximumCandidates)
@@ -88,7 +89,7 @@ namespace Armada.Core.Services
 
         private static List<UsageSelectionCandidateResult> Order(List<UsageSelectionCandidateResult> results, CaptainSelectionStrategyEnum strategy)
         {
-            bool firstAvailable = strategy == CaptainSelectionStrategyEnum.FirstAvailable;
+            bool firstAvailable = RanksByRoutingOrder(strategy);
             bool mostUsed = strategy == CaptainSelectionStrategyEnum.MostUsedAllowance;
 
             // A pairwise comparable-window comparator can be non-transitive when a third provider is present.
@@ -104,11 +105,14 @@ namespace Armada.Core.Services
                 List<UsageSelectionCandidateResult> rows = group.ToList();
                 string? key = rows[0].ComparableWindowKey;
                 bool comparable = !firstAvailable && key != null && rows.All(r => r.ComparableWindowKey == key && r.AvailablePercent.HasValue);
+                // R17-5.18: observed stage speed breaks a load tie when every captain in the group has one.
+                bool speedComparable = !firstAvailable && rows.Count > 1 && rows.All(r => r.Candidate.StageP50Ms.HasValue);
 
                 IOrderedEnumerable<UsageSelectionCandidateResult> sorted = rows
                     .OrderBy(r => firstAvailable ? r.Candidate.FirstAvailableRank : 0)
                     .ThenBy(r => comparable ? (mostUsed ? r.AvailablePercent : -r.AvailablePercent) : null)
                     .ThenBy(r => firstAvailable ? 0 : Load(r.Candidate))
+                    .ThenBy(r => speedComparable ? r.Candidate.StageP50Ms!.Value : 0)
                     .ThenBy(r => r.Candidate.LastAssignedUtc ?? DateTime.MaxValue)
                     .ThenBy(r => r.Candidate.CaptainId, StringComparer.Ordinal);
                 ordered.AddRange(sorted);
@@ -116,9 +120,18 @@ namespace Armada.Core.Services
             return ordered;
         }
 
+        /// <summary>
+        /// Whether a strategy ranks inside a bucket by routing order rather than by usage: FirstAvailable, and Fastest (whose
+        /// speed order routing applies when it builds the buckets).
+        /// </summary>
+        /// <param name="strategy">Strategy.</param>
+        /// <returns>True for FirstAvailable and Fastest.</returns>
+        public static bool RanksByRoutingOrder(CaptainSelectionStrategyEnum strategy)
+            => strategy == CaptainSelectionStrategyEnum.FirstAvailable || strategy == CaptainSelectionStrategyEnum.Fastest;
+
         private static int BandOrder(UsageSelectionBandEnum band, CaptainSelectionStrategyEnum strategy)
         {
-            if (strategy == CaptainSelectionStrategyEnum.FirstAvailable)
+            if (RanksByRoutingOrder(strategy))
             {
                 if (band == UsageSelectionBandEnum.Blocked) return 2;
                 if (band == UsageSelectionBandEnum.Unknown) return 1;

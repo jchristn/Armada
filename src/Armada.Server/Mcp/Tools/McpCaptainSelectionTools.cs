@@ -88,8 +88,8 @@ namespace Armada.Server.Mcp.Tools
             properties = new
             {
                 mode = new { type = "string", @enum = new[] { "Disabled", "Observe", "Enforce" }, @default = "Observe" },
-                strategy = new { type = "string", @enum = new[] { "FirstAvailable", "MostRemainingAllowance", "MostUsedAllowance" }, @default = "FirstAvailable",
-                    description = "Existing qualified routing order, greatest remaining headroom, or most utilized eligible account. Safety/capacity/reserve gates always apply." },
+                strategy = new { type = "string", @enum = new[] { "FirstAvailable", "MostRemainingAllowance", "MostUsedAllowance", "Fastest" }, @default = "FirstAvailable",
+                    description = "Existing qualified routing order, greatest remaining headroom, most utilized eligible account, or lowest observed stage duration for the persona (Fastest). Safety/capacity/reserve gates always apply." },
                 unknownUsageBehavior = new { type = "string", @enum = new[] { "AllowDeprioritized", "Wait" }, @default = "AllowDeprioritized" },
                 reservePercent = new { type = "number", minimum = 0, maximum = 95, @default = 10 },
                 comfortableHeadroomPercent = new { type = "number", minimum = 1, maximum = 100, @default = 30, description = "Must exceed reservePercent." },

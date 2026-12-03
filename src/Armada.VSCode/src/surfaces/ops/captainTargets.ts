@@ -33,6 +33,7 @@ export const STRATEGY_TEXT: Record<string, string> = {
   FirstAvailable: 'First available',
   MostRemainingAllowance: 'Lowest usage',
   MostUsedAllowance: 'Drain one login first',
+  Fastest: 'Fastest',
 };
 
 /** Where a target or strategy came from (English catalog keys, shared with the dashboard). */

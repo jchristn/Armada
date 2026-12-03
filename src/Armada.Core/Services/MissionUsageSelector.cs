@@ -390,6 +390,7 @@ namespace Armada.Core.Services
                     Capacity = captain.MaxConcurrency, OccupiedSlots = captain.ActiveMissionCount, LastAssignedUtc = lastAssigned.TryGetValue(captain.Id, out DateTime assignedUtc) ? assignedUtc : null,
                     RoutingBucket = buckets.TryGetValue(captain.Id, out int bucket) ? bucket : Int32.MaxValue,
                     FirstAvailableRank = ranks.TryGetValue(captain.Id, out int rank) ? rank : Int32.MaxValue,
+                    StageP50Ms = selection.Eligibility.StageSpeeds.TryGetValue(captain.Id, out long p50) ? p50 : null,
                     HasAuthoritativeQuotaHold = captain.QuarantineUntilUtc > snapshot.EvaluatedUtc && UsageQuotaHold.IsQuotaOwned(captain.QuarantineReason) };
                 CaptainEligibilityFailure? failure = MissionCaptainRouter.EvaluateCaptainIneligibility(captain, selection.Mission, selection.Eligibility);
                 candidate.IneligibilityReason = failure?.Code;
@@ -475,6 +476,7 @@ namespace Armada.Core.Services
                 AvailablePercent = result.AvailablePercent, CapturedUtc = result.Candidate.CapturedUtc,
                 NextReconsiderUtc = result.NextReconsiderUtc, Rank = index + 1,
                 ActiveMissionCount = result.Candidate.OccupiedSlots, MaxConcurrency = result.Candidate.Capacity,
+                StageP50Ms = result.Candidate.StageP50Ms,
                 ActualSelection = result.Candidate.CaptainId == snapshot.ActualCaptainId,
                 HypotheticalSelection = result.Candidate.CaptainId == snapshot.Evaluation.SelectedCaptainId,
                 LoginId = result.Candidate.LoginId, LossReasonCode = result.LossReasonCode

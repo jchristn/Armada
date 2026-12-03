@@ -29,6 +29,7 @@ export const USAGE_SELECTION_STRATEGY_KEYS: Record<CaptainSelectionStrategy, str
   FirstAvailable: 'First available',
   MostRemainingAllowance: 'Lowest usage',
   MostUsedAllowance: 'Drain one login first',
+  Fastest: 'Fastest',
 };
 
 /** True when a value is a finite number inside the field's bounds (and whole when the field requires it). */

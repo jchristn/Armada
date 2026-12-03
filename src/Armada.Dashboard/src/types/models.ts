@@ -3064,7 +3064,7 @@ export interface SendSignalRequest {
   payload?: string;
 }
 
-export type CaptainSelectionStrategy = 'FirstAvailable' | 'MostRemainingAllowance' | 'MostUsedAllowance';
+export type CaptainSelectionStrategy = 'FirstAvailable' | 'MostRemainingAllowance' | 'MostUsedAllowance' | 'Fastest';
 export interface UsageSelectionSettings {
   mode: 'Disabled' | 'Observe' | 'Enforce';
   strategy: CaptainSelectionStrategy;
@@ -3249,6 +3249,36 @@ export interface FirstResponseObservation {
   p50Ms: number | null;
   p95Ms: number | null;
   maxMs: number | null;
+  computedUtc: string;
+}
+
+/** Observed stage duration of one captain for one persona (R17-5.17). */
+export interface StageDurationObservation {
+  captainId: string;
+  persona: string;
+  samples: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  ranked: boolean;
+  fleetMedianMs: number | null;
+  slow: boolean;
+}
+
+/** Observed stage durations of one captain, per persona (R17-5.20). */
+export interface CaptainStageSpeed {
+  captainId: string;
+  window: number;
+  personas: StageDurationObservation[];
+  slow: boolean;
+  computedUtc: string;
+}
+
+/** Observed stage durations of every captain with completed stages (R17-5.20). */
+export interface StageSpeedReport {
+  window: number;
+  minimumSamples: number;
+  slowFactor: number;
+  captains: CaptainStageSpeed[];
   computedUtc: string;
 }
 
@@ -5285,6 +5315,8 @@ export interface CaptainSelectionCandidateView {
   activeMissionCount?: number | null;
   /** The captain's mission slot limit when evaluated (1.7.0). */
   maxConcurrency?: number | null;
+  /** Observed stage duration p50 in milliseconds for the mission's persona (R17-5.17), or null with too few samples. */
+  stageP50Ms?: number | null;
 }
 export interface CaptainSelectionDecisionView {
   id: string;

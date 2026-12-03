@@ -932,7 +932,8 @@ namespace Armada.Tui.Screens.Admin
             {
                 new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.FirstAvailable), Context.Loc.T("usageSelection.firstAvailable")),
                 new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.MostRemainingAllowance), Context.Loc.T("usageSelection.mostRemaining")),
-                new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.MostUsedAllowance), Context.Loc.T("usageSelection.mostUsed"))
+                new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.MostUsedAllowance), Context.Loc.T("usageSelection.mostUsed")),
+                new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.Fastest), Context.Loc.T("usageSelection.fastest"))
             };
             _SelectionUnknown.Options = new List<SelectOption<string>>
             {

@@ -80,6 +80,9 @@ namespace Armada.Core.Services
         /// <summary>Runtime login facts for routing; the default reports no constraint.</summary>
         internal IRuntimeLoginRoutingFacts RuntimeLoginFacts { get; set; } = NoRuntimeLoginRoutingFacts.Instance;
 
+        /// <summary>Observed stage speed per captain and persona, shared by routing and the server's speed routes (R17-5.17).</summary>
+        internal StageSpeedService StageSpeeds { get; set; } = default!;
+
         /// <summary>Shared VesselAdmissionLocks.</summary>
         internal VesselAdmissionLockRegistry VesselAdmissionLocks { get; set; } = default!;
 

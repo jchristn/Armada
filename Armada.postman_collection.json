@@ -5171,6 +5171,46 @@
                     }
                 },
                 {
+                    "name": "Get Captain Stage Speed",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/captains/{{captainId}}/stage-speed",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "captains",
+                                "{{captainId}}",
+                                "stage-speed"
+                            ]
+                        },
+                        "description": "Observed stage duration per persona (p50, p95, samples, fleet median, slow) over this captain's most recent completed stages (1.7.0). Routing prefers the faster of otherwise equal captains; the Fastest strategy ranks by it."
+                    }
+                },
+                {
+                    "name": "Get Stage Speed",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/stage-speed",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "stage-speed"
+                            ]
+                        },
+                        "description": "Observed stage duration per persona of every captain with completed stages in the caller's tenant (1.7.0); the captain list's slow chip comes from it."
+                    }
+                },
+                {
                     "name": "Get Captain Tools",
                     "request": {
                         "method": "GET",

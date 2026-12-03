@@ -70,6 +70,16 @@ namespace Armada.Core.Database.Interfaces
         Task<List<long>> ReadRecentFirstResponsesAsync(string? captainId, string? modelEndpointId, int limit, CancellationToken token = default);
 
         /// <summary>
+        /// The most recent completed stage durations for every captain and persona (R17-5.17): at most limit per captain and
+        /// persona, newest first, leaving out evaluation runs and attempts that did not complete.
+        /// </summary>
+        /// <param name="tenantId">Tenant, or null for every tenant.</param>
+        /// <param name="limit">Most samples per captain and persona (1 to 1,000).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The samples.</returns>
+        Task<List<StageDurationSample>> ReadRecentStageDurationsAsync(string? tenantId, int limit, CancellationToken token = default);
+
+        /// <summary>
         /// Delete every outcome of a mission (when the mission is purged).
         /// </summary>
         /// <param name="missionId">Mission identifier.</param>

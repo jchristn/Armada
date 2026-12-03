@@ -33,6 +33,7 @@ import StatusBadge from '../components/shared/StatusBadge';
 import CopyButton from '../components/shared/CopyButton';
 import DataTable from '../components/shared/DataTable';
 import { useLocale } from '../context/LocaleContext';
+import CaptainStageSpeedField from '../components/captains/CaptainStageSpeedField';
 import { useNotifications } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import CliPermissionPolicySelect from '../components/cliPermissions/CliPermissionPolicySelect';
@@ -607,6 +608,7 @@ export default function CaptainDetail() {
           <span>{t('Running missions')}: {captain.activeMissionCount ?? 0} / {captain.maxConcurrency ?? 1}</span>
           {captain.harborUpdateRecommended && <span className="tag stalled" title={t("Harbor update recommended: a Harbor running this captain's work is missing a capability flag this Admiral expects, so it runs the 1.4.0 behavior for that feature. See the Harbors page.")}>{t('Harbor update recommended')}</span>}
         </div>
+        <CaptainStageSpeedField captainId={captain.id} />
         {captain.state === 'Quarantined' && (
           <div className="detail-field">
             <span className="detail-label" title={t('Why the captain was quarantined (for example a usage limit, auth failure or crash loop) and when it ends. Dispatch skips it until then.')}>{t('Quarantine')}</span>

@@ -48,6 +48,12 @@ namespace Armada.Server.Routes
         public RuntimeLoginAccessService? RuntimeLogins { get; set; }
 
         /// <summary>
+        /// Observed stage speed per captain and persona (R17-5.17), shared with routing so both read one cache. Null uses a
+        /// private instance.
+        /// </summary>
+        public StageSpeedService? StageSpeeds { get; set; }
+
+        /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
@@ -295,6 +301,49 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<FirstResponseObservation>("Observed first-response time"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
+                .WithSecurity("ApiKey"));
+
+            app.Get("/api/v1/captains/{id}/stage-speed", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
+                {
+                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
+                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
+                }
+                string id = req.Parameters["id"];
+                Captain? captain = ctx.IsAdmin
+                    ? await _database.Captains.ReadAsync(id).ConfigureAwait(false)
+                    : ctx.IsTenantAdmin
+                        ? await _database.Captains.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
+                        : await _database.Captains.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
+                if (captain == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Captain not found" }; }
+                return (object)await Speeds().ReadCaptainAsync(captain.TenantId, captain.Id).ConfigureAwait(false);
+            },
+            api => api
+                .WithTag("Captains")
+                .WithSummary("Observed stage speed of a captain")
+                .WithDescription("Returns the captain's observed stage duration per persona (p50, p95, samples) over its most recent completed stages (StageDurationObservationWindow, default 50), with the fleet median and a Slow flag when its p50 is more than 5 times the fleet median. Routing breaks ties by it and the Fastest strategy ranks by it.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Captain ID (cpt_ prefix)"))
+                .WithResponse(200, OpenApiJson.For<CaptainStageSpeed>("Observed stage speed"))
+                .WithResponse(404, OpenApiResponseMetadata.NotFound())
+                .WithSecurity("ApiKey"));
+
+            app.Get("/api/v1/stage-speed", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
+                {
+                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
+                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
+                }
+                return (object)await Speeds().ReadAsync(ctx.IsAdmin ? null : ctx.TenantId).ConfigureAwait(false);
+            },
+            api => api
+                .WithTag("Captains")
+                .WithSummary("Observed stage speed of every captain")
+                .WithDescription("Returns the observed stage duration per persona of every captain with completed stages in the caller's tenant (every tenant for an administrator): p50, p95, samples, the fleet median per persona and a Slow flag when a captain's p50 is more than 5 times it. The captain list shows the slow chip from it.")
+                .WithResponse(200, OpenApiJson.For<StageSpeedReport>("Observed stage speed"))
                 .WithSecurity("ApiKey"));
 
             app.Get("/api/v1/captains/{id}/tools", async (ApiRequest req) =>
@@ -824,5 +873,9 @@ namespace Armada.Server.Routes
                 .WithSecurity("ApiKey"));
         }
 
+        private StageSpeedService Speeds()
+        {
+            return StageSpeeds ??= new StageSpeedService(_database, _settings);
+        }
     }
 }

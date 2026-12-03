@@ -38,6 +38,7 @@ namespace Armada.Tui.Screens.Build
         private string? _UsageError;
         private bool _UsageCapturing;
         private DateTime _UsageNextEligible;
+        private CaptainStageSpeed? _Speed;
 
         /// <summary>
         /// The captain once loaded.
@@ -132,6 +133,8 @@ namespace Armada.Tui.Screens.Build
         public override void Load()
         {
             Call((client, token) => client.Usage.GetLatestAsync(new UsageQuery { CaptainId = CaptainId }, token), result => { _UsageViews = result?.Objects ?? new List<UsageSnapshotView>(); _UsageError = null; _Usage.Invalidate(); }, null, error => { _UsageError = Tr("Usage could not be loaded."); _Usage.Invalidate(); });
+            // R17-5.20: observed stage speed is advisory; a failed read shows no speed rows.
+            Call((client, token) => client.Captains.GetStageSpeedAsync(CaptainId, token), result => { _Speed = result; Overview.Invalidate(); }, null, error => { _Speed = null; Overview.Invalidate(); });
             bool initial = !Loaded;
             Call(async (c, t) =>
             {
@@ -330,6 +333,22 @@ namespace Armada.Tui.Screens.Build
                 string q = String.IsNullOrEmpty(c.QuarantineReason) ? Tr("quarantined") : c.QuarantineReason!;
                 if (c.QuarantineUntilUtc.HasValue) q += " (" + Tr("until") + " " + Context.Loc.FormatDateTime(c.QuarantineUntilUtc.Value) + ")";
                 doc.Field("Quarantine", q + "   q " + Tr("Lift Quarantine"), doc.Theme.Warning);
+            }
+
+            if (_Speed != null && _Speed.Personas.Count > 0)
+            {
+                foreach (StageDurationObservation speed in _Speed.Personas)
+                {
+                    string text = Context.Loc.T("{{persona}}: p50 {{p50}}, p95 {{p95}} ({{count}} stages)", new Dictionary<string, object?>
+                    {
+                        { "persona", speed.Persona },
+                        { "p50", speed.P50Ms.HasValue ? StageSpeedService.Describe(speed.P50Ms.Value) : "-" },
+                        { "p95", speed.P95Ms.HasValue ? StageSpeedService.Describe(speed.P95Ms.Value) : "-" },
+                        { "count", speed.Samples }
+                    });
+                    if (speed.Slow) text += "  " + Tr("slow");
+                    doc.Field("Observed speed", text, speed.Slow ? doc.Theme.Warning : (TUIKit.CellStyle?)null);
+                }
             }
 
             doc.Field(c.ActiveMissionIds.Count > 1 ? "Active Missions" : "Current Mission", c.ActiveMissionIds.Count == 0 ? "-" : String.Join(", ", c.ActiveMissionIds) + (c.ActiveMissionIds.Count == 1 ? "   (m)" : ""));

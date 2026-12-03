@@ -306,6 +306,12 @@ namespace Armada.Server
         public int? FirstResponseObservationWindow { get; set; }
 
         /// <summary>
+        /// Completed stages the observed stage duration per captain and persona covers (R17-5.17). Must be in range
+        /// [5, 1000]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? StageDurationObservationWindow { get; set; }
+
+        /// <summary>
         /// Slice cap for a request the size probe classes Small, when the pipeline sets no MaxArchitectSlices (R17-5.2,
         /// default 1). Must be in range [1, 50]; out of range is refused with 400. Null leaves it unchanged.
         /// </summary>

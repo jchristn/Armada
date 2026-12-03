@@ -41,7 +41,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Selection strategy among the matching captains.
         /// </summary>
-        [Description("How to pick among matching captains: lowest-usage, first-available or drain (default: the persona, then the server setting)")]
+        [Description("How to pick among matching captains: lowest-usage, first-available, drain or fastest (default: the persona, then the server setting)")]
         [CommandOption("--strategy <STRATEGY>")]
         public string? Strategy { get; set; }
 

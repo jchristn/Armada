@@ -1002,6 +1002,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/captains/{id}/stage-speed",
+   "summary": "Observed stage speed of a captain",
+   "tag": "Captains",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/captains/{id}/stop",
    "summary": "Stop a captain",
@@ -1032,6 +1040,14 @@
    "tag": "Captains",
    "requestType": "",
    "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/stage-speed",
+   "summary": "Observed stage speed of every captain",
+   "tag": "Captains",
+   "requestType": "",
+   "auth": "Authenticated"
   },
   {
    "method": "get",

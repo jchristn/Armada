@@ -2004,6 +2004,23 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/captains/{id}/stage-speed",
+      "auth": "Authenticated",
+      "resource": "Captain:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "CaptainStageSpeed",
+        "404": ""
+      },
+      "tags": [
+        "Captains"
+      ],
+      "summary": "Observed stage speed of a captain",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/captains/{id}/stop",
       "auth": "TenantAdmin",
@@ -7916,6 +7933,22 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/stage-speed",
+      "auth": "Authenticated",
+      "resource": "Captain:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "StageSpeedReport"
+      },
+      "tags": [
+        "Captains"
+      ],
+      "summary": "Observed stage speed of every captain",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/status",
       "auth": "Authenticated",
       "resource": "Status:Read",
@@ -13786,6 +13819,20 @@
       "experimental": false
     },
     {
+      "name": "get_captain_stage_speed",
+      "auth": "Authenticated",
+      "resource": "Captain:Read",
+      "arguments": [
+        {
+          "name": "captainId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Observed stage duration of a captain per persona (p50, p95, samples) over its most recent completed stages (default 50), with the fleet median and a slow flag (p50 more than 5 times the fleet median). Routing breaks ties by it and the Fastest strategy ranks by it.",
+      "experimental": false
+    },
+    {
       "name": "get_captain_tools",
       "auth": "Authenticated",
       "resource": "Captain:Read",
@@ -14420,6 +14467,14 @@
         }
       ],
       "description": "Get one stage outcome visible to the caller.",
+      "experimental": false
+    },
+    {
+      "name": "get_stage_speed",
+      "auth": "Authenticated",
+      "resource": "Captain:Read",
+      "arguments": [],
+      "description": "Observed stage duration per persona of every captain with completed stages in the caller's tenant: p50, p95, samples, the fleet median and which captains are slow.",
       "experimental": false
     },
     {
@@ -34525,6 +34580,12 @@
       "experimental": false
     },
     {
+      "key": "stageDurationObservationWindow",
+      "type": "int",
+      "default": "50",
+      "experimental": false
+    },
+    {
       "key": "stageInstructionsByReference",
       "type": "bool",
       "default": "true",
@@ -34826,14 +34887,15 @@
     },
     {
       "key": "usageSelection.strategy",
-      "type": "enum CaptainSelectionStrategyEnum (FirstAvailable|MostRemainingAllowance|MostUsedAllowance)",
+      "type": "enum CaptainSelectionStrategyEnum (FirstAvailable|MostRemainingAllowance|MostUsedAllowance|Fastest)",
       "default": "\"FirstAvailable\"",
       "experimental": false,
       "enumName": "CaptainSelectionStrategyEnum",
       "enumValues": [
         "FirstAvailable",
         "MostRemainingAllowance",
-        "MostUsedAllowance"
+        "MostUsedAllowance",
+        "Fastest"
       ]
     },
     {

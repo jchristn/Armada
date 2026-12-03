@@ -34,6 +34,12 @@ namespace Armada.Core.Services
         /// <summary>Stable Admiral credential-host identity. Required for local usage enforcement; the server supplies its protected usage identity.</summary>
         public string? UsageSelectionLocalHostId { get; set; }
 
+        /// <summary>
+        /// Observed stage speed per captain and persona (R17-5.17), the instance routing reads; its reports are cached for
+        /// <see cref="StageSpeedService.CacheSeconds"/> seconds.
+        /// </summary>
+        public StageSpeedService StageSpeeds => _Context.StageSpeeds;
+
         /// <summary>Database reads the current dispatch pass has made, or -1 outside a pass.</summary>
         internal int DispatchPassReads => _Pass.Value?.Reads ?? -1;
 
@@ -272,6 +278,7 @@ namespace Armada.Core.Services
             _Context.Pass = _Pass;
             _Context.PromptTemplates = _PromptTemplates;
             _Context.Settings = _Settings;
+            _Context.StageSpeeds = new StageSpeedService(_Context.Database, _Settings);
             _Context.UsageSelection = _UsageSelection;
             _Context.VesselAdmissionLocks = _VesselAdmissionLocks;
             _Context.WaitTracker = _WaitTracker;

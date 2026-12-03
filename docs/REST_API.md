@@ -4,7 +4,7 @@
 
 `POST /api/v1/missions/{id}/captain-selection/recovery` authorizes or revokes mission-specific recovery permissions. It requires a tenant/system administrator with a user identity, a visible Pending mission, and `{ "ExpectedRevision": 0, "AllowFallback": false, "ReserveException": false, "Reason": "Operator explanation" }`. Read the current revision from the selection summary first. A stale revision or already-admitted mission returns 409; viewers receive 403 and foreign resources remain 404. Every revision retains actor, reason and time. An admitted decision references its exact authorization, available as `Recovery` in historical detail. Neither permission overrides hard quota, cooldown, strict routing, scope or capacity. Summary also returns role-aware `CanManageRecovery`.
 
-The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage) and `MostUsedAllowance` (shown as Drain one login first) strategies. GET settings reports the current revision/capabilities; PUT accepts `ExpectedUsageSelectionRevision` and returns 409 for stale revisions. Enforce is available as an explicit opt-in; Observe/FirstAvailable remains the default. New authenticated mission selection summary/history/preview and retained decision/candidate routes are documented in [live configuration and Observe history](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md). Observe preserves actual legacy routing and records the configured strategy’s hypothetical choice. See the [enforcement and inspection guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for operational behavior. Preview is read-only; internal account keys are excluded from selection DTOs.
+The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage), `MostUsedAllowance` (shown as Drain one login first) and (1.7.0) `Fastest` (lowest observed stage duration for the persona) strategies. GET settings reports the current revision/capabilities; PUT accepts `ExpectedUsageSelectionRevision` and returns 409 for stale revisions. Enforce is available as an explicit opt-in; Observe/FirstAvailable remains the default. New authenticated mission selection summary/history/preview and retained decision/candidate routes are documented in [live configuration and Observe history](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md). Observe preserves actual legacy routing and records the configured strategy’s hypothetical choice. See the [enforcement and inspection guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for operational behavior. Preview is read-only; internal account keys are excluded from selection DTOs.
 
 
 ### v1.3.0 concurrency schema boundary
@@ -1451,7 +1451,7 @@ refresh the output heartbeat. A failed stall recovery retains the mission's dock
 (including uncommitted and untracked work); inspect or recover it before explicitly
 reclaiming it. `MaxMissionRuntimeMinutes`, when enabled, remains an independent cap.
 
-Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `IdleCaptainTimeoutSeconds`, `PlanningSessionInactivityTimeoutMinutes`, `PlanningSessionAbandonmentTimeoutMinutes`, `PlanningSessionRetentionDays`, `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxEscalations` (0-5), `MaxModelTimeoutRecoveries` (0-10), `MaxProcessExitRecoveries` (0-10), `MaxAdmiralRestartRecoveries` (1-20), `MaxHostLostRecoveries` (0-10), the 1.7.0 stage time settings `FirstResponseTimeoutMs` (1000 to 1800000, `0` clears it), `StageBudgetMinutes` (1 to 1440, `0` clears it), `StageOverrunAction` (`RerouteThenEscalate` default, `WarnOnly`, `Fail`), `FirstResponseTimeoutsPerOverrun` (1-10, default 2) and `FirstResponseObservationWindow` (5-1000, default 50), `ArchitectSliceCapSmall`, `ArchitectSliceCapMedium` and `ArchitectSliceCapLarge` (1-50, defaults 1, 2 and 4: the slice cap for a request the size probe classes Small, Medium or Large when the pipeline sets no `MaxArchitectSlices`), `StageInstructionsByReference` (default `true`: Worker, Test Engineer and Judge stages whose captain can read files get the prior stage, its diff and the repository context as files under `.armada/` in the dock; `false` pastes them as in 1.6.0), `MaxParallelSlices` (0 to 20, default 2: most slices of one Architect plan that run at once when the pipeline sets none; 0 is no slice limit, 1 runs them one at a time; see PIPELINES.md, Parallel slices), `EscalateOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (only the members sent change, `Launch` likewise member by member; a sent list or `ApiKeyVariables` map replaces the current one; `ApiKeyVariables` keys are runtime names, returned exactly and accepted in any letter case: `ManagedRoot`, `VerificationEnabled` and `RenewalEnabled` (both default `true`), `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `AdmiralOpensSignInTerminal` (default false), `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400` before anything changes); omitted members keep their current values. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
+Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `IdleCaptainTimeoutSeconds`, `PlanningSessionInactivityTimeoutMinutes`, `PlanningSessionAbandonmentTimeoutMinutes`, `PlanningSessionRetentionDays`, `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxEscalations` (0-5), `MaxModelTimeoutRecoveries` (0-10), `MaxProcessExitRecoveries` (0-10), `MaxAdmiralRestartRecoveries` (1-20), `MaxHostLostRecoveries` (0-10), the 1.7.0 stage time settings `FirstResponseTimeoutMs` (1000 to 1800000, `0` clears it), `StageBudgetMinutes` (1 to 1440, `0` clears it), `StageOverrunAction` (`RerouteThenEscalate` default, `WarnOnly`, `Fail`), `FirstResponseTimeoutsPerOverrun` (1-10, default 2) and `FirstResponseObservationWindow` (5-1000, default 50), `ArchitectSliceCapSmall`, `ArchitectSliceCapMedium` and `ArchitectSliceCapLarge` (1-50, defaults 1, 2 and 4: the slice cap for a request the size probe classes Small, Medium or Large when the pipeline sets no `MaxArchitectSlices`), `StageInstructionsByReference` (default `true`: Worker, Test Engineer and Judge stages whose captain can read files get the prior stage, its diff and the repository context as files under `.armada/` in the dock; `false` pastes them as in 1.6.0), `StageDurationObservationWindow` (5 to 1000, default 50: completed stages per captain and persona the observed stage speed covers), `MaxParallelSlices` (0 to 20, default 2: most slices of one Architect plan that run at once when the pipeline sets none; 0 is no slice limit, 1 runs them one at a time; see PIPELINES.md, Parallel slices), `EscalateOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (only the members sent change, `Launch` likewise member by member; a sent list or `ApiKeyVariables` map replaces the current one; `ApiKeyVariables` keys are runtime names, returned exactly and accepted in any letter case: `ManagedRoot`, `VerificationEnabled` and `RenewalEnabled` (both default `true`), `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `AdmiralOpensSignInTerminal` (default false), `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400` before anything changes); omitted members keep their current values. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
 
 Lists in settings are bounded (see [ENUMERATION.md](ENUMERATION.md)): `Import.AllowedRoots`, `Import.ExcludedDirectoryNames`, and `FleetActions.OfflineHarborIds` hold at most 256 entries each, and an update with more is rejected with `400` (`Data.Code` `CollectionLimitExceeded`, `Data.Field` naming the list) before anything is applied. `RepositoryHealth.ScoredCriteria` and `Push.Categories` keep one entry per defined value (duplicates and unknown values are dropped).
 
@@ -4313,6 +4313,37 @@ changes a timeout from it.
 **Response:** `200 OK` - [FirstResponseObservation](#firstresponseobservation): `SubjectId`, `SubjectKind` (`captain`),
 `Window`, `Samples`, `P50Ms`, `P95Ms`, `MaxMs` (null with no samples), `ComputedUtc`
 **Error:** `404` - Captain not found or out of scope
+
+---
+
+#### GET /api/v1/captains/{id}/stage-speed
+
+Observed stage duration of a captain per persona over its most recent completed stages (1.7.0): the window is
+`StageDurationObservationWindow` (default 50) per persona. Evaluation runs and attempts that did not complete are left
+out. Routing prefers the faster of otherwise equal captains and the `Fastest` strategy ranks by it (see
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#speed)). Cached for 60 seconds.
+
+**Permission:** Authenticated
+
+**Path Parameters:**
+| Parameter | Description |
+|---|---|
+| `id` | Captain ID (`cpt_` prefix) |
+
+**Response:** `200 OK` - [CaptainStageSpeed](#captainstagespeed); `Personas` is empty when the captain has no completed
+stages
+**Error:** `404` - Captain not found or out of scope
+
+---
+
+#### GET /api/v1/stage-speed
+
+Observed stage duration per persona of every captain with completed stages in the caller's tenant (every tenant for an
+administrator), 1.7.0. The captain list shows the *slow* chip from it. Cached for 60 seconds.
+
+**Permission:** Authenticated
+
+**Response:** `200 OK` - [StageSpeedReport](#stagespeedreport)
 
 ---
 
@@ -7453,6 +7484,7 @@ any other and are the quickest way to see why a mission went where it did:
 | `mission.landing_handoff_requeued` | A lost landing handoff was enqueued again under the same limit | none |
 | `voyage.plan_over_cap` | An Architect's plan was accepted over its slice cap (1.7.0): the first over-cap plan goes back once through output repair with the reason, a second is accepted | `SliceCount`, `SliceCap`, `CapSource` (`Probe`, `Pipeline`), `SizeClass` (`Small`, `Medium`, `Large`) and `Bounces` (0 when the repair was not possible) |
 | `mission.landing_conflict_rework` | A plan slice's branch conflicted with its target in the merge queue (1.7.0), and Armada sent the slice back for a rework round on its own branch (rework Worker, its checks again, a new review) instead of failing it; the stage that tried to land stays `WorkProduced` | `LandingConflictReworkPayload`: `MergeEntryId`, `TargetBranch`, `ConflictedFiles`, `ReworkMissionId` |
+| `mission.routing_speed` | Observed stage speed decided which captain took a stage (1.7.0): a tie between otherwise equal captains, or the `Fastest` strategy | Message only, for example "gate-claude chosen over gate-qwen: p50 1.2 min vs. 38 min for TestEngineer" |
 | `mission.prompt_sized` | A stage was launched (1.7.0): the size of its instructions in characters and estimated tokens, with the runtime and each section's size; the black box carries it | `PromptSizeRecord`: `Persona`, `Runtime`, `Chars`, `EstimatedTokens`, `ToolSchemaTokens`, `Sections` (`Name`, `Chars`, `Trimmed`) |
 
 #### GET /api/v1/events
@@ -12065,6 +12097,44 @@ Observed time to first response (1.7.0), returned by `GET /api/v1/captains/{id}/
 | `MaxMs` | long? | null | Slowest first response in milliseconds |
 | `ComputedUtc` | datetime | | When the observation was computed |
 
+#### CaptainStageSpeed
+
+Observed stage durations of one captain (1.7.0), returned by `GET /api/v1/captains/{id}/stage-speed` and inside
+[StageSpeedReport](#stagespeedreport).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `CaptainId` | string | | Captain ID |
+| `Window` | int | 50 | Most recent completed stages read per persona (`StageDurationObservationWindow`) |
+| `Personas` | array | | One [StageDurationObservation](#stagedurationobservation) per persona (at most 256) |
+| `Slow` | bool | false | Whether the captain is slow for at least one persona |
+| `ComputedUtc` | datetime | | When it was computed |
+
+#### StageDurationObservation
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `CaptainId` | string | | Captain ID |
+| `Persona` | string | | Persona of the stages |
+| `Samples` | int | 0 | Completed stages found (at most the window) |
+| `P50Ms` | long? | null | Median stage duration in milliseconds (nearest rank) |
+| `P95Ms` | long? | null | 95th percentile stage duration in milliseconds (nearest rank) |
+| `Ranked` | bool | false | At least 3 samples, so routing compares this captain's speed for the persona |
+| `FleetMedianMs` | long? | null | Median of the ranked captains' p50 for the persona; null with fewer than two ranked captains |
+| `Slow` | bool | false | The p50 is more than 5 times the fleet median |
+
+#### StageSpeedReport
+
+Returned by `GET /api/v1/stage-speed` (1.7.0).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `Window` | int | 50 | Most recent completed stages read per captain and persona |
+| `MinimumSamples` | int | 3 | Samples a captain needs for a persona before routing compares its speed |
+| `SlowFactor` | int | 5 | A captain is slow when its p50 is more than this many times the fleet median |
+| `Captains` | array | | [CaptainStageSpeed](#captainstagespeed) for every captain with completed stages, by ID (at most 1,000) |
+| `ComputedUtc` | datetime | | When it was computed |
+
 #### Captain
 
 A worker AI agent instance executing missions.
@@ -13125,7 +13195,7 @@ What a dispatch, mission, voyage, pipeline stage or preview asks for when choosi
 | `LoginId` | string? | null | Runtime login for kind `Login` |
 | `Runtime` | string? | null | Runtime for kind `Runtime` |
 | `Model` | string? | null | Exact model (case-insensitive) narrowing a `Runtime` target |
-| `Strategy` | string? | null | `FirstAvailable`, `MostRemainingAllowance` (Lowest usage, measured per login) or `MostUsedAllowance` (Drain one login first); null uses the server setting |
+| `Strategy` | string? | null | `FirstAvailable`, `MostRemainingAllowance` (Lowest usage, measured per login), `MostUsedAllowance` (Drain one login first) or (1.7.0) `Fastest` (the lowest observed stage duration for the persona; captains without enough completed stages of it come after); null uses the server setting |
 | `Strict` | bool | false | Wait for a matching captain instead of falling back to other routing |
 
 A field the kind does not use, or a missing required one, is `400`. A `Captain` or `Login` target whose id does not
@@ -13862,6 +13932,8 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 461 | POST | `/api/v1/battery/packs/{packId}/validate` | Validate battery pack | Authenticated |
 | 462 | GET | `/api/v1/captains/{id}/first-response` | Observed first response of a captain | Authenticated |
 | 463 | GET | `/api/v1/model-endpoints/{id}/first-response` | Observed first response of a model endpoint | Authenticated |
+| 464 | GET | `/api/v1/captains/{id}/stage-speed` | Observed stage speed of a captain | Authenticated |
+| 465 | GET | `/api/v1/stage-speed` | Observed stage speed of every captain | Authenticated |
 
 ---
 

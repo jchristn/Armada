@@ -27,6 +27,9 @@ namespace Armada.Core.Services
 
         private PersonaOutcomeStatsService? _OutcomeStats = null;
 
+        /// <summary>Event recorded when observed stage speed decided which captain took a stage (R17-5.19).</summary>
+        internal const string SpeedRankedEventType = "mission.routing_speed";
+
         #endregion
 
         #region Constructors-and-Factories
@@ -116,6 +119,7 @@ namespace Armada.Core.Services
             await AddStageExclusionsAsync(context, mission, token).ConfigureAwait(false);
             await AddContextFitAsync(context, mission, visible, token).ConfigureAwait(false);
             await AddOutcomeScoresAsync(context, mission, visible, token).ConfigureAwait(false);
+            await AddStageSpeedsAsync(context, mission, token).ConfigureAwait(false);
             context.EscalatedToRequestedCaptain = !String.IsNullOrEmpty(mission.RequestedCaptainId) && (IntegrationBarrier.IsEscalatedRework(mission)
                 || mission.EscalationCount > 0);
             context.UsageFallbackAuthorized = _Settings.EffectiveUsageSelection.Mode == UsageSelectionModeEnum.Enforce && mission.UsageRecovery?.AllowFallback == true;
@@ -427,8 +431,10 @@ namespace Armada.Core.Services
                 // compares every matching login together. Judge rules still apply on top: a non-author that meets the
                 // Judge strength rule first, then a non-author that does not, then an author.
                 CaptainTarget target = context.Routing.BucketTarget;
-                List<Captain> matching = pool.Where(c => CaptainTargetResolver.Matches(target, c))
-                    .OrderBy(c => c.ActiveMissionCount).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
+                List<Captain> targeted = pool.Where(c => CaptainTargetResolver.Matches(target, c)).ToList();
+                Func<Captain, long> speed = StageSpeedOrder.TieBreak(context, targeted);
+                List<Captain> matching = targeted.OrderBy(c => StageSpeedOrder.Primary(context, c))
+                    .ThenBy(c => c.ActiveMissionCount).ThenBy(speed).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
                 bool judgeRule = context.JudgePolicy != JudgeStrengthPolicyEnum.Off;
                 AddGroup("RequestedTarget", matching.Where(c => !reviewAuthors.Contains(c.Id) && (!judgeRule || JudgeStrengthRule.Meets(c, context.JudgeRequiredTier))));
                 AddGroup("RequestedTargetJudgeException", matching.Where(c => !reviewAuthors.Contains(c.Id)));
@@ -639,6 +645,14 @@ namespace Armada.Core.Services
                 _Logging.Info(_Header + "mission " + mission.Id + ": " + message);
                 events.Add(RoutingEvent(mission, captain, CaptainOutcomeRank.EventType, message, JsonSerializer.Serialize(ranks)));
             }
+            string? speedNote = bucket == null ? null : StageSpeedOrder.Explain(context, bucket, captain);
+            if (speedNote != null)
+            {
+                // R17-5.19: say when observed speed decided between captains that were otherwise equal (or under Fastest).
+                string message = "Speed (" + context.Routing.Strategy + ", " + bucket!.ReasonCode + "): " + captain.Name + " " + speedNote;
+                _Logging.Info(_Header + "mission " + mission.Id + ": " + message);
+                events.Add(RoutingEvent(mission, captain, SpeedRankedEventType, message, null));
+            }
             foreach (ArmadaEvent evt in events)
             {
                 try
@@ -779,14 +793,18 @@ namespace Armada.Core.Services
                 // Priority definitions use active count then ID, whereas general routing also uses last update.
                 foreach (bool preferred in new[] { true, false })
                 {
-                    IEnumerable<Captain> pool = available.Where(c => (!String.IsNullOrEmpty(persona) && PersonaCatalog.Matches(c.PreferredPersona, persona)) == preferred);
+                    List<Captain> pool = available.Where(c => (!String.IsNullOrEmpty(persona) && PersonaCatalog.Matches(c.PreferredPersona, persona)) == preferred).ToList();
                     // RS-8.6: with outcome ranking on, captains whose model has enough results for the persona come first, best
                     // score first; the rest keep the load and last-update order. With no scores this is the 1.4.0 order.
+                    // R17-5.18: the Fastest strategy ranks by observed stage speed first; otherwise speed breaks a load tie
+                    // when every captain in the pool has a speed for the persona.
+                    Func<Captain, long> speed = StageSpeedOrder.TieBreak(context, pool);
                     List<Captain> ordered = priority
-                        ? pool.OrderBy(c => c.ActiveMissionCount).ThenBy(c => c.Id, StringComparer.Ordinal).ToList()
-                        : pool.OrderBy(c => context.OutcomeScores.ContainsKey(c.Id) ? 0 : 1)
+                        ? pool.OrderBy(c => StageSpeedOrder.Primary(context, c)).ThenBy(c => c.ActiveMissionCount).ThenBy(speed).ThenBy(c => c.Id, StringComparer.Ordinal).ToList()
+                        : pool.OrderBy(c => StageSpeedOrder.Primary(context, c))
+                            .ThenBy(c => context.OutcomeScores.ContainsKey(c.Id) ? 0 : 1)
                             .ThenByDescending(c => context.OutcomeScores.TryGetValue(c.Id, out PersonaOutcomeScore? score) ? score.Score : 0)
-                            .ThenBy(c => c.ActiveMissionCount).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
+                            .ThenBy(c => c.ActiveMissionCount).ThenBy(speed).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
                     if (ordered.Count == 0) continue;
                     foreach (Captain captain in ordered) grouped.Add(captain.Id);
                     groups.Add(new CaptainRoutingBucket { ReasonCode = reason + (preferred ? "PreferredPersona" : ""), Captains = ordered });
@@ -886,6 +904,21 @@ namespace Armada.Core.Services
                 ModelProfile? profile = await CaptainProfileAsync(captain, token).ConfigureAwait(false);
                 string? reason = MissionPromptFit.IneligibilityReason(mission, MissionPromptFit.ServedContext(endpoint, profile));
                 if (reason != null) context.ContextExclusions[captain.Id] = reason;
+            }
+        }
+
+        private async Task AddStageSpeedsAsync(CaptainEligibilityContext context, Mission mission, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(context.RoutingPersona)) return;
+            try
+            {
+                StageSpeedReport report = await _Context.StageSpeeds.ReadAsync(mission.TenantId, token).ConfigureAwait(false);
+                context.StageSpeeds = StageSpeedService.RankedP50(report, context.RoutingPersona);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                // Speed is advisory: without it routing keeps its order.
+                _Logging.Warn(_Header + "stage speed skipped for mission " + mission.Id + ": " + ex.Message);
             }
         }
 

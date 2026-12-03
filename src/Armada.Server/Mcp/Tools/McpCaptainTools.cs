@@ -84,6 +84,42 @@ namespace Armada.Server.Mcp.Tools
                         if (captain == null) return (object)McpToolError.NotFound("Captain not found");
                         return (object)await firstResponses.ObserveCaptainAsync(captain.Id).ConfigureAwait(false);
                     });
+
+                StageSpeedService speeds = new StageSpeedService(database, settings);
+                register(
+                    "get_captain_stage_speed",
+                    "Observed stage duration of a captain per persona (p50, p95, samples) over its most recent completed stages (default 50), with the fleet median and a slow flag (p50 more than 5 times the fleet median). Routing breaks ties by it and the Fastest strategy ranks by it.",
+                    new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            captainId = new { type = "string", description = "Captain ID (cpt_ prefix)" }
+                        },
+                        required = new[] { "captainId" }
+                    },
+                    async (args) =>
+                    {
+                        AuthContext caller = McpToolHelpers.ResolveCallerContext();
+                        CaptainIdArgs request = JsonSerializer.Deserialize<CaptainIdArgs>(args!.Value, _JsonOptions)!;
+                        Captain? captain = await McpCallerScope.ReadCaptainAsync(database, caller, request.CaptainId).ConfigureAwait(false);
+                        if (captain == null) return (object)McpToolError.NotFound("Captain not found");
+                        return (object)await speeds.ReadCaptainAsync(captain.TenantId, captain.Id).ConfigureAwait(false);
+                    });
+
+                register(
+                    "get_stage_speed",
+                    "Observed stage duration per persona of every captain with completed stages in the caller's tenant: p50, p95, samples, the fleet median and which captains are slow.",
+                    new
+                    {
+                        type = "object",
+                        properties = new { }
+                    },
+                    async (args) =>
+                    {
+                        AuthContext caller = McpToolHelpers.ResolveCallerContext();
+                        return (object)await speeds.ReadAsync(caller.IsAdmin ? null : caller.TenantId).ConfigureAwait(false);
+                    });
             }
 
             register(

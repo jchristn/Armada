@@ -259,6 +259,7 @@ namespace Armada.Server
             {
                 HarborUpdates = new CaptainHarborUpdateResolver(_Components.Database, _Components.HarborConnectionManager),
                 RuntimeLogins = _Components.RuntimeLoginAccess,
+                StageSpeeds = (_Components.MissionService as MissionService)?.StageSpeeds,
                 OnUsageCaptureConfigurationChanged = async () =>
                 {
                     _Components.UsageCapture.Invalidate();

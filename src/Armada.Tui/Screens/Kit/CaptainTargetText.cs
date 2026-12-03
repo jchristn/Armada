@@ -63,6 +63,7 @@ namespace Armada.Tui.Screens.Kit
                 case UsageSelectionReasonCodes.MoreApiKeySpend:
                 case UsageSelectionReasonCodes.LowerRoutingPreference:
                 case UsageSelectionReasonCodes.TieBreak:
+                case UsageSelectionReasonCodes.SlowerStageDuration:
                 case UsageSelectionReasonCodes.UsageCaptureDisabled:
                     return UsageSelectionText.ForReason(code);
                 default:
@@ -82,6 +83,7 @@ namespace Armada.Tui.Screens.Kit
                 case CaptainSelectionStrategyEnum.FirstAvailable: return "First available";
                 case CaptainSelectionStrategyEnum.MostRemainingAllowance: return "Lowest usage";
                 case CaptainSelectionStrategyEnum.MostUsedAllowance: return "Drain one login first";
+                case CaptainSelectionStrategyEnum.Fastest: return "Fastest";
                 default: return "Server setting";
             }
         }

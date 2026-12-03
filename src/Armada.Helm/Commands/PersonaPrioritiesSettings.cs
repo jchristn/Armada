@@ -25,7 +25,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Persona selection strategy, or server to return to the server setting.
         /// </summary>
-        [Description("Selection strategy for this persona: lowest-usage, first-available, drain, or server (use the server setting)")]
+        [Description("Selection strategy for this persona: lowest-usage, first-available, drain, fastest, or server (use the server setting)")]
         [CommandOption("--strategy <STRATEGY>")]
         public string? Strategy { get; set; }
     }

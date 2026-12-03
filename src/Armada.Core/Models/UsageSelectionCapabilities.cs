@@ -7,8 +7,8 @@ namespace Armada.Core.Models
     public sealed class UsageSelectionCapabilities
     {
         /// <summary>Available strategy names; none bypass safety or capacity gates.</summary>
-        [CollectionBound(3)]
-        public CaptainSelectionStrategyEnum[] Strategies { get; set; } = new[] { CaptainSelectionStrategyEnum.FirstAvailable, CaptainSelectionStrategyEnum.MostRemainingAllowance, CaptainSelectionStrategyEnum.MostUsedAllowance };
+        [CollectionBound(4)]
+        public CaptainSelectionStrategyEnum[] Strategies { get; set; } = new[] { CaptainSelectionStrategyEnum.FirstAvailable, CaptainSelectionStrategyEnum.MostRemainingAllowance, CaptainSelectionStrategyEnum.MostUsedAllowance, CaptainSelectionStrategyEnum.Fastest };
         /// <summary>Observe integration is available.</summary>
         public bool ObserveAvailable { get; set; } = true;
         /// <summary>True only after atomic budget enforcement is integrated.</summary>

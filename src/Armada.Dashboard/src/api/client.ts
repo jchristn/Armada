@@ -1,4 +1,4 @@
-import type { FirstResponseObservation, MissionAttemptHistory, PersonaPriorityPreview, PersonaPriorityPreviewRequest, StageSubmission } from '../types/models';
+import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, PersonaPriorityPreview, PersonaPriorityPreviewRequest, StageSubmission } from '../types/models';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability';
@@ -1265,6 +1265,8 @@ export const listCaptains = (params?: { pageNumber?: number; pageSize?: number; 
 export const getCaptain = (id: string) => get<Captain>(`/api/v1/captains/${id}`);
 /** Observed time to first response (p50, p95) over the captain's recent stage attempts (1.7.0). Display only. */
 export const getCaptainFirstResponse = (id: string) => get<FirstResponseObservation>(`/api/v1/captains/${id}/first-response`);
+export const getCaptainStageSpeed = (id: string) => get<CaptainStageSpeed>(`/api/v1/captains/${id}/stage-speed`);
+export const getStageSpeed = () => get<StageSpeedReport>('/api/v1/stage-speed');
 // The runtime tool probe (e.g. Mux) launches the CLI and can take tens of seconds; allow well
 // beyond the default 30s so slow probes resolve instead of aborting and reading as "unknown".
 // Tools come back one page at a time (Tools is an EnumerationResult); the server reuses its probe snapshot for 60

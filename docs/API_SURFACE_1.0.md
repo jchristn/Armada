@@ -27,13 +27,13 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 569 | 15 |
-| MCP tools | 297 | 8 |
+| REST routes | 571 | 15 |
+| MCP tools | 299 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 89 | 0 |
 | CLI commands | 130 | 0 |
-| Settings keys | 408 | 12 |
+| Settings keys | 409 | 12 |
 
 ## REST API
 
@@ -155,6 +155,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/captains/{id}/evaluate` | TenantAdmin | `EvaluateCaptainRequest` (optional) | 201 `ModelProbeRun`, 400, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/captains/{id}/first-response` | Authenticated |  | 200 `FirstResponseObservation`, 404 |  |
 | GET | `/api/v1/captains/{id}/log` | Authenticated |  | 200, 404 |  |
+| GET | `/api/v1/captains/{id}/stage-speed` | Authenticated |  | 200 `CaptainStageSpeed`, 404 |  |
 | POST | `/api/v1/captains/{id}/stop` | TenantAdmin |  | 200, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/captains/{id}/tools` | Authenticated |  | 200 `CaptainToolAccessResult`, 400, 404 |  |
 | POST | `/api/v1/captains/{id}/tools/enumerate` | Authenticated | `CaptainToolsQuery` (optional) | 200 `CaptainToolAccessResult`, 400, 404 |  |
@@ -496,6 +497,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/stage-outcomes/{id}` | Authenticated |  | 200 `StageOutcome`, 404 |  |
 | PUT | `/api/v1/stage-outcomes/{id}/cause` | Authenticated | `StageOutcomeClassifyRequest` | 200 `StageOutcome`, 400, 404 |  |
 | POST | `/api/v1/stage-outcomes/{id}/rule` | Authenticated |  | 200 `FailureCauseRule`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/stage-speed` | Authenticated |  | 200 `StageSpeedReport` |  |
 | GET | `/api/v1/status` | Authenticated |  | 200 `ArmadaStatus` |  |
 | GET | `/api/v1/status/health` | NoAuthRequired |  |  |  |
 | GET | `/api/v1/storage` | AdminOnly |  | 200 `StorageSnapshot`, 401, 403 |  |
@@ -736,6 +738,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `get_captain_selection` | Authenticated | `missionId*: string`, `pageNumber: integer`, `pageSize: integer` |  |
 | `get_captain_selection_decision` | Authenticated | `decisionId*: string`, `pageNumber: integer`, `pageSize: integer`, `tenantId: string` |  |
 | `get_captain_selection_history` | Authenticated | `missionId*: string`, `query: object` |  |
+| `get_captain_stage_speed` | Authenticated | `captainId*: string` |  |
 | `get_captain_tools` | Authenticated | `captainId*: string`, `pageNumber: integer`, `pageSize: integer`, `refresh: boolean`, `sourceKind: string` |  |
 | `get_check_run` | Authenticated | `checkRunId*: string` |  |
 | `get_cli_permission_request` | Authenticated | `requestId*: string` |  |
@@ -773,6 +776,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `get_runtime_login_sign_in` | TenantAdmin | `loginId*: string` |  |
 | `get_runtime_logins_summary` | Authenticated | `active: boolean`, `harborId: string`, `name: string`, `runtime: string` |  |
 | `get_stage_outcome` | Authenticated | `outcomeId*: string` |  |
+| `get_stage_speed` | Authenticated |  |  |
 | `get_usage_pricing_status` | Authenticated |  |  |
 | `get_usage_selection_settings` | AdminOnly |  |  |
 | `get_vessel` | Authenticated | `vesselId*: string` |  |
@@ -1529,6 +1533,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `stageBudgetMinutes` | int? | `null` |  |
 | `stageCheckConcurrencyPerHarbor` | int | `1` |  |
 | `stageCheckTimeoutMinutes` | int | `15` |  |
+| `stageDurationObservationWindow` | int | `50` |  |
 | `stageInstructionsByReference` | bool | `true` |  |
 | `stageOverrunAction` | enum StageOverrunActionEnum (RerouteThenEscalate\|WarnOnly\|Fail) | `"RerouteThenEscalate"` |  |
 | `stallThresholdMinutes` | int | `10` |  |
@@ -1577,7 +1582,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `usageSelection.providerCooldownSeconds` | int | `60` |  |
 | `usageSelection.reservePercent` | double | `10` |  |
 | `usageSelection.settlementLagSeconds` | int | `60` |  |
-| `usageSelection.strategy` | enum CaptainSelectionStrategyEnum (FirstAvailable\|MostRemainingAllowance\|MostUsedAllowance) | `"FirstAvailable"` |  |
+| `usageSelection.strategy` | enum CaptainSelectionStrategyEnum (FirstAvailable\|MostRemainingAllowance\|MostUsedAllowance\|Fastest) | `"FirstAvailable"` |  |
 | `usageSelection.unknownRetrySeconds` | int | `60` |  |
 | `usageSelection.unknownUsageBehavior` | enum UsageUnknownBehaviorEnum (AllowDeprioritized\|Wait) | `"AllowDeprioritized"` |  |
 | `usageSelectionRevision` | long | `0` |  |

@@ -469,6 +469,21 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Completed stages the observed stage duration p50 and p95 are computed over, per captain and persona (R17-5.17).
+        /// Routing breaks ties by it and the Fastest strategy ranks by it (R17-5.18). Default 50; minimum 5; maximum 1,000.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 5 or above 1000.</exception>
+        public int StageDurationObservationWindow
+        {
+            get => _StageDurationObservationWindow;
+            set
+            {
+                if (value < 5 || value > 1000) throw new ArgumentOutOfRangeException(nameof(StageDurationObservationWindow), "Must be in range [5, 1000].");
+                _StageDurationObservationWindow = value;
+            }
+        }
+
+        /// <summary>
         /// First-response timeouts on one captain for one stage that count as an overrun (R17-4.5). Default 2; minimum 1;
         /// maximum 10.
         /// </summary>
@@ -1516,6 +1531,7 @@ namespace Armada.Core.Settings
         private int? _StageBudgetMinutes = null;
         private int _FirstResponseTimeoutsPerOverrun = 2;
         private int _FirstResponseObservationWindow = 50;
+        private int _StageDurationObservationWindow = 50;
         private int _ArchitectSliceCapSmall = 1;
         private int _ArchitectSliceCapMedium = 2;
         private int _ArchitectSliceCapLarge = 4;

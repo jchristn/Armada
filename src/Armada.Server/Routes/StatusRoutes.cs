@@ -700,6 +700,8 @@ namespace Armada.Server.Routes
                     rangeError = "FirstResponseTimeoutsPerOverrun must be between 1 and 10.";
                 else if (body.FirstResponseObservationWindow.HasValue && (body.FirstResponseObservationWindow.Value < 5 || body.FirstResponseObservationWindow.Value > 1000))
                     rangeError = "FirstResponseObservationWindow must be between 5 and 1000.";
+                else if (body.StageDurationObservationWindow.HasValue && (body.StageDurationObservationWindow.Value < 5 || body.StageDurationObservationWindow.Value > 1000))
+                    rangeError = "StageDurationObservationWindow must be between 5 and 1000.";
                 else if (body.ArchitectSliceCapSmall.HasValue && (body.ArchitectSliceCapSmall.Value < 1 || body.ArchitectSliceCapSmall.Value > 50))
                     rangeError = "ArchitectSliceCapSmall must be between 1 and 50.";
                 else if (body.ArchitectSliceCapMedium.HasValue && (body.ArchitectSliceCapMedium.Value < 1 || body.ArchitectSliceCapMedium.Value > 50))
@@ -794,6 +796,7 @@ namespace Armada.Server.Routes
                 if (body.StageOverrunAction.HasValue) _settings.StageOverrunAction = body.StageOverrunAction.Value;
                 if (body.FirstResponseTimeoutsPerOverrun.HasValue) _settings.FirstResponseTimeoutsPerOverrun = body.FirstResponseTimeoutsPerOverrun.Value;
                 if (body.FirstResponseObservationWindow.HasValue) _settings.FirstResponseObservationWindow = body.FirstResponseObservationWindow.Value;
+                if (body.StageDurationObservationWindow.HasValue) _settings.StageDurationObservationWindow = body.StageDurationObservationWindow.Value;
                 if (body.ArchitectSliceCapSmall.HasValue) _settings.ArchitectSliceCapSmall = body.ArchitectSliceCapSmall.Value;
                 if (body.ArchitectSliceCapMedium.HasValue) _settings.ArchitectSliceCapMedium = body.ArchitectSliceCapMedium.Value;
                 if (body.ArchitectSliceCapLarge.HasValue) _settings.ArchitectSliceCapLarge = body.ArchitectSliceCapLarge.Value;
@@ -1097,6 +1100,7 @@ namespace Armada.Server.Routes
                 StageOverrunAction = _settings.StageOverrunAction,
                 FirstResponseTimeoutsPerOverrun = _settings.FirstResponseTimeoutsPerOverrun,
                 FirstResponseObservationWindow = _settings.FirstResponseObservationWindow,
+                StageDurationObservationWindow = _settings.StageDurationObservationWindow,
                 ArchitectSliceCapSmall = _settings.ArchitectSliceCapSmall,
                 ArchitectSliceCapMedium = _settings.ArchitectSliceCapMedium,
                 ArchitectSliceCapLarge = _settings.ArchitectSliceCapLarge,

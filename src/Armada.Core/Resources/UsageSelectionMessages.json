@@ -152,5 +152,7 @@
   "usageSelection.reason.apiKeyAfterSubscription": "This is an API-key login, so subscription logins with known headroom rank first.",
   "usageSelection.reason.moreApiKeySpend": "This login's API key spent more tokens in the API-key window than the chosen one.",
   "usageSelection.reason.lowerPreference": "This captain is in a lower routing preference than the chosen one.",
-  "usageSelection.reason.tieBreak": "This captain lost a tie break (login load, outcome score, last assignment, then id order)."
+  "usageSelection.reason.tieBreak": "This captain lost a tie break (login load, outcome score, last assignment, then id order).",
+  "usageSelection.fastest": "Fastest",
+  "usageSelection.reason.slowerStage": "Another captain finished this stage faster: a lower observed stage duration (p50) for the persona."
 }

@@ -2745,6 +2745,14 @@
     },
     {
       "kind": "api",
+      "key": "getCaptainStageSpeed",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Captains"
+    },
+    {
+      "kind": "api",
       "key": "getCaptainTools",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3294,6 +3302,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Stage outcomes and failure-cause rules"
+    },
+    {
+      "kind": "api",
+      "key": "getStageSpeed",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Captains"
     },
     {
       "kind": "api",

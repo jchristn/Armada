@@ -2255,7 +2255,7 @@ namespace Test.Shared.Suites.Services
                     testEngineer = await testDb.Driver.Missions.CreateAsync(testEngineer).ConfigureAwait(false);
 
                     missionService.OnGetMissionOutput = _ =>
-                        "```armada-plan\n{\"missions\":[{\"title\":\"First task\",\"description\":\"Implement first task\"},{\"title\":\"Second task\",\"description\":\"Implement second task\"}]}\n```";
+                        "```armada-plan\n{\"missions\":[{\"title\":\"First task\",\"description\":\"Implement first task\",\"ownedPaths\":[\"src/first/\"]},{\"title\":\"Second task\",\"description\":\"Implement second task\",\"ownedPaths\":[\"src/second/\"]}]}\n```";
 
                     await missionService.HandleCompletionAsync(architectCaptain, architect.Id).ConfigureAwait(false);
 
@@ -2281,6 +2281,7 @@ namespace Test.Shared.Suites.Services
                         mux.RuntimeOptionsJson = "{\"endpoint\":\"fanout\"}";
                         await CaptainAssignmentFixture.CreateAsync(testDb.Driver, mux).ConfigureAwait(false);
                     }
+                    // R17-5.11: the plan's slices own disjoint paths, so both may start at once.
                     foreach (Mission workerMission in workerMissions)
                     {
                         AssertTrue(String.IsNullOrEmpty(workerMission.BranchName), "Architect-created worker missions should not inherit the architect branch");

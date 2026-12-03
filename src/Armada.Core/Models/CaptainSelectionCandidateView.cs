@@ -43,5 +43,11 @@ namespace Armada.Core.Models
         public int? ActiveMissionCount { get; set; }
         /// <summary>The captain's mission slot limit when this was evaluated (R17-1.4; optional).</summary>
         public int? MaxConcurrency { get; set; }
+
+        /// <summary>
+        /// Observed stage duration p50 in milliseconds for the mission's persona (R17-5.17), or null when the captain has
+        /// too few completed stages of it.
+        /// </summary>
+        public long? StageP50Ms { get; set; }
     }
 }

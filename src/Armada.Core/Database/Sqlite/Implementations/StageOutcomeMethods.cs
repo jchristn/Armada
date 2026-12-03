@@ -215,6 +215,16 @@ namespace Armada.Core.Database.Sqlite.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<List<StageDurationSample>> ReadRecentStageDurationsAsync(string? tenantId, int limit, CancellationToken token = default)
+        {
+            using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await Armada.Core.Database.StageDurationSampleStore.ReadRecentAsync(conn, tenantId, limit, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
         public async Task<int> DeleteByMissionAsync(string missionId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));

@@ -14,6 +14,7 @@ import SelectionRecoveryDialog from './SelectionRecoveryDialog';
 import SelectionExplanation, { hasExplanation } from './SelectionExplanation';
 import { useLoginLookup } from './useLoginLookup';
 import { loginIdentity } from '../../lib/runtimeLogins';
+import { formatStageDuration } from '../../lib/stageSpeed';
 
 interface CaptainSelectionCardProps { missionId: string; status: string; revision?: string }
 type View = 'comparison' | 'history' | 'preview';
@@ -108,6 +109,7 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
       <span className="text-dim" title={row.availablePercent == null || !Number.isFinite(row.availablePercent) ? undefined : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 6 }).format(row.availablePercent / 100)}>{t('usageSelection.headroomValue', { value: percent(row.availablePercent) })}</span>
       {row.capturedUtc && <span className="text-dim">{t('usageSelection.observedAt', { time: formatDateTime(row.capturedUtc) })}</span>}
       {isAtCapacity(row) && row.activeMissionCount != null && row.maxConcurrency != null && <span className="text-dim">{t('usageSelection.slotsInUse', { active: row.activeMissionCount, max: row.maxConcurrency })}</span>}
+      {row.stageP50Ms != null && <span className="text-dim" title={t('Observed stage duration (median) for this persona over the captain\'s recent completed stages.')}>{t('Stage p50 {{duration}}', { duration: formatStageDuration(row.stageP50Ms) })}</span>}
       {row.nextReconsiderUtc && <span className="text-dim">{t(isAtCapacity(row) ? 'usageSelection.expectedFree' : 'usageSelection.reconsiderAt', { time: formatDateTime(row.nextReconsiderUtc) })}</span>}
     </div> },
   ];

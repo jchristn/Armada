@@ -133,6 +133,7 @@ export const STRATEGY_TEXT: Record<CaptainSelectionStrategy, string> = {
   FirstAvailable: 'First available',
   MostRemainingAllowance: 'Lowest usage',
   MostUsedAllowance: 'Drain one login first',
+  Fastest: 'Fastest',
 };
 
 /** Lookups a description uses to show names instead of ids. */
@@ -155,7 +156,9 @@ export function describeCaptainTarget(target: CaptainTarget | null | undefined, 
         ? t('Lowest usage of {{runtime}}', { runtime: withModel })
         : target.strategy === 'MostUsedAllowance'
           ? t('{{runtime}}, drain one login first', { runtime: withModel })
-          : t('Any {{runtime}}', { runtime: withModel });
+          : target.strategy === 'Fastest'
+            ? t('Fastest {{runtime}}', { runtime: withModel })
+            : t('Any {{runtime}}', { runtime: withModel });
       return base + strict;
     }
   }

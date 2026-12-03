@@ -34,12 +34,22 @@ All notable changes to Armada are documented in this file.
   the cap goes back once through output repair; a second is accepted with a `voyage.plan_over_cap` event. Editable in
   the dashboard and TUI pipeline forms, MCP, REST, WebSocket and with `armada pipeline slice-cap`. See
   docs/OPERATIONS.md#sizing-the-plan.
+- **Route by speed.** Armada records each captain's stage duration per persona (p50 and p95 over its last 50 completed
+  stages, `StageDurationObservationWindow`). Among otherwise equal captains the faster one goes first; a fleet without
+  statistics routes as in 1.6.0. The new strategy `Fastest` (targets, voyage assignments, stages, personas, the server)
+  ranks by speed first. Strict pins and explicit captains are never overridden. A `mission.routing_speed` event says
+  when speed decided ("chosen over gate-qwen: p50 1.2 min vs. 38 min for TestEngineer"), and the selection comparison
+  shows each candidate's stage p50 and the loss reason `SlowerStageDuration`. The captain list shows a *slow* chip and
+  the captain page the speed per persona when a captain's p50 is more than 5 times the fleet median
+  (`GET /api/v1/stage-speed`, `GET /api/v1/captains/{id}/stage-speed`, MCP `get_stage_speed` and
+  `get_captain_stage_speed`, `client.Captains.GetStageSpeedAsync`). See docs/CAPTAIN_ROUTING.md#speed.
 - **Parallel slices.** Disjoint slices of one Architect plan run at the same time, each in its own dock: neither depends
   on the other, both name owned paths, the owned paths do not overlap and neither owns what the other reads (glob-aware,
   case-insensitive on Windows, macOS and Harbors). A slice waits with the new blockers `SliceOverlap` (naming the shared
   path) or `SliceParallelLimit`. How many run at once is the pipeline's `MaxParallelSlices`, else the server's
   (default 2; 0 is no limit, 1 is the 1.6.0 behavior; migration 154). A v4 plan with more than one implementation slice
-  must give each `ownedPaths`, and declared paths must stay inside the repository and outside `.armada/`. The
+  must give each `ownedPaths`, and declared paths must stay inside the repository and outside `.armada/`. Slices that
+  name no owned paths (any plan before contract version 4) now run one at a time instead of together. The
   integration slice merges in plan order, and a slice whose branch conflicts in the merge queue gets a rework round
   naming the conflicted files (`mission.landing_conflict_rework`) instead of `LandingFailed`. Editable in the dashboard
   and TUI pipeline forms, MCP, REST, WebSocket and with `armada pipeline parallel-slices`. See

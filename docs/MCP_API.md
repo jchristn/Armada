@@ -1207,7 +1207,7 @@ message names them), `RuntimeLoginBusy` (`Conflict`: a change that needs the log
 |---|---|
 | `kind` | `Captain` (needs `captainId`), `Login` (needs `loginId`: any captain on that login) or `Runtime` (needs `runtime`, optional `model`: any captain of that runtime) |
 | `captainId`, `loginId`, `runtime`, `model` | The matching fields for the kind; a field the kind does not use, or a missing required one, is `InvalidArgument` |
-| `strategy` | `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage, measured per login) or `MostUsedAllowance` (shown as Drain one login first); omit for the server setting |
+| `strategy` | `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage, measured per login), `MostUsedAllowance` (shown as Drain one login first) or (1.7.0) `Fastest` (the lowest observed stage duration for the persona; captains without enough completed stages of it come after); omit for the server setting |
 | `strict` | Wait for a matching captain instead of falling back (default false) |
 
 ```json
@@ -5117,6 +5117,31 @@ changes a setting from it. Same as `GET /api/v1/captains/{id}/first-response`.
 
 **Response:** `FirstResponseObservation` (`SubjectId`, `SubjectKind`, `Window`, `Samples`, `P50Ms`, `P95Ms`, `MaxMs`,
 `ComputedUtc`), or `NotFound`.
+
+---
+
+### get_captain_stage_speed
+
+Observed stage duration of a captain per persona over its most recent completed stages (1.7.0; the window is
+`StageDurationObservationWindow`, default 50), with the fleet median and a slow flag (p50 more than 5 times the fleet
+median). Routing prefers the faster of otherwise equal captains and the `Fastest` strategy ranks by it. Same as
+`GET /api/v1/captains/{id}/stage-speed`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `captainId` | string | Yes | Captain ID (prefix `cpt_`) |
+
+**Response:** `CaptainStageSpeed` (`CaptainId`, `Window`, `Personas` with `Persona`, `Samples`, `P50Ms`, `P95Ms`,
+`Ranked`, `FleetMedianMs`, `Slow`; `Slow`, `ComputedUtc`), or `NotFound`.
+
+---
+
+### get_stage_speed
+
+Observed stage duration per persona of every captain with completed stages in the caller's tenant (1.7.0). No
+parameters. Same as `GET /api/v1/stage-speed`.
+
+**Response:** `StageSpeedReport` (`Window`, `MinimumSamples`, `SlowFactor`, `Captains`, `ComputedUtc`).
 
 ---
 

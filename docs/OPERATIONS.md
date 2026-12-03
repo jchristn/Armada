@@ -641,6 +641,7 @@ Server settings (`settings.json`, `PUT /api/v1/settings`, dashboard Settings und
 | `StageOverrunAction` | `RerouteThenEscalate` | | Server default overrun action |
 | `FirstResponseTimeoutsPerOverrun` | 2 | 1 to 10 | First-response timeouts on one captain before the stage overruns |
 | `FirstResponseObservationWindow` | 50 | 5 to 1000 | Recent attempts read for the observed first response |
+| `StageDurationObservationWindow` | 50 | 5 to 1000 | Completed stages per captain and persona read for the observed stage speed (routing tie-break, `Fastest`, the *slow* chip; see CAPTAIN_ROUTING.md, Speed) |
 
 Set the per-level values on the pipeline stage editor, the persona and the captain (dashboard, TUI, MCP, REST), or
 with `armada pipeline stage-time`, `armada persona stage-time` and `armada captain add|update

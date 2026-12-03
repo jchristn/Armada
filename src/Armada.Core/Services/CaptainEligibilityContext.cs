@@ -32,6 +32,12 @@ namespace Armada.Core.Services
         public CaptainTierEnum? JudgeRequiredTier { get; set; } = null;
         public HashSet<string> SameFamilyAsAuthors { get; } = new HashSet<string>(StringComparer.Ordinal);
         public Dictionary<string, PersonaOutcomeScore> OutcomeScores { get; } = new Dictionary<string, PersonaOutcomeScore>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Observed stage duration p50 in milliseconds for the routing persona, by captain, for captains with enough
+        /// completed stages of it (R17-5.17). Empty when none have.
+        /// </summary>
+        public Dictionary<string, long> StageSpeeds { get; set; } = new Dictionary<string, long>(StringComparer.Ordinal);
         public CaptainRoutingResolution Routing { get; set; } = new CaptainRoutingResolution();
         public Dictionary<string, RuntimeLoginRoutingFact> LoginFacts { get; set; } = new Dictionary<string, RuntimeLoginRoutingFact>(StringComparer.Ordinal);
         public DateTime EvaluatedUtc { get; set; } = DateTime.UtcNow;

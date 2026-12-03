@@ -177,7 +177,8 @@ namespace Armada.Tui.Screens.Kit
                 new SelectOption<string>("", T("Persona or server setting")),
                 new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.FirstAvailable), T(CaptainTargetText.Strategy(CaptainSelectionStrategyEnum.FirstAvailable))),
                 new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.MostRemainingAllowance), T(CaptainTargetText.Strategy(CaptainSelectionStrategyEnum.MostRemainingAllowance))),
-                new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.MostUsedAllowance), T(CaptainTargetText.Strategy(CaptainSelectionStrategyEnum.MostUsedAllowance)))
+                new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.MostUsedAllowance), T(CaptainTargetText.Strategy(CaptainSelectionStrategyEnum.MostUsedAllowance))),
+                new SelectOption<string>(nameof(CaptainSelectionStrategyEnum.Fastest), T(CaptainTargetText.Strategy(CaptainSelectionStrategyEnum.Fastest)))
             };
             Strategy.SetValue("");
             PreviewLine.Translate = false;

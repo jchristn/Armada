@@ -80,6 +80,7 @@ namespace Armada.Core.Services
             "MoreApiKeySpend" => "usageSelection.reason.moreApiKeySpend",
             "LowerRoutingPreference" => "usageSelection.reason.lowerPreference",
             "TieBreak" => "usageSelection.reason.tieBreak",
+            "SlowerStageDuration" => "usageSelection.reason.slowerStage",
             _ => "usageSelection.reason.routing"
         };
 
@@ -111,6 +112,7 @@ namespace Armada.Core.Services
         {
             CaptainSelectionStrategyEnum.MostRemainingAllowance => "usageSelection.mostRemaining",
             CaptainSelectionStrategyEnum.MostUsedAllowance => "usageSelection.mostUsed",
+            CaptainSelectionStrategyEnum.Fastest => "usageSelection.fastest",
             _ => "usageSelection.firstAvailable"
         });
 

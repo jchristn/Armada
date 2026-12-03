@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, listCaptains, createCaptain, updateCaptain, deleteCaptain, stopCaptain, recallCaptain, stopAllCaptains, restartCaptain, getCaptainTools, enumerateModelEndpoints, evaluateCaptain, setCaptainCliPermissionPolicy } from '../api/client';
+import { apiErrorMessage, listCaptains, createCaptain, updateCaptain, deleteCaptain, stopCaptain, recallCaptain, stopAllCaptains, restartCaptain, getCaptainTools, getStageSpeed, enumerateModelEndpoints, evaluateCaptain, setCaptainCliPermissionPolicy } from '../api/client';
 import { listAll } from '../api/paging';
 import type { ModelEndpoint, ModelEvaluationOptions, ModelProbeDepth } from '../types/models';
 import type { Captain, CaptainToolAccessResult } from '../types/models';
@@ -11,6 +11,9 @@ import ConfirmDialog from '../components/shared/ConfirmDialog';
 import MuxRuntimeFields from '../components/captains/MuxRuntimeFields';
 import CaptainTierBadge from '../components/shared/CaptainTierBadge';
 import CaptainToolViewer from '../components/captains/CaptainToolViewer';
+import StageSpeedChip from '../components/captains/StageSpeedChip';
+import { slowCaptainMap } from '../lib/stageSpeed';
+import type { StageDurationObservation } from '../types/models';
 import ModelEvaluateDialog from '../components/ModelEvaluateDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import CopyButton from '../components/shared/CopyButton';
@@ -103,6 +106,7 @@ export default function Captains() {
   const [pageNumber, setPageNumber] = useState(1);
   const [userScope, setUserScope] = useState('');
   const [pageSize, setPageSize] = usePersistedPageSize('captains', 25);
+  const [slowCaptains, setSlowCaptains] = useState<Map<string, StageDurationObservation[]>>(new Map());
 
   const load = useCallback(async () => {
     try {
@@ -122,6 +126,14 @@ export default function Captains() {
   }, [userScope, loginFilter, t]);
 
   useEffect(() => { load(); }, [load]);
+  // R17-5.20: the slow chip is advisory and read apart from the list; a failed read shows no chips.
+  useEffect(() => {
+    let live = true;
+    Promise.resolve().then(() => getStageSpeed())
+      .then(report => { if (live) setSlowCaptains(slowCaptainMap(report)); })
+      .catch(() => { if (live) setSlowCaptains(new Map()); });
+    return () => { live = false; };
+  }, [captains]);
   // A login signing out, or a captain bound or unbound, changes the Login column.
   useLiveRefresh(['login.', 'captain.'], () => { void load(); });
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('captains', load);
@@ -437,7 +449,7 @@ export default function Captains() {
     {
       key: 'name', label: t('Name'), required: true, sortKey: 'name', headerTitle: t('Captain name, shown in lists, logs and mission assignments. Click to sort.'), cellClassName: 'cell-nowrap',
       filter: <input type="text" className="col-filter" aria-label={t('Name')} title={t('Show only captains whose name contains this text (not case sensitive).')} value={colFilters.name} onChange={e => setColFilter('name', e.target.value)} placeholder={t('Filter...')} />,
-      render: (c) => <><strong>{c.name}</strong>{c.tier ? <> <CaptainTierBadge tier={c.tier} /></> : null}</>,
+      render: (c) => <><strong>{c.name}</strong>{c.tier ? <> <CaptainTierBadge tier={c.tier} /></> : null}{slowCaptains.has(c.id) ? <> <StageSpeedChip slow={slowCaptains.get(c.id) ?? []} /></> : null}</>,
     },
     {
       key: 'runtime', label: t('Runtime'), sortKey: 'runtime', headerTitle: t('Agent program the captain runs, such as ClaudeCode, Codex, Mux or ApiEndpoint. Click to sort.'), cellClassName: 'text-dim',

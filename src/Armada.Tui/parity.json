@@ -2759,6 +2759,14 @@
     },
     {
       "kind": "api",
+      "key": "getCaptainStageSpeed",
+      "status": "implemented",
+      "tui": "ArmadaClient.Captains.GetStageSpeedAsync",
+      "workstream": "W0.2",
+      "notes": "Captains"
+    },
+    {
+      "kind": "api",
       "key": "getCaptainTools",
       "status": "implemented",
       "tui": "ArmadaClient.Captains.GetToolsAsync",
@@ -3308,6 +3316,14 @@
       "tui": "ArmadaClient.StageOutcomes.GetAsync",
       "workstream": "W0.2",
       "notes": "Stage outcomes and failure-cause rules"
+    },
+    {
+      "kind": "api",
+      "key": "getStageSpeed",
+      "status": "implemented",
+      "tui": "ArmadaClient.Captains.GetStageSpeedReportAsync",
+      "workstream": "W0.2",
+      "notes": "Captains"
     },
     {
       "kind": "api",

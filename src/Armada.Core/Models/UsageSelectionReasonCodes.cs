@@ -175,6 +175,12 @@ namespace Armada.Core.Models
         public const string TieBreak = "TieBreak";
 
         /// <summary>
+        /// A selectable candidate lost to a captain with a lower observed stage duration for the persona: on a tie, or under
+        /// the Fastest strategy (R17-5.18).
+        /// </summary>
+        public const string SlowerStageDuration = "SlowerStageDuration";
+
+        /// <summary>
         /// Waiting reasons that do not clear on their own and need an operator: account identity, capture configuration
         /// or capture failures, the candidate limit, and a needed fallback permission. Reserve, quota, cooldown and capacity
         /// waits are excluded because time or running work resolves them.

@@ -304,7 +304,7 @@ export interface CaptainTargetBody {
   loginId?: string;
   runtime?: string;
   model?: string;
-  strategy?: 'FirstAvailable' | 'MostRemainingAllowance' | 'MostUsedAllowance';
+  strategy?: 'FirstAvailable' | 'MostRemainingAllowance' | 'MostUsedAllowance' | 'Fastest';
   strict?: boolean;
 }
 

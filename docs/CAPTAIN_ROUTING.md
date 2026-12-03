@@ -315,6 +315,29 @@ enough data follow the ranked ones in the 1.4.0 order (load, then last update). 
 strength rule and the Judge's preference for captains that did not author the reviewed work still come first. An
 assignment from a ranked bucket records a `mission.routing_ranked` event listing each captain's score and samples.
 
+### Speed
+
+Armada observes how long each captain takes for each persona (1.7.0): the p50 and p95 of its most recent completed
+stages of that persona (`StageDurationObservationWindow`, default 50; evaluation runs and attempts that did not
+complete are left out). A captain needs 3 completed stages of a persona before its speed counts.
+
+- **Tie-break.** Among captains of one routing bucket that are otherwise equal (same outcome score, same load), the one
+  with the lower p50 for the persona goes first. Speed is compared only when every captain in the bucket has a speed,
+  so a fleet without statistics routes exactly as in 1.6.0. Under an explicit usage strategy, speed breaks a tie after
+  the login's headroom and load.
+- **`Fastest`.** A target, voyage assignment, stage, persona or the server can set the strategy `Fastest`: inside each
+  routing bucket the lowest p50 goes first, and captains without enough stages of the persona come after, in routing
+  order. Usage gates still apply under Enforce.
+- **Never overridden.** Speed only orders captains inside a bucket. A requested captain, a strict pin, a strict target,
+  persona priorities, the Judge rules and tiers keep their precedence.
+- **Explained.** When speed decided, the assignment records a `mission.routing_speed` event, for example
+  "gate-claude chosen over gate-qwen: p50 1.2 min vs. 38 min for TestEngineer", and the selection comparison shows each
+  candidate's stage p50 and the loss reason `SlowerStageDuration`.
+- **Slow captains.** The captain list shows a *slow* chip, and the captain page the speed per persona, when a captain's
+  p50 for a persona is more than 5 times the fleet median (the median of the ranked captains' p50, with at least two
+  of them). `GET /api/v1/stage-speed`, `GET /api/v1/captains/{id}/stage-speed`, MCP `get_stage_speed` and
+  `get_captain_stage_speed`.
+
 ### Judge strength rule
 
 A pipeline's `judgeStrength` sets the rule for the voyages it creates (copied to the voyage at creation):
@@ -486,7 +509,7 @@ effective strategy and its source (the same, or `Server`), the selected captain'
 the routing bucket it came from (for example `RequestedTarget` or `PersonaPriority2`: which matcher won). Each stored
 candidate records its login and why it lost (`LossReasonCode`: `LessRemainingAllowance`, `MoreRemainingAllowance`,
 `UnknownUsageRankedLast`, `ApiKeyRankedAfterSubscription`, `MoreApiKeySpend`, `LowerRoutingPreference`, `TieBreak`,
-or its blocking reason). A captain the mission would run on but whose slots are all in use reports `AtCapacity` (1.7.0;
+(1.7.0) `SlowerStageDuration`, or its blocking reason). A captain the mission would run on but whose slots are all in use reports `AtCapacity` (1.7.0;
 before 1.7.0 it was reported as excluded by routing) with `ActiveMissionCount`, `MaxConcurrency` and, in
 `NextReconsiderUtc`, the expected free slot: for each running mission, its start plus the captain's median stage
 duration for that persona (or over all its recent stages), the earliest of those. A captain that routing excludes

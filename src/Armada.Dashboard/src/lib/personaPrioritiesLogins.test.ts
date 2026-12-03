@@ -59,7 +59,7 @@ describe('persona captain and login matchers (1.6.0)', () => {
     expect(personaStrategyPayload('')).toBeNull();
     expect(personaStrategyPayload('MostUsedAllowance')).toBe('MostUsedAllowance');
     expect(personaStrategyPayload('Nonsense')).toBeNull();
-    expect(PERSONA_STRATEGIES).toEqual(['FirstAvailable', 'MostRemainingAllowance', 'MostUsedAllowance']);
+    expect(PERSONA_STRATEGIES).toEqual(['FirstAvailable', 'MostRemainingAllowance', 'MostUsedAllowance', 'Fastest']);
   });
 });
 

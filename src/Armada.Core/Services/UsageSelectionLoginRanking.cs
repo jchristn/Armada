@@ -52,9 +52,13 @@ namespace Armada.Core.Services
                 else if (explicitRanking && row.Candidate.IsApiKeyLogin && winner.Candidate.IsApiKeyLogin
                     && row.Candidate.ApiKeyTokensInWindow != winner.Candidate.ApiKeyTokensInWindow)
                     row.LossReasonCode = UsageSelectionReasonCodes.MoreApiKeySpend;
-                else if (strategy != CaptainSelectionStrategyEnum.FirstAvailable && row.AvailablePercent.HasValue && winner.AvailablePercent.HasValue
+                else if (!UsageSelectionPolicy.RanksByRoutingOrder(strategy) && row.AvailablePercent.HasValue && winner.AvailablePercent.HasValue
                     && Math.Abs(row.AvailablePercent.Value - winner.AvailablePercent.Value) > 0.0001)
                     row.LossReasonCode = mostUsed ? UsageSelectionReasonCodes.MoreRemainingAllowance : UsageSelectionReasonCodes.LessRemainingAllowance;
+                else if (winner.Candidate.StageP50Ms.HasValue && row.Candidate.RoutingBucket == winner.Candidate.RoutingBucket
+                    && (row.Candidate.StageP50Ms ?? Int64.MaxValue) > winner.Candidate.StageP50Ms.Value
+                    && (strategy == CaptainSelectionStrategyEnum.Fastest || row.Candidate.StageP50Ms.HasValue))
+                    row.LossReasonCode = UsageSelectionReasonCodes.SlowerStageDuration;
                 else row.LossReasonCode = UsageSelectionReasonCodes.TieBreak;
             }
         }
