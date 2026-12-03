@@ -803,7 +803,11 @@ call and one glance. Decision D4: every surface.
   range and what happens when each runs out; stage time budgets and the three overrun actions; where to see it on
   every surface), then the developer appendix (the pre-1.7.0 inventory, decision table, recovery owner, stage overruns
   and the status of each gap). The gaps 1.7.0 left open are in `docs/BACKLOG.md` under "From 1.7.0".
-- [ ] **R17-9.2** `docs/CAPTAIN_ROUTING.md`: speed tie-break, `Fastest` strategy, reroute on overrun.
+- [x] **R17-9.2** `docs/CAPTAIN_ROUTING.md`: speed tie-break, `Fastest` strategy, reroute on overrun.
+  Evidence: the speed tie-break, `Fastest`, the `mission.routing_speed` explanation and the slow chip were written with
+  R17-5.20 ("Speed" under capability-aware routing); new section "Reroute when a stage runs over (1.7.0)": who is
+  eligible (same rules, the slow captain excluded with `StageRerouted`), what moves with the stage (branch, commits, the
+  resume note), strict pins not rerouted, nothing eligible, the Extend budget and Choose captain actions, and the events.
 - [ ] **R17-9.3** `docs/OPEN_MODELS.md` and `docs/MODEL_HETEROGENEITY.md`: what the 2026-12-02 matrix showed about
   mixed staffing, and how to set first-response timeouts and stage budgets for slow local models.
 - [ ] **R17-9.4** Pipeline docs: slice cap, size probe, parallel slices, stage budgets.

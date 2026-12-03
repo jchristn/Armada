@@ -445,6 +445,32 @@ that cannot be served waits Pending with `NoEligibleCaptain`, and its candidates
 `TargetMismatch`, `LoginSignedOut`, `LoginInactive`, `HarborLacksRuntimeLogins`, `LoginCooldown`,
 `LoginConcurrencyLimit`).
 
+### Reroute when a stage runs over (1.7.0)
+
+When a stage overruns its stage budget, or misses its first response twice on one captain, and its overrun action is
+`RerouteThenEscalate` (the default), Armada moves it to another captain instead of waiting
+([RECOVERY.md](RECOVERY.md#stage-time-budgets) has the budgets and how they resolve).
+
+- **Who is eligible.** The stage is routed again under the same rules as before: its captain target, the persona's
+  priorities and the general buckets, with tiers, usage and speed ordering as usual. The only difference is that the
+  slow captain is excluded for this stage; its selection candidate reports `StageRerouted` with the reason ("this
+  stage was rerouted away from it (no first response in 300 s, 2 times)"). Every captain it was rerouted away from stays
+  excluded, so a second overrun moves it on again.
+- **What moves with it.** The dock's work is committed and the stage requeued on its branch, so the next captain
+  starts from the previous captain's commits, and its instructions say a previous attempt ran out of time. A reroute
+  spends no recovery allowance and counts in `Mission.StageReroutes`.
+- **Strict pins are not rerouted.** A requested captain with `StrictCaptain`, or a strict target, keeps its meaning:
+  the stage is not moved to another captain. It escalates one tier only where the escalation ladder allows it (never
+  for a strict pin, review or planning personas), otherwise it is held for a person with an *Over budget* blocker. Use a
+  preference (strict off) for a captain you would rather move away from when it is slow.
+- **Nothing else eligible.** With no other captain eligible, the same escalate-or-hold rule applies.
+- **Person's choice.** The blocker's *Extend budget* and *Choose captain* actions restart the held stage on its branch
+  (`POST /api/v1/missions/{id}/restart` with `StageBudgetMinutes` or `RequestedCaptainId`); both clear the stage's
+  exclusions, and a chosen captain becomes a strict Captain target.
+
+The events are `mission.stage_over_budget`, then `mission.stage_rerouted` (from and to captain) or
+`mission.stage_escalated_for_time`, each with the resolved settings and where they came from.
+
 ### Lowest usage per login
 
 An explicit strategy (from a mission, voyage, stage or persona) ranks by the freshest usage observation in any usage
