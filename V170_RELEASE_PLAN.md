@@ -791,7 +791,13 @@ call and one glance. Decision D4: every surface.
 - [ ] **R17-8.4** G2 and G5: run the release matrix on a temporary private repository; write
   `benchmarks/e2e/reports/{yyyyMMdd}-v170-release-matrix.md` (and `.html`) with the grid, events and timings; delete the
   repository and vessels afterwards.
-- [ ] **R17-8.5** G6: record final line counts, interface sizes, hook count and reflection count against R17-0.3.
+- [x] **R17-8.5** G6: record final line counts, interface sizes, hook count and reflection count against R17-0.3.
+  Evidence: Validation log rows of 2026-12-03 at `428079850`. Every file is under 1,500 lines (largest AgentLifecycleHandler
+  1,465); no git interface has more than 16 members (`IGitService` declares none and joins the four, 54 in all, as
+  before); AdmiralService has 0 public `Func<>`/`Action<>` hooks (17); one `Test.Shared` file uses non-public
+  reflection, the allowlisted `TuiAdminSuite` (26), guarded by `Services.SourceGuards`; the 1.7.0 migrations come from
+  one `SchemaMigrationDefinition` each (`Database.SchemaSource`). G6 passes. Only the reflection rule has a guard; the
+  line, hook and interface limits are CLAUDE.md rules checked here by hand.
 - [ ] **R17-8.6** G7: upgrade from the v1.6.0 baseline on SQLite and PostgreSQL.
 - [ ] **R17-8.7** G8: API sync check, em-dash grep over `git diff main...`, CHANGELOG review.
 
@@ -887,5 +893,7 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `c294ac7bb` | R17-7.1: v1.6.0 vs HEAD migration dump, both providers | 149 SQLite and 133 PostgreSQL shipped migrations byte-identical |
 | 2026-12-03 | `c294ac7bb` | Full suite after Phase 6 | Total 8,401, passed 8,371, failed 2, skipped 28: `E2E.Mission` and `Services.MultiRuntimeFlow` asserted the pre-R17-6.2 restart 409 text; fixed in `f301467eb` (158/158) |
 | 2026-12-03 | `f301467eb` | Full suite after Phases 7 and 9 | Total 8,405, passed 8,376, failed 1, skipped 28: `E2E.ParallelSlices` `websocket_update_pipeline_parallel_slices` read the first reply again (`WaitForAsync` scans every message), so it raced the third update; failed 3 of 5 reruns. Fixed with `WebSocketTestClient.WaitForAfterAsync`; 8 of 8 reruns pass |
+| 2026-12-03 | `428079850` | R17-8.5 G6: `wc -l` | AdmiralService 1,318 (3,384); ArmadaServer 1,320 (2,872); AgentLifecycleHandler 1,465 (2,472); GitService 1,110 (2,364); MergeQueueService 1,225 (2,005) |
+| 2026-12-03 | `428079850` | R17-8.5 G6: interfaces and hooks | IDockGitOperations 16, ILandingGitOperations 14, IRemoteGitOperations 9, IRepositoryInspector 15 (IGitService 54 before); AdmiralService 0 public `Func<>`/`Action<>` hooks (17); 1 `Test.Shared` file with non-public reflection, the allowlisted `TuiAdminSuite` (26) |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
