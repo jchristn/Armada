@@ -99,6 +99,33 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Wait until a message received after the first <paramref name="skip"/> messages satisfies the predicate. Use it
+        /// to wait for the reply to the latest command on a connection that already holds replies to earlier ones.
+        /// </summary>
+        /// <param name="skip">Messages already received before the command was sent (<see cref="Received"/> count).</param>
+        /// <param name="predicate">Predicate over the raw JSON text of a message.</param>
+        /// <param name="timeoutMs">Timeout in milliseconds.</param>
+        /// <returns>The first matching new message, or null on timeout.</returns>
+        public async Task<string?> WaitForAfterAsync(int skip, Func<string, bool> predicate, int timeoutMs = 10000)
+        {
+            MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromMilliseconds(timeoutMs));
+            while (!deadline.Passed)
+            {
+                lock (_Lock)
+                {
+                    for (int i = skip; i < _Received.Count; i++)
+                    {
+                        if (predicate(_Received[i])) return _Received[i];
+                    }
+                }
+
+                await Task.Delay(50).ConfigureAwait(false);
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Wait until a received message satisfies the predicate.
         /// </summary>
         /// <param name="predicate">Predicate over the raw JSON text of a message.</param>

@@ -213,8 +213,9 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task SendAsync(WebSocketTestClient ws, string name, Dictionary<string, object?> data)
         {
+            int before = ws.Received().Count;
             await ws.SendAsync(new { Route = "command", action = "update_pipeline", id = name, data = data }).ConfigureAwait(false);
-            string? reply = await ws.WaitForAsync(m => m.Contains("\"update_pipeline\"", StringComparison.Ordinal) && (m.Contains("command.result", StringComparison.Ordinal) || m.Contains("command.error", StringComparison.Ordinal))).ConfigureAwait(false);
+            string? reply = await ws.WaitForAfterAsync(before, m => m.Contains("\"update_pipeline\"", StringComparison.Ordinal) && (m.Contains("command.result", StringComparison.Ordinal) || m.Contains("command.error", StringComparison.Ordinal))).ConfigureAwait(false);
             AssertNotNull(reply, "a WebSocket reply to update_pipeline");
             AssertFalse(reply!.Contains("command.error", StringComparison.Ordinal), reply);
         }
