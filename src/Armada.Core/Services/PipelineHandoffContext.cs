@@ -26,10 +26,9 @@ namespace Armada.Core.Services
                 + "Mission: " + stage.Id + " (" + PersonaCatalog.NormalizeName(stage.Persona) + ")\n"
                 + "Branch: " + (stage.BranchName ?? "unknown") + "\n"
                 + "Commit: " + (stage.CommitHash ?? "unknown; verify branch HEAD") + "\n"
-                + "Keep the original acceptance criteria. Recheck every prior finding; report resolved, superseded, or unresolved.\n"
-                + "Inspect current source and git diff on this branch. The prior stage's handoff artifact (findings, checks, "
-                + "commits, output and diff) is delivered below within your budget, with a pointer to the complete artifact and a list of what did not fit. "
-                + "Do not treat a partial delivery as the complete review or inherited test claims as your own checks.\n"
+                + "Keep the original acceptance criteria and recheck every prior finding: resolved, superseded, or unresolved.\n"
+                + "Inspect current source and this branch's diff. The handoff artifact below is cut to your budget and lists what did not fit; "
+                + "it is not the complete review, and its test claims are not your own checks.\n"
                 + "\n### Prior evidence\n" + ArtifactPlaceholder + "\n"
                 + "(Handoff artifact of mission " + stage.Id + ": rendered into the mission instructions at launch; "
                 + "list it with list_handoff_artifacts or GET /api/v1/missions/" + stage.Id + "/handoff-artifacts.)\n";

@@ -28,20 +28,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// The built-in mission rules (<c>mission.rules</c>) injected into every mission prompt.
         /// </summary>
-        public const string MissionRulesDefault =
-            "## Rules\n" +
-            "- Work only within this worktree directory\n" +
-            "- Stay strictly within the mission scope and listed files\n" +
-            "- Do not create, modify, or delete files outside the listed scope unless the mission explicitly requires it\n" +
-            "- If you discover a necessary out-of-scope change, report it in your result instead of expanding scope on your own\n" +
-            "{MissionCommitInstruction}" +
-            "{MissionPushInstruction}" +
-            "- If you encounter a blocking issue, commit what you have and exit\n" +
-            "- Exit with code 0 on success\n" +
-            "- Do not use extended/Unicode characters (em dashes, smart quotes, etc.) -- use only ASCII characters in all output and commit messages\n" +
-            "- Do not use ANSI color codes or terminal formatting in output -- keep all output plain text\n" +
-            "- You cannot ask the operator questions during a mission and nobody will answer them: when a choice has a sensible default (for example the newest target framework of a multi-targeted .NET project whose SDK is installed; `dotnet --list-sdks` shows them), make it, say what you chose in your result, and continue\n" +
-            "- Stop and report instead of choosing only when the choice is risky or hard to undo, or the mission could mean materially different things\n";
+        public const string MissionRulesDefault = MissionSectionDefaults.Rules;
 
         #endregion
 
@@ -491,6 +478,20 @@ namespace Armada.Core.Services
             await UpgradeBuiltInWorkerEnvelopeAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInMergeConflictAvoidanceAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInPersonaVariantsAsync(token).ConfigureAwait(false);
+            await UpgradeBuiltInModelContextUpdatesAsync(token).ConfigureAwait(false);
+        }
+
+        private async Task UpgradeBuiltInModelContextUpdatesAsync(CancellationToken token)
+        {
+            // 1.7.0 shortened the text; an untouched built-in copy upgrades, an edited one is kept.
+            const string name = "mission.model_context_updates";
+            PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
+            if (existing == null || !existing.IsBuiltIn) return;
+            if (NormalizeLineEndings(existing.Content) != NormalizeLineEndings(MissionSectionDefaults.PreviousModelContextUpdates)) return;
+            existing.Content = MissionSectionDefaults.ModelContextUpdates;
+            existing.LastUpdateUtc = DateTime.UtcNow;
+            await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
+            _Logging.Debug(_Header + "upgraded built-in mission.model_context_updates to the current default");
         }
 
         private async Task UpgradeBuiltInPersonaVariantsAsync(CancellationToken token)
@@ -520,11 +521,13 @@ namespace Armada.Core.Services
 
         private async Task UpgradeBuiltInMergeConflictAvoidanceAsync(CancellationToken token)
         {
-            // v1.3.0 names owned and concurrently owned paths; an untouched built-in copy upgrades, an edited one is kept.
+            // v1.3.0 named owned and concurrently owned paths and 1.7.0 shortened the text; an untouched built-in copy of
+            // either earlier default upgrades, an edited one is kept.
             const string name = "mission.merge_conflict_avoidance";
             PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
             if (existing == null || !existing.IsBuiltIn) return;
-            if (NormalizeLineEndings(existing.Content) != NormalizeLineEndings(MergeConflictPrompt.LegacyDefault)) return;
+            string stored = NormalizeLineEndings(existing.Content);
+            if (stored != NormalizeLineEndings(MergeConflictPrompt.LegacyDefault) && stored != NormalizeLineEndings(MergeConflictPrompt.PreviousDefault)) return;
             existing.Content = MergeConflictPrompt.Default;
             existing.LastUpdateUtc = DateTime.UtcNow;
             await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
@@ -587,13 +590,14 @@ namespace Armada.Core.Services
         private async Task UpgradeBuiltInProgressSignalsAsync(CancellationToken token)
         {
             // Earlier defaults listed the result and verdict lines (now only in StageOutputContract), and before that had
-            // no blocked outcome line. An untouched built-in copy of either upgrades; an edited one is kept as is.
+            // no blocked outcome line; 1.7.0 shortened the text. An untouched built-in copy of any of them upgrades; an
+            // edited one is kept as is.
             const string name = "mission.progress_signals";
             string current = _EmbeddedDefaults[name].Content;
             PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
             if (existing == null || !existing.IsBuiltIn) return;
             string withContract = PersonaPromptImprovements.PreviousTemplates[name + ".v1"];
-            List<string> previous = new List<string> { withContract, withContract.Replace(CaptainBlockedContract.SignalLine, String.Empty) };
+            List<string> previous = new List<string> { withContract, withContract.Replace(CaptainBlockedContract.PreviousSignalLine, String.Empty), MissionSectionDefaults.PreviousProgressSignals };
             string stored = NormalizeLineEndings(existing.Content);
             if (!previous.Any(p => NormalizeLineEndings(p) == stored)) return;
             existing.Content = current;
@@ -609,7 +613,11 @@ namespace Armada.Core.Services
             const string oldRule = "5. **If the mission scope feels too large** (more than 8 files, or files with 500+ lines to read), commit what you have, report progress, and exit with code 0. Partial progress is better than crashing.\n";
             const string newRule = "5. **Complete the assigned scope.** Work incrementally and validate relevant changes. If a real blocker prevents completion, preserve your work and report the blocker explicitly. Never emit a success marker or claim completion for partial work.\n";
             PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(name, token).ConfigureAwait(false);
-            if (existing == null || !existing.IsBuiltIn || NormalizeLineEndings(existing.Content) != NormalizeLineEndings(current.Replace(newRule, oldRule))) return;
+            // Before 1.7.0 the text was longer; before that its fifth rule allowed partial work. An untouched copy of either upgrades.
+            string previous = MissionSectionDefaults.PreviousContextConservation;
+            if (existing == null || !existing.IsBuiltIn) return;
+            string stored = NormalizeLineEndings(existing.Content);
+            if (stored != NormalizeLineEndings(previous) && stored != NormalizeLineEndings(previous.Replace(newRule, oldRule))) return;
             existing.Content = current;
             existing.LastUpdateUtc = DateTime.UtcNow;
             await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
@@ -653,7 +661,8 @@ namespace Armada.Core.Services
             PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync("mission.rules", token).ConfigureAwait(false);
             if (existing == null || !existing.IsBuiltIn) return;
             if (!String.Equals(existing.Content, _MissionRulesLegacyDefault, StringComparison.Ordinal)
-                && !String.Equals(existing.Content, _MissionRulesUnconditionalPushDefault, StringComparison.Ordinal))
+                && !String.Equals(existing.Content, _MissionRulesUnconditionalPushDefault, StringComparison.Ordinal)
+                && !String.Equals(existing.Content, MissionSectionDefaults.PreviousRules, StringComparison.Ordinal))
             {
                 return;
             }
@@ -908,29 +917,7 @@ namespace Armada.Core.Services
                 Name = "mission.context_conservation",
                 Description = "Context conservation guidelines to prevent agents from exceeding their context window.",
                 Category = "mission",
-                Content =
-                    "## Context Conservation (CRITICAL)\n" +
-                    "\n" +
-                    "You have a limited context window. Exceeding it will crash your process and fail the mission. " +
-                    "Follow these rules to stay within limits:\n" +
-                    "\n" +
-                    "1. **NEVER read entire large files.** If a file is over 200 lines, read only the specific " +
-                    "section you need using line offsets. Use grep/search to find the right section first.\n" +
-                    "\n" +
-                    "2. **Read before you write, but read surgically.** Read only the 10-30 lines around the code " +
-                    "you need to change, not the whole file.\n" +
-                    "\n" +
-                    "3. **Do not explore the codebase broadly.** Only read files explicitly mentioned in your " +
-                    "mission description. If the mission says to edit README.md, read only the section you need " +
-                    "to edit, not the entire README.\n" +
-                    "\n" +
-                    "4. **Make your changes and finish.** Do not re-read files to verify your changes, do not " +
-                    "read files for 'context' that isn't directly needed for your edit, and do not explore related " +
-                    "files out of curiosity.\n" +
-                    "\n" +
-                    "5. **Complete the assigned scope.** Work incrementally and validate relevant changes. If a real " +
-                    "blocker prevents completion, preserve your work and report the blocker explicitly. Never " +
-                    "emit a success marker or claim completion for partial work.\n"
+                Content = MissionSectionDefaults.ContextConservation
             };
 
             defaults["mission.merge_conflict_avoidance"] = new EmbeddedTemplate
@@ -946,14 +933,7 @@ namespace Armada.Core.Services
                 Name = "mission.progress_signals",
                 Description = "Instructions for reporting progress signals back to the Admiral.",
                 Category = "mission",
-                Content =
-                    "## Runtime Signals\n" +
-                    "If you emit Armada signals, print each signal on its own standalone line with no bullets, quoting, or extra Markdown:\n" +
-                    "- `[ARMADA:PROGRESS] 50` -- report completion percentage (0-100)\n" +
-                    "- `[ARMADA:STATUS] Testing` -- report that you are now running tests (informational; `[ARMADA:STATUS] InProgress` switches back)\n" +
-                    "- `[ARMADA:MESSAGE] your message here` -- send a progress message\n" +
-                    "- `[ARMADA:TOKENS] input=1234 output=567 cached=0` -- report the tokens you consumed this session (input/prompt, output/completion, and cache-read). Emit this once near the end if your runtime can determine the counts; it lets the Admiral record real token usage instead of an estimate.\n" +
-                    CaptainBlockedContract.SignalLine
+                Content = MissionSectionDefaults.ProgressSignals
             };
 
             defaults["mission.model_context_updates"] = new EmbeddedTemplate
@@ -961,24 +941,7 @@ namespace Armada.Core.Services
                 Name = "mission.model_context_updates",
                 Description = "Instructions for updating model context when enabled on the vessel.",
                 Category = "mission",
-                Content =
-                    "## Model Context Updates\n" +
-                    "\n" +
-                    "Model context accumulation is enabled for this vessel. Before you finish your mission, " +
-                    "review the existing model context above (if any) and consider whether you have discovered " +
-                    "key information that would help future agents work on this repository more effectively. " +
-                    "Examples include: architectural insights, code style conventions, naming conventions, " +
-                    "logging patterns, error handling patterns, testing patterns, build quirks, common pitfalls, " +
-                    "important dependencies, interdependencies between modules, concurrency patterns, " +
-                    "and performance considerations.\n" +
-                    "\n" +
-                    "If you have useful additions, call `update_vessel_context` with the `modelContext` " +
-                    "parameter set to the COMPLETE updated model context (not just your additions -- include " +
-                    "the existing content with your additions merged in). Be thorough -- this context is a " +
-                    "goldmine for future agents. Focus on information that is not obvious from reading the code, " +
-                    "and organize it clearly with sections or headings.\n" +
-                    "\n" +
-                    "If you have nothing to add, skip this step.\n"
+                Content = MissionSectionDefaults.ModelContextUpdates
             };
 
             defaults["agent.launch_prompt"] = new EmbeddedTemplate

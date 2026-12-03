@@ -72,7 +72,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("upgrade_partial_success_guidance_preserves_custom_edits", "Only untouched context guidance is upgraded to require complete work", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("upgrade_partial_success_guidance_preserves_custom_edits", "Untouched earlier context guidance upgrades to the current text that requires complete work; an edited copy is kept", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
                 LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
@@ -81,17 +81,53 @@ namespace Test.Shared.Suites.Services
                 PromptTemplate template = (await testDb.Driver.PromptTemplates.ReadByNameAsync("mission.context_conservation").ConfigureAwait(false))!;
                 const string newRule = "5. **Complete the assigned scope.** Work incrementally and validate relevant changes. If a real blocker prevents completion, preserve your work and report the blocker explicitly. Never emit a success marker or claim completion for partial work.\n";
                 const string oldRule = "5. **If the mission scope feels too large** (more than 8 files, or files with 500+ lines to read), commit what you have, report progress, and exit with code 0. Partial progress is better than crashing.\n";
-                AssertContains(newRule, template.Content);
-                template.Content = template.Content.Replace(newRule, oldRule);
-                await testDb.Driver.PromptTemplates.UpdateAsync(template).ConfigureAwait(false);
-                await service.SeedDefaultsAsync().ConfigureAwait(false);
-                template = (await testDb.Driver.PromptTemplates.ReadByNameAsync(template.Name).ConfigureAwait(false))!;
-                AssertContains(newRule, template.Content);
-                template.Content = template.Content.Replace(newRule, oldRule) + "Operator customization";
+                AssertEqual(MissionSectionDefaults.ContextConservation, template.Content, "seeded with the current text");
+                AssertContains("Never claim completion for partial work", template.Content);
+                string previous = MissionSectionDefaults.PreviousContextConservation;
+                AssertContains(newRule, previous, "the 1.6 text requires complete work");
+                foreach (string shipped in new[] { previous, previous.Replace(newRule, oldRule) })
+                {
+                    template.Content = shipped;
+                    await testDb.Driver.PromptTemplates.UpdateAsync(template).ConfigureAwait(false);
+                    await service.SeedDefaultsAsync().ConfigureAwait(false);
+                    template = (await testDb.Driver.PromptTemplates.ReadByNameAsync(template.Name).ConfigureAwait(false))!;
+                    AssertEqual(MissionSectionDefaults.ContextConservation, template.Content, "an untouched earlier default upgrades");
+                }
+                template.Content = previous.Replace(newRule, oldRule) + "Operator customization";
                 await testDb.Driver.PromptTemplates.UpdateAsync(template).ConfigureAwait(false);
                 await service.SeedDefaultsAsync().ConfigureAwait(false);
                 AssertContains("Operator customization", (await testDb.Driver.PromptTemplates.ReadByNameAsync(template.Name).ConfigureAwait(false))!.Content);
                 AssertContains(oldRule, (await testDb.Driver.PromptTemplates.ReadByNameAsync(template.Name).ConfigureAwait(false))!.Content);
+            }));
+
+            cases.Add(CaseAsync("concise_sections_upgrade_untouched_copies", "The 1.6 rules, progress signals and model context updates upgrade to the shorter 1.7.0 text when untouched; edited copies are kept", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
+                PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
+                await service.SeedDefaultsAsync().ConfigureAwait(false);
+                Dictionary<string, string[]> sections = new Dictionary<string, string[]>
+                {
+                    ["mission.rules"] = new[] { MissionSectionDefaults.PreviousRules, MissionSectionDefaults.Rules },
+                    ["mission.progress_signals"] = new[] { MissionSectionDefaults.PreviousProgressSignals, MissionSectionDefaults.ProgressSignals },
+                    ["mission.model_context_updates"] = new[] { MissionSectionDefaults.PreviousModelContextUpdates, MissionSectionDefaults.ModelContextUpdates }
+                };
+                foreach (KeyValuePair<string, string[]> section in sections)
+                {
+                    AssertTrue(section.Value[1].Length < section.Value[0].Length, section.Key + " is shorter");
+                    PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(section.Key).ConfigureAwait(false))!;
+                    AssertEqual(section.Value[1], row.Content, section.Key + " seeded with the current text");
+                    row.Content = section.Value[0];
+                    await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                    await service.SeedDefaultsAsync().ConfigureAwait(false);
+                    row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(section.Key).ConfigureAwait(false))!;
+                    AssertEqual(section.Value[1], row.Content, section.Key + " untouched 1.6 copy upgrades");
+                    row.Content = section.Value[0] + "Operator customization\n";
+                    await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                    await service.SeedDefaultsAsync().ConfigureAwait(false);
+                    row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(section.Key).ConfigureAwait(false))!;
+                    AssertEqual(section.Value[0] + "Operator customization\n", row.Content, section.Key + " edited copy kept");
+                }
             }));
 
             cases.Add(CaseAsync("upgrade_progress_signals_adds_blocked_line_preserves_custom_edits", "An untouched built-in progress_signals template gains the blocked outcome line; an edited one is kept", TestTags.Positive, async () =>
@@ -105,7 +141,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(template.Content.Contains(StageOutputContract.ResultMarker, StringComparison.Ordinal), "result lines live in the output contract");
                 string current = template.Content;
                 string withContract = PersonaPromptImprovements.PreviousTemplates["mission.progress_signals.v1"];
-                foreach (string previous in new[] { withContract, withContract.Replace(CaptainBlockedContract.SignalLine, String.Empty) })
+                foreach (string previous in new[] { withContract, withContract.Replace(CaptainBlockedContract.PreviousSignalLine, String.Empty) })
                 {
                     template.Content = previous;
                     await testDb.Driver.PromptTemplates.UpdateAsync(template).ConfigureAwait(false);
@@ -166,8 +202,8 @@ namespace Test.Shared.Suites.Services
 
                     PromptTemplate? resolved = await service.ResolveAsync("mission.rules").ConfigureAwait(false);
                     AssertNotNull(resolved, "Resolved template should not be null");
-                    AssertContains("Stay strictly within the mission scope and listed files", resolved!.Content, "Mission rules should explicitly constrain scope to the assigned files");
-                    AssertContains("report it in your result instead of expanding scope on your own", resolved.Content, "Mission rules should tell agents to report needed out-of-scope changes instead of freelancing");
+                    AssertContains("within the mission scope and listed files", resolved!.Content, "Mission rules should explicitly constrain scope to the assigned files");
+                    AssertContains("Report a needed out-of-scope change in your result instead of making it", resolved.Content, "Mission rules should tell agents to report needed out-of-scope changes instead of freelancing");
                 }
             }));
 
@@ -665,11 +701,14 @@ namespace Test.Shared.Suites.Services
                     const string name = "mission.merge_conflict_avoidance";
                     PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
                     AssertEqual(MergeConflictPrompt.Default, row.Content, "seeded with the ownership text");
-                    row.Content = MergeConflictPrompt.LegacyDefault;
-                    await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
-                    await service.SeedDefaultsAsync().ConfigureAwait(false);
-                    row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
-                    AssertEqual(MergeConflictPrompt.Default, row.Content, "the untouched previous default upgrades");
+                    foreach (string shipped in new[] { MergeConflictPrompt.LegacyDefault, MergeConflictPrompt.PreviousDefault })
+                    {
+                        row.Content = shipped;
+                        await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        await service.SeedDefaultsAsync().ConfigureAwait(false);
+                        row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
+                        AssertEqual(MergeConflictPrompt.Default, row.Content, "an untouched earlier default upgrades");
+                    }
                     row.Content = MergeConflictPrompt.LegacyDefault + "\nOur own rule.";
                     await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
@@ -682,8 +721,8 @@ namespace Test.Shared.Suites.Services
                     }).ConfigureAwait(false);
                     AssertContains("Our own rule.", rendered);
                     string current = MergeConflictPrompt.Default.Replace("{OwnedPaths}", "`src/A.cs`").Replace("{ConcurrentSiblingPaths}", "x").Replace("{ParentSummary}", "");
-                    AssertContains("Change only your owned paths:** `src/A.cs`", current);
-                    AssertContains("stop and report it as a blocker", current);
+                    AssertContains("Change only your owned paths: `src/A.cs`", current);
+                    AssertContains("stop and report a blocker", current);
                 }
             }));
 

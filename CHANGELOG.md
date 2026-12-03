@@ -93,6 +93,10 @@ All notable changes to Armada are documented in this file.
 - **`IGitService` is the union of four interfaces by job (for code that embeds Armada.Core).** `IDockGitOperations`,
   `ILandingGitOperations`, `IRemoteGitOperations` and `IRepositoryInspector`, at most 16 members each. Code that calls
   `IGitService` is unchanged; an implementation must now implement the 12 members that had default bodies.
+- **Shorter built-in mission sections.** The rules, context conservation, merge conflict, runtime signal, model context
+  update and papercut sections, the blocked line, the handoff note and the validation trailer say the same things in
+  about 3,300 fewer characters, about 1,000 fewer tokens on every stage prompt. A stored built-in template that still
+  holds the earlier text upgrades on startup; an edited one is kept.
 
 ### Fixed
 

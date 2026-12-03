@@ -171,9 +171,8 @@ namespace Armada.Core.Services
             }
             text.Append("\n## Required validation commands\n");
             foreach (string command in mission.ValidationCommands) text.Append("- ").Append(command).Append('\n');
-            text.Append("For every acceptance ID and linked decision, report the named check, observed result, and unverified paths. "
-                + "Attach request capture before the action and prove it observes requests. Preserve original command exit status; "
-                + "test counts and inherited claims do not establish an omitted guarantee.\n");
+            text.Append("Report each acceptance ID's named check, observed result, and unverified paths, with each command's original exit status. "
+                + "Test counts and inherited claims do not prove an omitted guarantee.\n");
             return text.ToString();
         }
 

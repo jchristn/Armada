@@ -819,6 +819,9 @@ call and one glance. Decision D4: every surface.
   so it counted 0 stages; fixed in `run-e2e.py`. The corrected median is 10,886 estimated tokens against the 10,000
   target: the 20 API-captain stages carry 4,200 tokens of tool schemas each (instructions alone: 6,915). Whether G5
   counts tool schemas was Joel's call (D14): it counts everything, so the instruction prose is shortened.
+  The shortened sections (`MissionSectionDefaults`, `MergeConflictPrompt`, papercuts, the blocked line, the handoff
+  note and the validation trailer) save about 3,300 characters (about 1,050 tokens) per stage; untouched stored 1.6
+  built-ins upgrade on startup. G5 is measured again on a rebuilt Admiral (H-Claude and H-DeepSeek, five tasks).
   (4) H-Claude existing-discounts took 10.8 minutes (G5 limit 10) while sharing captains with the thrash; it is rerun
   alone.
 - [x] **R17-8.5** G6: record final line counts, interface sizes, hook count and reflection count against R17-0.3.
@@ -946,5 +949,6 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `8feb62320` | R17-8.1 G1 local parts | Dashboard tsc clean, Vitest 2,318/2,318; VS Code typecheck, lint clean, 287/287 |
 | 2026-12-03 | `332a771ba` | R17-8.4 release matrix, first run | 22/25 Pass; G2 FAIL (19/20; X-ClaudeJudge 3/5), G5 FAIL (H-Claude discounts 10.8 min, TE median 10,886); causes and fixes in R17-8.4 |
 | 2026-12-03 | R17-8.4 fixes | `--suites Services.LandingVerification,Services.StageOverrun,Services.RecoveryDecisionTable,Services.VoyageBlockers,Database.StageTimeSettingsUpgrade,Services.LandingPaths,Services.SourceGuards` | 97/97 |
+| 2026-12-03 | D14 prose | `--suites Services.PromptTemplateService,Services.MissionPrompt,Services.Papercut,Services.PromptSignalConsistency,Services.InstructionsComposer,Services.ArchitectPlanParser,Services.HandoffArtifact,Services.HandoffResilience,Services.PipelineDispatch,Services.ReworkPrompt,Services.ModelOutputContract,Services.StageOutputContract,Services.ConcurrencyReports,Services.SourceGuards,Services.StageReference,Services.ContractRepair` | 348/348 |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |

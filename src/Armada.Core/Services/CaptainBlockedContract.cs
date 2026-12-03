@@ -49,6 +49,14 @@ namespace Armada.Core.Services
         /// The runtime-signal line that documents the blocked outcome for every persona (mission.progress_signals).
         /// </summary>
         public const string SignalLine =
+            "- `" + VerifierContract.BlockedMarker + "` -- any persona that cannot proceed (an external prerequisite such as work another mission has not landed, "
+            + "or a contradictory brief): end with this standalone line instead of a result or verdict line, then one paragraph giving the reason, and change no files for that work. "
+            + "A verifier that found a product defect adds an `## Affected Case` section.\n";
+
+        /// <summary>
+        /// The blocked line as shipped before 1.7.0, kept so an untouched copy of an earlier progress signals template is recognized.
+        /// </summary>
+        public const string PreviousSignalLine =
             "- `" + VerifierContract.BlockedMarker + "` -- any persona: you cannot proceed because of an external prerequisite (for example work another mission has not landed yet) "
             + "or a contradictory brief. End with this standalone line instead of a result or verdict line, followed by one paragraph giving the reason; do not change files for work you cannot do. "
             + "Verifier stages that found a product defect use the same line with an `## Affected Case` section.\n";

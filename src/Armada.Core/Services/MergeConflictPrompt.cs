@@ -9,6 +9,17 @@ namespace Armada.Core.Services
     {
         /// <summary>Current default content.</summary>
         public const string Default =
+            "## Avoiding Merge Conflicts\n" +
+            "Other captains change this repository in parallel on other branches, and a change outside your scope fails at landing.\n" +
+            "- Change only your owned paths: {OwnedPaths}. Put any new file under them, with a name specific to your feature.\n" +
+            "- Paths owned by missions running in parallel: {ConcurrentSiblingPaths}. Do not change them; if you cannot finish without them, stop and report a blocker." +
+            "{ParentSummary}\n" +
+            "- Make no \"helpful\" changes elsewhere: no renamed shared names, reordered imports, reformatting, unrequested docs, or config and project files " +
+            "(.csproj, package.json, tsconfig.json). Leave alone barrel and index export files (index.ts, mod.rs) you do not own and files from other missions' branches.\n" +
+            "- Touch as few files as you can.\n";
+
+        /// <summary>The default shipped from v1.3.0 until 1.7.0; an untouched copy upgrades to <see cref="Default"/>.</summary>
+        public const string PreviousDefault =
             "## Avoiding Merge Conflicts (CRITICAL)\n" +
             "\n" +
             "You are one of several captains working on this repository. Other captains may be working on " +

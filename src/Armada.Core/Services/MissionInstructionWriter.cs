@@ -517,18 +517,12 @@ namespace Armada.Core.Services
         {
             return
                 "## Papercuts\n" +
-                "\n" +
-                "Report friction you meet. Do not work around it silently. One line each, on its own line:\n" +
-                "\n" +
+                "Report friction that cost you time instead of working around it silently, one line each:\n" +
                 "`[ARMADA:PAPERCUT] {\"category\":\"MissingDoc\",\"severity\":\"Low\",\"title\":\"one line\",\"detail\":\"optional\",\"path\":\"optional/file.cs\"}`\n" +
-                "\n" +
                 "- Categories: BriefContradiction, ToolFailure, MissingDoc, BrokenLink, RepoFriction, " +
                 "TestFlake, EnvSetup, PlatformBug, Other. Severity: Low, Medium, High.\n" +
-                "- Report it, do not fix it. A fix outside your mission scope is a merge conflict for another captain.\n" +
-                "- Never block on a papercut. Report it and continue the mission.\n" +
-                "- Your own assigned work is not a papercut. Report what made the work harder than it needed to be.\n" +
-                "- Include no credentials, tokens, or absolute host paths.\n" +
-                "- Ten per mission is the limit. Report the ones that cost you time.\n";
+                "- Report it, do not fix it: a fix outside your scope is a merge conflict for another captain. Never block on a papercut.\n" +
+                "- Your own assigned work is not a papercut. Include no credentials, tokens, or absolute host paths. Ten per mission is the limit.\n";
         }
 
         #endregion
@@ -1102,62 +1096,16 @@ namespace Armada.Core.Services
                         "- Do not use ANSI color codes or terminal formatting in output -- keep all output plain text\n";
 
                 case "mission.context_conservation":
-                    return
-                        "## Context Conservation (CRITICAL)\n" +
-                        "\n" +
-                        "You have a limited context window. Exceeding it will crash your process and fail the mission. " +
-                        "Follow these rules to stay within limits:\n" +
-                        "\n" +
-                        "1. **NEVER read entire large files.** If a file is over 200 lines, read only the specific " +
-                        "section you need using line offsets. Use grep/search to find the right section first.\n" +
-                        "\n" +
-                        "2. **Read before you write, but read surgically.** Read only the 10-30 lines around the code " +
-                        "you need to change, not the whole file.\n" +
-                        "\n" +
-                        "3. **Do not explore the codebase broadly.** Only read files explicitly mentioned in your " +
-                        "mission description. If the mission says to edit README.md, read only the section you need " +
-                        "to edit, not the entire README.\n" +
-                        "\n" +
-                        "4. **Make your changes and finish.** Do not re-read files to verify your changes, do not " +
-                        "read files for 'context' that isn't directly needed for your edit, and do not explore related " +
-                        "files out of curiosity.\n" +
-                        "\n" +
-                        "5. **Complete the assigned scope.** Work incrementally and validate relevant changes. If a real " +
-                        "blocker prevents completion, preserve your work and report the blocker explicitly. Never " +
-                        "emit a success marker or claim completion for partial work.\n";
+                    return MissionSectionDefaults.ContextConservation;
 
                 case "mission.merge_conflict_avoidance":
                     return MergeConflictPrompt.Default;
 
                 case "mission.progress_signals":
-                    return
-                        "## Progress Signals (Optional)\n" +
-                        "You can report progress to the Admiral by printing these lines to stdout:\n" +
-                        "- `[ARMADA:PROGRESS] 50` -- report completion percentage (0-100)\n" +
-                        "- `[ARMADA:STATUS] Testing` -- report that you are now running tests (informational; `[ARMADA:STATUS] InProgress` switches back)\n" +
-                        "- `[ARMADA:MESSAGE] your message here` -- send a progress message\n" +
-                        "- `[ARMADA:TOKENS] input=1234 output=567 cached=0` -- report the tokens you consumed this session (input/prompt, output/completion, and cache-read). Emit this once near the end if your runtime can determine the counts; it lets the Admiral record real token usage instead of an estimate.\n" +
-                        CaptainBlockedContract.SignalLine;
+                    return MissionSectionDefaults.ProgressSignals;
 
                 case "mission.model_context_updates":
-                    return
-                        "## Model Context Updates\n" +
-                        "\n" +
-                        "Model context accumulation is enabled for this vessel. Before you finish your mission, " +
-                        "review the existing model context above (if any) and consider whether you have discovered " +
-                        "key information that would help future agents work on this repository more effectively. " +
-                        "Examples include: architectural insights, code style conventions, naming conventions, " +
-                        "logging patterns, error handling patterns, testing patterns, build quirks, common pitfalls, " +
-                        "important dependencies, interdependencies between modules, concurrency patterns, " +
-                        "and performance considerations.\n" +
-                        "\n" +
-                        "If you have useful additions, call `update_vessel_context` with the `modelContext` " +
-                        "parameter set to the COMPLETE updated model context (not just your additions -- include " +
-                        "the existing content with your additions merged in). Be thorough -- this context is a " +
-                        "goldmine for future agents. Focus on information that is not obvious from reading the code, " +
-                        "and organize it clearly with sections or headings.\n" +
-                        "\n" +
-                        "If you have nothing to add, skip this step.\n";
+                    return MissionSectionDefaults.ModelContextUpdates;
 
                 case "mission.playbooks_wrapper":
                     return
