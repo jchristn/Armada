@@ -183,7 +183,7 @@ namespace Test.Shared.Suites.Services
             AssertContains("tally/orders.py (103 lines), tally/discounts.py (new)", block);
             AssertContains("plan at most 2 slices (for a Medium request)", block);
             AssertContains("integration slice counts toward the cap", block);
-            AssertFalse(block.Contains('—'), "no em-dash");
+            AssertFalse(block.Contains('\u2014'), "no em-dash");
 
             probe.SliceCap = null;
             probe.CapSource = SliceCapSourceEnum.Unlimited;

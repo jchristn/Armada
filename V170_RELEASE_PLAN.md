@@ -799,7 +799,14 @@ call and one glance. Decision D4: every surface.
   one `SchemaMigrationDefinition` each (`Database.SchemaSource`). G6 passes. Only the reflection rule has a guard; the
   line, hook and interface limits are CLAUDE.md rules checked here by hand.
 - [ ] **R17-8.6** G7: upgrade from the v1.6.0 baseline on SQLite and PostgreSQL.
-- [ ] **R17-8.7** G8: API sync check, em-dash grep over `git diff main...`, CHANGELOG review.
+- [x] **R17-8.7** G8: API sync check, em-dash grep over `git diff main...`, CHANGELOG review.
+  Evidence: `generate-api-surface.sh` (572 REST routes, 300 MCP tools, 68 WebSocket commands, 89 events, 131 CLI
+  commands, 409 settings keys) and both parity manifests regenerate with no diff. The branch diff added one em-dash,
+  a literal in `SizeProbeSuite` asserting generated text has none; now `'\u2014'` (`Services.SizeProbe` 12/12), so
+  `git diff main...` adds 0 (6 en-dashes in number ranges of the committed 2026-12-02 HTML report remain). CHANGELOG
+  1.7.0: the second `### Added` became `### Benchmarks and tooling`, the two "Two vessels on one repository" entries
+  were merged into one with both causes, and the one-source schema, the release matrix and the restart chaos driver
+  were added. G8 passes.
 
 ## Phase 9: Documentation
 

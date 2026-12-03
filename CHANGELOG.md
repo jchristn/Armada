@@ -87,6 +87,9 @@ All notable changes to Armada are documented in this file.
   `IAdmiralNotifications`, `ICaptainLoginVerifier`, `IRemoteTunnelStatusSource`), passed in one optional `AdmiralHosts`
   argument; a missing one behaves as an unset hook did. Agent launch and stop, diff capture and completion stay hooks of
   the captain and mission services, reached through the new read-only `IAdmiralService.Captains` and `Missions`.
+- **Schema migrations from one source (for contributors).** A 1.7.0 migration is one `SchemaMigrationDefinition`, from
+  which `SchemaSqlGenerator` writes the SQLite and PostgreSQL SQL. `Database.SchemaSource` fails if a shipped migration
+  changes (SHA-256 against the v1.6.0 build) or if upgrading drops a table, column or index the v1.6.0 schema had.
 - **`IGitService` is the union of four interfaces by job (for code that embeds Armada.Core).** `IDockGitOperations`,
   `ILandingGitOperations`, `IRemoteGitOperations` and `IRepositoryInspector`, at most 16 members each. Code that calls
   `IGitService` is unchanged; an implementation must now implement the 12 members that had default bodies.
@@ -101,10 +104,6 @@ All notable changes to Armada are documented in this file.
   restart relaunches shared one counter, so after a few stalls a single restart failed the stage with "Restart recovery
   limit reached after Admiral interruption". Each cause now has its own allowance; a restart spends only
   `MaxAdmiralRestartRecoveries`, and failure reasons name the cause that ran out.
-- **Two vessels on one repository could fail each other's landing.** Landings were serialized per vessel, so vessels
-  that share a clone and a target branch landed at the same moment and the second MergeAndPush was rejected as
-  non-fast-forward (LandingFailed, later retried). Landings now wait on a lock per host, clone and target branch.
-  Found by the new real-git suite `Services.SharedCloneLanding` (R17-3.6).
 - **A mission could flap between Assigned and Pending forever when its dock could not be created.** Found by running the
   battery on an Admiral with a connected Harbor: every fixture vessel's repository is a folder on the Admiral
   (`/app/data/battery/...`), the Harbor offered to clone it, every clone failed, and the mission retried every dispatch
@@ -141,7 +140,10 @@ All notable changes to Armada are documented in this file.
   whose landing was in progress when the Admiral stopped stayed WorkProduced after the restart, holding its voyage
   open; only merge-queue landings were recovered. The health loop now runs such a landing again after five minutes, up
   to `mergeQueueRequeueLimit` times (counted across restarts), and then flags it LandingFailed.
-- **Two vessels on one repository could fail each other's landing.** Their docks share one clone, and landing
+- **Two vessels on one repository could fail each other's landing.** Two causes. Landings were serialized per vessel,
+  so vessels that share a clone and a target branch landed at the same moment and the second MergeAndPush was rejected
+  as non-fast-forward (LandingFailed, later retried); landings now wait on a lock per host, clone and target branch,
+  found by the new real-git suite `Services.SharedCloneLanding` (R17-3.6). And their docks share one clone, and landing
   fetched every branch before merging, so a vessel landing at the same moment as another failed with "cannot lock ref"
   on the other vessel's branch. Landing now fetches only its own target branch, retrying briefly. Found by the GitHub
   end-to-end matrix, where 2 of the first 8 cells failed this way. Every git command that writes the shared clone's refs
@@ -162,7 +164,7 @@ All notable changes to Armada are documented in this file.
   needs one, and fan-out drops an integration slice that follows a single slice and owns no files. Before, a task that
   fit one change ran a second Worker, Test Engineer and Judge round that changed nothing.
 
-### Added
+### Benchmarks and tooling
 
 - **Doctor: Persona Routing.** Warns when a persona captain priority matches no active captain, for example a Mux
   endpoint name no Mux captain uses or a runtime with no captain. Dispatch skips such a priority without a word.
@@ -175,6 +177,11 @@ All notable changes to Armada are documented in this file.
   `report` command; `--defer` runs cells that queue on one slow captain last, and a stage waiting for a busy captain is
   no longer counted as held for review. The 2026-12-02 run (45 cells) is written up in
   `benchmarks/e2e/reports/20261202-armada-stability-report.md` and is the basis of the 1.7.0 work below.
+  `matrix.release.json` is the release gate: 5 staffings by 5 tasks under 20-minute stage budgets, with reliability,
+  prompt-size and speed sections in the report (`docs/RELEASING.md`).
+- **Restart chaos (`benchmarks/chaos/run-chaos.py`).** Kills an isolated Admiral mid-landing in each landing mode, during
+  first-response timeouts and while parallel slices run, restarts it on the same data and checks every stage finishes.
+  A stub Claude Code (`benchmarks/stub/chaos-agent`) does real git work without a model.
 
 ---
 
