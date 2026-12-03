@@ -758,12 +758,29 @@ call and one glance. Decision D4: every surface.
   introspection upgrade from the v1.6.0 schema (tables, columns with type, nullability and default, index definitions)
   that loses nothing and adds exactly what the definitions declare. SQLite and PostgreSQL 4/4; with the four 1.7.0
   upgrade suites, 17/17 on both (PARITY OK). The rule is in `CLAUDE.md` and `AGENTS.md`.
-- [ ] **R17-7.2** Release matrix. Add `benchmarks/e2e/matrix.release.json`: H-Claude, H-DeepSeek, X-Cloud,
+- [x] **R17-7.2** Release matrix. Add `benchmarks/e2e/matrix.release.json`: H-Claude, H-DeepSeek, X-Cloud,
   X-ClaudeWorker and one staffing with a Qwen stage (X-ClaudeJudge or X-ClaudeArchitect, whichever exercised the
   rescue path better), times the five existing tasks. Document it in `benchmarks/e2e/README.md` and in
   `docs/RELEASING.md` as a required step. Decision D5.
-- [ ] **R17-7.3** The e2e driver records the new events (reroutes, escalations, over-budget, blockers, per-cause
+  Evidence: `benchmarks/e2e/matrix.release.json` with X-ClaudeJudge as the Qwen staffing (Qwen on the Worker stage,
+  which runs per slice and per rework; three of its five 2026-12-02 cells reached the 180-minute cap, two for
+  X-ClaudeArchitect). Found on the way: the driver pinned every role strictly, and R17-4.5 holds a strict pin that
+  overruns instead of rerouting it, so G2's reroute could never happen. A staffing now lists `preferred` roles
+  (assigned with `StrictCaptain: false`, validated against its roles); X-ClaudeJudge's Worker is one. The matrix runs
+  its own `E2E-Release` pipeline with a 20-minute budget and `RerouteThenEscalate` on every stage, created or updated
+  from the matrix's `pipeline.stages` on each run; `timeoutMinutes` 180 sets the cap; a `Blocked` stage counts as
+  held. Documented in `benchmarks/e2e/README.md` (Release matrix) and `docs/RELEASING.md` step 3b.
+- [x] **R17-7.3** The e2e driver records the new events (reroutes, escalations, over-budget, blockers, per-cause
   recovery) and prompt sizes in its state and report, so G2, G4 and G5 can be read from `report`.
+  Evidence: each cell's state keeps the voyage's event counts by type and the 1.7.0 key events (over budget, rerouted,
+  escalated for time, escalated, plan over cap, landing conflict rework, speed routing, restarts and recoveries), every
+  blocker reason seen while it ran (first and last minute, polls, sentence; a 1.6.0 Admiral without the route is
+  tolerated), and per stage `StageReroutes`, `FirstResponseTimeouts`, `StageElapsedMs`, `PromptChars`, `PromptTokens`
+  and the four per-cause recovery counters. The report adds a per-cell table of budgets, reroutes, escalations,
+  recoveries by cause and blockers, median prompt tokens per persona and the Test Engineer's per task, and, from the
+  matrix's `gates`, PASS or FAIL lines for G2 (non-rescue staffings all Pass; the rescue staffing inside the cap with a
+  reroute or escalation) and G5 (discount-codes minutes for H-Claude and H-DeepSeek; Test Engineer median at most half
+  of 20,000). Checked against a synthetic 25-cell state; the live run is R17-8.4.
 
 ## Phase 8: Verification
 

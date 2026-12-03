@@ -79,6 +79,25 @@ the CHANGELOG. Keep to the run budget in [benchmarks/README.md](../benchmarks/RE
 models a few runs, open models on a metered service sparingly. The endpoint file with credentials stays in
 `benchmarks/config/gate-endpoints.local.json`, which git ignores.
 
+## 3b. The end-to-end release matrix passes
+
+From 1.7.0 every release runs the end-to-end matrix in `benchmarks/e2e/matrix.release.json`: five staffings times
+five tasks, landed with MergeAndPush on a temporary private GitHub repository and graded by hidden acceptance tests.
+Run it against an isolated Admiral built from the release commit, as described in
+[benchmarks/e2e/README.md](../benchmarks/e2e/README.md#release-matrix), and delete the repository and its vessels
+afterwards with the driver's `cleanup` command.
+
+The report's *Release gate* section must show:
+
+- **G2:** every cell of H-Claude, H-DeepSeek, X-Cloud and X-ClaudeWorker is Pass (20 of 20), and X-ClaudeJudge, the
+  staffing with a local Qwen stage, finishes all five cells inside the 180-minute cap with at least one recorded reroute
+  or escalation.
+- **G5:** H-Claude and H-DeepSeek finish the discount-codes task in 10 minutes or less, and the median Test Engineer
+  prompt is at most half the 2026-12-02 baseline (20,000 estimated tokens).
+
+Write the run up as `benchmarks/e2e/reports/{yyyyMMdd}-{title}.md` and `.html`. Evidence that names real hosts or
+accounts stays in the git-ignored `benchmarks/results/<version>/*.local.md`.
+
 ## 4. The upgrade test passes
 
 `scripts/common/run-upgrade-test.sh --providers all` (Windows: `scripts\windows\run-upgrade-test.bat`, through Git

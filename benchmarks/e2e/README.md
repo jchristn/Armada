@@ -32,7 +32,8 @@ hidden tests (Python standard library `unittest`, no dependencies).
 | Infra | The cell could not be dispatched |
 
 A voyage held for review with nothing running for `--review-grace-min` (default 10), or still open after
-`--timeout-min` (default 120), is cancelled and graded as it stands.
+`--timeout-min` (default: the matrix's `timeoutMinutes`, else 120), is cancelled and graded as it stands. A stage held
+`Blocked` (for example over its time budget with no other captain to take it) counts as held for review.
 
 ## Running it
 
@@ -49,6 +50,39 @@ python3 benchmarks/e2e/run-e2e.py cleanup --state $S          # deletes the vess
 `default`). The Admiral's git must be able to clone and push the repository over https (the macOS keychain or
 `gh auth setup-git`). Deleting the repository needs the `delete_repo` scope:
 `gh auth refresh -h github.com -s delete_repo`.
+
+## Release matrix
+
+`matrix.release.json` is the release gate (G2 and G5 in [docs/RELEASING.md](../../docs/RELEASING.md#3b-the-end-to-end-release-matrix-passes)):
+five staffings times the five tasks, 25 cells, with a 180-minute cap per cell.
+
+- H-Claude, H-DeepSeek, X-Cloud and X-ClaudeWorker must Pass every cell.
+- X-ClaudeJudge puts local Qwen on the Worker stage (marked `"rescue": true`). The Worker runs once per slice and again
+  on every rework, so it gives Armada the most stages to rescue; in the 2026-12-02 matrix three of its five cells
+  reached the cap. It must finish all five cells inside the cap with at least one recorded reroute or escalation.
+- The matrix runs its own pipeline, `E2E-Release`, with a 20-minute budget and `RerouteThenEscalate` on every stage
+  (the cloud models finish a stage in 1 to 3 minutes; Qwen took 27 to 49). The driver applies the `pipeline.stages`
+  settings on every run.
+- Roles are strict pins, except those a staffing lists under `preferred`: the X-ClaudeJudge Worker is a preference,
+  because a strict pin that runs over budget is held for a person, never rerouted.
+
+```bash
+cp benchmarks/e2e/matrix.release.json benchmarks/e2e/matrix.release.local.json   # set roles to your captain names
+S=benchmarks/.run/e2e-release/state.json
+M=benchmarks/e2e/matrix.release.local.json
+python3 benchmarks/e2e/run-e2e.py setup   --matrix $M --state $S
+python3 benchmarks/e2e/run-e2e.py run     --matrix $M --state $S --defer X-ClaudeJudge
+python3 benchmarks/e2e/run-e2e.py report  --matrix $M --state $S
+python3 benchmarks/e2e/run-e2e.py cleanup --matrix $M --state $S
+```
+
+Besides the grid, the report lists for every cell the time budget events (`mission.stage_over_budget`,
+`mission.stage_rerouted`, `mission.stage_escalated_for_time`), escalations, plans over the slice cap, recoveries by
+cause (model timeout, process exit, Admiral restart, host lost), and every blocker reason the voyage showed while it
+ran with the minute it was first seen. It gives the median estimated prompt tokens per persona and the Test Engineer's
+per task, and, when the matrix has a `gates` object, a *Release gate* section with a PASS or FAIL line for each G2 and
+G5 check. The state file keeps the raw evidence: each cell's event counts and key events, blockers and per-stage
+counters.
 
 ## Reports
 

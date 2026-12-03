@@ -27,6 +27,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +36,16 @@ RUNNING = {"Assigned", "InProgress", "Verifying", "Testing", "PullRequestOpen"}
 PIPELINE = "E2E-Full"
 STAGES = ["Architect", "Worker", "TestEngineer", "Judge"]
 TEST_COMMAND = "python3 -m unittest discover -s tests -t ."
+# 1.7.0 events the report counts per cell: time budgets, reroutes and escalations, plan sizing, landing conflicts,
+# speed routing, and the recovery owner's actions.
+KEY_EVENTS = [
+    "mission.stage_over_budget", "mission.stage_rerouted", "mission.stage_escalated_for_time", "mission.escalated",
+    "voyage.plan_over_cap", "mission.landing_conflict_rework", "mission.routing_speed", "mission.restarted",
+    "mission.orphan_recovered", "mission.landing_handoff_requeued", "voyage.blockers_changed",
+]
+RESCUE_EVENTS = ("mission.stage_rerouted", "mission.stage_escalated_for_time", "mission.escalated")
+CAUSES = [("model_timeout", "ModelTimeoutRecoveries"), ("process_exit", "ProcessExitRecoveries"),
+          ("admiral_restart", "AdmiralRestartRecoveries"), ("host_lost", "HostLostRecoveries")]
 
 
 def log(message):
@@ -168,16 +179,45 @@ def cmd_setup(args):
 
 # ---------------------------------------------------------------- run
 
-def ensure_pipeline(admiral):
+def pipeline_name(matrix):
+    return (matrix.get("pipeline") or {}).get("name") or PIPELINE
+
+
+def pipeline_stages(matrix):
+    """The four stages, each with the matrix's stage time settings (StageBudgetMinutes, FirstResponseTimeoutMs,
+    OverrunAction) when it names any."""
+    settings = (matrix.get("pipeline") or {}).get("stages") or {}
+    stages = []
+    for i, persona in enumerate(STAGES):
+        stage = {"Order": i + 1, "PersonaName": persona}
+        stage.update(settings.get(persona) or {})
+        stages.append(stage)
+    return stages
+
+
+def ensure_pipeline(admiral, matrix):
+    """Create the matrix's pipeline, or bring an existing one's stage time settings in line with the matrix."""
+    name = pipeline_name(matrix)
+    stages = pipeline_stages(matrix)
     for pipeline in admiral.objects("/api/v1/pipelines"):
-        if pipeline.get("Name") == PIPELINE:
+        if pipeline.get("Name") == name:
+            if (matrix.get("pipeline") or {}).get("stages"):
+                admiral.call("PUT", "/api/v1/pipelines/" + urllib.parse.quote(name, safe=""), {"Stages": stages})
+                log("applied stage settings to pipeline " + name)
             return
     admiral.call("POST", "/api/v1/pipelines", {
-        "Name": PIPELINE,
+        "Name": name,
         "Description": "End-to-end matrix: Architect, Worker, Test Engineer, Judge",
-        "Stages": [{"Order": i + 1, "PersonaName": p} for i, p in enumerate(STAGES)],
+        "Stages": stages,
     })
-    log("created pipeline " + PIPELINE)
+    log("created pipeline " + name)
+
+
+def check_matrix(matrix):
+    for staffing in matrix["staffings"]:
+        unknown = set(staffing.get("preferred") or []) - set(staffing["roles"])
+        if unknown:
+            raise SystemExit("staffing %s lists preferred role(s) it does not staff: %s" % (staffing["name"], ", ".join(sorted(unknown))))
 
 
 def captain_ids(admiral, matrix):
@@ -216,14 +256,18 @@ def ensure_cell(admiral, state, cell, task):
     return state["vessels"][cell["id"]]
 
 
-def dispatch(admiral, cell, task, vessel, staffing, captains):
-    assignments = [{"Persona": persona, "CaptainId": captains[role], "StrictCaptain": True} for persona, role in staffing["roles"].items()]
+def dispatch(admiral, cell, task, vessel, staffing, captains, pipeline):
+    # A role is a strict pin unless the staffing lists it as preferred: a preferred captain can be rerouted away from
+    # when its stage runs over budget; a strict pin is held for a person instead (R17-4.5).
+    preferred = set(staffing.get("preferred") or [])
+    assignments = [{"Persona": persona, "CaptainId": captains[role], "StrictCaptain": persona not in preferred}
+                   for persona, role in staffing["roles"].items()]
     voyage = admiral.call("POST", "/api/v1/voyages", {
         "Title": "E2E %s" % cell["id"],
         "Description": task["title"],
         "VesselId": vessel["id"],
         "Missions": [{"Title": task["title"], "Description": task["prompt"]}],
-        "Pipeline": PIPELINE,
+        "Pipeline": pipeline,
         "CaptainAssignments": assignments,
         "LandingMode": "MergeAndPush",
     })
@@ -233,6 +277,46 @@ def dispatch(admiral, cell, task, vessel, staffing, captains):
 def voyage_missions(admiral, voyage_id):
     data = admiral.call("POST", "/api/v1/missions/enumerate", {"PageSize": 100, "VoyageId": voyage_id})
     return [m for m in data.get("Objects", []) if m.get("VoyageId") == voyage_id]
+
+
+def record_blockers(admiral, cell_state, now):
+    """Remember every blocker reason the voyage showed while it ran: first and last time seen, polls seen, and the
+    first sentence. A 1.6.0 Admiral has no blockers route; that is not an error."""
+    try:
+        report = admiral.call("GET", "/api/v1/voyages/%s/blockers" % cell_state["voyage"], retries=2) or {}
+    except Exception:  # noqa: BLE001 - blockers are evidence, not control
+        return
+    seen = cell_state.setdefault("blockers", {})
+    for blocker in report.get("Blockers") or []:
+        reason = blocker.get("Reason") or "Unknown"
+        entry = seen.setdefault(reason, {"first_min": round((now - cell_state["dispatched_at"]) / 60.0, 1), "polls": 0,
+                                         "persona": blocker.get("Persona"),
+                                         "sentence": (blocker.get("Summary") or "")[:240]})
+        entry["polls"] += 1
+        entry["last_min"] = round((now - cell_state["dispatched_at"]) / 60.0, 1)
+
+
+def voyage_events(admiral, voyage_id):
+    """Every event of the voyage, counted by type, and the 1.7.0 key events in order."""
+    counts = {}
+    key = []
+    page = 1
+    while page <= 50:
+        data = admiral.call("GET", "/api/v1/events?voyageId=%s&pageSize=500&pageNumber=%d" % (voyage_id, page), retries=3) or {}
+        objects = data.get("Objects", []) if isinstance(data, dict) else data
+        for e in objects:
+            if e.get("VoyageId") not in (None, voyage_id):
+                continue
+            kind = e.get("EventType") or ""
+            counts[kind] = counts.get(kind, 0) + 1
+            if kind in KEY_EVENTS and kind != "voyage.blockers_changed":
+                key.append({"type": kind, "mission": e.get("MissionId"), "captain": e.get("CaptainId"),
+                            "utc": e.get("CreatedUtc"), "message": (e.get("Message") or "")[:300]})
+        if not isinstance(data, dict) or page >= int(data.get("TotalPages") or 1):
+            break
+        page += 1
+    key.sort(key=lambda x: x.get("utc") or "")
+    return counts, key
 
 
 def settle(admiral, cell_state, missions, now, timeout_s, review_grace_s):
@@ -247,7 +331,8 @@ def settle(admiral, cell_state, missions, now, timeout_s, review_grace_s):
     ready = [m for m in missions if m["Status"] == "Pending"
              and status_of.get(m.get("DependsOnMissionId") or "", "Complete") in ("WorkProduced", "Complete")]
     running = [m for m in missions if m["Status"] in RUNNING] + ready
-    if not running and any(m["Status"] in ("Review", "WorkProduced") for m in missions):
+    # Blocked is a stage held for a person, for example over its time budget with no captain to reroute to.
+    if not running and any(m["Status"] in ("Review", "WorkProduced", "Blocked") for m in missions):
         last = max(m.get("LastUpdateUtc") or "" for m in missions)
         if last and last != cell_state.get("last_change"):
             cell_state["last_change"] = last
@@ -322,6 +407,10 @@ def summarize_missions(missions):
             "rework": m.get("ReworkRound") or 0, "escalations": m.get("EscalationCount") or 0,
             "redispatch": m.get("RedispatchAttempts") or 0, "failure_kind": m.get("FailureKind"),
             "failure": (m.get("FailureReason") or "")[:300],
+            "reroutes": m.get("StageReroutes") or 0, "first_response_timeouts": m.get("FirstResponseTimeouts") or 0,
+            "stage_elapsed_ms": m.get("StageElapsedMs") or 0,
+            "prompt_chars": m.get("PromptChars"), "prompt_tokens": m.get("PromptTokens"),
+            "recoveries": dict((cause, m.get(field) or 0) for cause, field in CAUSES),
         })
     return rows
 
@@ -341,11 +430,13 @@ def outcome_of(result):
 
 def cmd_run(args):
     matrix = load_json(args.matrix)
+    check_matrix(matrix)
     state = load_json(args.state)
     if not state or not state.get("repo"):
         raise SystemExit("run setup first")
     admiral = Admiral(args.url, os.environ.get("ARMADA_E2E_TOKEN", "default"))
-    ensure_pipeline(admiral)
+    ensure_pipeline(admiral, matrix)
+    pipeline = pipeline_name(matrix)
     captains = captain_ids(admiral, matrix)
     tasks = {t["id"]: t for t in load_tasks(matrix)}
     staffings = {s["name"]: s for s in matrix["staffings"]}
@@ -359,14 +450,14 @@ def cmd_run(args):
         deferred = args.defer.split(",")
         todo = sorted(todo, key=lambda c: any(part in c["id"] for part in deferred))
     log("%d cell(s) to run, %d in flight, %d done; concurrency %d" % (len(todo), len(inflight), len(state["results"]), args.concurrency))
-    timeout_s = args.timeout_min * 60
+    timeout_s = (args.timeout_min or int(matrix.get("timeoutMinutes", 120))) * 60
     while todo or inflight:
         while todo and len(inflight) < args.concurrency:
             cell = todo.pop(0)
             task = tasks[cell["task"]]
             try:
                 vessel = ensure_cell(admiral, state, cell, task)
-                voyage_id = dispatch(admiral, cell, task, vessel, staffings[cell["staffing"]], captains)
+                voyage_id = dispatch(admiral, cell, task, vessel, staffings[cell["staffing"]], captains, pipeline)
                 inflight[cell["id"]] = dict(cell, voyage=voyage_id, dispatched_at=time.time())
                 log("dispatched %s as %s" % (cell["id"], voyage_id))
             except Exception as error:  # noqa: BLE001
@@ -380,6 +471,8 @@ def cmd_run(args):
             missions = voyage_missions(admiral, cell_state["voyage"])
             finish = settle(admiral, cell_state, missions, now, timeout_s, args.review_grace_min * 60)
             if not finish:
+                record_blockers(admiral, cell_state, now)
+                save_json(args.state, state)
                 continue
             if finish != "terminal":
                 cancel_open(admiral, missions)
@@ -391,6 +484,11 @@ def cmd_run(args):
             result["finish"] = finish
             result["minutes"] = round((now - cell_state["dispatched_at"]) / 60.0, 1)
             result["missions"] = summarize_missions(missions)
+            try:
+                result["event_counts"], result["events"] = voyage_events(admiral, cell_state["voyage"])
+            except Exception as error:  # noqa: BLE001 - events are evidence, not control
+                result["event_counts"], result["events"] = {}, []
+                log("could not read events of %s: %s" % (cell_state["voyage"], error))
             result["voyage_complete"] = bool(missions) and all(m["Status"] == "Complete" for m in missions)
             result["grade"] = grade(state, cell_state, task, vessel, missions)
             result["outcome"] = outcome_of(result)
@@ -460,11 +558,135 @@ def write_report(state, matrix, state_path):
     esc = sum(m["escalations"] for r in results.values() for m in r.get("missions", []))
     redis = sum(m["redispatch"] for r in results.values() for m in r.get("missions", []))
     lines += ["", "Stages reworked: %d. Escalations: %d. Redispatches: %d." % (rework, esc, redis), ""]
+    lines += report_reliability(results)
+    lines += report_prompts(results, tasks)
+    lines += report_gates(results, matrix)
     path = os.path.splitext(state_path)[0] + "-report.md"
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines))
     log("report: " + path)
     return path
+
+
+def median(values):
+    values = sorted(v for v in values if v is not None)
+    if not values:
+        return None
+    middle = len(values) // 2
+    return values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2.0
+
+
+def rescue_events(r):
+    counts = r.get("event_counts") or {}
+    return sum(counts.get(kind, 0) for kind in RESCUE_EVENTS) or sum(m.get("reroutes", 0) for m in r.get("missions", []))
+
+
+def report_reliability(results):
+    """Per cell: time budget events, reroutes, escalations, recoveries by cause, and the blockers the voyage showed."""
+    lines = ["## Time budgets, reroutes and recovery", "",
+             "Over budget, rerouted and escalated for time count events; recoveries are the stages' per-cause counters "
+             "(model timeout / process exit / Admiral restart / host lost); blockers are the reasons the voyage showed while "
+             "it ran, with the minute first seen.", "",
+             "| Cell | Outcome | Min | Over budget | Rerouted | Escalated for time | Escalations | Recoveries | Plan over cap | Blockers |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    totals = {"over": 0, "rerouted": 0, "time": 0, "esc": 0, "cap": 0}
+    cause_totals = dict((cause, 0) for cause, _ in CAUSES)
+    blocker_totals = {}
+    for cell_id in sorted(results):
+        r = results[cell_id]
+        counts = r.get("event_counts") or {}
+        over = counts.get("mission.stage_over_budget", 0)
+        rerouted = counts.get("mission.stage_rerouted", 0)
+        for_time = counts.get("mission.stage_escalated_for_time", 0)
+        esc = counts.get("mission.escalated", 0)
+        cap = counts.get("voyage.plan_over_cap", 0)
+        causes = dict((cause, sum(m.get("recoveries", {}).get(cause, 0) for m in r.get("missions", []))) for cause, _ in CAUSES)
+        blockers = r.get("blockers") or {}
+        for key, value in (("over", over), ("rerouted", rerouted), ("time", for_time), ("esc", esc), ("cap", cap)):
+            totals[key] += value
+        for cause in causes:
+            cause_totals[cause] += causes[cause]
+        for reason in blockers:
+            blocker_totals[reason] = blocker_totals.get(reason, 0) + 1
+        lines.append("| %s | %s | %.0f | %d | %d | %d | %d | %s | %d | %s |" % (
+            cell_id, r.get("outcome"), r.get("minutes", 0), over, rerouted, for_time, esc,
+            "/".join(str(causes[c]) for c, _ in CAUSES), cap,
+            ", ".join("%s@%sm" % (reason, b.get("first_min")) for reason, b in sorted(blockers.items(), key=lambda x: x[1].get("first_min", 0))) or "-"))
+    lines += ["", "Totals: over budget %d, rerouted %d, escalated for time %d, escalations %d, plans over cap %d. "
+              "Recoveries: %s. Cells that showed each blocker: %s." % (
+                  totals["over"], totals["rerouted"], totals["time"], totals["esc"], totals["cap"],
+                  ", ".join("%s %d" % (c, cause_totals[c]) for c, _ in CAUSES),
+                  ", ".join("%s %d" % (k, v) for k, v in sorted(blocker_totals.items())) or "none"), ""]
+    return lines
+
+
+def report_prompts(results, tasks):
+    """Median estimated prompt tokens per persona, and the Test Engineer's per task (G5)."""
+    lines = ["## Prompt sizes", "", "Estimated tokens of the instructions each stage was last launched with (`PromptTokens`).", "",
+             "| Persona | Stages measured | Median tokens | Largest |", "|---|---|---|---|"]
+    by_persona = {}
+    for r in results.values():
+        for m in r.get("missions", []):
+            if m.get("prompt_tokens"):
+                by_persona.setdefault(m.get("persona") or "?", []).append(m["prompt_tokens"])
+    for persona in sorted(by_persona):
+        values = by_persona[persona]
+        lines.append("| %s | %d | %.0f | %d |" % (persona, len(values), median(values), max(values)))
+    if not by_persona:
+        lines.append("| - | 0 | - | - |")
+    lines += ["", "| Task | Test Engineer median tokens |", "|---|---|"]
+    for t in tasks:
+        values = [m["prompt_tokens"] for r in results.values() if r.get("task") == t for m in r.get("missions", [])
+                  if m.get("persona") == "TestEngineer" and m.get("prompt_tokens")]
+        lines.append("| %s | %s |" % (t, "%.0f" % median(values) if values else "-"))
+    return lines + [""]
+
+
+def report_gates(results, matrix):
+    """G2 and G5 verdicts when the matrix names its gates (matrix.release.json)."""
+    gates = matrix.get("gates")
+    if not gates:
+        return []
+    lines = ["## Release gate", ""]
+    staffings = matrix["staffings"]
+    cap = float(matrix.get("timeoutMinutes", 120))
+    expected = len(matrix["tasks"]) * int(matrix.get("runs", 1))
+    normal = [s["name"] for s in staffings if not s.get("rescue")]
+    rescue = [s["name"] for s in staffings if s.get("rescue")]
+    normal_results = [r for r in results.values() if r.get("staffing") in normal]
+    normal_pass = sum(r.get("outcome") == "Pass" for r in normal_results)
+    g2_normal = normal_pass == len(normal) * expected
+    lines.append("- **G2, staffings without a rescue stage:** %d/%d Pass. %s" % (normal_pass, len(normal) * expected, "PASS" if g2_normal else "FAIL"))
+    g2_rescue = True
+    for name in rescue:
+        rs = [r for r in results.values() if r.get("staffing") == name]
+        finished = [r for r in rs if r.get("finish") == "terminal" and r.get("minutes", cap + 1) <= cap]
+        events = sum(rescue_events(r) for r in rs)
+        ok = len(finished) == expected and events >= 1
+        g2_rescue = g2_rescue and ok
+        lines.append("- **G2, %s:** %d/%d cells finished inside %.0f minutes (%s); reroutes and escalations: %d. %s" % (
+            name, len(finished), expected, cap, ", ".join("%s %s %.0fm" % (r.get("task"), r.get("outcome"), r.get("minutes", 0)) for r in sorted(rs, key=lambda x: x.get("task"))),
+            events, "PASS" if ok else "FAIL"))
+    speed = gates.get("speed") or {}
+    g5 = True
+    for staffing, limit in sorted((speed.get("staffings") or {}).items()):
+        rs = [r for r in results.values() if r.get("staffing") == staffing and r.get("task") == speed.get("task")]
+        minutes = [r.get("minutes") for r in rs if r.get("outcome") == "Pass"]
+        ok = bool(minutes) and max(minutes) <= float(limit)
+        g5 = g5 and ok
+        lines.append("- **G5, %s on %s:** %s minutes (limit %s). %s" % (staffing, speed.get("task"),
+                     ", ".join("%.1f" % m for m in minutes) or "no Pass", limit, "PASS" if ok else "FAIL"))
+    baseline = gates.get("testEngineerPromptBaselineTokens")
+    if baseline:
+        values = [m["prompt_tokens"] for r in results.values() for m in r.get("missions", [])
+                  if m.get("persona") == "TestEngineer" and m.get("prompt_tokens")]
+        med = median(values)
+        ok = med is not None and med <= float(baseline) / 2
+        g5 = g5 and ok
+        lines.append("- **G5, Test Engineer prompt:** median %s estimated tokens over %d stages, baseline %s, target at most %.0f. %s" % (
+            "%.0f" % med if med is not None else "-", len(values), baseline, float(baseline) / 2, "PASS" if ok else "FAIL"))
+    lines += ["", "G2 %s. G5 %s." % ("PASS" if g2_normal and g2_rescue else "FAIL", "PASS" if g5 else "FAIL"), ""]
+    return lines
 
 
 def cmd_report(args):
@@ -507,7 +729,7 @@ def main():
     parser.add_argument("--owner", help="GitHub owner for setup (default: the gh user)")
     parser.add_argument("--repo-name", help="repository name for setup (default: armada-e2e-<timestamp>)")
     parser.add_argument("--concurrency", type=int, default=6, help="voyages in flight at once")
-    parser.add_argument("--timeout-min", type=int, default=120, help="per-voyage limit from dispatch")
+    parser.add_argument("--timeout-min", type=int, help="per-voyage limit from dispatch (default: the matrix's timeoutMinutes, else 120)")
     parser.add_argument("--review-grace-min", type=int, default=10, help="a voyage held for review with nothing running this long is ended")
     parser.add_argument("--poll", type=int, default=20)
     parser.add_argument("--only", help="comma-separated substrings; run only matching cells")

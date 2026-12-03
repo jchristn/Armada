@@ -1,0 +1,33 @@
+{
+  "_comment": "Release gate (docs/RELEASING.md, G2): 5 staffings x 5 tasks. Copy to matrix.release.local.json (git-ignored) and set roles to the captain names on your Admiral. X-ClaudeJudge puts Qwen on the Worker stage, which runs once per slice and again on every rework; in the 2026-12-02 matrix three of its five cells reached the 180-minute cap (X-ClaudeArchitect, Qwen as Test Engineer: two). Its Worker is a preference, not a strict pin, so a stage over its budget can be rerouted; every other role is pinned strictly. Every stage has a 20-minute budget: the cloud models finish a stage in 1 to 3 minutes, Qwen took 27 to 49.",
+  "roles": {
+    "claude": "Claude Code",
+    "deepseek": "gate-deepseek",
+    "glm": "gate-glm",
+    "kimi": "gate-kimi",
+    "qwen": "gate-qwen"
+  },
+  "pipeline": {
+    "name": "E2E-Release",
+    "stages": {
+      "Architect": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenEscalate" },
+      "Worker": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenEscalate" },
+      "TestEngineer": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenEscalate" },
+      "Judge": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenEscalate" }
+    }
+  },
+  "staffings": [
+    { "name": "H-Claude", "kind": "homogeneous", "roles": { "Architect": "claude", "Worker": "claude", "TestEngineer": "claude", "Judge": "claude" } },
+    { "name": "H-DeepSeek", "kind": "homogeneous", "roles": { "Architect": "deepseek", "Worker": "deepseek", "TestEngineer": "deepseek", "Judge": "deepseek" } },
+    { "name": "X-Cloud", "kind": "heterogeneous", "roles": { "Architect": "deepseek", "Worker": "glm", "TestEngineer": "kimi", "Judge": "deepseek" } },
+    { "name": "X-ClaudeWorker", "kind": "heterogeneous", "roles": { "Architect": "glm", "Worker": "claude", "TestEngineer": "kimi", "Judge": "deepseek" } },
+    { "name": "X-ClaudeJudge", "kind": "heterogeneous", "roles": { "Architect": "kimi", "Worker": "qwen", "TestEngineer": "glm", "Judge": "claude" }, "preferred": ["Worker"], "rescue": true }
+  ],
+  "tasks": ["fresh-textkit", "fresh-ttlcache", "existing-discounts", "existing-cancel-bug", "existing-low-stock"],
+  "runs": 1,
+  "timeoutMinutes": 180,
+  "gates": {
+    "speed": { "task": "existing-discounts", "staffings": { "H-Claude": 10, "H-DeepSeek": 10 } },
+    "testEngineerPromptBaselineTokens": 20000
+  }
+}
