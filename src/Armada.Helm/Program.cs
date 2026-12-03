@@ -334,7 +334,7 @@ namespace Armada.Helm
                 mission.AddCommand<MissionCancelCommand>("cancel")
                     .WithDescription("Cancel a mission");
                 mission.AddCommand<MissionRestartCommand>("restart")
-                    .WithDescription("Restart a failed mission (with optional instruction edits)");
+                    .WithDescription("Restart a failed mission, or a stage held over its budget (with optional instruction, budget or captain changes)");
                 mission.AddCommand<MissionRetryCommand>("retry")
                     .WithDescription("Retry a failed mission (creates a new copy)");
                 mission.AddCommand<MissionFailureCommand>("failure")
@@ -354,6 +354,9 @@ namespace Armada.Helm
                     .WithDescription("Launch a new voyage with missions");
                 voyage.AddCommand<VoyageShowCommand>("show")
                     .WithDescription("Show voyage details (accepts name or ID)");
+                voyage.AddCommand<VoyageWhyCommand>("why")
+                    .WithDescription("Explain why a voyage is not finished: every blocker and what to do about it")
+                    .WithExample("voyage", "why", "vyg_abc123");
                 voyage.AddCommand<VoyageTreeCommand>("tree")
                     .WithDescription("Show a voyage's missions as a tree of parents, children and stages")
                     .WithExample("voyage", "tree", "vyg_abc123");

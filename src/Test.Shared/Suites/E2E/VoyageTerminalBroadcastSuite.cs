@@ -84,6 +84,34 @@ namespace Test.Shared.Suites.E2E
                     }
                 }));
 
+            cases.Add(CaseAsync(
+                "mission_change_broadcasts_voyage_blockers_changed",
+                "A mission change makes the owner socket receive voyage.blockers_changed with the voyage's main blocker (R17-6.3)",
+                TestTags.Positive,
+                async () =>
+                {
+                    E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                    E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "voyage-blockers").ConfigureAwait(false);
+                    DatabaseDriver database = ServerDatabase(fx.Server);
+                    Voyage voyage = await CreateInProgressVoyageAsync(database, owner, "Blocked outcome", MissionStatusEnum.Failed).ConfigureAwait(false);
+                    Mission failed = (await database.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false))[0];
+
+                    using (WebSocketTestClient ownerSocket = await WebSocketTestClient.ConnectAsync(fx.RestPort, owner.BearerToken).ConfigureAwait(false))
+                    {
+                        await ownerSocket.SendAsync(new Dictionary<string, object> { ["Route"] = "subscribe" }).ConfigureAwait(false);
+                        AssertNotNull(await ownerSocket.WaitForAsync(m => E2eWebSocketFrame.IsType(m, "status.snapshot")).ConfigureAwait(false), "snapshot");
+
+                        using System.Net.Http.HttpClient client = owner.CreateClient(fx.BaseUrl);
+                        using System.Net.Http.HttpResponseMessage restarted = await client.PostAsync("/api/v1/missions/" + failed.Id + "/restart", null).ConfigureAwait(false);
+                        AssertTrue(restarted.IsSuccessStatusCode, "restart " + (int)restarted.StatusCode);
+
+                        string? frame = await ownerSocket.WaitForAsync(m => E2eWebSocketFrame.IsType(m, "voyage.blockers_changed") && m.Contains(voyage.Id, StringComparison.Ordinal)).ConfigureAwait(false);
+                        AssertNotNull(frame, "the owner receives voyage.blockers_changed");
+                        AssertContains("\"blockerCount\":1", frame!);
+                        AssertContains("PausedForPerson", frame!);
+                    }
+                }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Voyage terminal broadcast",

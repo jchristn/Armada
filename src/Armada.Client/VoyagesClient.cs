@@ -74,6 +74,20 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>getVoyageBlockers</c>: GET `/api/v1/voyages/${id}/blockers`. Why the voyage is not finished
+        /// (R17-6.3): every blocker, the stage holding the voyage longest first; a finished voyage has none.
+        /// </summary>
+        /// <param name="id">Voyage identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The report.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getVoyageBlockers")]
+        public Task<VoyageBlockerReport?> GetBlockersAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<VoyageBlockerReport>($"/api/v1/voyages/{ArmadaQueryString.Escape(id)}/blockers", null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>enumerateVoyageProgress</c>: POST '/api/v1/voyages/progress/enumerate'. One page of voyages with
         /// their mission counts; with no status filter, the active voyages (InProgress, then Open).
         /// </summary>

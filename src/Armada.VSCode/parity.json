@@ -3521,6 +3521,14 @@
     },
     {
       "kind": "api",
+      "key": "getVoyageBlockers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Voyages"
+    },
+    {
+      "kind": "api",
       "key": "getVoyageStatus",
       "status": "implemented",
       "surface": "view:armadaNav",

@@ -672,6 +672,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/voyages/progress/enumerate", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/voyages", "Voyage", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/voyages/{id}", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/voyages/{id}/blockers", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/voyages/{id}", "Voyage", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/voyages/{id}/purge", "Voyage", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/voyages/delete/multiple", "Voyage", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);

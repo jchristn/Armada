@@ -22,7 +22,8 @@ namespace Armada.Server
     using Armada.Server.WebSocket;
 
     /// <summary>
-    /// Request model for restarting a failed or cancelled mission with optional instruction changes.
+    /// Request model for restarting a failed or cancelled mission, or a stage held over its time budget, with optional
+    /// instruction, budget and captain changes.
     /// </summary>
     public class MissionRestartRequest
     {
@@ -35,5 +36,17 @@ namespace Armada.Server
         /// Optional new description/instructions. If null or empty, the original description is preserved.
         /// </summary>
         public string? Description { get; set; }
+
+        /// <summary>
+        /// Optional new stage budget in minutes (1 to 1440), for a stage held over its budget (R17-6.4). It must exceed the
+        /// time the stage already ran; it clears the stage's reroute exclusions.
+        /// </summary>
+        public int? StageBudgetMinutes { get; set; }
+
+        /// <summary>
+        /// Optional captain to run the stage (R17-6.4): it becomes a strict Captain target and clears the stage's reroute
+        /// exclusions. 400 when the captain does not exist in the mission's tenant.
+        /// </summary>
+        public string? RequestedCaptainId { get; set; }
     }
 }

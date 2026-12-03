@@ -57,6 +57,12 @@ namespace Armada.Core.Models
         public int VesselCount { get; set; } = 0;
 
         /// <summary>
+        /// Why the voyage is not finished (R17-6.3), present only when the caller asked for it (includeBlockers).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public VoyageBlockerReport? Blockers { get; set; } = null;
+
+        /// <summary>
         /// Upper bound on <see cref="MissionCountsByStatus"/> entries: the number of <see cref="MissionStatusEnum"/>
         /// values is below it (a test asserts this).
         /// </summary>

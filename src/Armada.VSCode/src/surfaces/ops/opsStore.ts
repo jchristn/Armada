@@ -186,7 +186,8 @@ export class OpsStore {
           break;
         }
         case 'voyages': {
-          const page = await enumerateVoyageProgress({ pageNumber: 1, pageSize: 100 });
+          // Each voyage carries why it is not finished, for the tree tooltip (R17-6.5).
+          const page = await enumerateVoyageProgress({ pageNumber: 1, pageSize: 100 }, { includeBlockers: true });
           this.voyages = sortNewest(page.objects ?? [], (v) => v.voyage.lastUpdateUtc ?? v.voyage.createdUtc);
           break;
         }

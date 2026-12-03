@@ -9490,6 +9490,23 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/voyages/{id}/blockers",
+      "auth": "Authenticated",
+      "resource": "Voyage:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "VoyageBlockerReport",
+        "404": ""
+      },
+      "tags": [
+        "Voyages"
+      ],
+      "summary": "Why a voyage is not finished",
+      "experimental": false
+    },
+    {
       "method": "DELETE",
       "route": "/api/v1/voyages/{id}/purge",
       "auth": "TenantAdmin",
@@ -14551,6 +14568,20 @@
       "experimental": false
     },
     {
+      "name": "get_voyage_blockers",
+      "auth": "Authenticated",
+      "resource": "Voyage:Read",
+      "arguments": [
+        {
+          "name": "voyageId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Why a voyage is not finished (VoyageBlockerReport, R17-6.3): one blocker per unfinished stage that is not simply running, with its Reason (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), MissionId, SinceUtc, EstimatedClearUtc when computable, Summary (one sentence) and Actions (each an existing mission endpoint: retry landing, approve the review, restart with a longer budget or a chosen captain). The stage holding the voyage longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.",
+      "experimental": false
+    },
+    {
       "name": "get_workflow_profile",
       "auth": "Authenticated",
       "resource": "WorkflowProfile:Read",
@@ -15950,6 +15981,11 @@
       "resource": "Voyage:Read",
       "arguments": [
         {
+          "name": "includeBlockers",
+          "type": "boolean",
+          "required": false
+        },
+        {
           "name": "order",
           "type": "string",
           "required": false
@@ -16822,12 +16858,22 @@
           "required": true
         },
         {
+          "name": "requestedCaptainId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "stageBudgetMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
           "name": "title",
           "type": "string",
           "required": false
         }
       ],
-      "description": "Restart a Failed, LandingFailed, or Cancelled mission, resetting it to Pending for re-dispatch, or start a Pending mission as it is. A later pipeline stage keeps the previous stage's branch, a finished voyage is reopened, and the stages cancelled because this one failed are restored, as are descendants cancelled with ParentFailed; RestoredMissionIds lists them. The mission is then dispatched at once when a captain is available; otherwise it stays Pending for the regular dispatcher. Optionally update title and description (instructions) before restarting.",
+      "description": "Restart a Failed, LandingFailed, or Cancelled mission, or a stage held over its time budget, resetting it to Pending for re-dispatch, or start a Pending mission as it is. A held stage can get a longer budget (stageBudgetMinutes) or a captain (requestedCaptainId). A later pipeline stage keeps the previous stage's branch, a finished voyage is reopened, and the stages cancelled because this one failed are restored, as are descendants cancelled with ParentFailed; RestoredMissionIds lists them. The mission is then dispatched at once when a captain is available; otherwise it stays Pending for the regular dispatcher. Optionally update title and description (instructions) before restarting.",
       "experimental": false
     },
     {
@@ -19720,6 +19766,11 @@
       "auth": "Authenticated",
       "resource": "Voyage:Read",
       "arguments": [
+        {
+          "name": "includeBlockers",
+          "type": "boolean",
+          "required": false
+        },
         {
           "name": "summary",
           "type": "boolean",
@@ -27458,7 +27509,7 @@
     },
     {
       "command": "mission restart",
-      "description": "Restart a failed mission (with optional instruction edits)",
+      "description": "Restart a failed mission, or a stage held over its budget (with optional instruction, budget or captain changes)",
       "parameters": [
         {
           "kind": "argument",
@@ -27467,6 +27518,14 @@
           "valueKind": "scalar",
           "type": "String",
           "required": true
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
         },
         {
           "kind": "option",
@@ -27514,6 +27573,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "stage-budget",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
           "required": false
         },
         {
@@ -32255,6 +32322,76 @@
     {
       "command": "voyage tree",
       "description": "Show a voyage's missions as a tree of parents, children and stages",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "voyage",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page-size",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "voyage why",
+      "description": "Explain why a voyage is not finished: every blocker and what to do about it",
       "parameters": [
         {
           "kind": "argument",

@@ -4362,6 +4362,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/voyages/{id}/blockers",
+   "summary": "Why a voyage is not finished",
+   "tag": "Voyages",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "delete",
    "path": "/api/v1/voyages/{id}/purge",
    "summary": "Permanently delete a voyage",

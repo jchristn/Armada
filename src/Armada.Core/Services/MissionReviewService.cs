@@ -79,9 +79,8 @@ namespace Armada.Core.Services
         internal async Task<Mission> RestartAsync(Mission mission, string? title = null, string? description = null, CancellationToken token = default)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
-            if (mission.Status != MissionStatusEnum.Pending && mission.Status != MissionStatusEnum.Failed
-                && mission.Status != MissionStatusEnum.Cancelled && mission.Status != MissionStatusEnum.LandingFailed)
-                throw new InvalidOperationException("Only Pending, Failed, LandingFailed, or Cancelled missions can be restarted (current: " + mission.Status + ").");
+            if (!MissionRestartRules.CanRestart(mission))
+                throw new InvalidOperationException(MissionRestartRules.RestartableText + " (current: " + mission.Status + ").");
 
             // A verifier that blocked on a product defect cannot correct product code: restarting it would only re-run
             // verification against the same commit and block again. Send the work back to its Worker instead, as the
@@ -128,7 +127,10 @@ namespace Armada.Core.Services
             // A later pipeline stage builds on the earlier stages' commits: keep their branch. A first stage starts
             // over on a fresh branch.
             string? keptBranch = null;
-            if (!String.IsNullOrEmpty(mission.DependsOnMissionId))
+            // R17-6.4: a stage held over budget had its work committed to its branch when the dock was reclaimed; it
+            // continues there.
+            if (MissionRestartRules.IsHeldOverBudget(mission)) keptBranch = mission.BranchName;
+            else if (!String.IsNullOrEmpty(mission.DependsOnMissionId))
             {
                 Mission? dependency = await _Database.Missions.ReadAsync(mission.DependsOnMissionId!, token).ConfigureAwait(false);
                 keptBranch = dependency?.BranchName ?? mission.BranchName;

@@ -688,22 +688,41 @@ During the matrix it took repeated SQLite queries to learn that a voyage was ope
 WorkProduced, another was Pending behind a full captain, and a third was held for review. The answer should be one
 call and one glance. Decision D4: every surface.
 
-- [ ] **R17-6.1** Blocker model: a typed reason enum (`WaitingForCapacity`, `WaitingOnDependency`, `HeldForReview`,
+- [x] **R17-6.1** Blocker model: a typed reason enum (`WaitingForCapacity`, `WaitingOnDependency`, `HeldForReview`,
   `AwaitingLanding`, `LandingInProgress`, `LandingFailed`, `BackingOff`, `OverBudget`, `PausedForPerson`,
   `RecoveryPending`, `NoEligibleCaptain`, and `Unknown` as a tested last resort), the stage and mission it applies to,
   since when, an estimate when one is computable, a human sentence, and suggested actions.
-- [ ] **R17-6.2** One server-side explainer computes the blockers for a voyage from current state (missions,
+  Evidence: `VoyageBlockerReasonEnum` (12 reasons), `VoyageBlockerActionEnum`, `VoyageBlocker`, `VoyageBlockerAction`,
+  `VoyageBlockerReport` and `VoyageBlockersChange` in Armada.Core; collections bounded.
+- [x] **R17-6.2** One server-side explainer computes the blockers for a voyage from current state (missions,
   selection explanations from R17-1.4, recovery state from Phase 2, budgets from Phase 4). It reads; it never acts.
-- [ ] **R17-6.3** REST `GET /api/v1/voyages/{id}/blockers`; blockers included optionally in voyage enumerate and get
+  Evidence: `VoyageBlockerExplainer` reads missions, the assignment blocker (`GetAssignmentBlockerAsync`), open wait
+  intervals, merge entries, captain state and stage budgets; it never writes. `VoyageBlockerRules` maps assignment and
+  merge reasons and orders root blockers before dependency waits, longest held first. A held stage over budget became
+  restartable (`MissionRestartRules`) with `StageBudgetMinutes` and `RequestedCaptainId`, so Extend budget and Choose
+  captain are real actions.
+- [x] **R17-6.3** REST `GET /api/v1/voyages/{id}/blockers`; blockers included optionally in voyage enumerate and get
   (`includeBlockers`); MCP tool or enumerate flag per `docs/MCP_API.md` conventions; WebSocket
   `voyage.blockers_changed`; `client.Voyages.GetBlockersAsync`; Postman; API docs; API surface file.
-- [ ] **R17-6.4** Dashboard: a banner at the top of the voyage view with the main blocker in one sentence, a blocker
+  Evidence: REST route plus `includeBlockers` on get and progress enumerate (page of at most 100); MCP
+  `get_voyage_blockers` and `includeBlockers` on `voyage_status` and `list_voyage_progress`; WebSocket
+  `voyage.blockers_changed` (debounced, sent on a fingerprint change); `client.Voyages.GetBlockersAsync`; Postman;
+  REST, MCP and WebSocket docs; API surface regenerated. `E2E.McpTool` and `E2E.VoyageTerminalBroadcast` check REST,
+  MCP and the event.
+- [x] **R17-6.4** Dashboard: a banner at the top of the voyage view with the main blocker in one sentence, a blocker
   chip on each affected stage, and the suggested actions as buttons where an action exists (retry landing, release
   hold, extend budget, choose captain).
-- [ ] **R17-6.5** TUI voyage screen panel; CLI `armada voyage why <id>`; VS Code voyage tree tooltip if the tree shows
+  Evidence: `VoyageBlockerBanner` (sentence, actions, inline budget and captain choice) and `VoyageBlockerChip` in
+  `VoyageDetail.tsx`; dashboard 2318/2318 including `voyageBlockers.test.ts` and three new `VoyageDetail` tests.
+- [x] **R17-6.5** TUI voyage screen panel; CLI `armada voyage why <id>`; VS Code voyage tree tooltip if the tree shows
   voyages. All nine locales.
-- [ ] **R17-6.6** Tests: one scenario per reason; a voyage with three different blockers lists all three, ordered by
+  Evidence: TUI `VoyageScreen` "Why it is not finished" section refreshed by `voyage.blockers_changed`; `armada voyage
+  why`; VS Code voyage tooltip (`voyageBlockerLines`, 287 VS Code tests); strings in all nine locales.
+- [x] **R17-6.6** Tests: one scenario per reason; a voyage with three different blockers lists all three, ordered by
   which one is holding the voyage longest; a finished voyage has none.
+  Evidence: `Services.VoyageBlockers` 17/17 on SQLite and PostgreSQL (each reason, three blockers longest first,
+  finished voyages have none, Unknown as last resort, rule coverage, change fingerprint, held-stage restart with budget
+  and captain); affected suites green after regenerating the API surface and parity manifests.
 
 ## Phase 7: SQL from one source and the e2e release gate (report 8.6, 8.7)
 

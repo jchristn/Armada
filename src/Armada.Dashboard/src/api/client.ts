@@ -46,6 +46,7 @@ import type {
   GitHubPullRequestComment,
   GitHubPullRequestCheck,
   VoyageProgress,
+  VoyageBlockerReport,
   VoyageTree,
   MissionWaitInterval,
   VesselConcurrency,
@@ -1411,7 +1412,11 @@ export const updateMission = (id: string, data: Partial<Mission>) => put<Mission
 export const deleteMission = (id: string) => del<void>(`/api/v1/missions/${id}`);
 export const purgeMission = (id: string) => del<void>(`/api/v1/missions/${id}/purge`);
 export const dispatchMission = (data: DispatchRequest) => post<Mission>('/api/v1/missions', data);
-export const restartMission = (id: string) => post<Mission>(`/api/v1/missions/${id}/restart`);
+/** Restart a mission; a stage held over its budget can get a longer budget or a captain (R17-6.4). */
+export const restartMission = (id: string, options?: { stageBudgetMinutes?: number; requestedCaptainId?: string }) =>
+  post<Mission>(`/api/v1/missions/${id}/restart`, options && (options.stageBudgetMinutes != null || options.requestedCaptainId)
+    ? { stageBudgetMinutes: options.stageBudgetMinutes ?? undefined, requestedCaptainId: options.requestedCaptainId || undefined }
+    : undefined);
 export const retryMissionLanding = (id: string) => post<any>(`/api/v1/missions/${id}/retry-landing`, {});
 export const transitionMission = (id: string, data: TransitionRequest) => put<Mission>(`/api/v1/missions/${id}/status`, data);
 export const approveMissionReview = (id: string, options?: { comment?: string; conditional?: boolean }) =>
@@ -1767,6 +1772,8 @@ export const listVoyages = (params?: { pageNumber?: number; pageSize?: number; f
   get<EnumerationResult<Voyage>>(`/api/v1/voyages${buildQuery(params)}`);
 /** The voyage with its mission counts (VoyageProgress); the missions are paged with listMissions({ filters: { voyageId } }). */
 export const getVoyage = (id: string) => get<VoyageProgress>(`/api/v1/voyages/${id}`);
+/** Why the voyage is not finished (R17-6.3): every blocker, the stage holding it longest first. */
+export const getVoyageBlockers = (id: string) => get<VoyageBlockerReport>(`/api/v1/voyages/${encodeURIComponent(id)}/blockers`);
 export const getVoyageTree = (id: string) => get<VoyageTree>(`/api/v1/voyages/${encodeURIComponent(id)}/tree`);
 export const getMissionWaits = (id: string, pageNumber = 1, pageSize = 100) =>
   get<EnumerationResult<MissionWaitInterval>>(`/api/v1/missions/${encodeURIComponent(id)}/waits?pageNumber=${pageNumber}&pageSize=${pageSize}`);
@@ -1783,8 +1790,9 @@ export const getConcurrencyMetrics = (params: { from?: string; to?: string; vess
 /** The voyage with its mission counts, as raw JSON for the status view. */
 export const getVoyageStatus = (id: string) => get<Record<string, unknown>>(`/api/v1/voyages/${encodeURIComponent(id)}`);
 /** One page of voyages with progress; with no status filter, the active voyages (InProgress, then Open). */
-export const enumerateVoyageProgress = (query?: { pageNumber?: number; pageSize?: number; status?: string; order?: string }) =>
-  post<EnumerationResult<VoyageProgress>>('/api/v1/voyages/progress/enumerate', query ?? {});
+/** With includeBlockers each voyage carries its blockers (R17-6.3); pageSize is then at most 100. */
+export const enumerateVoyageProgress = (query?: { pageNumber?: number; pageSize?: number; status?: string; order?: string }, options?: { includeBlockers?: boolean }) =>
+  post<EnumerationResult<VoyageProgress>>(`/api/v1/voyages/progress/enumerate${options?.includeBlockers ? '?includeBlockers=true' : ''}`, query ?? {});
 export const createVoyage = (data: VoyageCreateRequest) => post<Voyage>('/api/v1/voyages', data);
 export const cancelVoyage = (id: string) => del<VoyageCancelResult>(`/api/v1/voyages/${id}`);
 export const purgeVoyage = (id: string) => del<void>(`/api/v1/voyages/${id}/purge`);

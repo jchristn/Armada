@@ -19,5 +19,16 @@ namespace Armada.Server.Mcp
         /// Optional new description/instructions. If null or empty, the original description is preserved.
         /// </summary>
         public string? Description { get; set; }
+
+        /// <summary>
+        /// Optional new stage budget in minutes (1 to 1440) for a stage held over its budget; it must exceed the time the
+        /// stage already ran.
+        /// </summary>
+        public int? StageBudgetMinutes { get; set; }
+
+        /// <summary>
+        /// Optional captain to run the stage; it becomes a strict Captain target.
+        /// </summary>
+        public string? RequestedCaptainId { get; set; }
     }
 }

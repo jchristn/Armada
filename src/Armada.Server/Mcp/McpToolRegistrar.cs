@@ -154,7 +154,7 @@ namespace Armada.Server.Mcp
             McpFleetTools.Register(register, database);
             McpVesselTools.Register(register, database, dockService, vesselService, settings, admiral, blackBoxCapture, blackBoxHooks);
             if (vesselImportService != null) McpVesselImportTools.Register(register, vesselImportService, fleetCategorizationService);
-            McpVoyageTools.Register(register, database, admiral, settings, logging, webSocketHub);
+            McpVoyageTools.Register(register, database, admiral, settings, logging, webSocketHub, missionService);
             McpConcurrencyTools.Register(register, database);
             McpMissionTools.Register(register, database, admiral, settings, git, landingService, missionService, blackBoxCapture, blackBoxHooks);
             McpCaptainTools.Register(register, database, admiral, settings, onStopCaptain, agentLifecycle, captainToolService);

@@ -776,15 +776,16 @@ namespace Armada.Server.WebSocket
                     Mission? rmMission = await _Database.Missions.ReadAsync(rmId).ConfigureAwait(false);
                     if (rmMission == null)
                         return WebSocketCommandError.Create("restart_mission", WebSocketCommandErrorCodeEnum.NotFound, "Mission not found");
-                    else if (rmMission.Status != MissionStatusEnum.Pending && rmMission.Status != MissionStatusEnum.Failed
-                        && rmMission.Status != MissionStatusEnum.Cancelled && rmMission.Status != MissionStatusEnum.LandingFailed)
-                        return WebSocketCommandError.Create("restart_mission", WebSocketCommandErrorCodeEnum.Conflict, "Only Pending, Failed, LandingFailed, or Cancelled missions can be restarted (current: " + rmMission.Status + ")");
+                    else if (!MissionRestartRules.CanRestart(rmMission))
+                        return WebSocketCommandError.Create("restart_mission", WebSocketCommandErrorCodeEnum.Conflict, MissionRestartRules.RestartableText + " (current: " + rmMission.Status + ")");
                     else
                     {
                         if (Missions == null)
                             return WebSocketCommandError.Create("restart_mission", WebSocketCommandErrorCodeEnum.Unavailable, "Mission restart is not available");
                         WebSocketDataCommand<MissionRestartData>? rmData = null;
                         try { rmData = JsonSerializer.Deserialize<WebSocketDataCommand<MissionRestartData>>(rawBody, _JsonOptions); } catch (JsonException) { }
+                        try { await MissionRestartRules.ApplyAsync(_Database, rmMission, rmData?.Data?.StageBudgetMinutes, rmData?.Data?.RequestedCaptainId).ConfigureAwait(false); }
+                        catch (ArgumentException ex) { return WebSocketCommandError.Create("restart_mission", WebSocketCommandErrorCodeEnum.InvalidArgument, ex.Message); }
                         rmMission = await Missions.RestartAsync(rmMission, rmData?.Data?.Title, rmData?.Data?.Description).ConfigureAwait(false);
 
                         Signal rmSignal = new Signal(SignalTypeEnum.Progress, "Mission " + rmId + " restarted");

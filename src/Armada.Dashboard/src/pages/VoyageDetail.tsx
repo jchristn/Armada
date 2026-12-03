@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import {
   getVoyage,
+  getVoyageBlockers,
   getMission,
   purgeVoyage,
   cancelVoyage,
@@ -15,7 +16,10 @@ import {
   listCaptains,
 } from '../api/client';
 import { listAll } from '../api/paging';
-import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook } from '../types/models';
+import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook, VoyageBlockerReport } from '../types/models';
+import VoyageBlockerBanner from '../components/voyages/VoyageBlockerBanner';
+import VoyageBlockerChip from '../components/voyages/VoyageBlockerChip';
+import { blockersByMission } from '../lib/voyageBlockers';
 import BlackBoxPanel from '../components/blackbox/BlackBoxPanel';
 import VoyageMissionTree from '../components/missions/VoyageMissionTree';
 import VoyageAssignmentsCard from '../components/missions/VoyageAssignmentsCard';
@@ -60,6 +64,9 @@ export default function VoyageDetail() {
   const [captains, setCaptains] = useState<Captain[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Why the voyage is not finished (R17-6.4); advisory, so a failed read shows no banner.
+  const [blockers, setBlockers] = useState<VoyageBlockerReport | null>(null);
+  const blockerMap = useMemo(() => blockersByMission(blockers), [blockers]);
 
   // Modals
   const [diffModal, setDiffModal] = useState<{ open: boolean; title: string; rawDiff: string; loading: boolean; error?: string }>({ open: false, title: '', rawDiff: '', loading: false });
@@ -98,6 +105,7 @@ export default function VoyageDetail() {
       setDetail(null);
       setMissions([]);
       setVoyageSnapshots([]);
+      setBlockers(null);
       setError('');
     }
     try {
@@ -106,6 +114,9 @@ export default function VoyageDetail() {
       if (!current()) return;
       setVoyage(parts.voyage);
       setDetail(parts.detail);
+      void Promise.resolve().then(() => getVoyageBlockers(routeId))
+        .then(report => { if (current()) setBlockers(report ?? null); })
+        .catch(() => { if (current()) setBlockers(null); });
       try {
         const page = await listMissions({ pageNumber: missionPage.pageNumber, pageSize: missionPage.pageSize, filters: { voyageId: routeId, order: 'CreatedAscending' } });
         if (!current()) return;
@@ -267,6 +278,8 @@ export default function VoyageDetail() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
         <h2>{voyage.title || voyage.id} <EvaluationBadge isEvaluation={voyage.isEvaluation} /></h2>
       </div>
+
+      <VoyageBlockerBanner report={blockers} captains={captains} onChanged={() => { void loadVoyage(); }} onError={setError} />
 
       {dispatchWarnings && (
         <DispatchWarningsBanner overlapWarnings={dispatchWarnings.overlapWarnings} briefLintWarnings={dispatchWarnings.briefLintWarnings} onDismiss={() => setDispatchWarnings(null)} />
@@ -452,7 +465,7 @@ export default function VoyageDetail() {
               cellTitle: (m) => m.title,
               render: (m) => <><strong className="line-clamp-2">{m.title}</strong>{m.isEvaluation && <EvaluationBadge isEvaluation />}</>,
             },
-            { key: 'status', label: t('Status'), headerTitle: t('Lifecycle state: Pending waits for a captain, InProgress is running, WorkProduced awaits landing, then Complete, Failed or Cancelled.'), cellClassName: 'cell-nowrap', render: (m) => <StatusBadge status={m.status} /> },
+            { key: 'status', label: t('Status'), headerTitle: t('Lifecycle state: Pending waits for a captain, InProgress is running, WorkProduced awaits landing, then Complete, Failed or Cancelled.'), cellClassName: 'cell-nowrap', render: (m) => <><StatusBadge status={m.status} /><VoyageBlockerChip blocker={blockerMap.get(m.id)} /></> },
             {
               key: 'vessel', label: t('Vessel'), headerTitle: t('Repository the mission works in. Click a name to open that vessel.'),
               render: (m) => m.vesselId ? <Link to={`/vessels/${m.vesselId}`} onClick={e => e.stopPropagation()}>{vesselName(m.vesselId)}</Link> : '-',

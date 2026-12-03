@@ -3198,9 +3198,12 @@ status. The caller's tenant and user scope applies before counting, as for `POST
 **Request Body:** [EnumerationQuery](#enumerationquery) (optional; `pageNumber`, `pageSize` 1 to 1000 default 10,
 `status`, `order`, `createdAfter`, `createdBefore`; querystring values override the body)
 
+With the querystring `includeBlockers=true` each voyage carries `Blockers` ([VoyageBlockerReport](#voyageblockerreport),
+1.7.0); the page size is then at most 100 (`400` above).
+
 **Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[VoyageProgress](#voyageprogress)\>
 
-**Error:** `400` - Unknown status or malformed body
+**Error:** `400` - Unknown status, malformed body, or `includeBlockers` with a page size above 100
 
 ---
 
@@ -3297,9 +3300,80 @@ or `POST /api/v1/missions/enumerate` with `VoyageId`; a Pending mission's `Assig
 
 `Voyage.LastBlackBoxEntryId` names the voyage's current [black box](#black-box) entry when it has failed.
 
+With `?includeBlockers=true` the response also carries `Blockers`
+([VoyageBlockerReport](#voyageblockerreport), as `GET /api/v1/voyages/{id}/blockers`).
+
 A voyage stays `InProgress`
 while any of its `WorkProduced` missions still has a merge-queue entry that is `Queued`, `Testing`, or `Passed`; it
 completes once the entry lands (or fails, or is cancelled).
+
+**Error:** `404` - Voyage not found
+
+---
+
+#### GET /api/v1/voyages/{id}/blockers
+
+Why a voyage is not finished (1.7.0). The server computes one blocker per unfinished stage that is not simply running,
+from current state: mission statuses, the assignment blocker a Pending stage would get, open waits, the merge queue,
+stage budgets, and the captains of running stages. It reads; it never acts. The stage holding the voyage longest comes
+first; stages that only wait on another stage come after the stages holding them. A finished voyage (`Complete`,
+`Failed`, `Cancelled`) has none. An open voyage that no stage explains gets one `Unknown` blocker.
+
+| Reason | When |
+|---|---|
+| `WaitingForCapacity` | Pending: every captain busy, a concurrency or slot limit, a branch or slice lock, or the next dispatch pass |
+| `WaitingOnDependency` | Pending behind an earlier stage, its parent, or the voyage's workers |
+| `HeldForReview` | `Review`: waits for a person to approve or deny (`EstimatedClearUtc` is the review deadline when one is set) |
+| `AwaitingLanding` | `WorkProduced` waiting in the merge queue or to land, or `PullRequestOpen` waiting for the merge |
+| `LandingInProgress` | The merge queue is testing or merging the stage's work |
+| `LandingFailed` | `LandingFailed`, or a failed merge queue entry |
+| `BackingOff` | Pending after failed launches (`EstimatedClearUtc` is the next attempt) |
+| `OverBudget` | Held `Blocked` after its time budget with no other captain, or still running past its stage budget (`WarnOnly`) |
+| `PausedForPerson` | `Blocked` or `Failed` for another reason, or a missing or misconfigured vessel |
+| `RecoveryPending` | Running on a captain that is gone, idle, stalled, stopping or quarantined |
+| `NoEligibleCaptain` | Pending with no captain that can take it (none, none matching, login or endpoint unavailable) |
+| `Unknown` | The voyage is open and no stage explains why |
+
+Each blocker suggests actions, each an existing endpoint: `RetryLanding` (`POST .../retry-landing`), `ReleaseHold`
+(`POST .../review/approve`), `ExtendBudget` and `ChooseCaptain` (`POST .../restart` with `StageBudgetMinutes` or
+`RequestedCaptainId`), and `RestartStage` (`POST .../restart`, or `PUT .../status` to `Pending` for a `Blocked` stage).
+
+**Permission:** Authenticated
+
+**Path Parameters:**
+| Parameter | Description |
+|---|---|
+| `id` | Voyage ID (`vyg_` prefix) |
+
+**Response:** `200 OK` - [VoyageBlockerReport](#voyageblockerreport)
+
+```json
+{
+  "VoyageId": "vyg_abc123",
+  "VoyageStatus": "InProgress",
+  "Finished": false,
+  "Summary": "Stage \"Write tests\" is held for review and waits for a person to approve or deny it.",
+  "MainReason": "HeldForReview",
+  "RunningMissions": 1,
+  "Blockers": [
+    {
+      "Reason": "HeldForReview",
+      "MissionId": "msn_abc123",
+      "MissionTitle": "Write tests",
+      "Persona": "TestEngineer",
+      "MissionStatus": "Review",
+      "SinceUtc": "2026-12-03T10:02:00Z",
+      "EstimatedClearUtc": null,
+      "Summary": "Stage \"Write tests\" is held for review and waits for a person to approve or deny it.",
+      "Actions": [ { "Kind": "ReleaseHold", "Method": "POST", "Path": "/api/v1/missions/msn_abc123/review/approve", "Summary": "Approve the review and continue" } ]
+    }
+  ],
+  "BlockerCount": 1,
+  "ComputedUtc": "2026-12-03T10:15:00Z"
+}
+```
+
+The WebSocket event `voyage.blockers_changed` announces a change to the set of blockers.
 
 **Error:** `404` - Voyage not found
 
@@ -3834,7 +3908,7 @@ Skipped entries include the entity ID and the reason (e.g., "Not found" or "Empt
 
 #### POST /api/v1/missions/{id}/restart
 
-Restart a `Failed`, `LandingFailed`, or `Cancelled` mission by resetting it to `Pending` for re-dispatch, or start a `Pending` mission as it is. A restart of a failed or cancelled mission clears captain assignment, branch, PR URL, and timing fields; a `Pending` mission only takes the new title and description, if any. Optionally update the title and description (instructions) before restarting.
+Restart a `Failed`, `LandingFailed`, or `Cancelled` mission by resetting it to `Pending` for re-dispatch, or start a `Pending` mission as it is. A stage held `Blocked` after its time budget (`FailureKind` `MaxRuntimeExceeded`, 1.7.0) can be restarted too: it continues on its branch, optionally with a longer `StageBudgetMinutes` or a `RequestedCaptainId`. A restart of a failed or cancelled mission clears captain assignment, branch, PR URL, and timing fields; a `Pending` mission only takes the new title and description, if any. Optionally update the title and description (instructions) before restarting.
 
 The mission is then dispatched at once under the normal dispatch rules (voyage status, pipeline dependencies, vessel concurrency, requested captain). When a captain is free the response shows it `Assigned` or `InProgress`; when none is, it stays `Pending`, the response is still `200`, and the regular dispatcher picks it up later.
 
@@ -3859,13 +3933,15 @@ A verifier stage (Test Engineer, Linter, Usability Engineer) that failed because
 |---|---|---|---|
 | `Title` | string | No | New mission title. Omit to keep the original. |
 | `Description` | string | No | New mission description/instructions. Omit to keep the original. |
+| `StageBudgetMinutes` | int | No | New stage budget, 1 to 1440, above the time the stage already ran (1.7.0). Clears the stage's reroute exclusions. |
+| `RequestedCaptainId` | string | No | Captain to run the stage; it becomes a strict Captain target and clears the stage's reroute exclusions (1.7.0). |
 
 **Response:** `200 OK` - [Mission](#mission) (with `Status` `Pending`, `Assigned`, or `InProgress`)
 
 **Errors:**
-- `400` - Request body is not a valid restart request
+- `400` - Request body is not a valid restart request, the budget is out of range or not above the time already run, or the captain does not exist in the mission's tenant
 - `404` - Mission not found
-- `409` - Mission is not in `Pending`, `Failed`, `LandingFailed`, or `Cancelled` status
+- `409` - Mission is not `Pending`, `Failed`, `LandingFailed`, `Cancelled`, or a stage held over its time budget
 
 ---
 
@@ -13343,6 +13419,39 @@ of its missions (missions are never embedded).
 | `MissionCountsByStatus` | object | Count per mission status (only statuses with missions; at most one entry per status) |
 | `VesselId` | string | Vessel of the earliest mission, or null |
 | `VesselCount` | int | Distinct vessels the missions target |
+| `Blockers` | [VoyageBlockerReport](#voyageblockerreport) | Only with `includeBlockers=true` (1.7.0); otherwise absent |
+
+#### VoyageBlockerReport
+
+Returned by `GET /api/v1/voyages/{id}/blockers` (1.7.0).
+
+| Field | Type | Description |
+|---|---|---|
+| `VoyageId` | string | Voyage ID |
+| `VoyageStatus` | string | Voyage status |
+| `Finished` | bool | True for a `Complete`, `Failed` or `Cancelled` voyage; it then has no blockers |
+| `Summary` | string | The main blocker's sentence, or what the voyage is doing when nothing blocks it (English) |
+| `MainReason` | string | The first blocker's reason, or null |
+| `RunningMissions` | int | Stages running now that are not blocked |
+| `Blockers` | array | [VoyageBlocker](#voyageblocker), the one holding the voyage longest first (at most 256) |
+| `BlockerCount` | int | Total blockers |
+| `ComputedUtc` | datetime | When it was computed |
+
+#### VoyageBlocker
+
+| Field | Type | Description |
+|---|---|---|
+| `Reason` | string | `WaitingForCapacity`, `WaitingOnDependency`, `HeldForReview`, `AwaitingLanding`, `LandingInProgress`, `LandingFailed`, `BackingOff`, `OverBudget`, `PausedForPerson`, `RecoveryPending`, `NoEligibleCaptain` or `Unknown` |
+| `MissionId` | string | The stage, or null for a voyage-wide blocker |
+| `MissionTitle` | string | The stage's title |
+| `Persona` | string | The stage's persona |
+| `MissionStatus` | string | The stage's status |
+| `DetailCode` | string | The finer reason: the assignment blocker reason (for example `NoIdleCaptain`), the merge entry status, the failure kind, or the captain state |
+| `CaptainId` | string | The captain involved, or null |
+| `SinceUtc` | datetime | Since when the stage has been held for this reason (best known start) |
+| `EstimatedClearUtc` | datetime | When it is expected to clear, when computable (a backoff, a quota reset, a review deadline); otherwise null |
+| `Summary` | string | One sentence (English) |
+| `Actions` | array | Suggested actions (at most 5): `Kind` (`RetryLanding`, `ReleaseHold`, `ExtendBudget`, `ChooseCaptain`, `RestartStage`), `Method`, `Path`, `Summary` |
 
 ---
 
@@ -13934,6 +14043,7 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 463 | GET | `/api/v1/model-endpoints/{id}/first-response` | Observed first response of a model endpoint | Authenticated |
 | 464 | GET | `/api/v1/captains/{id}/stage-speed` | Observed stage speed of a captain | Authenticated |
 | 465 | GET | `/api/v1/stage-speed` | Observed stage speed of every captain | Authenticated |
+| 466 | GET | `/api/v1/voyages/{id}/blockers` | Why a voyage is not finished | Authenticated |
 
 ---
 

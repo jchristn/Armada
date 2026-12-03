@@ -18,6 +18,7 @@ const LOGIN_TOOLTIP = {
   signedOut: loginKey('This runtime login is signed out. Sign in again on its host, then choose Verify on the login (Captains, Logins).'),
 };
 import { captainLook, elapsed, humanize, inboxLook, mergeLook, missionLook, StatusLook, voyageLook } from './presentation';
+import { BLOCKER_REASON_LABEL } from '@dashboard/lib/voyageBlockers';
 
 /** View ids (package.json contributes.views.armada). */
 export const OPS_VIEW_IDS = {
@@ -346,6 +347,16 @@ export function missionItem(mission: MissionSummary, idPrefix: string, store: Op
   return item;
 }
 
+/** Why the voyage is not finished (R17-6.5): the main blocker's sentence and how many others there are. */
+export function voyageBlockerLines(progress: VoyageProgress): string[] {
+  const report = progress.blockers;
+  if (!report || report.finished || report.blockers.length === 0) return [];
+  const main = report.blockers[0];
+  const lines = [`**${escapeMd(BLOCKER_REASON_LABEL[main.reason] ?? 'Unknown')}:** ${escapeMd(main.summary)}`];
+  if (report.blockerCount > 1) lines.push(`${report.blockerCount - 1} more blocker${report.blockerCount === 2 ? '' : 's'} (\`armada voyage why ${progress.voyage.id}\`)`);
+  return lines;
+}
+
 function voyageItem(progress: VoyageProgress, idPrefix: string, now: Date): vscode.TreeItem {
   const voyage = progress.voyage;
   const item = new vscode.TreeItem(voyage.title || voyage.id, vscode.TreeItemCollapsibleState.Collapsed);
@@ -357,6 +368,7 @@ function voyageItem(progress: VoyageProgress, idPrefix: string, now: Date): vsco
     `$(${voyageLook(voyage.status).icon}) **${escapeMd(voyage.title)}**`,
     `${humanize(voyage.status)} · ${code(voyage.id)}`,
     `${progress.completedMissions} complete, ${progress.inProgressMissions} in progress, ${progress.failedMissions} failed, ${progress.totalMissions} total`,
+    ...voyageBlockerLines(progress),
   ]);
   item.contextValue = `armadaVoyage armadaVoyage.${voyage.status}`;
   item.command = { command: OPEN_VOYAGE_COMMAND, title: 'Open Voyage', arguments: [voyage.id] };

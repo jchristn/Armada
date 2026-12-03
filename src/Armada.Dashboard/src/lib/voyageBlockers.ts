@@ -1,0 +1,55 @@
+import type { VoyageBlocker, VoyageBlockerActionKind, VoyageBlockerReason, VoyageBlockerReport } from '../types/models';
+
+/** English labels (translation keys) per blocker reason; the TUI uses the same strings. */
+export const BLOCKER_REASON_LABEL: Record<VoyageBlockerReason, string> = {
+  WaitingForCapacity: 'Waiting for capacity',
+  WaitingOnDependency: 'Waiting on another stage',
+  HeldForReview: 'Held for review',
+  AwaitingLanding: 'Awaiting landing',
+  LandingInProgress: 'Landing in progress',
+  LandingFailed: 'Landing failed',
+  BackingOff: 'Backing off',
+  OverBudget: 'Over budget',
+  PausedForPerson: 'Needs a person',
+  RecoveryPending: 'Recovery pending',
+  NoEligibleCaptain: 'No eligible captain',
+  Unknown: 'Unknown',
+};
+
+/** English labels (translation keys) per suggested action. */
+export const BLOCKER_ACTION_LABEL: Record<VoyageBlockerActionKind, string> = {
+  RetryLanding: 'Retry landing',
+  ReleaseHold: 'Release hold',
+  ExtendBudget: 'Extend budget',
+  ChooseCaptain: 'Choose captain',
+  RestartStage: 'Restart stage',
+};
+
+/** Reasons that wait for a person rather than clearing by themselves. */
+export function blockerNeedsPerson(reason: VoyageBlockerReason): boolean {
+  return reason === 'LandingFailed' || reason === 'OverBudget' || reason === 'PausedForPerson'
+    || reason === 'NoEligibleCaptain' || reason === 'HeldForReview';
+}
+
+/** The tag class for a reason chip. */
+export function blockerTagClass(reason: VoyageBlockerReason): string {
+  if (reason === 'LandingFailed' || reason === 'NoEligibleCaptain' || reason === 'PausedForPerson' || reason === 'OverBudget') return 'tag failed';
+  if (reason === 'HeldForReview' || reason === 'BackingOff' || reason === 'RecoveryPending') return 'tag review';
+  if (reason === 'LandingInProgress') return 'tag working';
+  return 'tag pending';
+}
+
+/** Each stage's blocker by mission ID. */
+export function blockersByMission(report: VoyageBlockerReport | null | undefined): Map<string, VoyageBlocker> {
+  const map = new Map<string, VoyageBlocker>();
+  for (const b of report?.blockers ?? []) if (b.missionId) map.set(b.missionId, b);
+  return map;
+}
+
+/** A stage budget the person may enter: whole minutes from 1 to 1440 above the time already run. */
+export function parseBudgetMinutes(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value >= 1 && value <= 1440 ? value : null;
+}

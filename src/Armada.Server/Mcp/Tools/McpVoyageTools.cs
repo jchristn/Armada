@@ -37,11 +37,12 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="settings">Optional settings for log/diff cleanup during purge.</param>
         /// <param name="logging">Optional logging module for playbook validation; a default module is used when null.</param>
         /// <param name="webSocketHub">Optional WebSocket hub. When set, cancellation broadcasts the updated voyage and each cancelled mission.</param>
-        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IAdmiralService admiral, ArmadaSettings? settings = null, LoggingModule? logging = null, ArmadaWebSocketHub? webSocketHub = null)
+        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IAdmiralService admiral, ArmadaSettings? settings = null, LoggingModule? logging = null, ArmadaWebSocketHub? webSocketHub = null, IMissionService? missionService = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (admiral == null) throw new ArgumentNullException(nameof(admiral));
+            VoyageBlockerExplainer blockers = new VoyageBlockerExplainer(database, missionService);
 
             register(
                 "dispatch",
@@ -163,7 +164,8 @@ namespace Armada.Server.Mcp.Tools
                     properties = new
                     {
                         voyageId = new { type = "string", description = "Voyage ID (vyg_ prefix)" },
-                        summary = new { type = "boolean", description = "Return a trimmed voyage (id, title, description, status, timestamps, approval options, evaluation flag, LastBlackBoxEntryId) with the counts (default true). Set false for the full voyage object with the counts." }
+                        summary = new { type = "boolean", description = "Return a trimmed voyage (id, title, description, status, timestamps, approval options, evaluation flag, LastBlackBoxEntryId) with the counts (default true). Set false for the full voyage object with the counts." },
+                        includeBlockers = new { type = "boolean", description = "Add Blockers (VoyageBlockerReport): why the voyage is not finished, as get_voyage_blockers (default false)." }
                     },
                     required = new[] { "voyageId" }
                 },
@@ -178,8 +180,19 @@ namespace Armada.Server.Mcp.Tools
                     if (voyage == null) return (object)McpToolError.NotFound("Voyage not found");
 
                     VoyageProgress progress = await VoyageProgressReader.ReadAsync(database, voyage).ConfigureAwait(false);
+                    VoyageBlockerReport? report = request.IncludeBlockers == true ? await blockers.ExplainAsync(voyage).ConfigureAwait(false) : null;
                     if (request.Summary != false)
                     {
+                        if (report != null)
+                        {
+                            return (object)new
+                            {
+                                Voyage = new { voyage.Id, voyage.Title, voyage.Description, voyage.Status, voyage.CreatedUtc, voyage.LastUpdateUtc, voyage.ApprovalOptions, voyage.IsEvaluation, voyage.LastBlackBoxEntryId },
+                                TotalMissions = progress.TotalMissions,
+                                MissionCountsByStatus = progress.MissionCountsByStatus,
+                                Blockers = report
+                            };
+                        }
                         return (object)new
                         {
                             Voyage = new { voyage.Id, voyage.Title, voyage.Description, voyage.Status, voyage.CreatedUtc, voyage.LastUpdateUtc, voyage.ApprovalOptions, voyage.IsEvaluation, voyage.LastBlackBoxEntryId },
@@ -188,7 +201,29 @@ namespace Armada.Server.Mcp.Tools
                         };
                     }
 
+                    if (report != null) return (object)new { Voyage = voyage, TotalMissions = progress.TotalMissions, MissionCountsByStatus = progress.MissionCountsByStatus, Blockers = report };
                     return (object)new { Voyage = voyage, TotalMissions = progress.TotalMissions, MissionCountsByStatus = progress.MissionCountsByStatus };
+                });
+
+            register(
+                "get_voyage_blockers",
+                "Why a voyage is not finished (VoyageBlockerReport, R17-6.3): one blocker per unfinished stage that is not simply running, with its Reason (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), MissionId, SinceUtc, EstimatedClearUtc when computable, Summary (one sentence) and Actions (each an existing mission endpoint: retry landing, approve the review, restart with a longer budget or a chosen captain). The stage holding the voyage longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        voyageId = new { type = "string", description = "Voyage ID (vyg_ prefix)" }
+                    },
+                    required = new[] { "voyageId" }
+                },
+                async (args) =>
+                {
+                    AuthContext caller = McpToolHelpers.ResolveCallerContext();
+                    VoyageStatusArgs request = JsonSerializer.Deserialize<VoyageStatusArgs>(args!.Value, _JsonOptions)!;
+                    Voyage? voyage = await McpCallerScope.ReadVoyageAsync(database, caller, request.VoyageId).ConfigureAwait(false);
+                    if (voyage == null) return (object)McpToolError.NotFound("Voyage not found");
+                    return (object)await blockers.ExplainAsync(voyage).ConfigureAwait(false);
                 });
 
             register(
@@ -202,7 +237,8 @@ namespace Armada.Server.Mcp.Tools
                         pageNumber = new { type = "integer", description = "Page number (1-based, default 1)" },
                         pageSize = new { type = "integer", description = "Page size (1 to 1000, default 10; out-of-range values are normalized)" },
                         status = new { type = "string", description = "Optional voyage status: Building, Open, InProgress, Complete, Failed, or Cancelled" },
-                        order = new { type = "string", description = "CreatedDescending (default) or CreatedAscending" }
+                        order = new { type = "string", description = "CreatedDescending (default) or CreatedAscending" },
+                        includeBlockers = new { type = "boolean", description = "Add each voyage's Blockers (VoyageBlockerReport); pageSize is then at most 100 (default false)." }
                     }
                 },
                 async (args) =>
@@ -221,9 +257,14 @@ namespace Armada.Server.Mcp.Tools
                         query.Order = order;
                     }
 
+                    if (request.IncludeBlockers == true && query.PageSize > 100)
+                        return (object)McpToolError.InvalidArgument("includeBlockers explains at most 100 voyages per page; lower pageSize.");
                     try
                     {
-                        return (object)await VoyageProgressReader.EnumerateAsync(database, caller, query).ConfigureAwait(false);
+                        EnumerationResult<VoyageProgress> page = await VoyageProgressReader.EnumerateAsync(database, caller, query).ConfigureAwait(false);
+                        if (request.IncludeBlockers == true)
+                            foreach (VoyageProgress progress in page.Objects) progress.Blockers = await blockers.ExplainAsync(progress.Voyage).ConfigureAwait(false);
+                        return (object)page;
                     }
                     catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                     {

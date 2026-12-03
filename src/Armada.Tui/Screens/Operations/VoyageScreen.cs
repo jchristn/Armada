@@ -99,6 +99,11 @@ namespace Armada.Tui.Screens.Operations
         /// </summary>
         public VoyageTree? MissionTree { get; private set; } = null;
 
+        /// <summary>
+        /// Why the voyage is not finished (R17-6.5), or null until loaded.
+        /// </summary>
+        public VoyageBlockerReport? Blockers { get; private set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -203,6 +208,7 @@ namespace Armada.Tui.Screens.Operations
 
             SubscribeCoalesced("voyage.changed", Load);
             SubscribeCoalesced("mission.changed", Load);
+            SubscribeCoalesced("voyage.blockers_changed", LoadBlockers);
             Load();
         }
 
@@ -256,12 +262,26 @@ namespace Armada.Tui.Screens.Operations
                 Status = Voyage.Status.ToString();
                 SubtitleText = Tr("Voyages") + " / " + Heading;
                 Overview.Invalidate();
+                LoadBlockers();
                 if (_CascadeLoaded) LoadCascade();
                 if (_TreeLoaded) LoadTree();
             }, null, ex =>
             {
                 if (initial) LoadError = Tr("Failed to load voyage: {{message}}", LocalizationArgs.Of("message", ex.Message));
             });
+        }
+
+        /// <summary>
+        /// Load (or reload) why the voyage is not finished into the Overview tab (R17-6.5). Advisory: a failed read keeps
+        /// the last report.
+        /// </summary>
+        public void LoadBlockers()
+        {
+            Call((c, t) => c.Voyages.GetBlockersAsync(VoyageId, t), r =>
+            {
+                Blockers = r;
+                Overview.Invalidate();
+            }, null, ex => { });
         }
 
         /// <summary>
@@ -475,6 +495,37 @@ namespace Armada.Tui.Screens.Operations
             }, "Retry");
         }
 
+        private void AddBlockers(OpsDocument doc, DateTime now)
+        {
+            VoyageBlockerReport? report = Blockers;
+            if (report == null || report.Finished) return;
+            doc.Section("Why it is not finished");
+            if (report.Blockers.Count == 0)
+            {
+                doc.Text(Tr("Nothing blocks this voyage: {{count}} stages running.", LocalizationArgs.Of("count", report.RunningMissions)), doc.Theme.Success);
+                return;
+            }
+            foreach (VoyageBlocker b in report.Blockers.Take(8))
+            {
+                CellStyle style = VoyageBlockerText.NeedsPerson(b.Reason) ? doc.Theme.Warning : doc.Theme.Accent;
+                string stage = String.IsNullOrEmpty(b.MissionTitle) ? "" : "  " + b.MissionTitle;
+                doc.Add(StyledText.From(Tr(VoyageBlockerText.Label(b.Reason)), style).Append(StyledText.From(stage + "  " + Tr("since {{time}}", LocalizationArgs.Of("time", RelativeAge(now - b.SinceUtc))), doc.Theme.Muted)));
+                doc.Text("    " + b.Summary, doc.Theme.Muted);
+                if (b.Actions.Count > 0)
+                    doc.Text("    " + Tr("Suggested") + ": " + String.Join(", ", b.Actions.Select(a => Tr(VoyageBlockerText.ActionLabel(a.Kind)))), doc.Theme.Muted);
+            }
+            if (report.BlockerCount > 8)
+                doc.Text(Tr("{{count}} more blockers", LocalizationArgs.Of("count", report.BlockerCount - 8)), doc.Theme.Muted);
+        }
+
+        private static string RelativeAge(TimeSpan age)
+        {
+            if (age.TotalMinutes < 1) return Math.Max(0, (int)age.TotalSeconds) + " s";
+            if (age.TotalHours < 1) return (int)age.TotalMinutes + " min";
+            if (age.TotalDays < 1) return age.TotalHours.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " h";
+            return age.TotalDays.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " d";
+        }
+
         private OpsDocument BuildOverview(OpsDocument doc)
         {
             Voyage? v = Voyage;
@@ -482,6 +533,7 @@ namespace Armada.Tui.Screens.Operations
             DateTime now = Context.Clock.UtcNow;
             doc.Section("Status");
             doc.Add(StyledText.From(StatusBadge.Label(v.Status), StatusBadge.Style(v.Status, doc.Theme)));
+            AddBlockers(doc, now);
             doc.Section("Details");
             doc.Field("ID", v.Id);
             doc.Field("Description", v.Description);

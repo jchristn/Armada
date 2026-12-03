@@ -111,6 +111,7 @@ namespace Armada.Core.Authorization
             Add("vessel_health", "VesselHealth", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("list_vessel_dependencies", "VesselHealth", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("voyage_status", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("get_voyage_blockers", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("voyage_tree", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("vessel_concurrency", "Vessel", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("list_voyage_progress", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

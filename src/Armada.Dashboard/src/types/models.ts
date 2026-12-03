@@ -884,6 +884,63 @@ export interface VoyageProgress {
   vesselId: string | null;
   /** Distinct vessels the voyage's missions target. */
   vesselCount: number;
+  /** Why the voyage is not finished; present only when asked for (includeBlockers). */
+  blockers?: VoyageBlockerReport;
+}
+
+/** Why a stage keeps its voyage from finishing (R17-6.1). */
+export type VoyageBlockerReason =
+  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
+  | 'BackingOff' | 'OverBudget' | 'PausedForPerson' | 'RecoveryPending' | 'NoEligibleCaptain' | 'Unknown';
+
+/** A suggested action for a voyage blocker; each names an existing mission endpoint. */
+export type VoyageBlockerActionKind = 'RetryLanding' | 'ReleaseHold' | 'ExtendBudget' | 'ChooseCaptain' | 'RestartStage';
+
+export interface VoyageBlockerAction {
+  kind: VoyageBlockerActionKind;
+  method: string;
+  path: string;
+  summary: string;
+}
+
+/** One reason a voyage is not finished (GET /api/v1/voyages/{id}/blockers). */
+export interface VoyageBlocker {
+  reason: VoyageBlockerReason;
+  missionId: string | null;
+  missionTitle: string | null;
+  persona: string | null;
+  missionStatus: string | null;
+  detailCode: string | null;
+  captainId: string | null;
+  sinceUtc: string;
+  estimatedClearUtc: string | null;
+  /** One sentence in English. */
+  summary: string;
+  actions: VoyageBlockerAction[];
+}
+
+/** Why a voyage is not finished: the stage holding it longest first; a finished voyage has none. */
+export interface VoyageBlockerReport {
+  voyageId: string;
+  voyageStatus: string;
+  finished: boolean;
+  summary: string;
+  mainReason: VoyageBlockerReason | null;
+  runningMissions: number;
+  blockers: VoyageBlocker[];
+  blockerCount: number;
+  computedUtc: string;
+}
+
+/** voyage.blockers_changed payload. */
+export interface VoyageBlockersChange {
+  voyageId: string;
+  finished: boolean;
+  mainReason: VoyageBlockerReason | null;
+  mainMissionId: string | null;
+  blockerCount: number;
+  summary: string;
+  computedUtc: string;
 }
 
 /** DELETE /api/v1/voyages/{id}: the cancelled voyage with counts. */

@@ -237,6 +237,22 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>restartMission</c> with options: POST `/api/v1/missions/${id}/restart` with a body. A stage held over
+        /// its time budget can get a longer budget or a captain (R17-6.4).
+        /// </summary>
+        /// <param name="id">Mission identifier.</param>
+        /// <param name="options">Restart options.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The restarted mission.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when options is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        public Task<Mission?> RestartAsync(string id, MissionRestartOptions options, CancellationToken token = default)
+        {
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            return _Transport.PostAsync<Mission>($"/api/v1/missions/{ArmadaQueryString.Escape(id)}/restart", options, null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>retryMissionLanding</c>: POST `/api/v1/missions/${id}/retry-landing`.
         /// </summary>
         /// <param name="id">id.</param>

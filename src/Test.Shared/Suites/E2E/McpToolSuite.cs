@@ -44,6 +44,41 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
+            cases.Add(CaseAsync("voyage_blockers_rest_and_mcp", "A voyage's blockers read the same through REST, MCP and includeBlockers; an unknown voyage is 404 and a page over 100 with includeBlockers is refused (R17-6.3)", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
+                mcp.DefaultRequestHeaders.Add("X-Api-Key", fx.ApiKey);
+                string session = await InitMcpSessionAsync(mcp).ConfigureAwait(false);
+                Voyage voyage = JsonHelper.Deserialize<Voyage>(GetToolResultText(await CallToolAsync(mcp, session, "dispatch", new { title = "Blockers bare voyage" }).ConfigureAwait(false)));
+
+                using HttpResponseMessage rest = await fx.AuthClient.GetAsync("/api/v1/voyages/" + voyage.Id + "/blockers").ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.OK, rest.StatusCode);
+                VoyageBlockerReport restReport = JsonHelper.Deserialize<VoyageBlockerReport>(await rest.Content.ReadAsStringAsync().ConfigureAwait(false));
+                AssertEqual(voyage.Id, restReport.VoyageId);
+                AssertEqual(VoyageBlockerReasonEnum.Unknown, restReport.MainReason, "a voyage with no stages is the tested last resort");
+
+                VoyageBlockerReport mcpReport = JsonHelper.Deserialize<VoyageBlockerReport>(GetToolResultText(await CallToolAsync(mcp, session, "get_voyage_blockers", new { voyageId = voyage.Id }).ConfigureAwait(false)));
+                AssertEqual(restReport.MainReason, mcpReport.MainReason, "MCP reads the same report");
+                AssertEqual(restReport.Summary, mcpReport.Summary);
+                AssertContains("NotFound", GetToolResultText(await CallToolAsync(mcp, session, "get_voyage_blockers", new { voyageId = "vyg_missing" }).ConfigureAwait(false)));
+
+                using HttpResponseMessage withBlockers = await fx.AuthClient.GetAsync("/api/v1/voyages/" + voyage.Id + "?includeBlockers=true").ConfigureAwait(false);
+                AssertEqual(VoyageBlockerReasonEnum.Unknown, JsonHelper.Deserialize<VoyageProgress>(await withBlockers.Content.ReadAsStringAsync().ConfigureAwait(false)).Blockers?.MainReason, "includeBlockers on get");
+                using HttpResponseMessage plain = await fx.AuthClient.GetAsync("/api/v1/voyages/" + voyage.Id).ConfigureAwait(false);
+                AssertFalse((await plain.Content.ReadAsStringAsync().ConfigureAwait(false)).Contains("\"blockers\"", StringComparison.OrdinalIgnoreCase), "no Blockers unless asked");
+                JsonElement status = await CallToolAsync(mcp, session, "voyage_status", new { voyageId = voyage.Id, includeBlockers = true }).ConfigureAwait(false);
+                AssertContains("\"MainReason\"", GetToolResultText(status));
+
+                using HttpResponseMessage missing = await fx.AuthClient.GetAsync("/api/v1/voyages/vyg_missing/blockers").ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.NotFound, missing.StatusCode);
+                using HttpResponseMessage tooMany = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate?includeBlockers=true", JsonHelper.ToJsonContent(new { pageSize = 101 })).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.BadRequest, tooMany.StatusCode);
+                using HttpResponseMessage page = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate?includeBlockers=true", JsonHelper.ToJsonContent(new { pageSize = 100, status = "Open" })).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.OK, page.StatusCode);
+                AssertContains("InvalidArgument", GetToolResultText(await CallToolAsync(mcp, session, "list_voyage_progress", new { pageSize = 500, includeBlockers = true }).ConfigureAwait(false)));
+            }));
+
             cases.Add(CaseAsync("dispatch_approval_snapshot_and_authorization", "MCP dispatch retains timed approvals and REST forbids unattended approval for regular users", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
@@ -237,6 +272,7 @@ namespace Test.Shared.Suites.E2E
                     "delete_vessel",
                     "dispatch",
                     "voyage_status",
+                    "get_voyage_blockers",
                     "cancel_voyage",
                     "purge_voyage",
                     "mission_status",

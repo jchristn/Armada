@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Client
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -201,6 +202,10 @@ namespace Test.Shared.Suites.Client
                 VoyageProgress? progress = await c.Voyages.GetDetailAsync(voyage.Id);
                 AssertEqual(1, progress?.TotalMissions, "the detail counts the voyage's missions");
                 AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => (await VoyageMissionsAsync(c, voyage.Id)).Any(m => m.Status == MissionStatusEnum.Complete), LiveTimeoutMs), "voyage mission landed");
+                VoyageBlockerReport? blockers = await c.Voyages.GetBlockersAsync(voyage.Id);
+                AssertEqual(voyage.Id, blockers?.VoyageId, "voyage blockers");
+                AssertTrue(blockers!.Finished || blockers.Blockers.All(b => b.MissionId == null || b.Reason != VoyageBlockerReasonEnum.WaitingOnDependency), "a one-stage voyage waits on no other stage");
+                await ClientContract.ExpectErrorAsync(() => c.Voyages.GetBlockersAsync("vyg_missing"), "unknown voyage blockers", 404, 404);
                 ArmadaRawJson? statusJson = await c.Voyages.GetStatusAsync(voyage.Id);
                 AssertNotNull(statusJson, "status JSON");
                 VoyageProgress statusDetail = JsonHelper.Deserialize<VoyageProgress>(statusJson!.Json);
@@ -244,6 +249,11 @@ namespace Test.Shared.Suites.Client
                 FirstResponseObservation? captainFirst = await c.Captains.GetFirstResponseAsync(captain.Id);
                 AssertEqual(captain.Id, captainFirst?.SubjectId, "captain first response");
                 AssertEqual(0, captainFirst!.Samples, "a new captain has no samples");
+                CaptainStageSpeed? speed = await c.Captains.GetStageSpeedAsync(captain.Id);
+                AssertEqual(captain.Id, speed?.CaptainId, "captain stage speed");
+                AssertEqual(0, speed!.Personas.Count, "a new captain has no stage speed");
+                StageSpeedReport? speedReport = await c.Captains.GetStageSpeedReportAsync();
+                AssertEqual(StageSpeedService.MinimumSamples, speedReport?.MinimumSamples, "stage speed report");
                 CaptainToolAccessResult? toolPage = await c.Captains.EnumerateToolsAsync(captain.Id, 2, 1, CaptainToolSourceKindEnum.McpServer);
                 AssertNotNull(toolPage, "paged tools");
                 AssertEqual(2, toolPage!.Tools.PageNumber, "tools page number");

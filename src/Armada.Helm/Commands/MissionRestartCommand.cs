@@ -29,10 +29,9 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            if (mission.Status != MissionStatusEnum.Pending && mission.Status != MissionStatusEnum.Failed
-                && mission.Status != MissionStatusEnum.Cancelled && mission.Status != MissionStatusEnum.LandingFailed)
+            if (!MissionRestartRules.CanRestart(mission))
             {
-                AnsiConsole.MarkupLine($"[gold1]Mission is {mission.Status}.[/] Only Pending, Failed, LandingFailed, or Cancelled missions can be restarted.");
+                AnsiConsole.MarkupLine($"[gold1]Mission is {mission.Status}.[/] {Markup.Escape(MissionRestartRules.RestartableText)}.");
                 return 1;
             }
 
@@ -43,6 +42,10 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine($"[dodgerblue1]Title:[/]    {Markup.Escape(title)}");
             if (title != mission.Title)
                 AnsiConsole.MarkupLine($"[dim]  (was: {Markup.Escape(mission.Title)})[/]");
+            if (settings.StageBudgetMinutes.HasValue)
+                AnsiConsole.MarkupLine($"[dodgerblue1]Budget:[/]   {settings.StageBudgetMinutes.Value} min");
+            if (!String.IsNullOrWhiteSpace(settings.Captain))
+                AnsiConsole.MarkupLine($"[dodgerblue1]Captain:[/]  {Markup.Escape(settings.Captain!)}");
 
             if (!AnsiConsole.Confirm("Restart this mission?"))
             {
@@ -53,7 +56,9 @@ namespace Armada.Helm.Commands
             Mission? restarted = await PostAsync<Mission>($"/api/v1/missions/{missionId}/restart", new
             {
                 Title = settings.Title,
-                Description = settings.Description
+                Description = settings.Description,
+                StageBudgetMinutes = settings.StageBudgetMinutes,
+                RequestedCaptainId = settings.Captain
             }).ConfigureAwait(false);
 
             if (restarted != null)

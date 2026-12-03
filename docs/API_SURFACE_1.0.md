@@ -27,12 +27,12 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 571 | 15 |
-| MCP tools | 299 | 8 |
+| REST routes | 572 | 15 |
+| MCP tools | 300 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 89 | 0 |
-| CLI commands | 130 | 0 |
+| CLI commands | 131 | 0 |
 | Settings keys | 409 | 12 |
 
 ## REST API
@@ -584,6 +584,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/voyages/{id}/blackbox` | Authenticated |  | 200 `BlackBoxEntry`, 404 `ApiErrorResponse`, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Authenticated |  | 200 `string`, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
 | GET | `/api/v1/voyages/{id}/blackbox/cascade` | Authenticated |  | 200 `BlackBoxCascadeGraph`, 404 |  |
+| GET | `/api/v1/voyages/{id}/blockers` | Authenticated |  | 200 `VoyageBlockerReport`, 404 |  |
 | DELETE | `/api/v1/voyages/{id}/purge` | TenantAdmin |  | 200 `Object`, 404, 409 `Object` |  |
 | GET | `/api/v1/voyages/{id}/tree` | Authenticated |  | 200 `VoyageTree`, 404 |  |
 | GET | `/api/v1/whoami` | Authenticated |  |  |  |
@@ -782,6 +783,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `get_vessel` | Authenticated | `vesselId*: string` |  |
 | `get_vessel_blackbox_doctor` | Authenticated | `pageNumber: integer`, `pageSize: integer`, `vesselId*: string`, `windowDays: integer` |  |
 | `get_voyage_blackbox_cascade` | Authenticated | `voyageId*: string` |  |
+| `get_voyage_blockers` | Authenticated | `voyageId*: string` |  |
 | `get_workflow_profile` | Authenticated | `id*: string` |  |
 | `health_check_model_endpoints` | Authenticated |  |  |
 | `ignore_model_alert` | Authenticated | `days: integer`, `id*: string` |  |
@@ -821,7 +823,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `list_stage_outcomes` | Authenticated | `captainId: string`, `causeSource: string`, `disposition: string`, `fromUtc: string`, `isEvaluation: boolean`, `missionId: string`, `model: string`, `pageNumber: integer`, `pageSize: integer`, `persona: string`, `suspectedCause: string`, `tenantId: string`, `toUtc: string`, `vesselId: string`, `voyageId: string` |  |
 | `list_vessel_dependencies` | Authenticated | `pageNumber: integer`, `pageSize: integer`, `vesselId*: string` |  |
 | `list_vessel_reservations` | Authenticated | `pageNumber: integer`, `pageSize: integer`, `vesselId*: string` |  |
-| `list_voyage_progress` | Authenticated | `order: string`, `pageNumber: integer`, `pageSize: integer`, `status: string` |  |
+| `list_voyage_progress` | Authenticated | `includeBlockers: boolean`, `order: string`, `pageNumber: integer`, `pageSize: integer`, `status: string` |  |
 | `mark_ask_thread_read` | Authenticated | `threadId*: string` |  |
 | `mission_status` | Authenticated | `includeWaits: boolean`, `missionId*: string` |  |
 | `open_runtime_login_terminal` | TenantAdmin | `loginId*: string` |  |
@@ -853,7 +855,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `reset_prompt_template` | Authenticated | `name*: string` |  |
 | `resolve_blackbox` | Authenticated | `entryId: string`, `link: string`, `missionId: string`, `note: string`, `resolution*: string`, `voyageId: string` |  |
 | `resolve_workflow_profile` | Authenticated | `vesselId*: string`, `workflowProfileId: string` |  |
-| `restart_mission` | TenantAdmin | `description: string`, `missionId*: string`, `title: string` |  |
+| `restart_mission` | TenantAdmin | `description: string`, `missionId*: string`, `requestedCaptainId: string`, `stageBudgetMinutes: integer`, `title: string` |  |
 | `restore` | AdminOnly | `filePath*: string` |  |
 | `retry_check_run` | TenantAdmin | `checkRunId*: string` |  |
 | `retry_landing` | TenantAdmin | `missionId*: string` |  |
@@ -916,7 +918,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `verify_runtime_login` | TenantAdmin | `loginId*: string` |  |
 | `vessel_concurrency` | Authenticated | `vesselId*: string` |  |
 | `vessel_health` | Authenticated | `vesselId*: string` |  |
-| `voyage_status` | Authenticated | `summary: boolean`, `voyageId*: string` |  |
+| `voyage_status` | Authenticated | `includeBlockers: boolean`, `summary: boolean`, `voyageId*: string` |  |
 | `voyage_tree` | Authenticated | `voyageId*: string` |  |
 | `write_battery_pack_file` | AdminOnly | `content*: string`, `packId*: string`, `path*: string` |  |
 
@@ -1112,7 +1114,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada mission failure` | `<id>*` | `--brief`, `--json`, `--page`, `--page-size`, `--profile`, `--redact-hosts`, `--server`, `--token`, `--verbose` |
 | `armada mission lint-brief` |  | `--brief`, `--brief-file`, `--depends-on`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--title`, `--token`, `--verbose`, `--vessel`, `--voyage` |
 | `armada mission list` |  | `--captain\|-c`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--status\|-s`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
-| `armada mission restart` | `<mission>*` | `--description\|-d`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--title\|-t`, `--token`, `--verbose` |
+| `armada mission restart` | `<mission>*` | `--captain`, `--description\|-d`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--stage-budget`, `--title\|-t`, `--token`, `--verbose` |
 | `armada mission retry` | `<mission>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada mission selection` | `<mission>*` | `--decision`, `--history`, `--json`, `--outcome`, `--page`, `--page-size`, `--preview`, `--profile`, `--server`, `--tenant`, `--token`, `--verbose` |
 | `armada mission selection-recovery` | `<mission>*` | `--allow-fallback`, `--expected-revision`, `--json`, `--profile`, `--reason`, `--reserve-exception`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
@@ -1175,6 +1177,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada voyage retry` | `<voyage>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada voyage show` | `<voyage>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada voyage tree` | `<voyage>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada voyage why` | `<voyage>*` | `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada watch` |  | `--captain\|-c`, `--interval\|-i`, `--json`, `--page`, `--page-size`, `--profile`, `--server`, `--token`, `--verbose` |
 
 ## Settings

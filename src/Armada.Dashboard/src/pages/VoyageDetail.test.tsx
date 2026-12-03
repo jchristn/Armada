@@ -1,13 +1,18 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import VoyageDetail from './VoyageDetail';
-import { getMission, getVoyage, getVoyageBlackBoxCascade, listCaptains, listMissions, listVessels } from '../api/client';
+import { getMission, getVoyage, getVoyageBlackBoxCascade, getVoyageBlockers, listCaptains, listMissions, listVessels, restartMission, retryMissionLanding } from '../api/client';
 import { translateTemplate } from '../i18n/runtime';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
 import type { Mission, Voyage, WebSocketMessage } from '../types/models';
 
 vi.mock('../api/client', () => ({
   getVoyage: vi.fn(),
+  getVoyageBlockers: vi.fn(() => Promise.reject(new Error('not served'))),
+  restartMission: vi.fn(() => Promise.resolve({})),
+  retryMissionLanding: vi.fn(() => Promise.resolve({})),
+  approveMissionReview: vi.fn(() => Promise.resolve({})),
+  transitionMission: vi.fn(() => Promise.resolve({})),
   getMissionBlackBox: vi.fn(() => Promise.reject(Object.assign(new Error('not found'), { status: 404, data: { code: 'BlackBoxNotFound' } }))),
   getVoyageBlackBox: vi.fn(() => Promise.reject(Object.assign(new Error('not found'), { status: 404, data: { code: 'BlackBoxNotFound' } }))),
   getBlackBox: vi.fn(),
@@ -330,5 +335,64 @@ describe('VoyageDetail black box insights', () => {
     const card = await screen.findByTestId('voyage-cascade-card');
     expect(await within(card).findByRole('img', { name: 'Cascade graph of 1 missions and 0 edges' })).toBeInTheDocument();
     expect(getVoyageBlackBoxCascade).toHaveBeenCalledWith('vyg_1');
+  });
+});
+
+describe('VoyageDetail blockers (R17-6.4)', () => {
+  beforeEach(() => {
+    handlers.clear();
+    vi.mocked(listVessels).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 0, totalMs: 1, objects: [] });
+    vi.mocked(listCaptains).mockResolvedValue({ success: true, pageNumber: 1, pageSize: 1000, totalPages: 1, totalRecords: 1, totalMs: 1, objects: [{ id: 'cpt_fast', name: 'fast-claude' }] as never });
+  });
+
+  function report(reason: string, actions: { kind: string; method: string; path: string; summary: string }[]) {
+    return {
+      voyageId: 'vyg_1', voyageStatus: 'InProgress', finished: false, summary: 'main', mainReason: reason, runningMissions: 0, blockerCount: 1,
+      computedUtc: '2026-12-03T00:00:00Z',
+      blockers: [{ reason, missionId: 'msn_1', missionTitle: 'Add request logging', persona: 'Worker', missionStatus: 'LandingFailed', detailCode: null,
+        captainId: null, sinceUtc: '2026-12-03T00:00:00Z', estimatedClearUtc: null, summary: 'Stage "Add request logging" could not land: conflict.', actions }],
+    };
+  }
+
+  function renderDetail() {
+    render(
+      <MemoryRouter initialEntries={['/voyages/vyg_1']}>
+        <Routes>
+          <Route path="/voyages/:id" element={<VoyageDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it('shows the main blocker in a banner, a chip on the stage, and runs the suggested action', async () => {
+    serve(voyage('InProgress'), [mission('LandingFailed')]);
+    vi.mocked(getVoyageBlockers).mockResolvedValue(report('LandingFailed', [{ kind: 'RetryLanding', method: 'POST', path: '/api/v1/missions/msn_1/retry-landing', summary: 'Try to land the work again' }]) as never);
+    renderDetail();
+
+    const banner = await screen.findByTestId('voyage-blocker-banner');
+    expect(within(banner).getByText('Stage "Add request logging" could not land: conflict.')).toBeTruthy();
+    expect((await screen.findByTestId('voyage-blocker-chip')).textContent).toBe('Landing failed');
+    fireEvent.click(within(banner).getByText('Retry landing'));
+    await waitFor(() => expect(vi.mocked(retryMissionLanding)).toHaveBeenCalledWith('msn_1'));
+  });
+
+  it('extends the budget of a held stage through restart', async () => {
+    serve(voyage('InProgress'), [mission('Blocked')]);
+    vi.mocked(getVoyageBlockers).mockResolvedValue(report('OverBudget', [{ kind: 'ExtendBudget', method: 'POST', path: '/api/v1/missions/msn_1/restart', summary: 'longer budget' }]) as never);
+    renderDetail();
+
+    const banner = await screen.findByTestId('voyage-blocker-banner');
+    fireEvent.click(within(banner).getByText('Extend budget'));
+    fireEvent.change(within(banner).getByLabelText('Stage budget (minutes)'), { target: { value: '90' } });
+    fireEvent.click(within(banner).getByText('Extend and restart'));
+    await waitFor(() => expect(vi.mocked(restartMission)).toHaveBeenCalledWith('msn_1', { stageBudgetMinutes: 90 }));
+  });
+
+  it('shows no banner for a finished voyage or when the read fails', async () => {
+    serve(voyage('Complete'), [mission('Complete')]);
+    vi.mocked(getVoyageBlockers).mockResolvedValue({ voyageId: 'vyg_1', voyageStatus: 'Complete', finished: true, summary: 'done', mainReason: null, runningMissions: 0, blockerCount: 0, computedUtc: '', blockers: [] } as never);
+    renderDetail();
+    await screen.findByText('1/1 complete, 0 failed');
+    expect(screen.queryByTestId('voyage-blocker-banner')).toBeNull();
   });
 });

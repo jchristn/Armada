@@ -919,6 +919,7 @@ namespace Armada.Server
                 (authHeader, tokenHeader, apiKeyHeader) => _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader, apiKeyHeader));
             _Components.AgentLifecycle.SetWebSocketHub(_Components.WebSocketHub);
             _Components.WebSocketHub.MissionActivityLookup = _Components.AgentLifecycle.MissionActivity.Get;
+            _Components.WebSocketHub.EnableVoyageBlockerEvents(_Components.Database, new VoyageBlockerExplainer(_Components.Database, missionService));
             _Components.MissionLanding.SetWebSocketHub(_Components.WebSocketHub);
             missionService.OnReviewRequested = _Components.WebSocketHub.BroadcastApprovalNeeded;
             missionService.OnCaptainSelectionChanged = _Components.WebSocketHub.BroadcastCaptainSelectionChange;

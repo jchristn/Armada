@@ -35,5 +35,19 @@ namespace Armada.Helm.Commands
         [Description("New mission description/instructions")]
         [CommandOption("--description|-d <TEXT>")]
         public string? Description { get; set; }
+
+        /// <summary>
+        /// Optional new stage budget in minutes, for a stage held over its budget.
+        /// </summary>
+        [Description("New stage budget in minutes (1 to 1440) for a stage held over its budget")]
+        [CommandOption("--stage-budget <MINUTES>")]
+        public int? StageBudgetMinutes { get; set; }
+
+        /// <summary>
+        /// Optional captain to run the stage.
+        /// </summary>
+        [Description("Captain ID to run the stage (a strict pin)")]
+        [CommandOption("--captain <CAPTAIN>")]
+        public string? Captain { get; set; }
     }
 }

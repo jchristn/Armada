@@ -3466,6 +3466,27 @@
                     ]
                 },
                 {
+                    "name": "Get Voyage Blockers",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/voyages/{{voyageId}}/blockers",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "voyages",
+                                "{{voyageId}}",
+                                "blockers"
+                            ]
+                        },
+                        "description": "Why the voyage is not finished (1.7.0): every blocker (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), the stage holding the voyage longest first, each with a sentence and suggested actions. A finished voyage has none. GET /api/v1/voyages/{id}?includeBlockers=true and POST /api/v1/voyages/progress/enumerate?includeBlockers=true (pageSize at most 100) embed the same report."
+                    }
+                },
+                {
                     "name": "Cancel Voyage",
                     "request": {
                         "method": "DELETE",
@@ -4351,6 +4372,36 @@
                             "body": "{\n  \"Id\": \"msn_abc123\",\n  \"Status\": \"Pending\",\n  \"Title\": \"Updated mission title\"\n}"
                         }
                     ]
+                },
+                {
+                    "name": "Restart Held Stage With Longer Budget",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"StageBudgetMinutes\": 90\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/missions/{{missionId}}/restart",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "missions",
+                                "{{missionId}}",
+                                "restart"
+                            ]
+                        },
+                        "description": "Restart a stage held Blocked after its time budget (1.7.0) with a longer budget; it continues on its branch. StageBudgetMinutes (1 to 1440) must exceed the time the stage already ran. RequestedCaptainId instead runs it on a captain you choose (a strict pin). Either one clears the stage's reroute exclusions."
+                    }
                 },
                 {
                     "name": "Get Mission Diff",

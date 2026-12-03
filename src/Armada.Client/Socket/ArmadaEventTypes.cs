@@ -35,6 +35,9 @@ namespace Armada.Client.Socket
         /// <summary>voyage.changed: a voyage's status changed (<see cref="EntityChangedEvent"/>).</summary>
         public const string VoyageChanged = "voyage.changed";
 
+        /// <summary>voyage.blockers_changed: a voyage's set of blockers changed (<see cref="Armada.Core.Models.VoyageBlockersChange"/>); re-read them with GetBlockersAsync.</summary>
+        public const string VoyageBlockersChanged = "voyage.blockers_changed";
+
         /// <summary>captain.changed: a captain's state changed (<see cref="EntityChangedEvent"/>).</summary>
         public const string CaptainChanged = "captain.changed";
 
@@ -182,6 +185,7 @@ namespace Armada.Client.Socket
             foreach (string t in new[] { MissionChanged, VoyageChanged, CaptainChanged, DeploymentChanged, ObjectiveChanged, IncidentChanged })
                 map[t] = typeof(EntityChangedEvent);
             map[CaptainSelectionChanged] = typeof(Armada.Core.Models.CaptainSelectionChange);
+            map[VoyageBlockersChanged] = typeof(Armada.Core.Models.VoyageBlockersChange);
             foreach (string t in new[] { MissionEscalated, MissionRepaired, MissionAttemptChanged })
                 map[t] = typeof(Armada.Core.Models.MissionAttemptChange);
             foreach (string t in new[] { PlanningSessionChanged, PlanningSessionMessageCreated, PlanningSessionMessageUpdated, PlanningSessionTool, PlanningSessionThinking, PlanningSessionSummaryCreated, PlanningSessionDispatchCreated, PlanningSessionDeleted })

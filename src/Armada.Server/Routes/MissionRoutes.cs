@@ -1131,11 +1131,10 @@ namespace Armada.Server.Routes
                         : await _database.Missions.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (mission == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Mission not found" }; }
 
-                if (mission.Status != MissionStatusEnum.Pending && mission.Status != MissionStatusEnum.Failed
-                    && mission.Status != MissionStatusEnum.Cancelled && mission.Status != MissionStatusEnum.LandingFailed)
+                if (!MissionRestartRules.CanRestart(mission))
                 {
                     req.Http.Response.StatusCode = 409;
-                    return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Only Pending, Failed, LandingFailed, or Cancelled missions can be restarted (current: " + mission.Status + ")" };
+                    return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = MissionRestartRules.RestartableText + " (current: " + mission.Status + ")" };
                 }
 
                 MissionRestartRequest? body = null;
@@ -1152,6 +1151,8 @@ namespace Armada.Server.Routes
                     }
                 }
 
+                try { await MissionRestartRules.ApplyAsync(_database, mission, body?.StageBudgetMinutes, body?.RequestedCaptainId).ConfigureAwait(false); }
+                catch (ArgumentException ex) { return RouteErrorMapper.ToResponse(req, ex); }
                 mission = await _missionService.RestartAsync(mission, body?.Title, body?.Description).ConfigureAwait(false);
 
                 Signal signal = new Signal(SignalTypeEnum.Progress, "Mission " + id + " restarted");

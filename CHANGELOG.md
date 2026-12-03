@@ -34,6 +34,17 @@ All notable changes to Armada are documented in this file.
   the cap goes back once through output repair; a second is accepted with a `voyage.plan_over_cap` event. Editable in
   the dashboard and TUI pipeline forms, MCP, REST, WebSocket and with `armada pipeline slice-cap`. See
   docs/OPERATIONS.md#sizing-the-plan.
+- **Why isn't this voyage finished?** One call answers it. `GET /api/v1/voyages/{id}/blockers` (MCP
+  `get_voyage_blockers`, `client.Voyages.GetBlockersAsync`, `armada voyage why <id>`) lists one blocker per unfinished
+  stage with a typed reason (`WaitingForCapacity`, `WaitingOnDependency`, `HeldForReview`, `AwaitingLanding`,
+  `LandingInProgress`, `LandingFailed`, `BackingOff`, `OverBudget`, `PausedForPerson`, `RecoveryPending`,
+  `NoEligibleCaptain`, `Unknown`), since when, an estimate when one is computable, a sentence, and suggested actions; the
+  stage holding the voyage longest comes first. Voyage get and progress enumerate take `includeBlockers`, and the
+  WebSocket event `voyage.blockers_changed` announces a change. The dashboard voyage view shows the main blocker in a
+  banner with action buttons (retry landing, release hold, extend budget, choose captain) and a chip on each blocked
+  stage; the TUI voyage overview and the VS Code voyage tooltip show it too. A stage held over its time budget can now be
+  restarted, optionally with `StageBudgetMinutes` or `RequestedCaptainId` (REST, MCP `restart_mission`, WebSocket,
+  `armada mission restart --stage-budget --captain`).
 - **Route by speed.** Armada records each captain's stage duration per persona (p50 and p95 over its last 50 completed
   stages, `StageDurationObservationWindow`). Among otherwise equal captains the faster one goes first; a fleet without
   statistics routes as in 1.6.0. The new strategy `Fastest` (targets, voyage assignments, stages, personas, the server)

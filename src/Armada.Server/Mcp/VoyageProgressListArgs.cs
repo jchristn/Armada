@@ -24,5 +24,10 @@ namespace Armada.Server.Mcp
         /// CreatedDescending (default) or CreatedAscending.
         /// </summary>
         public string? Order { get; set; }
+
+        /// <summary>
+        /// True to add Blockers (VoyageBlockerReport, R17-6.3): why the voyage is not finished.
+        /// </summary>
+        public bool? IncludeBlockers { get; set; }
     }
 }

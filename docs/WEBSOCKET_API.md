@@ -46,6 +46,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [mission.starving and concurrency.limit_exceeded](#missionstarving-and-concurrencylimit_exceeded)
   - [mission.status_changed](#missionstatus_changed)
   - [voyage.changed](#voyagechanged)
+  - [voyage.blockers_changed](#voyageblockers_changed)
   - [captain.changed](#captainchanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
@@ -134,7 +135,7 @@ entitled to:
 
 | Event family | Delivered to |
 |---|---|
-| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `captain.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
+| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
 | Other entity changes (`objective.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, planning and objective-refinement session events, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Ask Armada events (`ask.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
@@ -593,6 +594,43 @@ Broadcast when a voyage state changes.
 | `data.id` | string | Voyage ID (prefix `vyg_`) |
 | `data.status` | string | New [VoyageStatusEnum](#voyagestatusenum) value |
 | `data.title` | string \| null | Voyage title |
+| `timestamp` | string | ISO 8601 UTC timestamp |
+
+---
+
+### voyage.blockers_changed
+
+Broadcast (1.7.0) when a voyage's set of blockers changes: a blocker appeared, cleared, or changed reason. After a
+voyage's missions or captain selection change, the Admiral recomputes its blockers once the burst settles (one second)
+and sends this only when the set differs from the last one sent. Read the full report with
+`GET /api/v1/voyages/{id}/blockers` (REST) or `get_voyage_blockers` (MCP). Scoped like `voyage.changed`.
+
+```json
+{
+  "type": "voyage.blockers_changed",
+  "data": {
+    "voyageId": "vyg_abc123def456ghi789jk",
+    "finished": false,
+    "mainReason": "HeldForReview",
+    "mainMissionId": "msn_abc123",
+    "blockerCount": 2,
+    "summary": "Stage \"Write tests\" is held for review and waits for a person to approve or deny it.",
+    "computedUtc": "2026-12-03T10:15:00Z"
+  },
+  "timestamp": "2026-12-03T10:15:00.000Z"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `type` | string | Always `"voyage.blockers_changed"` |
+| `data.voyageId` | string | Voyage ID |
+| `data.finished` | bool | True when the voyage finished; it then has no blockers |
+| `data.mainReason` | string \| null | The main blocker's reason, or null when nothing blocks the voyage |
+| `data.mainMissionId` | string \| null | The main blocker's stage |
+| `data.blockerCount` | int | Total blockers |
+| `data.summary` | string | The report's sentence (English) |
+| `data.computedUtc` | string | When the report was computed |
 | `timestamp` | string | ISO 8601 UTC timestamp |
 
 ---
@@ -1438,7 +1476,7 @@ Commands are sent via the `command` route. Each command returns a `command.resul
 | | `transition_mission_status` | Transition mission status | `id`, `status` |
 | | `cancel_mission` | Cancel mission | `id` |
 | | `purge_mission` | Permanently delete mission | `id` |
-| | `restart_mission` | Restart a `Failed`, `LandingFailed`, or `Cancelled` mission | `id`, optional `data.title`, `data.description` |
+| | `restart_mission` | Restart a `Failed`, `LandingFailed`, or `Cancelled` mission, or a stage held over its time budget | `id`, optional `data.title`, `data.description`, `data.stageBudgetMinutes`, `data.requestedCaptainId` |
 | **Captain** | `list_captains` | List/enumerate captains | optional `query` |
 | | `get_captain` | Get captain by ID | `id` |
 | | `create_captain` | Create captain | `data` |

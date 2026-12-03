@@ -28,6 +28,10 @@ namespace Armada.Server.Routes
         private readonly ObjectiveService _objectives;
         private readonly IMissionService? _missionService;
         private readonly JsonSerializerOptions _jsonOptions;
+        private readonly VoyageBlockerExplainer _blockers;
+
+        /// <summary>Most voyages a page explains when it asks for includeBlockers (100).</summary>
+        public const int MaxBlockerPageSize = 100;
 
         /// <summary>
         /// Instantiate.
@@ -58,6 +62,7 @@ namespace Armada.Server.Routes
             _logging = logging;
             _objectives = objectives;
             _jsonOptions = jsonOptions;
+            _blockers = new VoyageBlockerExplainer(database, missionService);
         }
 
         /// <summary>
@@ -127,9 +132,18 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
                 EnumerationQuery query = EnumerationRequestReader.Read(req, _jsonOptions);
+                bool includeBlockers = IncludeBlockers(req);
+                if (includeBlockers && query.PageSize > MaxBlockerPageSize)
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "includeBlockers explains at most " + MaxBlockerPageSize + " voyages per page; lower pageSize." };
+                }
                 try
                 {
-                    return await VoyageProgressReader.EnumerateAsync(_database, ctx, query).ConfigureAwait(false);
+                    EnumerationResult<VoyageProgress> page = await VoyageProgressReader.EnumerateAsync(_database, ctx, query).ConfigureAwait(false);
+                    if (includeBlockers)
+                        foreach (VoyageProgress progress in page.Objects) progress.Blockers = await _blockers.ExplainAsync(progress.Voyage).ConfigureAwait(false);
+                    return page;
                 }
                 catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException))
                 {
@@ -140,7 +154,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Voyages")
                 .WithSummary("Enumerate voyage progress")
-                .WithDescription("One page of voyages with mission counts (VoyageProgress), paged in the database. With no status filter the view is the active voyages: InProgress first, then Open, newest first within each (the voyages the status snapshot counts in ActiveVoyages). A status filter selects one voyage status. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, status, order). The missions of a voyage are read with POST /api/v1/missions/enumerate and voyageId.")
+                .WithDescription("One page of voyages with mission counts (VoyageProgress), paged in the database. With no status filter the view is the active voyages: InProgress first, then Open, newest first within each (the voyages the status snapshot counts in ActiveVoyages). A status filter selects one voyage status. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (pageNumber, pageSize 1 to 1000, default 10, status, order). The missions of a voyage are read with POST /api/v1/missions/enumerate and voyageId. With the querystring includeBlockers=true each voyage carries Blockers (VoyageBlockerReport); the page size is then at most 100 (400 above).")
+                .WithParameter(OpenApiParameterMetadata.Query("includeBlockers", "true to add each voyage's Blockers (VoyageBlockerReport); pageSize at most 100", false))
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<VoyageProgress>>("One page of voyage progress"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
@@ -220,14 +235,43 @@ namespace Armada.Server.Routes
                 if (voyage == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Voyage not found" }; }
                 voyage.SelectedPlaybooks = await _database.Playbooks.GetVoyageSelectionsAsync(id).ConfigureAwait(false);
                 voyage.CaptainAssignments = await _database.Voyages.ReadCaptainAssignmentsAsync(id).ConfigureAwait(false);
-                return (object)await VoyageProgressReader.ReadAsync(_database, voyage).ConfigureAwait(false);
+                VoyageProgress result = await VoyageProgressReader.ReadAsync(_database, voyage).ConfigureAwait(false);
+                if (IncludeBlockers(req)) result.Blockers = await _blockers.ExplainAsync(voyage).ConfigureAwait(false);
+                return (object)result;
             },
             api => api
                 .WithResponse(200, OpenApiJson.For<VoyageProgress>("The voyage with mission counts"))
                 .WithTag("Voyages")
                 .WithSummary("Get a voyage")
-                .WithDescription("Returns a voyage with counts of its missions (VoyageProgress: TotalMissions, CompletedMissions, FailedMissions, InProgressMissions, MissionCountsByStatus, VesselId, VesselCount). The missions are not embedded: read them one page at a time with GET /api/v1/missions?voyageId= or POST /api/v1/missions/enumerate with VoyageId; a Pending mission's AssignmentBlocker comes from GET /api/v1/missions/{id}.")
+                .WithDescription("Returns a voyage with counts of its missions (VoyageProgress: TotalMissions, CompletedMissions, FailedMissions, InProgressMissions, MissionCountsByStatus, VesselId, VesselCount). The missions are not embedded: read them one page at a time with GET /api/v1/missions?voyageId= or POST /api/v1/missions/enumerate with VoyageId; a Pending mission's AssignmentBlocker comes from GET /api/v1/missions/{id}. With includeBlockers=true the voyage carries Blockers (VoyageBlockerReport, as GET /api/v1/voyages/{id}/blockers).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
+                .WithParameter(OpenApiParameterMetadata.Query("includeBlockers", "true to add Blockers (VoyageBlockerReport)", false))
+                .WithResponse(404, OpenApiResponseMetadata.NotFound())
+                .WithSecurity("ApiKey"));
+
+            app.Get("/api/v1/voyages/{id}/blockers", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
+                {
+                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
+                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
+                }
+                string id = req.Parameters["id"];
+                Voyage? voyage = ctx.IsAdmin
+                    ? await _database.Voyages.ReadAsync(id).ConfigureAwait(false)
+                    : ctx.IsTenantAdmin
+                        ? await _database.Voyages.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
+                        : await _database.Voyages.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
+                if (voyage == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Voyage not found" }; }
+                return (object)await _blockers.ExplainAsync(voyage).ConfigureAwait(false);
+            },
+            api => api
+                .WithTag("Voyages")
+                .WithSummary("Why a voyage is not finished")
+                .WithDescription("Every blocker of the voyage (VoyageBlockerReport, R17-6.3), computed from current state: one per unfinished stage that is not simply running, with its reason (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), since when, an estimate when computable, a sentence, and suggested actions (each an existing mission endpoint). The stage holding the voyage longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
+                .WithResponse(200, OpenApiJson.For<VoyageBlockerReport>("The voyage's blockers"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithSecurity("ApiKey"));
 
@@ -399,6 +443,12 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<DeleteMultipleResult>("Delete result summary"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithSecurity("ApiKey"));
+        }
+
+        private static bool IncludeBlockers(ApiRequest req)
+        {
+            string? value = QueryValueReader.Read(req.Query, "includeBlockers");
+            return !String.IsNullOrEmpty(value) && Boolean.TryParse(value, out bool include) && include;
         }
     }
 }

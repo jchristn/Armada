@@ -86,6 +86,7 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [dispatch](#dispatch)
     - [voyage_status](#voyage_status)
     - [list_voyage_progress](#list_voyage_progress)
+    - [get_voyage_blockers](#get_voyage_blockers)
     - [cancel_voyage](#cancel_voyage)
     - [purge_voyage](#purge_voyage)
     - [delete_voyages](#delete_voyages)
@@ -3418,6 +3419,10 @@ time with [enumerate](#enumerate) (`entityType` `missions`, `voyageId`).
     "summary": {
       "type": "boolean",
       "description": "Return a trimmed voyage with the counts (default true). Set false for the full voyage object with the counts."
+    },
+    "includeBlockers": {
+      "type": "boolean",
+      "description": "Add Blockers (VoyageBlockerReport): why the voyage is not finished, as get_voyage_blockers (default false)."
     }
   },
   "required": ["voyageId"]
@@ -3428,6 +3433,7 @@ time with [enumerate](#enumerate) (`entityType` `missions`, `voyageId`).
 |---|---|---|---|---|
 | `voyageId` | string | Yes | -- | Voyage ID (prefix `vyg_`) |
 | `summary` | boolean | No | `true` | Trimmed voyage (`Id`, `Title`, `Description`, `Status`, `CreatedUtc`, `LastUpdateUtc`, `ApprovalOptions`, `IsEvaluation`, `LastBlackBoxEntryId`) with the counts; `false` returns the full voyage with the counts |
+| `includeBlockers` | boolean | No | `false` | Add `Blockers`, the [get_voyage_blockers](#get_voyage_blockers) report (1.7.0) |
 
 `includeMissions: true` is rejected with `ErrorCode` `InvalidArgument` naming the replacement; the former
 `includeDescription`, `includeDiffs` and `includeLogs` flags are gone.
@@ -3478,14 +3484,42 @@ Same scope as `enumerate` voyages.
     "pageNumber": { "type": "integer", "description": "Page number (1-based, default 1)" },
     "pageSize": { "type": "integer", "description": "Page size (1 to 1000, default 10; out-of-range values are normalized)" },
     "status": { "type": "string", "description": "Building, Open, InProgress, Complete, Failed, or Cancelled" },
-    "order": { "type": "string", "description": "CreatedDescending (default) or CreatedAscending" }
+    "order": { "type": "string", "description": "CreatedDescending (default) or CreatedAscending" },
+    "includeBlockers": { "type": "boolean", "description": "Add each voyage's Blockers (VoyageBlockerReport); pageSize is then at most 100 (default false)." }
   }
 }
 ```
 
 **Response:** `{ "PageNumber", "PageSize", "TotalPages", "TotalRecords", "Objects": [VoyageProgress] }`, each object the
 voyage with `TotalMissions`, `CompletedMissions`, `FailedMissions`, `InProgressMissions`, `MissionCountsByStatus`,
-`VesselId` and `VesselCount` (as `GET /api/v1/voyages/{id}`). An unknown `status` or `order` returns `InvalidArgument`.
+`VesselId` and `VesselCount` (as `GET /api/v1/voyages/{id}`), and `Blockers` with `includeBlockers` (1.7.0). An unknown
+`status` or `order`, or `includeBlockers` with a `pageSize` above 100, returns `InvalidArgument`.
+
+---
+
+### get_voyage_blockers
+
+Why a voyage is not finished (1.7.0): the [VoyageBlockerReport](../docs/REST_API.md#voyageblockerreport), as
+`GET /api/v1/voyages/{id}/blockers`. One blocker per unfinished stage that is not simply running, with its `Reason`
+(`WaitingForCapacity`, `WaitingOnDependency`, `HeldForReview`, `AwaitingLanding`, `LandingInProgress`, `LandingFailed`,
+`BackingOff`, `OverBudget`, `PausedForPerson`, `RecoveryPending`, `NoEligibleCaptain`, `Unknown`), `MissionId`,
+`SinceUtc`, `EstimatedClearUtc` when computable, a one-sentence `Summary`, and `Actions` (each an existing endpoint:
+retry landing, approve the review, restart with a longer budget or a chosen captain). The stage holding the voyage
+longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.
+
+**Input Schema:**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "voyageId": { "type": "string", "description": "Voyage ID (vyg_ prefix)" }
+  },
+  "required": ["voyageId"]
+}
+```
+
+An unknown voyage, or one outside the caller's scope, returns `{ "Error": "Voyage not found", "ErrorCode": "NotFound" }`.
 
 ---
 
@@ -4128,7 +4162,7 @@ Returns the cancelled mission. Cancelling stops the mission's agent first: the c
 
 ### restart_mission
 
-Restart a Failed, LandingFailed, or Cancelled mission, resetting it to `Pending` for re-dispatch, or start a `Pending` mission as it is. Optionally update the title and description (instructions) before restarting. A failed or cancelled mission has the captain assignment, dock, PR URL, commit, failure, review, and timing fields cleared; a Pending one keeps every other field. A later pipeline stage keeps the previous stage's branch (a first stage starts on a fresh branch), a finished voyage is reopened, and the stages cancelled because this one failed are restored to Pending. The mission is then dispatched at once when a captain is free under the normal dispatch rules, and the result shows it `Assigned` or `InProgress`; otherwise it stays `Pending` (not an error) for the regular dispatcher. `Conflict` for any other status.
+Restart a Failed, LandingFailed, or Cancelled mission, resetting it to `Pending` for re-dispatch, or start a `Pending` mission as it is. A stage held `Blocked` after its time budget (`FailureKind` `MaxRuntimeExceeded`) can be restarted too (1.7.0): it continues on its branch, optionally with a longer `stageBudgetMinutes` or a `requestedCaptainId`. Optionally update the title and description (instructions) before restarting. A failed or cancelled mission has the captain assignment, dock, PR URL, commit, failure, review, and timing fields cleared; a Pending one keeps every other field. A later pipeline stage keeps the previous stage's branch (a first stage starts on a fresh branch), a finished voyage is reopened, and the stages cancelled because this one failed are restored to Pending. The mission is then dispatched at once when a captain is free under the normal dispatch rules, and the result shows it `Assigned` or `InProgress`; otherwise it stays `Pending` (not an error) for the regular dispatcher. `Conflict` for any other status.
 
 A verifier stage (Test Engineer, Linter, Usability Engineer) that failed because it reported a blocking product defect (`FailureKind` `JudgeRejected` with a standalone `[ARMADA:STAGE-OUTCOME] BLOCKED` line, for example after the automatic rework budget ran out) is not re-run on the unchanged product code: the restart sends the work back to its Worker as one more operator-approved rework round on the preserved branch (normal captain routing, outside the automatic budget), followed by a fresh verifier and the stages that followed the blocked one. The blocked stage keeps its affected case and becomes produced work, the voyage is reopened, and the result is the new rework Worker mission (a different id). A given description is added to that Worker as operator guidance; the title is ignored. `Conflict` when the Worker cannot be found in the dependency chain.
 
@@ -4149,6 +4183,16 @@ A verifier stage (Test Engineer, Linter, Usability Engineer) that failed because
     "description": {
       "type": "string",
       "description": "Optional new description/instructions. Omit to keep original."
+    },
+    "stageBudgetMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "description": "Optional new stage budget in minutes for a stage held over its budget; must exceed the time the stage already ran."
+    },
+    "requestedCaptainId": {
+      "type": "string",
+      "description": "Optional captain (cpt_ prefix) to run the stage; it becomes a strict Captain target."
     }
   },
   "required": ["missionId"]
@@ -4160,8 +4204,10 @@ A verifier stage (Test Engineer, Linter, Usability Engineer) that failed because
 | `missionId` | string | Yes | Mission ID to restart (prefix `msn_`) |
 | `title` | string | No | New mission title. Omit to keep the original. |
 | `description` | string | No | New description/instructions. Omit to keep the original. |
+| `stageBudgetMinutes` | integer | No | New stage budget (1 to 1440) above the time the stage already ran; clears its reroute exclusions (1.7.0) |
+| `requestedCaptainId` | string | No | Captain to run the stage as a strict pin; clears its reroute exclusions (1.7.0) |
 
-Only `Failed` or `Cancelled` missions can be restarted. Returns `{ "Error": "Mission not found", "ErrorCode": "NotFound" }` if the mission does not exist, or `{ "Error": "Only Failed or Cancelled missions can be restarted (current: ...)", "ErrorCode": "Conflict" }` for any other status.
+Returns `{ "Error": "Mission not found", "ErrorCode": "NotFound" }` if the mission does not exist, `InvalidArgument` for a budget out of range or not above the time already run or an unknown captain, and `Conflict` for a mission that is not Pending, Failed, LandingFailed, Cancelled, or a stage held over its time budget.
 
 **Response:** The updated [Mission](#mission) object with status `Pending`.
 

@@ -74,6 +74,7 @@ namespace Armada.Server.WebSocket
         private Func<string?, string?, string?, Task<AuthContext>>? _Authenticate;
         private ArmadaSettings? _Settings;
         private PushNotificationService? _Push = null;
+        private VoyageBlockerWatch? _VoyageBlockers = null;
         private const int _OutboundFrameCapacity = 64;
         private ConcurrentDictionary<Guid, WebSocketClientState> _Clients = new ConcurrentDictionary<Guid, WebSocketClientState>();
         private ConcurrentDictionary<Guid, WebSocketClientOutputQueue> _OutputQueues = new ConcurrentDictionary<Guid, WebSocketClientOutputQueue>();
@@ -442,9 +443,36 @@ namespace Armada.Server.WebSocket
             foreach (string attemptEvent in _AttemptChanges.Observe(mission))
                 BroadcastToRecordReaders(mission.TenantId, mission.UserId, attemptEvent, MissionAttemptChange.From(mission));
             RaiseEntityChanged("mission", mission.Id);
+            _VoyageBlockers?.Observe(mission.VoyageId);
             MissionStatusEnum? effective = null;
             if (!String.IsNullOrEmpty(statusOverride) && Enum.TryParse<MissionStatusEnum>(statusOverride, true, out MissionStatusEnum parsed)) effective = parsed;
             FeedPush(push => push.OnMissionChanged(mission, effective));
+        }
+
+        /// <summary>
+        /// Start raising <c>voyage.blockers_changed</c> (R17-6.3): after a voyage's missions or selection state change,
+        /// its blockers are recomputed once the burst settles (one second) and broadcast to the sockets that can read the
+        /// voyage when the set of blockers changed.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="explainer">The voyage blocker explainer.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public void EnableVoyageBlockerEvents(DatabaseDriver database, VoyageBlockerExplainer explainer)
+        {
+            if (database == null) throw new ArgumentNullException(nameof(database));
+            if (explainer == null) throw new ArgumentNullException(nameof(explainer));
+            _VoyageBlockers = new VoyageBlockerWatch(_Logging, database, explainer, BroadcastVoyageBlockersChange, TimeSpan.FromSeconds(1));
+        }
+
+        /// <summary>
+        /// Broadcast that a voyage's set of blockers changed to the sockets that can read the voyage.
+        /// </summary>
+        /// <param name="voyage">The voyage.</param>
+        /// <param name="change">The change.</param>
+        public void BroadcastVoyageBlockersChange(Voyage voyage, VoyageBlockersChange change)
+        {
+            if (voyage == null || change == null) return;
+            BroadcastToRecordReaders(voyage.TenantId, voyage.UserId, "voyage.blockers_changed", change);
         }
 
         /// <summary>
@@ -463,6 +491,7 @@ namespace Armada.Server.WebSocket
                 decisionId = change.DecisionId,
                 outcome = change.Outcome
             });
+            _VoyageBlockers?.Observe(change.VoyageId);
         }
 
         /// <summary>
@@ -500,6 +529,7 @@ namespace Armada.Server.WebSocket
                 status = statusOverride ?? voyage.Status.ToString()
             });
             RaiseEntityChanged("voyage", voyage.Id);
+            _VoyageBlockers?.Observe(voyage.Id);
             VoyageStatusEnum? effective = null;
             if (!String.IsNullOrEmpty(statusOverride) && Enum.TryParse<VoyageStatusEnum>(statusOverride, true, out VoyageStatusEnum parsed)) effective = parsed;
             FeedPush(push => push.OnVoyageChanged(voyage, effective));

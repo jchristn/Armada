@@ -50,6 +50,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/captains/{id}/first-response"] = "One captain's observed first response (FirstResponseObservation), a single summary of at most FirstResponseObservationWindow attempts",
             ["GET /api/v1/model-endpoints/{id}/first-response"] = "One model endpoint's observed first response (FirstResponseObservation), a single summary",
             ["GET /api/v1/captains/{id}/stage-speed"] = "One captain's observed stage speed (CaptainStageSpeed): one entry per persona, at most 256",
+            ["GET /api/v1/voyages/{id}/blockers"] = "One voyage's blockers (VoyageBlockerReport): at most one per stage, capped at 256 with BlockerCount the total",
             ["GET /api/v1/stage-speed"] = "Observed stage speed (StageSpeedReport): one entry per captain with completed stages, at most 1000 (CollectionLimits.MaxSummaryBuckets)",
             ["GET /api/v1/captains/{id}/log"] = "Log read bounded by lines (1-5000) with offset paging",
             ["GET /api/v1/harbors/{id}/metrics"] = "One Harbor's metrics",

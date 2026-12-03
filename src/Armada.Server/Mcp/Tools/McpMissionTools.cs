@@ -464,7 +464,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "restart_mission",
-                "Restart a Failed, LandingFailed, or Cancelled mission, resetting it to Pending for re-dispatch, or start a Pending mission as it is. A later pipeline stage keeps the previous stage's branch, a finished voyage is reopened, and the stages cancelled because this one failed are restored, as are descendants cancelled with ParentFailed; RestoredMissionIds lists them. The mission is then dispatched at once when a captain is available; otherwise it stays Pending for the regular dispatcher. Optionally update title and description (instructions) before restarting.",
+                "Restart a Failed, LandingFailed, or Cancelled mission, or a stage held over its time budget, resetting it to Pending for re-dispatch, or start a Pending mission as it is. A held stage can get a longer budget (stageBudgetMinutes) or a captain (requestedCaptainId). A later pipeline stage keeps the previous stage's branch, a finished voyage is reopened, and the stages cancelled because this one failed are restored, as are descendants cancelled with ParentFailed; RestoredMissionIds lists them. The mission is then dispatched at once when a captain is available; otherwise it stays Pending for the regular dispatcher. Optionally update title and description (instructions) before restarting.",
                 new
                 {
                     type = "object",
@@ -472,7 +472,9 @@ namespace Armada.Server.Mcp.Tools
                     {
                         missionId = new { type = "string", description = "Mission ID (msn_ prefix)" },
                         title = new { type = "string", description = "Optional new title. Omit to keep original." },
-                        description = new { type = "string", description = "Optional new description/instructions. Omit to keep original." }
+                        description = new { type = "string", description = "Optional new description/instructions. Omit to keep original." },
+                        stageBudgetMinutes = new { type = "integer", minimum = 1, maximum = 1440, description = "Optional new stage budget in minutes for a stage held over its budget; must exceed the time the stage already ran." },
+                        requestedCaptainId = new { type = "string", description = "Optional captain (cpt_ prefix) to run the stage; it becomes a strict Captain target." }
                     },
                     required = new[] { "missionId" }
                 },
@@ -485,6 +487,15 @@ namespace Armada.Server.Mcp.Tools
                     if (mission == null) return (object)McpToolError.NotFound("Mission not found");
 
                     if (missionService == null) return (object)McpToolError.Unavailable("Mission restart is not available on this MCP server; use the Admiral's HTTP MCP endpoint.");
+                    if (!MissionRestartRules.CanRestart(mission)) return (object)McpToolError.Conflict(MissionRestartRules.RestartableText + " (current: " + mission.Status + ").");
+                    try
+                    {
+                        await MissionRestartRules.ApplyAsync(database, mission, request.StageBudgetMinutes, request.RequestedCaptainId).ConfigureAwait(false);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        return (object)McpToolError.InvalidArgument(ex.Message);
+                    }
                     try
                     {
                         mission = await missionService.RestartAsync(mission, request.Title, request.Description).ConfigureAwait(false);
