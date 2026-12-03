@@ -1,16 +1,88 @@
 # Recovery of interrupted and unlanded work
 
-Developer-facing inventory (R17-2.1) of every place that decides what happens to a mission that stopped without a
-result, or whose work exists but is not on its target branch. It is the specification for the 1.7.0 decision table
-(R17-2.2) and its single owner (R17-2.3). Line numbers are as of the 1.7.0 branch after R17-3.2 and will drift; the
-class and method names are the stable reference.
+What Armada does when a stage stops without a result, runs too long, or produces work that has not landed yet. The
+first part is for operators: the causes, the allowance each one gets, what happens when it runs out, and where to see
+it. The [developer appendix](#developer-appendix) has the decision table, its one owner, and the 1.7.0 inventory of
+every place that used to decide.
+
+## In short
+
+- **Every interruption has a cause, and every cause has its own allowance.** An Admiral restart, a model that times
+  out, an agent process that exits, and a Harbor that drops away are counted separately. Using up one never spends
+  another, so restarting the Admiral cannot by itself fail a stage that still has restart allowance left.
+- **When an allowance runs out, a work stage tries a stronger captain first.** Worker and Test Engineer stages
+  escalate one tier when another captain can take them; review and planning stages (Judge, Architect, Product
+  Manager, Recorder) fail instead, because a different reviewer or planner would change what is being judged. The
+  failure reason names the cause that ran out and the rest of the history, for example "Model timeouts used up (3 of
+  3: first response over 300 s at 04:28, 04:31, 04:39). Admiral restarts: 1 of 5."
+- **A stage that runs too long is moved, not waited on.** With a stage budget or first-response timeout set, an
+  overrun reroutes the stage to another eligible captain, keeping its branch and commits; then escalates; then holds
+  it for a person. Nothing waits silently for hours. See [Stage time budgets](#stage-time-budgets).
+- **Work that exists is never thrown away by recovery.** A landing cut off by a restart is resumed in every landing
+  mode; when its allowance is used up the work is held as LandingFailed with its branch kept, never discarded.
+
+## Causes and allowances
+
+| Cause | What it covers | Setting | Default | Range | When it runs out |
+|---|---|---|---|---|---|
+| Admiral restart | The Admiral stopped while the stage ran or while its work was landing | `MaxAdmiralRestartRecoveries` | 5 | 1 to 20 | Running stage: fails. Landing: held as LandingFailed (kind Infra), branch kept |
+| Model timeout | No first response in time, a stall with no output, a transient provider timeout | `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Work stage: escalates; review or planning stage: fails |
+| Process exit | The agent process exited without a result (crash, interruption, signed-out login) | `MaxProcessExitRecoveries` | 3 | 0 to 10 | Work stage: escalates; review or planning stage: fails |
+| Host lost | The Harbor running the stage went away and did not return in time | `MaxHostLostRecoveries` | 3 | 0 to 10 | Fails |
+| No-op | The stage finished without changing anything it was asked to change | `MaxNoOpRedispatchAttempts` | 1 | 0 to 5 | Work stage: escalates; otherwise no action |
+
+Set them in `settings.json` or with `PUT /api/v1/settings`; a value outside its range is refused (400) before
+anything changes. Escalation itself is limited by `MaxEscalations` (default 2, 0 to
+5). Model-timeout and host-lost recoveries also stay within the captain's own relaunch allowance (3), and a strict
+captain assignment is never escalated to another captain.
+
+Upgrading from 1.6.0 starts every counter at 0. 1.6.0 had one shared counter, so a stage that had used its stall
+recoveries could be failed by a single restart; that is gone.
+
+## Stage time budgets
+
+A stage can carry a **first-response timeout** (how long one model call may take to start answering) and a **stage
+budget** (the wall-clock minutes the stage may run, across relaunches, not counting time it waits for a captain). Both
+resolve narrowest first: pipeline stage, persona, captain, model endpoint (first response only), server default. A
+stage with neither set behaves as in 1.6.0. Two first-response timeouts in a row on one captain
+(`FirstResponseTimeoutsPerOverrun`) count as an overrun.
+
+The overrun action decides what happens next:
+
+| Overrun action | What Armada does |
+|---|---|
+| `RerouteThenEscalate` (default) | Stops the run, commits the dock's work, and requeues the stage on another eligible captain from its captain target and persona priorities, excluding the slow captain for this stage. If the stage is strictly pinned, or no other captain is eligible, escalates one tier when the persona allows; otherwise holds the stage (Blocked, kind `MaxRuntimeExceeded`) and shows an *Over budget* blocker on the voyage with three actions: extend the budget, choose a captain, cancel. |
+| `WarnOnly` | Records the overrun and notifies once per run; the stage keeps running. |
+| `Fail` | Fails the stage with the budget in the reason. |
+
+A reroute or escalation for time spends no recovery allowance. The events are `mission.stage_over_budget`,
+`mission.stage_rerouted` and `mission.stage_escalated_for_time`, each with the resolved settings and where each came
+from. [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) explains how the next captain is chosen and
+[PIPELINES.md](PIPELINES.md) where the settings live.
+
+## Where to see it
+
+- **Mission attempts:** the dashboard's attempts card, the TUI attempts view, `armada mission attempts <id>` and
+  `armada mission show <id>`, `GET /api/v1/missions/{id}/attempts` and MCP `get_mission_attempts` list the recoveries
+  used per cause and every attempt with its captain, model and outcome.
+- **Why a voyage is not finished:** the voyage view's banner, `armada voyage why <id>`,
+  `GET /api/v1/voyages/{id}/blockers` and MCP `get_voyage_blockers` name the blocker per stage, such as
+  `RecoveryPending`, `OverBudget`, `LandingFailed` or `AwaitingLanding`, with the actions that apply.
+- **Events and the black box** carry the cause on every recovery and every failure.
+
+## Developer appendix
+
+Developer-facing inventory (R17-2.1) of every place that decided what happens to a mission that stopped without a
+result, or whose work exists but is not on its target branch. It was the specification for the decision table
+(R17-2.2) and its single owner (R17-2.3), described after it. Line numbers are as of the 1.7.0 branch after R17-3.2 and
+will drift; the class and method names are the stable reference.
 
 Abbreviations: AS `AdmiralService`, PEH `AdmiralProcessExitHandler`, CHC `AdmiralCaptainHealthCheck`, ARP
 `AdmiralRecoveryPhases`, SCH `StageCompletionHandler`, MLH `MissionLandingHandler` (Server).
 
 There is no `Landing` mission status. A landing in flight, or one cut off by a restart, is `WorkProduced`.
 
-## Budgets
+### Budgets before 1.7.0
 
 | Budget | Stored as | Default | Notes |
 |---|---|---|---|
@@ -28,9 +100,9 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | `MaxOutputRepairAttempts` | setting, `Mission.OutputRepairAttempts` | 1 | Broken output contract. |
 | Crash loop | `CaptainCrashLoopThreshold` / `WindowMinutes`, in memory | | Quarantines the captain, not a mission budget. |
 
-## Decision sites
+### Decision sites
 
-### A. The agent process stopped
+#### A. The agent process stopped
 
 | # | Site | Trigger | Handles | Cause | Budget | Action | Events; failure reason |
 |---|---|---|---|---|---|---|---|
@@ -55,21 +127,21 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | A17 | `AgentLifecycleHandler.HandleAgentProcessExited` | exit event | any | exit with no PID mapping after retries | none | **no action**; A9 is the backstop | log only |
 | A18 | `ARP.FailInterruptedVoyageCreationsAsync` | health phase | Pending missions of a voyage still Building | restart during creation | none | Cancelled; voyage Failed | "Voyage creation did not finish ..." |
 
-### B. Finished without a result
+#### B. Finished without a result
 
 | # | Site | Trigger | Handles | Budget | Action | Events; reason |
 |---|---|---|---|---|---|---|
 | B1 | `SCH.TryRejectNoOpCompletionAsync` | completion | work stages (not read-only, not a blocked TestEngineer) | `NoOpRedispatchAttempts` vs `MaxNoOpRedispatchAttempts` | Pending on a fresh dock; then A8 (counter reset); else Failed, dependents cancelled | "Unfinished completion: ..." / "No-op completion: ..." |
 | B2 | `OutputRepairService.TryScheduleOutputRepairAsync` | completion | output contract broken | `MaxOutputRepairAttempts` | Pending | none |
 
-### C. Host lost
+#### C. Host lost
 
 | # | Site | Trigger | Budget | Action | Events |
 |---|---|---|---|---|---|
 | C1 | `CaptainLinkMonitor.HoldUnreachableCaptainAsync` | CHC, alive branch | `HarborDisconnectGraceMinutes` | hold, then A11 | `captain.unreachable` |
 | C2 | `CaptainLinkMonitor.ReconcileAfterReconnectAsync`, `RecordUnconfirmedStopAsync` | CHC | recovery purpose spends `RecoveryAttempts`, rolled back on resume | resume monitoring, re-send stop, or continue to A10, A13 or A11 | `captain.stop_redelivered`, `captain.stop_unconfirmed`, `captain.reconciled` |
 
-### D. Work produced, not landed
+#### D. Work produced, not landed
 
 | # | Site | Trigger | Handles | Modes | Budget | Action | Events; reason |
 |---|---|---|---|---|---|---|---|
@@ -91,7 +163,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | D10 | `LandingService.RetryLandingAsync` | REST, MCP, D4b, D7.4 | LandingFailed, WorkProduced, Review without review required | resolved mode | none | WorkProduced then D2 | `mission.landing_retry`; "Landing retry failed ..." |
 | D11 | `MissionHandoffService.RecoverDanglingHandoffsAsync` | health phase "dangling handoff recovery" | WorkProduced with an unprepared Pending dependent; Architect fan-out; Judge only on a substantiated PASS | none | none | re-run the handoff, else cancel dependents | none |
 
-### E. After Failed or LandingFailed
+#### E. After Failed or LandingFailed
 
 | # | Site | Trigger | Handles | Budget | Action | Events |
 |---|---|---|---|---|---|---|
@@ -100,7 +172,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | E3 | `MissionHandoffService.SettleStagesBehindFailedDependenciesAsync`, `CancelDependentPipelineStagesAsync` | health phase; B1 | Pending dependents of a failed stage | | Blocked or Cancelled | none |
 | E4 | `ARP.RecoverOverdueReviewsAsync` | health phase | Review past its deadline | | release the captain or apply the approval default | `mission.review_overdue` |
 
-## Overlaps
+### Overlaps
 
 1. Exit callback (A4), health check (A9) and orphan recovery (A15) can all act on one InProgress mission whose process
    is gone. `TryClaimProcessExitAsync` picks one, but they decide differently: the health check reports exit -1 and
@@ -115,7 +187,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 7. LandingFailed to Complete has five paths (D7.1, D7.4, D7.5, D10, E1); PullRequestOpen to Complete has two (D5, D6).
 8. A failed mission's voyage is cancelled (E2) while E1 may dispatch a rescue into it.
 
-## Gaps
+### Gaps
 
 1. A lost landing is handled differently per mode: None is never flagged, MergeQueue is requeued, the others are
    resumed through D10, which counts only Complete as "ran". A PullRequest resume that opens a PR is reported as not
@@ -143,7 +215,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 15. An exit with no PID mapping is lost; the health check later reports it as -1 and requeues work that may have
     finished cleanly.
 
-## Decision table (R17-2.2)
+### Decision table (R17-2.2)
 
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp), whether the cause's allowance is
@@ -177,7 +249,7 @@ Fail, HoldForPerson and Escalate rows carry a reason naming the cause that ran o
 up (3 of 3: first response over 300 s at 04:28, 04:31, 04:39)."; an escalation that finds no stronger captain fails
 with its row's reason.
 
-## Recovery owner (R17-2.3 to R17-2.6)
+### Recovery owner (R17-2.3 to R17-2.6)
 
 `UnlandedWorkRecovery` (Core, `AdmiralService.WorkRecovery`) evaluates the table. Each site asks it with the cause
 it saw and carries out the action; carrying it out counts one recovery against that cause only.
@@ -203,10 +275,19 @@ orphan holds (gap 4) and the reconcilers in D5 to D11 keep their behavior.
 before failing. Reasons name the cause, for example "Admiral restarts used up (5 of 5). Model timeouts: 1 of 3.";
 "Restart recovery limit reached after Admiral interruption" is gone. This closes gaps 8 and 9 and, for stalls, part of 10.
 
-## Where the 1.7.0 work goes
+### Stage overruns (R17-4.5)
 
-R17-2.2 turns sections A, B and D into one decision table keyed by (status, landing mode, recovery cause, attempts
-used for that cause, persona kind). R17-2.3 makes one service evaluate it; the sites above keep their mechanics
-(resume a landing, relaunch, requeue) and lose their decisions. R17-2.4 splits the shared counters into one budget per
-cause (model timeout, process exit, Admiral restart, host lost, no-op), which closes gaps 8 and 9; R17-2.5 and R17-2.6
-make an Admiral restart never spend another cause's allowance and make failure reasons name the cause that ran out.
+`UnlandedWorkRecovery.DecideOverrun` decides an overrun from the resolved `StageTimeSettings` (`StageTimeResolver`):
+`WarnOnly` is NoAction, `Fail` is Fail, and `RerouteThenEscalate` is Reroute when the stage is not strictly pinned and
+another captain is eligible, else Escalate when the persona allows, else HoldForPerson. `StageOverrunHandler` carries it
+out: it stops the run, commits the dock, records the exclusion in `mission_captain_exclusions` (router rule
+`StageRerouted`) and requeues the stage on its branch with a resume note. The budget clock (`StageBudgetClock`) runs only
+in Assigned, InProgress, Testing and Verifying and is applied inside the checked transition; the health loop evaluates
+it before stall detection.
+
+### Status of the gaps after 1.7.0
+
+Closed: 1 and 2 (a lost landing is resumed or requeued in every mode, a resume that opened a pull request counts as run,
+and a MergeQueue mission whose entries all failed or were cancelled is enqueued again), 8 and 9 (one counter per cause;
+`RedispatchAttempts` is history only), and for stalls part of 10 (a used-up stall allowance tries a stronger captain
+for a work stage first). The others are unchanged in 1.7.0 and are tracked in [BACKLOG.md](BACKLOG.md).

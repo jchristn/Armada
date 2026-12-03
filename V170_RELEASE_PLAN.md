@@ -797,8 +797,12 @@ call and one glance. Decision D4: every surface.
 
 ## Phase 9: Documentation
 
-- [ ] **R17-9.1** `docs/RECOVERY.md` (from R17-2.1, updated to the final design): the decision table and per-cause
+- [x] **R17-9.1** `docs/RECOVERY.md` (from R17-2.1, updated to the final design): the decision table and per-cause
   budgets in operator language plus a developer appendix.
+  Evidence: `docs/RECOVERY.md` opens with an operator part (in short; causes and allowances with setting, default,
+  range and what happens when each runs out; stage time budgets and the three overrun actions; where to see it on
+  every surface), then the developer appendix (the pre-1.7.0 inventory, decision table, recovery owner, stage overruns
+  and the status of each gap). The gaps 1.7.0 left open are in `docs/BACKLOG.md` under "From 1.7.0".
 - [ ] **R17-9.2** `docs/CAPTAIN_ROUTING.md`: speed tie-break, `Fastest` strategy, reroute on overrun.
 - [ ] **R17-9.3** `docs/OPEN_MODELS.md` and `docs/MODEL_HETEROGENEITY.md`: what the 2026-12-02 matrix showed about
   mixed staffing, and how to set first-response timeouts and stage budgets for slow local models.

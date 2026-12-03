@@ -200,6 +200,12 @@ The backlog feature above is for your projects. This section is Armada's own: wo
 a release, each with the reason, so a later release can pick it up without rediscovering why it was left. Release
 checks ([RELEASING.md](RELEASING.md)) send anything deferred here.
 
+### From 1.7.0 (reliability, speed, maintainability)
+
+| Item | Why it was deferred |
+|---|---|
+| Recovery gaps left open | [RECOVERY.md](RECOVERY.md#gaps) gaps 3 to 7 and 11 to 15, and the rest of 10, keep their 1.6.0 behavior: WorkProduced with a cancelled or blocked dependent rests without an event, an orphan hold never times out, a PullRequestOpen mission whose PR closed unmerged stays open, most Infra landing failures and pipeline LandingConflicts have no automatic path, terminal side effects differ between failure paths, and a lost exit report can requeue finished work. 1.7.0 moved the decisions into one owner and split the budgets by cause; each of these needs its own rule and a migration test, and none appeared in the 2026-12-02 matrix |
+
 ### From 1.6.0 (runtime logins)
 
 | Item | Why it was deferred |
