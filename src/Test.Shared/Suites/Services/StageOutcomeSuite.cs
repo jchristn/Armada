@@ -376,6 +376,44 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(await db.FailureCauseRules.DeleteAsync("fcr_missing").ConfigureAwait(false), "delete missing");
             }));
 
+            cases.Add(CaseAsync("record_attempt_cancel_after_work_produced_is_completed", "A mission cancelled after the attempt produced its work records the attempt as Completed; a cancel before that stays Cancelled", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                StageOutcomeService service = new StageOutcomeService(db, CreateLogging());
+                await service.EnsureBuiltInRulesAsync().ConfigureAwait(false);
+                Captain captain = new Captain("deepseek judge", AgentRuntimeEnum.ApiEndpoint);
+                await db.Captains.CreateAsync(captain).ConfigureAwait(false);
+                DateTime claimed = DateTime.UtcNow.AddMinutes(-1);
+
+                Mission cancelledEarly = await CreateMissionAsync(db, MissionStatusEnum.Cancelled, null, null).ConfigureAwait(false);
+                ArmadaEvent earlier = new ArmadaEvent(MissionOutcomeTelemetry.WorkProducedEventType, "Work produced by an earlier attempt");
+                earlier.MissionId = cancelledEarly.Id;
+                earlier.CreatedUtc = claimed.AddMinutes(-5);
+                await db.Events.CreateAsync(earlier).ConfigureAwait(false);
+                StageAttemptCapture early = Capture(exitCode: 0);
+                early.MissionId = cancelledEarly.Id;
+                early.Captain = captain;
+                early.EndedUtc = claimed;
+                StageOutcome? cancelled = await service.RecordAttemptAsync(early).ConfigureAwait(false);
+                AssertEqual(StageDispositionEnum.Cancelled, cancelled!.Disposition, "no work produced after the claim");
+
+                Mission cancelledLate = await CreateMissionAsync(db, MissionStatusEnum.Cancelled, null, null).ConfigureAwait(false);
+                cancelledLate.CommitHash = "716623d406d1953a2a0cc5750c03a788fc71f186";
+                await db.Missions.UpdateAsync(cancelledLate).ConfigureAwait(false);
+                ArmadaEvent produced = new ArmadaEvent(MissionOutcomeTelemetry.WorkProducedEventType, "Work produced");
+                produced.MissionId = cancelledLate.Id;
+                produced.CreatedUtc = claimed.AddSeconds(2);
+                await db.Events.CreateAsync(produced).ConfigureAwait(false);
+                StageAttemptCapture late = Capture(exitCode: 0);
+                late.MissionId = cancelledLate.Id;
+                late.Captain = captain;
+                late.EndedUtc = claimed;
+                StageOutcome? completed = await service.RecordAttemptAsync(late).ConfigureAwait(false);
+                AssertEqual(StageDispositionEnum.Completed, completed!.Disposition, "the cancel came after the attempt's work");
+                AssertEqual(cancelledLate.CommitHash, completed.CommitHash, "commit kept");
+            }));
+
             cases.Add(CaseAsync("record_attempt_provenance_and_classification", "Recording an attempt stores provenance, disposition, attempt number and a rule cause", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

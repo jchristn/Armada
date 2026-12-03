@@ -790,6 +790,13 @@ call and one glance. Decision D4: every surface.
   passed, 0 failed. Open: `full.yml` on ubuntu, windows and macOS needs `feature/v1.7.0` on the remote, which is
   Joel's push.
 - [ ] **R17-8.2** G3: battery thrash with the four pipelines on the final build against an isolated local Admiral.
+  First run (build `413f2f70f`, before the R17-8.4 fixes): `benchmarks/results/gate-20261203T200114Z.md`, 48/48 graded
+  tasks passed (L-Cloud, L-Mixed, L-ClaudeJudge, L-ClaudeWorker 12/12 each). The report's stuck-mission measure counted
+  1: a DeepSeek Judge (python/bom-crlf, L-ClaudeWorker) reached WorkProduced with PASS, the battery cancelled the
+  finished voyage's leftovers 0.4 s later, and the stage outcome, written after the cancel, read the mission as
+  Cancelled. Nothing was stuck. Fixed: an attempt whose mission produced work after its exit was claimed records
+  Completed even if the mission is cancelled later (`Services.StageOutcome`
+  `record_attempt_cancel_after_work_produced_is_completed`). Rerun on the final build.
 - [x] **R17-8.3** G4: restart chaos. Script restarts of the local Admiral (a) during each landing mode, (b) while three
   stages are in first-response timeouts, (c) during parallel slices. Record events and outcomes.
   Evidence: `benchmarks/chaos/run-chaos.py` (SIGKILL, restart on the same data; a reference-transaction hook holds
@@ -950,5 +957,6 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `332a771ba` | R17-8.4 release matrix, first run | 22/25 Pass; G2 FAIL (19/20; X-ClaudeJudge 3/5), G5 FAIL (H-Claude discounts 10.8 min, TE median 10,886); causes and fixes in R17-8.4 |
 | 2026-12-03 | R17-8.4 fixes | `--suites Services.LandingVerification,Services.StageOverrun,Services.RecoveryDecisionTable,Services.VoyageBlockers,Database.StageTimeSettingsUpgrade,Services.LandingPaths,Services.SourceGuards` | 97/97 |
 | 2026-12-03 | D14 prose | `--suites Services.PromptTemplateService,Services.MissionPrompt,Services.Papercut,Services.PromptSignalConsistency,Services.InstructionsComposer,Services.ArchitectPlanParser,Services.HandoffArtifact,Services.HandoffResilience,Services.PipelineDispatch,Services.ReworkPrompt,Services.ModelOutputContract,Services.StageOutputContract,Services.ConcurrencyReports,Services.SourceGuards,Services.StageReference,Services.ContractRepair` | 348/348 |
+| 2026-12-03 | `413f2f70f` | R17-8.2 battery thrash, first run | 48/48 passed; stuck measure 1 (outcome written after a post-PASS cancel), fixed; `--suites Services.StageOutcome,Services.SourceGuards,Services.MissionOutcome` 57/57 |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |

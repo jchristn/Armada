@@ -16,6 +16,15 @@ namespace Armada.Core.Services
     /// </summary>
     internal sealed class MissionOutcomeTelemetry
     {
+        #region Internal-Members
+
+        /// <summary>
+        /// Event written when a mission reaches its work-produced outcome.
+        /// </summary>
+        internal const string WorkProducedEventType = "mission.work_produced";
+
+        #endregion
+
         #region Private-Members
 
         private readonly DatabaseDriver _Database;
@@ -99,7 +108,7 @@ namespace Armada.Core.Services
                 MissionStatusEnum.Failed => new MissionOutcomeEventDefinition { EventType = "mission.failed", EventMessage = BuildFailurePayload("Mission failed: ", mission) },
                 MissionStatusEnum.LandingFailed => new MissionOutcomeEventDefinition { EventType = "mission.landing_failed", EventMessage = BuildFailurePayload("Landing failed: ", mission) },
                 MissionStatusEnum.Cancelled => new MissionOutcomeEventDefinition { EventType = "mission.cancelled", EventMessage = BuildFailurePayload("Mission cancelled: ", mission) },
-                _ => new MissionOutcomeEventDefinition { EventType = "mission.work_produced", EventMessage = "Work produced: " + mission.Title }
+                _ => new MissionOutcomeEventDefinition { EventType = WorkProducedEventType, EventMessage = "Work produced: " + mission.Title }
             };
         }
 

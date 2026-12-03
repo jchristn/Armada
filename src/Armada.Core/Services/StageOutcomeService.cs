@@ -336,6 +336,8 @@ namespace Armada.Core.Services
             outcome.PromptVersion = await ComputePromptVersionAsync(token).ConfigureAwait(false);
             await ReadProvenanceAsync(captain, outcome, endpointRead, token).ConfigureAwait(false);
 
+            if (mission.Status == MissionStatusEnum.Cancelled)
+                capture.WorkProducedAfterClaim = await ReadWorkProducedAfterClaimAsync(mission, capture, token).ConfigureAwait(false);
             DecideDisposition(capture, mission, outcome);
             outcome.ContractRepairKind = await ReadContractRepairKindAsync(mission, capture, token).ConfigureAwait(false);
             if (PersonaCatalog.Matches(outcome.Persona, PersonaCatalog.Judge))
@@ -379,6 +381,31 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Whether a <c>mission.work_produced</c> event of the mission was written after the exit was claimed. False when
+        /// the event cannot be read; the outcome must still be recorded.
+        /// </summary>
+        private async Task<bool> ReadWorkProducedAfterClaimAsync(Mission mission, StageAttemptCapture capture, CancellationToken token)
+        {
+            try
+            {
+                EnumerationResult<ArmadaEvent> produced = await _Database.Events.EnumerateAsync(new EnumerationQuery
+                {
+                    MissionId = mission.Id,
+                    EventType = MissionOutcomeTelemetry.WorkProducedEventType,
+                    CreatedAfter = capture.EndedUtc,
+                    PageSize = 1,
+                    Order = EnumerationOrderEnum.CreatedDescending
+                }, token).ConfigureAwait(false);
+                return produced.Objects.Count > 0;
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not read whether mission " + mission.Id + " produced work: " + ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Decide what Armada did with the attempt from the mission before and after the exit was handled.
         /// </summary>
         internal static void DecideDisposition(StageAttemptCapture capture, Mission after, StageOutcome outcome)
@@ -390,7 +417,13 @@ namespace Armada.Core.Services
 
             string? captainId = capture.Captain?.Id;
             outcome.CommitHash = null;
-            if (after.Status == MissionStatusEnum.Cancelled)
+            if (after.Status == MissionStatusEnum.Cancelled && capture.WorkProducedAfterClaim)
+            {
+                // The attempt finished its work; the cancel came afterwards and is not this attempt's outcome.
+                outcome.Disposition = StageDispositionEnum.Completed;
+                outcome.CommitHash = after.CommitHash;
+            }
+            else if (after.Status == MissionStatusEnum.Cancelled)
                 outcome.Disposition = StageDispositionEnum.Cancelled;
             else if (after.Status == MissionStatusEnum.Failed || after.Status == MissionStatusEnum.LandingFailed)
                 outcome.Disposition = StageDispositionEnum.Failed;

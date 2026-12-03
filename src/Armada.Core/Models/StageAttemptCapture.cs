@@ -82,6 +82,12 @@ namespace Armada.Core.Models
         /// </summary>
         public string? EscalatedCommit { get; set; } = null;
 
+        /// <summary>
+        /// True when the mission produced its work after this exit was claimed. A mission cancelled after that (for
+        /// example a battery or an operator cancelling a finished voyage's leftovers) does not make the attempt Cancelled.
+        /// </summary>
+        public bool WorkProducedAfterClaim { get; set; } = false;
+
         #endregion
 
         #region Constructors-and-Factories
