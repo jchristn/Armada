@@ -1,7 +1,5 @@
 namespace Armada.Core.Database
 {
-    using System;
-    using System.Collections.Generic;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -10,6 +8,7 @@ namespace Armada.Core.Database
     /// (<c>mission_size_probes</c>, one row per Architect mission), and the size of the instructions each stage was last
     /// launched with (R17-5.6, <c>missions.prompt_chars</c> and <c>prompt_tokens</c>). Every new column is nullable, so a
     /// 1.6.0 database upgrades with no cap set and the probe's recommendation applies to new voyages only.
+    /// Defined once for both providers through <see cref="SchemaMigrationDefinition"/> (R17-7.1).
     /// </summary>
     internal static class SliceSizingSchema
     {
@@ -17,39 +16,33 @@ namespace Armada.Core.Database
 
         internal const string ProbesTable = "mission_size_probes";
 
+        internal static readonly SchemaMigrationDefinition Definition = new SchemaMigrationDefinition(Version, "Add the Architect slice cap, the size probe and the stage prompt size")
+            .AddColumn("pipelines", new SchemaColumn("max_architect_slices", SchemaColumnTypeEnum.Integer))
+            .AddColumn("voyages", new SchemaColumn("max_architect_slices", SchemaColumnTypeEnum.Integer))
+            .AddColumn("missions", new SchemaColumn("prompt_chars", SchemaColumnTypeEnum.Integer))
+            .AddColumn("missions", new SchemaColumn("prompt_tokens", SchemaColumnTypeEnum.BigInteger))
+            .CreateTable(new SchemaTable(ProbesTable, new[]
+            {
+                new SchemaColumn("mission_id", SchemaColumnTypeEnum.Text, nullable: false, length: 256, primaryKey: true),
+                new SchemaColumn("size_class", SchemaColumnTypeEnum.Text, nullable: false, length: 64),
+                new SchemaColumn("recommended_cap", SchemaColumnTypeEnum.Integer, nullable: false),
+                new SchemaColumn("slice_cap", SchemaColumnTypeEnum.Integer),
+                new SchemaColumn("cap_source", SchemaColumnTypeEnum.Text, nullable: false, length: 64),
+                new SchemaColumn("named_files", SchemaColumnTypeEnum.Integer, nullable: false),
+                new SchemaColumn("new_files", SchemaColumnTypeEnum.Integer, nullable: false),
+                new SchemaColumn("covered_lines", SchemaColumnTypeEnum.Integer, nullable: false),
+                new SchemaColumn("repository_files", SchemaColumnTypeEnum.Integer, nullable: false),
+                new SchemaColumn("recent_diff_lines", SchemaColumnTypeEnum.Integer),
+                new SchemaColumn("recent_diff_samples", SchemaColumnTypeEnum.Integer, nullable: false),
+                new SchemaColumn("evidence", SchemaColumnTypeEnum.Text, length: 4000),
+                new SchemaColumn("probe_ms", SchemaColumnTypeEnum.BigInteger, nullable: false),
+                new SchemaColumn("cap_bounces", SchemaColumnTypeEnum.Integer, nullable: false),
+                new SchemaColumn("created_utc", SchemaColumnTypeEnum.Timestamp, nullable: false)
+            }));
+
         internal static SchemaMigration Migration(DatabaseTypeEnum provider)
         {
-            const string description = "Add the Architect slice cap, the size probe and the stage prompt size";
-            string integer = SchemaColumnSql.Integer(provider);
-            string shortText = SchemaColumnSql.Text(provider, 64);
-            string id = SchemaColumnSql.Text(provider, 256);
-            string bigint = provider == DatabaseTypeEnum.Postgresql ? "BIGINT" : "INTEGER";
-            string timestamp = provider == DatabaseTypeEnum.Postgresql ? "TIMESTAMP" : "TEXT";
-            List<string> statements = new List<string>();
-            statements.Add(SchemaColumnSql.AddColumn(provider, "pipelines", "max_architect_slices", integer));
-            statements.Add(SchemaColumnSql.AddColumn(provider, "voyages", "max_architect_slices", integer));
-            statements.Add(SchemaColumnSql.AddColumn(provider, "missions", "prompt_chars", integer));
-            statements.Add(SchemaColumnSql.AddColumn(provider, "missions", "prompt_tokens", bigint));
-            statements.Add("CREATE TABLE IF NOT EXISTS " + ProbesTable + " ("
-                + "mission_id " + id + " NOT NULL PRIMARY KEY, "
-                + "size_class " + shortText + " NOT NULL, "
-                + "recommended_cap " + integer + " NOT NULL, "
-                + "slice_cap " + integer + " NULL, "
-                + "cap_source " + shortText + " NOT NULL, "
-                + "named_files " + integer + " NOT NULL, "
-                + "new_files " + integer + " NOT NULL, "
-                + "covered_lines " + integer + " NOT NULL, "
-                + "repository_files " + integer + " NOT NULL, "
-                + "recent_diff_lines " + integer + " NULL, "
-                + "recent_diff_samples " + integer + " NOT NULL, "
-                + "evidence " + SchemaColumnSql.Text(provider, 4000) + " NULL, "
-                + "probe_ms " + bigint + " NOT NULL, "
-                + "cap_bounces " + integer + " NOT NULL, "
-                + "created_utc " + timestamp + " NOT NULL);");
-            return new SchemaMigration(Version, description, statements.ToArray())
-            {
-                AlreadyAppliedCheckSql = SchemaColumnSql.TableExists(provider, ProbesTable)
-            };
+            return Definition.Build(provider);
         }
     }
 }

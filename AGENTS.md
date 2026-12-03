@@ -71,6 +71,14 @@ These notes are kept in sync with `CLAUDE.md`, which has the full build, test an
   buckets). Lowest usage (`MostRemainingAllowance`) is measured per login by its binding window. See
   `docs/CAPTAIN_ROUTING.md`.
 
+## Architecture additions (1.7.0)
+- Schema: two providers, SQLite and PostgreSQL. A new migration is a `*Schema.cs` class in
+  `src/Armada.Core/Database/` holding one `SchemaMigrationDefinition` (add column, create table, create index), from
+  which `SchemaSqlGenerator` writes both providers' SQL; append its `Migration(provider)` to both `TableQueries.cs`
+  lists and add the definition to `Database.SchemaSource`. Migrations shipped in a release never change:
+  `Database.SchemaSource` compares their SHA-256 with `ShippedMigrationHashes` (taken from a build of the release
+  tag) and checks by introspection that upgrading keeps every shipped table, column and index.
+
 ## Key concepts
 - Admiral (coordinator), Captain (worker agent on Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, Pi, Mux
   or an API endpoint), Fleet, Vessel (repository), Mission, Voyage, Dock (worktree), Signal, Harbor (host-side runner).

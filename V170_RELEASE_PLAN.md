@@ -726,7 +726,7 @@ call and one glance. Decision D4: every surface.
 
 ## Phase 7: SQL from one source and the e2e release gate (report 8.6, 8.7)
 
-- [ ] **R17-7.1** Deduplicate the table SQL. `src/Armada.Core/Database/Sqlite/Queries/TableQueries.cs` (2,862 lines)
+- [x] **R17-7.1** Deduplicate the table SQL. `src/Armada.Core/Database/Sqlite/Queries/TableQueries.cs` (2,862 lines)
   and `src/Armada.Core/Database/Postgresql/Queries/TableQueries.cs` (2,569) are near-twins. First inventory what each
   holds (DDL, indexes, migrations, data queries) and record it here. Then define tables and indexes once with dialect
   hooks for types, defaults and upserts, and generate both providers' SQL from it. Existing numbered migrations stay
@@ -744,6 +744,20 @@ call and one glance. Decision D4: every surface.
   table/column/index definition with dialect hooks and a generator, the four 1.7.0 schema classes moved onto it, a
   guard test with hashes of shipped migrations, and an introspection test (apply up to the 1.6.0 version, snapshot,
   apply the rest, assert every 1.6.0 table, column and index survives unchanged) on both providers.
+  Evidence (2026-12-03): tag v1.6.0 and HEAD built in separate worktrees; a reflection dump of
+  `TableQueries.GetMigrations()` (version, description, statements, `AlreadyAppliedCheckSql`) for both providers shows
+  all 149 SQLite and 133 PostgreSQL shipped migrations byte-identical and in the same order. One source:
+  `SchemaMigrationDefinition` (ordered add column, create table, create index steps; the applied check is the last
+  step's), `SchemaTable`, `SchemaColumn` (logical `SchemaColumnTypeEnum`, length, nullability, default, key),
+  `SchemaIndex`, `SchemaOperation`, and `SchemaSqlGenerator`, the one place that knows the dialects (types, `IF NOT
+  EXISTS`, applied checks). Migrations 151 to 154 are now definitions; the dump after the move is byte-identical to the
+  dump before it for every migration, 151 to 154 included. There are no data queries or upserts in either file, so no
+  upsert hook was needed. `Database.SchemaSource` (4 cases): SHA-256 of every shipped migration against
+  `ShippedMigrationHashes` (taken from the v1.6.0 build; changing migration 122 fails it naming 122), both lists carry
+  the same post-1.6.0 migrations and each is its definition's output, generator dialect and refusal rules, and an
+  introspection upgrade from the v1.6.0 schema (tables, columns with type, nullability and default, index definitions)
+  that loses nothing and adds exactly what the definitions declare. SQLite and PostgreSQL 4/4; with the four 1.7.0
+  upgrade suites, 17/17 on both (PARITY OK). The rule is in `CLAUDE.md` and `AGENTS.md`.
 - [ ] **R17-7.2** Release matrix. Add `benchmarks/e2e/matrix.release.json`: H-Claude, H-DeepSeek, X-Cloud,
   X-ClaudeWorker and one staffing with a Qwen stage (X-ClaudeJudge or X-ClaudeArchitect, whichever exercised the
   rescue path better), times the five existing tasks. Document it in `benchmarks/e2e/README.md` and in
@@ -825,3 +839,5 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-02 | `e5903005d` | R17-0.3 G6 baseline: `wc -l` | AdmiralService 3,384; ArmadaServer 2,872; AgentLifecycleHandler 2,472; GitService 2,364; MergeQueueService 2,005 |
 | 2026-12-02 | `e5903005d` | R17-0.3 G6 baseline: interfaces and hooks | `IGitService` 54 members; AdmiralService 17 public `Func<>`/`Action<>` hooks; 26 `Test.Shared` files use `BindingFlags.NonPublic` or `GetMethod("...")` |
 | 2026-12-02 | `e5903005d` | R17-0.3 G5 baseline: Test Engineer prompt | 20,000 to 30,000 tokens (stability report section 3; raw run data deleted at R17-0.4) |
+| 2026-12-03 | `c294ac7bb` | R17-7.1: v1.6.0 vs HEAD migration dump, both providers | 149 SQLite and 133 PostgreSQL shipped migrations byte-identical |
+| 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
