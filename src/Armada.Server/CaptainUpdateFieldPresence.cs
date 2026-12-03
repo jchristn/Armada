@@ -69,6 +69,15 @@ namespace Armada.Server
         /// <summary>Whether the usage command was supplied.</summary>
         public object? UsageCaptureCommand { get => null; set => Mark(nameof(UsageCaptureCommand)); }
 
+        /// <summary>Marks FirstResponseTimeoutMs as present (R17-4.4).</summary>
+        public object? FirstResponseTimeoutMs { get => null; set => Mark(nameof(FirstResponseTimeoutMs)); }
+
+        /// <summary>Marks StageBudgetMinutes as present (R17-4.4).</summary>
+        public object? StageBudgetMinutes { get => null; set => Mark(nameof(StageBudgetMinutes)); }
+
+        /// <summary>Marks OverrunAction as present (R17-4.4).</summary>
+        public object? OverrunAction { get => null; set => Mark(nameof(OverrunAction)); }
+
         #endregion
 
         #region Private-Members

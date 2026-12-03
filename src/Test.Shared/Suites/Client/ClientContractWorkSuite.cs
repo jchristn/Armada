@@ -236,6 +236,10 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(captain.Name, (await c.Captains.GetAsync(captain.Id))?.Name, "get captain");
                 captain.SystemInstructions = "Be brief.";
                 AssertEqual("Be brief.", (await c.Captains.UpdateAsync(captain.Id, captain))?.SystemInstructions, "update captain");
+                captain.StageBudgetMinutes = 25;
+                AssertEqual(25, (await c.Captains.UpdateAsync(captain.Id, captain))?.StageBudgetMinutes, "SDK sets a captain budget");
+                captain.StageBudgetMinutes = null;
+                AssertNull((await c.Captains.UpdateAsync(captain.Id, captain))?.StageBudgetMinutes, "SDK clears a captain budget with null (the TUI's blank field)");
                 AssertEqual(captain.Id, (await c.Captains.GetToolsAsync(captain.Id))?.CaptainId, "tools");
                 FirstResponseObservation? captainFirst = await c.Captains.GetFirstResponseAsync(captain.Id);
                 AssertEqual(captain.Id, captainFirst?.SubjectId, "captain first response");

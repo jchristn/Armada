@@ -353,6 +353,7 @@ namespace Armada.Core.Models
         /// Range 1,000 to 1,800,000.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public int? FirstResponseTimeoutMs
         {
             get => _FirstResponseTimeoutMs;
@@ -364,6 +365,7 @@ namespace Armada.Core.Models
         /// (R17-4.1); null inherits the next level. Range 1 to 1,440.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public int? StageBudgetMinutes
         {
             get => _StageBudgetMinutes;
@@ -373,6 +375,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// What to do when a stage run by this captain exceeds its budget (R17-4.1); null inherits the next level.
         /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public StageOverrunActionEnum? OverrunAction { get; set; } = null;
 
         #endregion
