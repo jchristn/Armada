@@ -818,7 +818,7 @@ call and one glance. Decision D4: every surface.
   (3) The report's Test Engineer prompt gate matched persona `TestEngineer`, but stage missions carry `Test Engineer`,
   so it counted 0 stages; fixed in `run-e2e.py`. The corrected median is 10,886 estimated tokens against the 10,000
   target: the 20 API-captain stages carry 4,200 tokens of tool schemas each (instructions alone: 6,915). Whether G5
-  counts tool schemas is a decision for Joel.
+  counts tool schemas was Joel's call (D14): it counts everything, so the instruction prose is shortened.
   (4) H-Claude existing-discounts took 10.8 minutes (G5 limit 10) while sharing captains with the thrash; it is rerun
   alone.
 - [x] **R17-8.5** G6: record final line counts, interface sizes, hook count and reflection count against R17-0.3.
@@ -922,6 +922,7 @@ call and one glance. Decision D4: every surface.
 | D11 | 2026-12-02 | Default `MaxParallelSlices` | 2, falling back to 1 if the release matrix (G2) fails with it (R17-5.15). |
 | D12 | 2026-12-02 | Commits and live runs for this plan | Commit locally per item; run everything including the GitHub release matrix and model spend, but never push. Work sequentially, no multi-agent workflow. |
 | D13 | 2026-12-03 | Stage budget after a reroute or escalation for time | Made by the agent from the first release matrix, for Joel to confirm: the next captain starts with the full budget. With the clock carried over, a stage that used its budget was over budget on every next captain within seconds, so `RerouteThenEscalate` could not give another captain a chance (D2). Relaunches on the same captain still share one budget, and the number of reroutes is bounded by the eligible captains. |
+| D14 | 2026-12-03 | What G5's Test Engineer prompt size counts | Joel: everything the stage is launched with, tool schemas included (`PromptTokens`), at most 10,000. The first run's median was 10,886, so the stage instructions are shortened: more concise and direct prose, no lost content. |
 
 ## Validation log
 
