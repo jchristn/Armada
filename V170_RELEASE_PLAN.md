@@ -786,8 +786,16 @@ call and one glance. Decision D4: every surface.
 
 - [ ] **R17-8.1** G1: full suite on three OSes, dashboard Vitest, TUI, VS Code.
 - [ ] **R17-8.2** G3: battery thrash with the four pipelines on the final build against an isolated local Admiral.
-- [ ] **R17-8.3** G4: restart chaos. Script restarts of the local Admiral (a) during each landing mode, (b) while three
+- [x] **R17-8.3** G4: restart chaos. Script restarts of the local Admiral (a) during each landing mode, (b) while three
   stages are in first-response timeouts, (c) during parallel slices. Record events and outcomes.
+  Evidence: `benchmarks/chaos/run-chaos.py` (SIGKILL, restart on the same data; a reference-transaction hook holds
+  every update of `main` so the kill lands mid-landing), report `benchmarks/results/1.7.0/restart-chaos-20261203-121538.local.md`.
+  6/6 pass: MergeAndPush, LocalMerge and MergeQueue landings cut off by the kill completed (landing run again or
+  requeued after the five-minute wait); None kept its work unlanded; three stages killed in first-response timeouts on
+  an endpoint that never answers were resumed, went over budget and were rerouted to stub captains, and completed
+  (3 `mission.stage_rerouted`); a voyage killed while both slice Workers were assigned completed all seven stages. No
+  stage failed and no failure reason names the restart. PullRequest landing after a restart is covered on real git
+  by `Services.SharedCloneLanding` `restart_mid_landing_resumed_PullRequest`. G4 passes.
 - [ ] **R17-8.4** G2 and G5: run the release matrix on a temporary private repository; write
   `benchmarks/e2e/reports/{yyyyMMdd}-v170-release-matrix.md` (and `.html`) with the grid, events and timings; delete the
   repository and vessels afterwards.
@@ -902,5 +910,6 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `f301467eb` | Full suite after Phases 7 and 9 | Total 8,405, passed 8,376, failed 1, skipped 28: `E2E.ParallelSlices` `websocket_update_pipeline_parallel_slices` read the first reply again (`WaitForAsync` scans every message), so it raced the third update; failed 3 of 5 reruns. Fixed with `WebSocketTestClient.WaitForAfterAsync`; 8 of 8 reruns pass |
 | 2026-12-03 | `428079850` | R17-8.5 G6: `wc -l` | AdmiralService 1,318 (3,384); ArmadaServer 1,320 (2,872); AgentLifecycleHandler 1,465 (2,472); GitService 1,110 (2,364); MergeQueueService 1,225 (2,005) |
 | 2026-12-03 | `428079850` | R17-8.5 G6: interfaces and hooks | IDockGitOperations 16, ILandingGitOperations 14, IRemoteGitOperations 9, IRepositoryInspector 15 (IGitService 54 before); AdmiralService 0 public `Func<>`/`Action<>` hooks (17); 1 `Test.Shared` file with non-public reflection, the allowlisted `TuiAdminSuite` (26) |
+| 2026-12-03 | `41239da83` | R17-8.3 G4 restart chaos | 6/6 scenarios pass (four landing modes, first-response burst, parallel slices); 0 stages failed |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
