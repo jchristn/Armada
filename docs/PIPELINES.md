@@ -660,7 +660,7 @@ may not be absolute, climb out with `..`, or name `.armada/`.
   (including `WorkProduced`). A slice that already started is never held back, so an Admiral restart resumes every
   running slice.
 - **Limit.** The pipeline's `MaxParallelSlices` (copied to the voyage), else the server's `MaxParallelSlices` (default 2).
-  0 is no slice limit; 1 runs slices one at a time in plan order, as in 1.6.0. Set it on the pipeline form (dashboard,
+  0 is no slice limit; 1 runs slices one at a time in plan order. Set it on the pipeline form (dashboard,
   TUI), with `armada pipeline parallel-slices <pipeline> <limit|server|unlimited>`, or through REST, MCP and WebSocket.
 - **Landing order.** The integration slice merges settled slices in plan order.
 - **Conflicts.** When a slice's branch conflicts with its target in the merge queue, Armada does not fail it: the slice

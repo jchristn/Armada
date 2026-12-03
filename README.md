@@ -151,14 +151,24 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 
 ## v1.7.0: stages that do not wait forever
 
-A 45-cell end-to-end matrix in December 2026 showed mixed pipelines to be as reliable as single-model ones, and
-showed that Armada had no answer for a captain that is alive but slow. In 1.7.0 each pipeline stage, persona and
-captain can carry a **first-response timeout** and a **stage budget**; a stage that overruns is rerouted to another
-eligible captain, escalated a tier, or paused with a reason, instead of waiting for hours. Recovery is budgeted by
-cause, so an Admiral restart never uses up a stage's model-timeout allowance, and every voyage can answer **why it is
-not finished** in one call. Plans are sized to the task before the Architect runs, independent slices run in
-parallel, and routing prefers the captain that actually finishes. SQLite and PostgreSQL are the two supported
-database providers. Every change is in [CHANGELOG.md](CHANGELOG.md).
+A 45-cell end-to-end matrix in December 2026 found mixed pipelines as reliable as single-model ones: every cell without
+the local Qwen model passed, 30 of 30. It also found that every voyage with Qwen on a stage waited until the 180-minute
+cap ended it, because Armada had no idea what to do with a captain that is alive but slow.
+
+In 1.7.0 each pipeline stage, persona and captain can carry a **first-response timeout** and a **stage budget**. A
+stage that overruns moves to another eligible captain on its own branch, escalates a tier, or is held with a reason and
+the actions that apply (extend the budget, choose a captain, cancel). Recovery is counted per cause, so restarting the
+Admiral can no longer use up a stage's model-timeout allowance. Every voyage answers **why it is not finished** in one
+call: `armada voyage why`, the banner on the voyage page, or `GET /api/v1/voyages/{id}/blockers`.
+
+Voyages are faster too. A size probe caps the plan before the Architect writes it, disjoint slices run in parallel in
+their own docks, later stages read the prior stage's work from files instead of a pasted prompt, and routing breaks
+ties in favor of the captain that finishes sooner. SQLite and PostgreSQL are the two supported database providers.
+Three defaults change how an existing pipeline runs, so read the
+[upgrade notes](docs/UPGRADING.md#changes-to-act-on-when-coming-to-170) before upgrading. Recovery and time budgets are
+in [docs/RECOVERY.md](docs/RECOVERY.md), settings for slow local models in
+[docs/OPEN_MODELS.md](docs/OPEN_MODELS.md#time-budgets-for-slow-local-models-170), and every change in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## v1.6.0: several accounts per harness
 

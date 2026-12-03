@@ -825,8 +825,16 @@ call and one glance. Decision D4: every surface.
   Evidence: both files have "Architecture additions (1.7.0)" after the 1.6.0 section: schema from one source (R17-7.1),
   the recovery owner and per-cause allowances, the four git interfaces and `SharedCloneLock`, the no-reflection rule
   with its guard and allowlist, and `AdmiralService`'s constructor-injected host services with the 1,500-line limit.
-- [ ] **R17-9.6** README v1.7.0 section and `DOCKERHUB_README.md` updated; every publication-facing document reviewed
+- [x] **R17-9.6** README v1.7.0 section and `DOCKERHUB_README.md` updated; every publication-facing document reviewed
   per `WRITING_DOCUMENTS.md`.
+  Evidence: README "v1.7.0: stages that do not wait forever" rewritten to the final design (budgets and overrun,
+  per-cause recovery, `armada voyage why`, speed work, links to the upgrade notes, RECOVERY and OPEN_MODELS); Docker
+  Hub "Stages that do not wait forever (1.7.0)"; both passed through the humanizer skill. The review found
+  `docs/UPGRADING.md`'s 1.7.0 notes covered only the MySQL and SQL Server removal: they now list migrations 151 to
+  154, the three defaults that change an existing pipeline (plan cap, parallel slices, stage instructions by
+  reference) with the setting that undoes each, and per-cause recovery. It also found "`MaxParallelSlices` 1 is the
+  1.6.0 behavior" in CHANGELOG, OPERATIONS and PIPELINES, which R17-5.10 disproves (1.6.0 started sibling slices
+  together); corrected to "1 runs them one at a time".
 
 ## Phase 10: Release (gated)
 

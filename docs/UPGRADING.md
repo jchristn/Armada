@@ -35,6 +35,31 @@ Server, move it to SQLite or PostgreSQL before you upgrade: export the data from
 a SQLite or PostgreSQL database, then point `database` at the new one and start 1.7.0. If you cannot move yet, stay on
 1.6.x. SQLite and PostgreSQL installs need no action for this change.
 
+Four schema migrations run on the first start, on SQLite and PostgreSQL. Every new column is nullable or starts at 0,
+so nothing has to be filled in:
+
+| Migration | Adds |
+|---|---|
+| 151 | One recovery counter per cause on missions: model timeout, process exit, Admiral restart, host lost |
+| 152 | First-response timeout, stage budget and overrun action on pipeline stages, personas and captains; the stage's copied settings and budget clock on missions; `mission_captain_exclusions`; `stage_outcomes.first_response_ms` |
+| 153 | `max_architect_slices` on pipelines and voyages, `mission_size_probes`, and the prompt size on missions |
+| 154 | `max_parallel_slices` on pipelines and voyages |
+
+Most of 1.7.0 changes nothing until you set it. A stage with no budget and no first-response timeout anywhere waits
+exactly as it did in 1.6.0. Three defaults are different, though, and a pipeline you have not touched will feel them on
+its next voyage:
+
+| Default | What changes | To keep the old behavior |
+|---|---|---|
+| Plan size | Before an Architect plans, a size probe classes the request and caps the plan at 1, 2 or 4 slices (Small, Medium, Large). A plan over the cap is sent back once, then accepted. | Set the pipeline's `MaxArchitectSlices` to 0 (`armada pipeline slice-cap <pipeline> unlimited`). |
+| Parallel slices | At most 2 slices of one plan run at once, and only slices that name disjoint `ownedPaths`; slices that name none run one at a time. 1.6.0 started sibling slices together whenever a captain was free, without looking at which files they touched. | `MaxParallelSlices` 0 removes the limit but keeps the disjointness check; 1 runs every slice one at a time. |
+| Stage instructions | Worker, Test Engineer and Judge stages whose captain can read files get the prior stage, its diff and the repository context as files under `.armada/` in the dock instead of pasted into the prompt. `.armada/` is never committed or landed. | Set `StageInstructionsByReference` to false. |
+
+Recovery is now budgeted per cause, and every counter starts at 0 on upgrade. The allowances (`MaxModelTimeoutRecoveries`,
+`MaxProcessExitRecoveries`, `MaxHostLostRecoveries` 3 each, `MaxAdmiralRestartRecoveries` 5) replace the single shared
+limit of 3, so a stage that used its stall recoveries can no longer be failed by one Admiral restart; see
+[RECOVERY.md](RECOVERY.md). Update each Harbor along with the Admiral.
+
 ### Changes to act on when coming to 1.6.0
 
 The release adds runtime logins: several vendor accounts per harness on one host, each captain bound to the account

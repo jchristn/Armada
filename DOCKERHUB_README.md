@@ -17,6 +17,16 @@
 
 ---
 
+## Stages that do not wait forever (1.7.0)
+
+A captain that is alive but slow, such as a local model on one GPU, used to hold a voyage until it timed out. In 1.7.0
+each pipeline stage, persona and captain can carry a first-response timeout and a stage budget. A stage that runs over
+moves to another eligible captain on its own branch, escalates a tier, or waits for a person with the reason and the
+actions that apply. Recovery is counted per cause, so restarting the container can no longer use up a stage's
+model-timeout allowance, and every voyage can say why it has not finished. SQLite and PostgreSQL are the two supported
+database providers. See [Recovery](https://github.com/jchristn/armada/blob/main/docs/RECOVERY.md) and the
+[upgrade notes](https://github.com/jchristn/armada/blob/main/docs/UPGRADING.md#changes-to-act-on-when-coming-to-170).
+
 ## Open and frontier models in one pipeline
 
 Armada 1.7.0 runs open models such as Qwen3.8, served by Ollama, vLLM or an OpenAI-compatible proxy, in the same

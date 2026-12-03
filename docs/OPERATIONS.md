@@ -690,7 +690,7 @@ run at once:
 
 | Setting | Default | Range | Meaning |
 |---------|---------|-------|---------|
-| `MaxParallelSlices` | 2 | 0 to 20 | Most slices of one plan that run at once when the pipeline sets none; 0 is no slice limit, 1 runs them one at a time (the 1.6.0 behavior) |
+| `MaxParallelSlices` | 2 | 0 to 20 | Most slices of one plan that run at once when the pipeline sets none; 0 is no slice limit, 1 runs them one at a time |
 
 A pipeline's `MaxParallelSlices` overrides it. Set it on the pipeline form (dashboard, TUI), with
 `armada pipeline parallel-slices <pipeline> <limit>` (`server` clears it, `unlimited` is 0), or through REST, MCP and

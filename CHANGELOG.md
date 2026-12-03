@@ -58,7 +58,7 @@ All notable changes to Armada are documented in this file.
   on the other, both name owned paths, the owned paths do not overlap and neither owns what the other reads (glob-aware,
   case-insensitive on Windows, macOS and Harbors). A slice waits with the new blockers `SliceOverlap` (naming the shared
   path) or `SliceParallelLimit`. How many run at once is the pipeline's `MaxParallelSlices`, else the server's
-  (default 2; 0 is no limit, 1 is the 1.6.0 behavior; migration 154). A v4 plan with more than one implementation slice
+  (default 2; 0 is no limit, 1 runs them one at a time; migration 154). A v4 plan with more than one implementation slice
   must give each `ownedPaths`, and declared paths must stay inside the repository and outside `.armada/`. Slices that
   name no owned paths (any plan before contract version 4) now run one at a time instead of together. The
   integration slice merges in plan order, and a slice whose branch conflicts in the merge queue gets a rework round
