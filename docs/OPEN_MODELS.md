@@ -18,6 +18,7 @@ an open model really cannot do the work.
 - [Served context and the prompt](#served-context-and-the-prompt)
 - [Streaming and timeouts](#streaming-and-timeouts)
 - [Concurrency on one server](#concurrency-on-one-server)
+- [Time budgets for slow local models (1.7.0)](#time-budgets-for-slow-local-models-170)
 - [Frontier logins next to open endpoints](#frontier-logins-next-to-open-endpoints)
 - [Escalation ladder](#escalation-ladder)
 - [Judge strength](#judge-strength)
@@ -129,6 +130,35 @@ server, so two records that spell the URL differently share one budget. Two diff
 separately, and a circuit breaker opened by one does not block the other. A loopback URL means a different machine on
 each Harbor, so each Harbor and the Admiral get their own budget for it.
 
+## Time budgets for slow local models (1.7.0)
+
+The end-to-end matrix of 2026-12-02 (below) showed the problem these settings solve: a local Qwen 3.8 27B on a GB10
+averaged 27 to 49 minutes a stage where the cloud models averaged 0.5 to 2.5, missed its first response within 120
+seconds 24 times, and every voyage that waited for it ran into the 180-minute cap. Correct code, too slow. In 1.7.0 a
+stage has two limits, and an overrun moves the stage instead of waiting
+([RECOVERY.md](RECOVERY.md#stage-time-budgets), [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#reroute-when-a-stage-runs-over-170)).
+
+- **First-response timeout** (`FirstResponseTimeoutMs`, 1,000 to 1,800,000 ms): how long one model call may take to
+  start answering. It applies to API endpoint captains, where it overrides the endpoint's own first-response limit;
+  CLI harnesses and Mux have only the stage budget. Set it on the local model's captain, not the endpoint, so a cloud
+  captain on the same pipeline keeps a short one. For a 27B model reading 20,000 to 30,000 token prompts on one GB10,
+  start at 300 seconds. Two misses on one captain (`FirstResponseTimeoutsPerOverrun`) count as an overrun.
+- **Stage budget** (`StageBudgetMinutes`, 1 to 1,440): the minutes a stage may run, across relaunches, not counting
+  time it waits for a captain. Set it on the pipeline stage or the persona at a few times what your fastest captains
+  need for that stage, so only a stalled or overloaded model trips it; the release matrix uses 20 minutes on every
+  stage.
+- **Overrun action:** keep `RerouteThenEscalate`. Give the local model its stages as a preference (a captain target or
+  assignment with strict off), never a strict pin: a strict pin that overruns is held for a person instead of
+  rerouted.
+- **Choose from data.** The dashboard's captain form shows the observed p50 and p95 time to first response beside the timeout field
+  (`GET /api/v1/captains/{id}/first-response`), and the captain page the observed stage time per persona with a *slow*
+  chip when it is more than five times the fleet median. Nothing changes a setting automatically.
+- **Concurrency.** The GB10 held about one call per minute per running stage from 4 up to 8 concurrent stages, but time
+  to first answer grew with load. For a Qwen captain on that box: 6 to 8 concurrent stages, with the 300-second first
+  response above.
+
+Unset everywhere, a stage behaves as in 1.6.0 and waits.
+
 ## Frontier logins next to open endpoints
 
 The two halves of a mixed pipeline count accounts differently. Each open model server is its own `ModelEndpoint`, with
@@ -221,6 +251,33 @@ own tier's work without an exception, crash consistency, dispatch latency, queri
 that went strictly up.
 
 <!-- RS-10.6 gate numbers -->
+
+### End-to-end matrix, 2026-12-02
+
+Nine staffings (four single-model, four mixed, one local Qwen) times five tasks (two on an empty repository, three on
+an existing codebase), each landed for real with MergeAndPush on a temporary GitHub repository and graded by hidden
+tests. The full write-up is `benchmarks/e2e/reports/20261202-armada-stability-report.md`.
+
+| Group | Result |
+|---|---|
+| Single-model, no Qwen (Claude, DeepSeek, GLM, Kimi) | 20/20 Pass |
+| Mixed, no Qwen (X-Cloud, X-ClaudeWorker) | 10/10 Pass |
+| Single-model Qwen | 0/5, every cell at the 180-minute cap |
+| Mixed with one Qwen stage | 4 Pass, 3 Pass*, 3 Fail; every miss was the time cap |
+
+What it showed for open models:
+
+- **Mixing vendors costs no reliability.** The plan, slice, rework and verdict handoffs between vendors held in every
+  cell: no format-repair storms, no contract mismatches.
+- **The slowest stage sets the pace.** One Qwen stage turned a 20-minute task into 80 to 180 minutes even with Claude,
+  Kimi and GLM on the other three. That is why 1.7.0 adds stage budgets, reroute on overrun and routing by observed
+  speed.
+- **Open-model Judges rarely reject.** 85 Pass against 2 NeedsRevision verdicts, and only GLM among the open models
+  drove a rework loop; whether Judges catch real defects is still unproven (seeded-defect tasks come after 1.7.0).
+
+1.7.0 is released only after `benchmarks/e2e/matrix.release.json` passes (see [RELEASING.md](RELEASING.md)), including a
+staffing with a local Qwen Worker that has to finish every cell inside the cap through at least one reroute or
+escalation.
 
 ## Known limits
 

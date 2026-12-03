@@ -808,8 +808,13 @@ call and one glance. Decision D4: every surface.
   R17-5.20 ("Speed" under capability-aware routing); new section "Reroute when a stage runs over (1.7.0)": who is
   eligible (same rules, the slow captain excluded with `StageRerouted`), what moves with the stage (branch, commits, the
   resume note), strict pins not rerouted, nothing eligible, the Extend budget and Choose captain actions, and the events.
-- [ ] **R17-9.3** `docs/OPEN_MODELS.md` and `docs/MODEL_HETEROGENEITY.md`: what the 2026-12-02 matrix showed about
+- [x] **R17-9.3** `docs/OPEN_MODELS.md` and `docs/MODEL_HETEROGENEITY.md`: what the 2026-12-02 matrix showed about
   mixed staffing, and how to set first-response timeouts and stage budgets for slow local models.
+  Evidence: `OPEN_MODELS.md` "Time budgets for slow local models (1.7.0)" (first-response timeout on the captain, API
+  endpoint captains only, 300 s for a 27B on one GB10; stage budget a few times the fast captains' need; a preference,
+  not a strict pin; choose from the observed p50 and p95; 6 to 8 concurrent stages on a GB10) and "End-to-end matrix,
+  2026-12-02" under Measured results; `MODEL_HETEROGENEITY.md` "What the 2026-12-02 end-to-end matrix showed" and the
+  1.7.0 timeouts, recovery and speed routing in the status table. Every number is quoted from the stability report.
 - [ ] **R17-9.4** Pipeline docs: slice cap, size probe, parallel slices, stage budgets.
 - [ ] **R17-9.5** `CLAUDE.md` and `AGENTS.md`: the recovery owner, the git interfaces and the no-reflection rule, in the
   architecture section.

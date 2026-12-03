@@ -44,7 +44,7 @@ recoveries could be failed by a single restart; that is gone.
 A stage can carry a **first-response timeout** (how long one model call may take to start answering) and a **stage
 budget** (the wall-clock minutes the stage may run, across relaunches, not counting time it waits for a captain). Both
 resolve narrowest first: pipeline stage, persona, captain, model endpoint (first response only), server default. A
-stage with neither set behaves as in 1.6.0. Two first-response timeouts in a row on one captain
+stage with neither set behaves as in 1.6.0. Two first-response timeouts on one captain
 (`FirstResponseTimeoutsPerOverrun`) count as an overrun.
 
 The overrun action decides what happens next:

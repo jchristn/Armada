@@ -75,6 +75,23 @@ source code. Treat that evidence with care:
 So the first step is to fix the clear defects, capture provenance, and rerun the baseline on the current build
 before sizing anything else.
 
+### What the 2026-12-02 end-to-end matrix showed
+
+A later and larger body of evidence: nine staffings times five tasks on a temporary GitHub repository, every cell
+landed with MergeAndPush and graded by hidden tests (`benchmarks/e2e/reports/20261202-armada-stability-report.md`).
+
+- **Heterogeneity is not the risk it was feared to be.** Without the local Qwen, single-model staffings went 20 for 20
+  and mixed ones 10 for 10. Every cross-vendor handoff (plan, slice, rework, verdict) held; the submit tools and output
+  contracts did their job.
+- **Speed is.** Every failure and every Pass* involved a Qwen stage, and every one of them was the 180-minute cap, not
+  wrong code. A mixed pipeline is as fast as its slowest stage times the number of slices.
+- **Judges rarely disagree.** 85 Pass against 2 NeedsRevision. Whether Judges catch real defects is open and is
+  deferred to after 1.7.0 (seeded-defect tasks).
+
+1.7.0 answers the speed finding with stage budgets and reroute on overrun, plans sized to the task, parallel slices,
+prompts that reference files instead of pasting them, and routing by observed speed; see
+[OPEN_MODELS.md](OPEN_MODELS.md#time-budgets-for-slow-local-models-170) for the settings.
+
 ## Part 1: Challenges
 
 Grouped by where the failure comes from. Each one makes heterogeneous pipelines fail in a different way, so each
@@ -143,10 +160,10 @@ run the model inside their own CLI, so Armada sees only the CLI's events and fin
 ## Where Armada stands today
 
 This section described the gaps when the design was written. Most of them are closed now, and the table below is
-the state as of 1.5.0. What remains open is mostly measurement: the reference gate (RS-10.6) has to run on real
-models before anyone can say how much each piece moved the completion rate.
+the state as of 1.5.0, with what 1.7.0 added. What remains open is mostly measurement: the reference gate (RS-10.6)
+has to run on real models before anyone can say how much each piece moved the completion rate.
 
-| Area | What exists in 1.5.0 | Still open |
+| Area | What exists (1.5.0, and 1.7.0 where noted) | Still open |
 |---|---|---|
 | Captain identity and tier | `Captain.Runtime`, `Model`, `Tier`, `ReasoningEffort`, `SystemInstructions`, `AllowedPersonas`. The effective tier is the captain's own `Tier`, then the model profile's administrator-set tier (`Tiering.Tier`), then the model name (`CaptainTierSelector`). With `RoutingData.SuggestTiers` on, `ModelTierSuggester` raises a TierSuggestion alert from outcome data; it is never applied automatically. | Suggestions are off by default until the gate shows they agree with hand-set tiers. |
 | Endpoint settings and served context | `InferenceOptions.ContextLength`, `ToolsEnabled`, `McpToolsEnabled`, `MaxIterations`, `streamingMode`, `repeatedToolCallLimit`, `toolOutputWindowPercent`. When no context length is configured, `ModelContextDiscovery` reads the served window from Ollama (`/api/ps`, then the Modelfile `num_ctx`) or an OpenAI-compatible `/v1/models` that reports `max_model_len` (vLLM does) and stores it as `DiscoveredContextLength` with its source. | A server that reports neither (no `/api/ps` and no `max_model_len` in `/v1/models`) has no discovered window; set `ContextLength` by hand. |
@@ -155,9 +172,9 @@ models before anyone can say how much each piece moved the completion rate.
 | Output contracts | `StageOutputContract` generates each persona's contract once. Captains can submit typed JSON through `armada_submit_plan`, `armada_submit_verdict` and `armada_submit_result`, checked in the same call. A broken report is reformatted by one tool-less call before the stage is rerun. | Marker text stays as the fallback, so the text parsers remain. |
 | Tool loop | The ApiEndpoint runtime runs tool calls written as text, corrects malformed calls and repeat loops, names unknown tools, stops identical repeated calls, and strips leaked reasoning (RS-7.2 to RS-7.6). | Mux, OpenCode and pi get the reasoning stripping but keep their own tool loops. |
 | Failure taxonomy | `FailureKindMapper` maps every source to one `MissionFailureKindEnum`; open-model server errors get a machine type in `RuntimeProviderErrorParser`; an exit Armada cannot explain is `Unclassified`, not `Crash`. | The `Unclassified` share per model is the number to watch in the gate. |
-| Recovery and escalation | `RecoveryPolicyEngine` picks resume, repair, rework, escalation or rescue; profiles override the recovery limits; a persona's `EscalationLadder` sets the rungs; the escalated captain gets the failure evidence (`EscalationMemoryRenderer`). | |
-| Timeouts | Per-profile overrides, and timers scaled by measured speed below `TimeoutScaleReferenceTokensPerSecond` (`TimeoutPolicyResolver`). | |
-| Routing from data | Stage outcomes per attempt, `PersonaOutcomeStatsService`, ranking within a tier (`RoutingData.RankByOutcomes`), the context fit filter (`MissionPromptFit`), and the pipeline Judge strength rule. | Ranking needs 20 results per model and persona before it changes anything. |
+| Recovery and escalation | `RecoveryPolicyEngine` picks resume, repair, rework, escalation or rescue; profiles override the recovery limits; a persona's `EscalationLadder` sets the rungs; the escalated captain gets the failure evidence (`EscalationMemoryRenderer`). 1.7.0: one owner (`UnlandedWorkRecovery`) decides from one table, with an allowance per cause, so an Admiral restart no longer spends a slow model's allowance ([RECOVERY.md](RECOVERY.md)). | |
+| Timeouts | Per-profile overrides, and timers scaled by measured speed below `TimeoutScaleReferenceTokensPerSecond` (`TimeoutPolicyResolver`). 1.7.0: a first-response timeout and a stage budget per pipeline stage, persona, captain and server (`StageTimeResolver`), with the observed p50 and p95 shown beside the field; an overrun reroutes, escalates or holds the stage. | Settings are never changed from the observations; the operator chooses. |
+| Routing from data | Stage outcomes per attempt, `PersonaOutcomeStatsService`, ranking within a tier (`RoutingData.RankByOutcomes`), the context fit filter (`MissionPromptFit`), and the pipeline Judge strength rule. 1.7.0: observed stage duration per captain and persona breaks ties, and the `Fastest` strategy ranks by it (`StageSpeedService`). | Ranking needs 20 results per model and persona before it changes anything; speed needs 3 stages. |
 | Quarantine | `Captain.QuarantineUntilUtc`, `QuarantineReason`. A 429 is backpressure unless the provider says the quota is gone. | Persona-scoped quarantine for poor quality is still not built. |
 
 ## Design principles
