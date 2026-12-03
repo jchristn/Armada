@@ -829,6 +829,13 @@ call and one glance. Decision D4: every surface.
   The shortened sections (`MissionSectionDefaults`, `MergeConflictPrompt`, papercuts, the blocked line, the handoff
   note and the validation trailer) save about 3,300 characters (about 1,050 tokens) per stage; untouched stored 1.6
   built-ins upgrade on startup. G5 is measured again on a rebuilt Admiral (H-Claude and H-DeepSeek, five tasks).
+  Second run (build `55c847d0a`, push retry and fresh budget, prompts before D14; separate Admiral):
+  `benchmarks/results/1.7.0/matrix2-state.local-report.md`. **25/25 Pass. G2 PASS** (20/20; X-ClaudeJudge 5/5
+  inside 180 minutes, 2 reroutes or escalations). G5 FAIL: H-Claude discounts 10.1 minutes, H-DeepSeek 7.2, Test
+  Engineer median 10,946 (before D14). H-Claude's four stages ran 5.0 minutes; the other 5 were queue waits for the one
+  Claude Code captain, busy with the other H-Claude cells (Architect waited 2.6 minutes, Test Engineer 2.0). Whether
+  the speed cell runs alone is D15. G5 is measured again on the D14 build: discounts alone (speed), then the other
+  four tasks (prompt sizes).
   (4) H-Claude existing-discounts took 10.8 minutes (G5 limit 10) while sharing captains with the thrash; it is rerun
   alone.
 - [x] **R17-8.5** G6: record final line counts, interface sizes, hook count and reflection count against R17-0.3.
@@ -933,6 +940,7 @@ call and one glance. Decision D4: every surface.
 | D12 | 2026-12-02 | Commits and live runs for this plan | Commit locally per item; run everything including the GitHub release matrix and model spend, but never push. Work sequentially, no multi-agent workflow. |
 | D13 | 2026-12-03 | Stage budget after a reroute or escalation for time | Made by the agent from the first release matrix, for Joel to confirm: the next captain starts with the full budget. With the clock carried over, a stage that used its budget was over budget on every next captain within seconds, so `RerouteThenEscalate` could not give another captain a chance (D2). Relaunches on the same captain still share one budget, and the number of reroutes is bounded by the eligible captains. |
 | D14 | 2026-12-03 | What G5's Test Engineer prompt size counts | Joel: everything the stage is launched with, tool schemas included (`PromptTokens`), at most 10,000. The first run's median was 10,886, so the stage instructions are shortened: more concise and direct prose, no lost content. |
+| D15 | 2026-12-03 | Whether G5's discounts cell runs alone | Proposed (for Joel): measure it alone. Inside the full matrix the single Claude Code captain serves five H-Claude cells and two mixed ones, so the cell measures queueing for that captain (5.1 of 10.1 minutes), not Armada. Both numbers are reported. |
 
 ## Validation log
 
@@ -958,5 +966,6 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | R17-8.4 fixes | `--suites Services.LandingVerification,Services.StageOverrun,Services.RecoveryDecisionTable,Services.VoyageBlockers,Database.StageTimeSettingsUpgrade,Services.LandingPaths,Services.SourceGuards` | 97/97 |
 | 2026-12-03 | D14 prose | `--suites Services.PromptTemplateService,Services.MissionPrompt,Services.Papercut,Services.PromptSignalConsistency,Services.InstructionsComposer,Services.ArchitectPlanParser,Services.HandoffArtifact,Services.HandoffResilience,Services.PipelineDispatch,Services.ReworkPrompt,Services.ModelOutputContract,Services.StageOutputContract,Services.ConcurrencyReports,Services.SourceGuards,Services.StageReference,Services.ContractRepair` | 348/348 |
 | 2026-12-03 | `413f2f70f` | R17-8.2 battery thrash, first run | 48/48 passed; stuck measure 1 (outcome written after a post-PASS cancel), fixed; `--suites Services.StageOutcome,Services.SourceGuards,Services.MissionOutcome` 57/57 |
+| 2026-12-03 | `55c847d0a` | R17-8.4 release matrix, second run | 25/25 Pass; G2 PASS; G5 FAIL (H-Claude discounts 10.1 min, 5.1 of it queued for the one Claude captain; TE median 10,946 before D14) |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
