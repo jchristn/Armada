@@ -733,6 +733,17 @@ call and one glance. Decision D4: every surface.
   byte-for-byte as shipped; only the shared definition and new migrations use the generator. Per `CODE_STYLE.md`,
   hand-written SQL strings stay hand-written where the generator would obscure them. Proof: a parity test that
   compares the generated schema with the 1.6.0 schema on both providers by introspection, plus G7.
+  Inventory (2026-12-03): both `TableQueries.cs` files hold only `GetMigrations()`, a list of numbered
+  `SchemaMigration`s (SQLite 121 inline, v1 to v122; PostgreSQL 105 inline, numbering differs in places, e.g. v13), DDL
+  and indexes inline, no data queries. Neither file has changed since v1.6.0. From v123 on, each migration lives in a
+  per-feature `src/Armada.Core/Database/*Schema.cs` class taking `DatabaseTypeEnum` (already one source, two dialects,
+  with `SchemaColumnSql` helpers); both lists end with calls to those classes. New in 1.7.0:
+  `RecoveryCauseAttemptsSchema`, `StageTimeSettingsSchema`, `SliceSizingSchema`, `ParallelSlicesSchema`. Several 1.6.0
+  schema classes were refactored after the tag (commit `5eadd819e`, removing MySQL and SQL Server); still to verify
+  that every shipped migration emits byte-identical SQL to v1.6.0 (dump both builds' migrations and diff). Next: shared
+  table/column/index definition with dialect hooks and a generator, the four 1.7.0 schema classes moved onto it, a
+  guard test with hashes of shipped migrations, and an introspection test (apply up to the 1.6.0 version, snapshot,
+  apply the rest, assert every 1.6.0 table, column and index survives unchanged) on both providers.
 - [ ] **R17-7.2** Release matrix. Add `benchmarks/e2e/matrix.release.json`: H-Claude, H-DeepSeek, X-Cloud,
   X-ClaudeWorker and one staffing with a Qwen stage (X-ClaudeJudge or X-ClaudeArchitect, whichever exercised the
   rescue path better), times the five existing tasks. Document it in `benchmarks/e2e/README.md` and in
