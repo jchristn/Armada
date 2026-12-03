@@ -2334,6 +2334,8 @@ unknown id is a `command.error` with code `InvalidArgument` naming the field and
 `update_pipeline` keeps a stage's stored `Description`, `CaptainTarget`, `IsOptional`, `RequiresReview` and
 `ReviewDenyAction` when the sent stage omits them (matched by `Id`, else `Order`, else position, for the same persona);
 an explicit `"CaptainTarget": null` clears the target. See `PUT /api/v1/pipelines/{name}` in REST_API.md.
+`MaxArchitectSlices` (1.7.0) changes only when `data` carries it: 0 is unlimited, 1 to 50 caps the Architect, and an
+explicit `"MaxArchitectSlices": null` clears it so the size probe decides.
 
 ---
 

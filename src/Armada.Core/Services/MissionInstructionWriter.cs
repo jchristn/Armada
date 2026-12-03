@@ -88,8 +88,11 @@ namespace Armada.Core.Services
             ModelEndpoint? captainEndpoint = await ReadCaptainEndpointAsync(captain, token).ConfigureAwait(false);
             ModelProfile? captainProfile = await ReadCaptainProfileAsync(captain, token).ConfigureAwait(false);
             HandoffReader reader = HandoffReaderResolver.Resolve(captain, captainEndpoint);
+            // R17-5.7: this is the one place that decides between a packed prompt and references to files in the dock.
+            bool byReference = UsesReferences(mission.Persona, reader, _Settings.StageInstructionsByReference);
+            IDockFileSystem dockFiles = harborHost != null ? harborHost.Files : _Context.LocalFiles;
             HandoffRendering? handoff = previousStage != null
-                ? await RenderHandoffAsync(harborHost, worktreePath, previousStage, reader, token).ConfigureAwait(false)
+                ? await RenderHandoffAsync(harborHost, worktreePath, previousStage, reader, byReference, token).ConfigureAwait(false)
                 : null;
             Dictionary<string, string> templateParams = MissionPromptBuilder.BuildTemplateParams(mission, vessel, captain, null, previousStage, handoff);
             await _Context.MissionOwnershipService.AddOwnershipParamsAsync(mission, templateParams, token).ConfigureAwait(false);
@@ -106,7 +109,15 @@ namespace Armada.Core.Services
             }
 
             // Vessel context sections
-            if (!String.IsNullOrEmpty(vessel.ProjectContext))
+            string? projectPointer = byReference && !String.IsNullOrEmpty(vessel.ProjectContext)
+                ? await WriteContextFileAsync(dockFiles, worktreePath, "project-context", "Project Context", vessel.ProjectContext!,
+                    "the vessel's project context. Read it for background on the project.", token).ConfigureAwait(false)
+                : null;
+            if (projectPointer != null)
+            {
+                sections.Add(new InstructionSection("project context", projectPointer));
+            }
+            else if (!String.IsNullOrEmpty(vessel.ProjectContext))
             {
                 sections.Add(new InstructionSection("project context",
                     await ResolveSectionAsync("mission.project_context_wrapper", templateParams, token).ConfigureAwait(false) + "\n",
@@ -114,7 +125,15 @@ namespace Armada.Core.Services
                     InstructionsComposer.TrimNote("The vessel's project context", "Read the repository's README and docs instead.")));
             }
 
-            if (!String.IsNullOrEmpty(vessel.StyleGuide))
+            string? stylePointer = byReference && !String.IsNullOrEmpty(vessel.StyleGuide)
+                ? await WriteContextFileAsync(dockFiles, worktreePath, "style-guide", "Style Guide", vessel.StyleGuide!,
+                    "the vessel's style guide. Read it before you write or review code, and follow it.", token).ConfigureAwait(false)
+                : null;
+            if (stylePointer != null)
+            {
+                sections.Add(new InstructionSection("style guide", stylePointer));
+            }
+            else if (!String.IsNullOrEmpty(vessel.StyleGuide))
             {
                 sections.Add(new InstructionSection("style guide",
                     await ResolveSectionAsync("mission.code_style_wrapper", templateParams, token).ConfigureAwait(false) + "\n",
@@ -122,7 +141,15 @@ namespace Armada.Core.Services
                     InstructionsComposer.TrimNote("The vessel's style guide", "Follow the style of the surrounding code.")));
             }
 
-            if (vessel.EnableModelContext && !String.IsNullOrEmpty(vessel.ModelContext))
+            string? modelPointer = byReference && vessel.EnableModelContext && !String.IsNullOrEmpty(vessel.ModelContext)
+                ? await WriteContextFileAsync(dockFiles, worktreePath, "model-context", "Model Context", vessel.ModelContext!,
+                    "what earlier captains recorded about this repository. Read it before you start.", token).ConfigureAwait(false)
+                : null;
+            if (modelPointer != null)
+            {
+                sections.Add(new InstructionSection("model context", modelPointer));
+            }
+            else if (vessel.EnableModelContext && !String.IsNullOrEmpty(vessel.ModelContext))
             {
                 sections.Add(new InstructionSection("model context",
                     await ResolveSectionAsync("mission.model_context_wrapper", templateParams, token).ConfigureAwait(false) + "\n",
@@ -176,6 +203,14 @@ namespace Armada.Core.Services
             templateParams["PersonaPrompt"] = personaPrompt;
             sections.Add(new InstructionSection("mission", await ResolveSectionAsync("mission.metadata", templateParams, token).ConfigureAwait(false) + "\n"));
             if (appendedHandoff != null) sections.Add(new InstructionSection("prior stage output", appendedHandoff));
+
+            // R17-5.1, R17-5.3: an Architect plans against what the size probe measured in its dock and the slice cap.
+            if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect))
+            {
+                SizeProbeResult? sizeProbe = await _Context.ArchitectSizingService.EnsureProbeAsync(mission, harborHost, worktreePath, token).ConfigureAwait(false);
+                string sizing = ArchitectPlanText.SizingBlock(sizeProbe);
+                if (sizing.Length > 0) sections.Add(new InstructionSection("sizing", "\n" + sizing + "\n"));
+            }
 
             // Mission-mode contract: read-only modes (Audit/Research) get a report-shaped brief that forbids
             // repository changes and states that an empty diff is a successful outcome. Write missions add nothing.
@@ -347,10 +382,21 @@ namespace Armada.Core.Services
                     string where = String.Equals(existingSource, instructionsFileName, StringComparison.Ordinal)
                         ? "Read it with `git show HEAD:" + existingSource + "`."
                         : "Read " + existingSource + " in the repository root.";
-                    sections.Add(new InstructionSection("repository instructions",
-                        await ResolveSectionAsync("mission.existing_instructions_wrapper", templateParams, token).ConfigureAwait(false),
-                        InstructionsComposer.ExistingInstructionsRank,
-                        "\n" + InstructionsComposer.TrimNote("The repository's own instructions file", where)));
+                    string? repositoryPointer = byReference
+                        ? await WriteContextFileAsync(dockFiles, worktreePath, "repository-instructions", "Repository Instructions (" + existingSource + ")", sanitizedExisting,
+                            "the repository's own " + existingSource + ". Read it before you start; its rules apply to this mission.", token).ConfigureAwait(false)
+                        : null;
+                    if (repositoryPointer != null)
+                    {
+                        sections.Add(new InstructionSection("repository instructions", "\n" + repositoryPointer));
+                    }
+                    else
+                    {
+                        sections.Add(new InstructionSection("repository instructions",
+                            await ResolveSectionAsync("mission.existing_instructions_wrapper", templateParams, token).ConfigureAwait(false),
+                            InstructionsComposer.ExistingInstructionsRank,
+                            "\n" + InstructionsComposer.TrimNote("The repository's own instructions file", where)));
+                    }
                 }
             }
 
@@ -376,6 +422,7 @@ namespace Armada.Core.Services
             string content = composition.Text;
 
             await files.WriteTextAsync(instructionsPath, content, token).ConfigureAwait(false);
+            await _Context.PromptSizeRecorder.RecordAsync(mission, captain, composition, toolSchemaTokens, token).ConfigureAwait(false);
 
             // Persist a stable copy outside the dock so the dashboard and APIs can still
             // show the generated mission instructions after the worktree is reclaimed.
@@ -614,7 +661,7 @@ namespace Armada.Core.Services
             string absolutePath = Path.Combine(absoluteDir, fileName);
             await files.WriteTextAsync(absolutePath, snapshot.Content, token).ConfigureAwait(false);
 
-            await files.AddGitExcludeEntryAsync(worktreePath, ".armada/playbooks/", token).ConfigureAwait(false);
+            await files.AddGitExcludeEntryAsync(worktreePath, DockArtifacts.ExcludeEntry, token).ConfigureAwait(false);
 
             return new WorktreePlaybookLocation
             {
@@ -733,22 +780,27 @@ namespace Armada.Core.Services
         /// .armada/handoff/ in its worktree (git-excluded and a scratch path, so it is never committed). If that write
         /// fails, the rendering says that nothing beyond it can reach the captain.
         /// </summary>
-        private async Task<HandoffRendering> RenderHandoffAsync(DockHost? harborHost, string worktreePath, Mission previousStage, HandoffReader reader, CancellationToken token)
+        private async Task<HandoffRendering> RenderHandoffAsync(DockHost? harborHost, string worktreePath, Mission previousStage, HandoffReader reader, bool byReference, CancellationToken token)
         {
             // RS-6.9 and RS-6.10: read the stored artifacts of the prior stage and of the stages behind it; a launch never
             // stores one.
             HandoffArtifactService artifacts = new HandoffArtifactService(_Database, _Logging);
             HandoffArtifact artifact = await artifacts.ReadForLaunchAsync(previousStage, token).ConfigureAwait(false);
             List<HandoffArtifact> earlier = await artifacts.ReadEarlierChainAsync(previousStage, token).ConfigureAwait(false);
+            IDockFileSystem files = harborHost != null ? harborHost.Files : _Context.LocalFiles;
+
+            if (byReference)
+            {
+                HandoffRendering? referenced = await RenderHandoffReferenceAsync(harborHost, files, worktreePath, artifact, earlier, token).ConfigureAwait(false);
+                if (referenced != null) return referenced;
+            }
+
             HandoffRendering rendering = HandoffRenderer.RenderChainWithBudget(artifact, earlier, reader, HandoffRenderer.ResolveBudget(reader, _Settings.HandoffBudgetTokens));
             if (rendering.Pointer == HandoffPointerKindEnum.File && rendering.FilePath != null)
             {
-                IDockFileSystem files = harborHost != null ? harborHost.Files : _Context.LocalFiles;
                 try
                 {
-                    string absolute = Path.Combine(worktreePath, rendering.FilePath.Replace('/', Path.DirectorySeparatorChar));
-                    await files.WriteTextAsync(absolute, HandoffRenderer.RenderFullDocument(artifact), token).ConfigureAwait(false);
-                    await files.AddGitExcludeEntryAsync(worktreePath, HandoffRenderer.HandoffDirectory + "/", token).ConfigureAwait(false);
+                    await WriteDockArtifactAsync(files, worktreePath, rendering.FilePath, HandoffRenderer.RenderFullDocument(artifact), token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                 {
@@ -759,6 +811,108 @@ namespace Armada.Core.Services
             }
 
             return rendering;
+        }
+
+        /// <summary>
+        /// Whether a stage gets its prior stage and repository context by reference (R17-5.7): Worker, Test Engineer and
+        /// Judge stages whose captain can read files, unless the operator turned it off.
+        /// </summary>
+        internal static bool UsesReferences(string? persona, HandoffReader reader, bool enabled)
+        {
+            if (!enabled || reader == null || !reader.CanReadFiles) return false;
+            string name = String.IsNullOrWhiteSpace(persona) ? PersonaCatalog.Worker : persona!.Trim();
+            return String.Equals(name, PersonaCatalog.Worker, StringComparison.OrdinalIgnoreCase)
+                || String.Equals(name, PersonaCatalog.TestEngineer, StringComparison.OrdinalIgnoreCase)
+                || String.Equals(name, PersonaCatalog.Judge, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Write the prior stage, its diff and the earlier stages into .armada/handoff/ and name them; null when a write
+        // fails, so the caller falls back to the packed handoff.
+        private async Task<HandoffRendering?> RenderHandoffReferenceAsync(DockHost? harborHost, IDockFileSystem files, string worktreePath,
+            HandoffArtifact artifact, List<HandoffArtifact> earlier, CancellationToken token)
+        {
+            HandoffReference reference = new HandoffReference { Prior = artifact, PriorPath = HandoffRenderer.FilePathFor(artifact), Earlier = earlier };
+            try
+            {
+                await WriteDockArtifactAsync(files, worktreePath, reference.PriorPath, HandoffRenderer.RenderFullDocument(artifact), token).ConfigureAwait(false);
+                if (!String.IsNullOrWhiteSpace(artifact.Diff))
+                {
+                    reference.DiffPath = DockArtifacts.DiffPathFor(artifact);
+                    await WriteDockArtifactAsync(files, worktreePath, reference.DiffPath, artifact.Diff!, token).ConfigureAwait(false);
+                }
+
+                foreach (HandoffArtifact stage in earlier)
+                {
+                    string path = HandoffRenderer.FilePathFor(stage);
+                    await WriteDockArtifactAsync(files, worktreePath, path, HandoffRenderer.RenderFullDocument(stage), token).ConfigureAwait(false);
+                    reference.EarlierPaths.Add(path);
+                }
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not write the stage artifacts of mission " + artifact.MissionId + " into " + worktreePath + "; the handoff is packed instead: " + ex.Message);
+                return null;
+            }
+
+            List<string> changed = DiffStatReader.Read(artifact.Diff).Select(e => e.Path).ToList();
+            if (changed.Count > 0)
+            {
+                List<string> tracked = await ListTrackedFilesAsync(harborHost, worktreePath, token).ConfigureAwait(false);
+                reference.RelevantTests = RelevantTestFinder.Find(changed, tracked);
+            }
+
+            return HandoffReferenceRenderer.Render(reference);
+        }
+
+        private async Task<List<string>> ListTrackedFilesAsync(DockHost? harborHost, string worktreePath, CancellationToken token)
+        {
+            IHostCommandExecutor commands = harborHost != null ? harborHost.Commands : _Context.LocalCommands;
+            try
+            {
+                HostCommandResult listed = await commands.RunAsync(new HostCommandRequest
+                {
+                    Executable = "git",
+                    WorkingDirectory = worktreePath,
+                    Arguments = new List<string> { "ls-files", "-z" },
+                    TimeoutMs = 30000,
+                    Label = "relevant tests"
+                }, token).ConfigureAwait(false);
+                if (listed.Success) return listed.StandardOutput.Split('\0', StringSplitOptions.RemoveEmptyEntries).ToList();
+                _Logging.Debug(_Header + "git ls-files failed in " + worktreePath + "; no relevant tests listed: " + listed.StandardError.Trim());
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Debug(_Header + "could not list tracked files in " + worktreePath + "; no relevant tests listed: " + ex.Message);
+            }
+
+            return new List<string>();
+        }
+
+        // Write a context file under .armada/context/ and return the section that names it, or null when the write fails
+        // (the caller pastes the section as before).
+        private async Task<string?> WriteContextFileAsync(IDockFileSystem files, string worktreePath, string name, string title, string content,
+            string what, CancellationToken token)
+        {
+            string path = DockArtifacts.ContextPathFor(name);
+            try
+            {
+                await WriteDockArtifactAsync(files, worktreePath, path, "# " + title + "\n\n" + content.TrimEnd() + "\n", token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not write " + path + " into " + worktreePath + "; it is pasted instead: " + ex.Message);
+                return null;
+            }
+
+            return "## " + title + "\n\n`" + path + "` in your worktree (" + content.Length + " characters) holds " + what
+                + " It is not part of the work; do not commit it.\n\n";
+        }
+
+        private static async Task WriteDockArtifactAsync(IDockFileSystem files, string worktreePath, string relativePath, string content, CancellationToken token)
+        {
+            string absolute = Path.Combine(worktreePath, relativePath.Replace('/', Path.DirectorySeparatorChar));
+            await files.WriteTextAsync(absolute, content, token).ConfigureAwait(false);
+            await files.AddGitExcludeEntryAsync(worktreePath, DockArtifacts.ExcludeEntry, token).ConfigureAwait(false);
         }
 
         /// <summary>

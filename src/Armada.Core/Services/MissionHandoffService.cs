@@ -223,6 +223,26 @@ namespace Armada.Core.Services
                         context.Note = "Architect plan error: " + planError, token).ConfigureAwait(false);
                     return false;
                 }
+                // R17-5.4: a plan over its slice cap goes back once through output repair with the reason; a second
+                // over-cap plan (or one that cannot be sent back) is accepted with a warning event, because refusing work
+                // over a size guess would be worse than a slow voyage.
+                if (parsed.Count > 0)
+                {
+                    SliceCapVerdict capVerdict = await _Context.ArchitectSizingService.CheckPlanAsync(completedMission, Math.Max(planResult.SliceCount, parsed.Count), token).ConfigureAwait(false);
+                    if (capVerdict.Decision == SliceCapDecisionEnum.Bounce)
+                    {
+                        if (await _Context.OutputRepairService.TryScheduleOutputRepairAsync(completedMission, capVerdict.Reason!, token).ConfigureAwait(false))
+                        {
+                            _Logging.Info(_Header + "architect mission " + completedMission.Id + " sent back once: " + capVerdict.Reason);
+                            return false;
+                        }
+                        if (capVerdict.Probe != null) capVerdict.Probe.CapBounces = 0;
+                        capVerdict.Decision = SliceCapDecisionEnum.AcceptOverCap;
+                    }
+                    if (capVerdict.Decision == SliceCapDecisionEnum.AcceptOverCap)
+                        await _Context.ArchitectSizingService.RecordOverCapAcceptedAsync(completedMission, capVerdict, token).ConfigureAwait(false);
+                }
+
                 if (parsed.Count > 0)
                 {
                     await _Context.ArchitectFanOutService.ProjectArchitectMissionsToLogAsync(completedMission, parsed, token).ConfigureAwait(false);

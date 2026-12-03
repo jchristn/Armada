@@ -71,6 +71,7 @@ Key design decisions:
 | `IsBuiltIn` | bool | True for system-shipped pipelines (cannot be deleted) |
 | `Active` | bool | Whether the pipeline is active |
 | `JudgeStrength` | `JudgeStrengthPolicyEnum?` | Judge strength rule for its voyages: `Off`, `Wait` or `ProceedAndFlag`. Null reads as Off (pipelines stored before 1.5.0); a pipeline created through the API without a value gets `Wait`. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#judge-strength-rule) |
+| `MaxArchitectSlices` | `int?` | Most slices the Architect may plan (1.7.0). Null uses the size probe's recommendation for the request (1, 2 or 4 for Small, Medium or Large by default); 0 is unlimited, the 1.6.0 behavior; 1 to 50 caps it. Voyages copy it when they are created. See [OPERATIONS.md](OPERATIONS.md#sizing-the-plan) |
 
 **Source:** `src/Armada.Core/Models/Pipeline.cs`
 

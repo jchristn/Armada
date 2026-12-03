@@ -307,12 +307,14 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(CaseAsync("handoff_files_are_scratch", "Files under .armada/handoff/ are scratch files that are never committed; other paths are not", TestTags.Positive, () =>
+            cases.Add(CaseAsync("handoff_files_are_scratch", "Files under .armada/ (handoff, context, playbooks) are scratch files that are never committed; other paths are not", TestTags.Positive, () =>
             {
                 AssertTrue(ScratchFileMatcher.IsScratchFile(".armada/handoff/judge-msn_x.md"), "handoff file");
                 AssertTrue(ScratchFileMatcher.IsScratchFile(".armada\\handoff\\worker-msn_x.md"), "backslashes");
                 AssertFalse(ScratchFileMatcher.IsScratchFile("src/armada/handoff/Renderer.cs"), "a source path containing the words");
-                AssertFalse(ScratchFileMatcher.IsScratchFile(".armada/playbooks/01_X.md"), "other .armada paths unchanged");
+                AssertTrue(ScratchFileMatcher.IsScratchFile(".armada/playbooks/01_X.md"), "every .armada path is scratch (R17-5.8)");
+                AssertTrue(ScratchFileMatcher.IsScratchFile(".armada/context/style-guide.md"), "context file");
+                AssertFalse(ScratchFileMatcher.IsScratchFile(".armadafile"), "a sibling name is not the directory");
                 return Task.CompletedTask;
             }));
 
@@ -492,6 +494,26 @@ namespace Test.Shared.Suites.Services
                 AssertNotNull(judgeArtifacts.Objects[0].AttemptId, "keyed by attempt");
             }));
 
+            cases.Add(CaseAsync("judge_findings_reach_rework_worker_by_reference", "R17-5.7: with stage artifacts by reference, a rework Worker gets the Judge's findings intact in its brief and the complete review as a file", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                string output = JudgeOutput(12000);
+                Flow flow = await Flow.StartAsync(testDb, output, AgentRuntimeEnum.ClaudeCode, true).ConfigureAwait(false);
+                string brief = await flow.GenerateReworkBriefAsync().ConfigureAwait(false);
+                AssertContains("1. [Blocking] src/Parser.cs:42 -- Required fix: return ParseError.Empty before tokenizing.", brief, "numbered finding with file, line and fix");
+                AssertContains("2. [Blocking] src/Lexer.cs:7", brief, "second numbered finding");
+                string parserFinding = "1. [Blocking] src/Parser.cs:42 -- Required fix:";
+                AssertEqual(brief.IndexOf(parserFinding, StringComparison.Ordinal), brief.LastIndexOf(parserFinding, StringComparison.Ordinal), "finding delivered once");
+                AssertFalse(brief.Contains(PipelineHandoffContext.ArtifactPlaceholder, StringComparison.Ordinal), "placeholder filled");
+                AssertEqual(1, StageOutputContract.CountContracts(brief), "the rework brief states the contract once");
+                string relative = ".armada/handoff/judge-" + flow.Judge.Id + ".md";
+                AssertContains(relative, brief, "the brief names the review file");
+                string file = Path.Combine(flow.WorktreePath, ".armada", "handoff", "judge-" + flow.Judge.Id + ".md");
+                AssertTrue(File.Exists(file), "the complete review is in the worktree");
+                AssertContains("src/Parser.cs:42", File.ReadAllText(file), "the file carries the findings");
+                AssertTrue(brief.Length < output.Length, "the review output is not pasted");
+            }));
+
             cases.Add(CaseAsync("file_only_reader_gets_worktree_file", "A rework Worker that can only read files gets the complete artifact as a git-excluded file in its worktree and a pointer to it", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -625,10 +647,12 @@ namespace Test.Shared.Suites.Services
 
             public string WorktreePath { get; private set; } = "";
 
-            public static async Task<Flow> StartAsync(TestDatabase testDb, string judgeOutput, AgentRuntimeEnum readerRuntime)
+            public static async Task<Flow> StartAsync(TestDatabase testDb, string judgeOutput, AgentRuntimeEnum readerRuntime, bool byReference = false)
             {
                 LoggingModule logging = CreateLogging();
                 ArmadaSettings settings = new ArmadaSettings();
+                // These cases pin the packed handoff (pointer, Did not fit); the reference handoff (R17-5.7) has its own case.
+                settings.StageInstructionsByReference = byReference;
                 settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_handoff_docks_" + Guid.NewGuid().ToString("N"));
                 settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_handoff_repos_" + Guid.NewGuid().ToString("N"));
                 settings.LogDirectory = Path.Combine(Path.GetTempPath(), "armada_handoff_logs_" + Guid.NewGuid().ToString("N"));

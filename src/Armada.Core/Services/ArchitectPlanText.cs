@@ -13,6 +13,39 @@ namespace Armada.Core.Services
     {
         private static readonly Regex _TelemetryNumberRegex = new Regex(@"^[\d,]+$", RegexOptions.Compiled);
 
+        /// <summary>
+        /// The Sizing block of an Architect's instructions (R17-5.3): what the size probe measured and the slice cap.
+        /// Empty when there is no probe.
+        /// </summary>
+        internal static string SizingBlock(Armada.Core.Models.SizeProbeResult? probe)
+        {
+            if (probe == null) return "";
+            System.Text.StringBuilder text = new System.Text.StringBuilder();
+            text.Append("## Sizing\n");
+            text.Append("Armada measured this request before you planned it (no model call): size ").Append(probe.SizeClass)
+                .Append(". It names ").Append(probe.NamedFiles).Append(probe.NamedFiles == 1 ? " existing file" : " existing files")
+                .Append(" (").Append(probe.CoveredLines).Append(" lines) and ").Append(probe.NewFiles).Append(probe.NewFiles == 1 ? " new path" : " new paths")
+                .Append("; the repository tracks ").Append(probe.RepositoryFiles).Append(" files.");
+            if (probe.RecentDiffLines.HasValue)
+                text.Append(" Recent completed Worker missions on this vessel changed a median of ").Append(probe.RecentDiffLines.Value)
+                    .Append(" lines (").Append(probe.RecentDiffSamples).Append(probe.RecentDiffSamples == 1 ? " mission)." : " missions).");
+            text.Append('\n');
+            if (probe.Evidence.Count > 0) text.Append("Named: ").Append(String.Join(", ", probe.Evidence)).Append('\n');
+            if (probe.SliceCap.HasValue)
+            {
+                int cap = probe.SliceCap.Value;
+                text.Append("Slice cap: plan at most ").Append(cap).Append(cap == 1 ? " slice" : " slices")
+                    .Append(probe.CapSource == Armada.Core.Enums.SliceCapSourceEnum.Pipeline ? " (set by the pipeline)." : " (for a " + probe.SizeClass + " request).")
+                    .Append(" The integration slice counts toward the cap. Fewer is better: every slice adds a Worker, Test Engineer and Judge round, so use one slice for a change one Worker can make and test, and split only where slices own disjoint files.");
+                text.Append(" A plan over the cap is sent back once.\n");
+            }
+            else
+            {
+                text.Append("Slice cap: none (the pipeline allows any number of slices). Fewer is still better: every slice adds a Worker, Test Engineer and Judge round.\n");
+            }
+            return text.ToString();
+        }
+
         /// <summary>Trim a slice description and drop agent telemetry lines at its start and end.</summary>
         internal static string NormalizeArchitectDescription(string? description)
         {

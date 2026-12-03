@@ -171,14 +171,16 @@ namespace Armada.Server.Routes
                 if (body.Description != null) existing.Description = body.Description;
                 string? updateTargetError = await new CaptainReferenceValidator(_database).CheckStagesAsync(ctx.IsAdmin ? null : ctx.TenantId, body.Stages).ConfigureAwait(false);
                 if (updateTargetError != null) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = updateTargetError }; }
+                PipelineStagesPresence? sent = JsonSerializer.Deserialize<PipelineStagesPresence>(req.Http.Request.DataAsString, _jsonOptions);
                 if (body.Stages != null && body.Stages.Count > 0)
                 {
                     // A stage member the caller omitted (description, target, review settings) keeps its stored value.
-                    PipelineStagesPresence? sent = JsonSerializer.Deserialize<PipelineStagesPresence>(req.Http.Request.DataAsString, _jsonOptions);
                     PipelineStageMerge.PreserveOmitted(existing.Stages, body.Stages, sent?.Stages);
                     existing.Stages = body.Stages;
                 }
                 if (body.JudgeStrength.HasValue) existing.JudgeStrength = body.JudgeStrength;
+                // R17-5.2: an explicit null clears the slice cap (the size probe decides); an omitted member keeps it.
+                if (sent != null && sent.MaxArchitectSlicesSent) existing.MaxArchitectSlices = body.MaxArchitectSlices;
                 if (ctx.IsAdmin || ctx.IsTenantAdmin) existing.Scope = body.Scope;
                 existing.LastUpdateUtc = DateTime.UtcNow;
                 CollectionBounds.Validate(existing);
@@ -188,7 +190,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Pipelines")
                 .WithSummary("Update a pipeline")
-                .WithDescription("Updates an existing pipeline by name. Replaces stages if provided, keeping each stage member the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same persona; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
+                .WithDescription("Updates an existing pipeline by name. MaxArchitectSlices (R17-5.2) is changed only when sent: null clears it so the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. Replaces stages if provided, keeping each stage member the caller omitted (Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage matched by Id, Order or position with the same persona; an explicit null CaptainTarget clears it. Each stage may carry a CaptainTarget, and an invalid target is 400.")
                 .WithParameter(OpenApiParameterMetadata.Path("name", "Pipeline name (e.g. WorkerOnly, FullPipeline)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Pipeline>("Updated pipeline data", true))
                 .WithResponse(200, OpenApiJson.For<Pipeline>("Updated pipeline"))

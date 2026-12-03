@@ -422,6 +422,8 @@ namespace Test.Shared.Suites.Services
                 AssertNull(PromptVariantResolver.ServedContextOf(null, null), "nothing known");
 
                 ArmadaSettings settings = new ArmadaSettings();
+
+                settings.StageInstructionsByReference = false; // packed instructions; Services.StageReferences covers references
                 AssertEqual(32768, settings.PromptVariantCompactMaxContextTokens, "setting default");
                 AssertEqual(65536, settings.PromptVariantLeanMaxContextTokens, "setting default");
                 AssertThrows<ArgumentOutOfRangeException>(() => settings.PromptVariantCompactMaxContextTokens = -1, "negative rejected");
@@ -578,6 +580,7 @@ namespace Test.Shared.Suites.Services
         private static MissionService CreateMissionService(LoggingModule logging, DatabaseDriver db, out IPromptTemplateService templates)
         {
             ArmadaSettings settings = new ArmadaSettings();
+            settings.StageInstructionsByReference = false; // packed instructions; Services.StageReferences covers references
             settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_test_docks_" + Guid.NewGuid().ToString("N"));
             settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_test_repos_" + Guid.NewGuid().ToString("N"));
             StubGitService git = new StubGitService();

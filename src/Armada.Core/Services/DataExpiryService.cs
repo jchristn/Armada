@@ -149,6 +149,7 @@ namespace Armada.Core.Services
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM stage_outcomes WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM handoff_artifacts WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM mission_captain_exclusions WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
+                totalDeleted += await ExecuteAsync(conn, "DELETE FROM mission_size_probes WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
 
                 totalDeleted += await ExecuteAsync(conn,
                     "DELETE FROM signals WHERE " + _Dialect.Quote("read") + " = @read AND created_utc < @cutoff;",
@@ -338,6 +339,7 @@ namespace Armada.Core.Services
                 await ExecuteIdsAsync(conn, "DELETE FROM mission_wait_intervals WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 await ExecuteIdsAsync(conn, "DELETE FROM mission_playbook_snapshots WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 await ExecuteIdsAsync(conn, "DELETE FROM mission_captain_exclusions WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
+                await ExecuteIdsAsync(conn, "DELETE FROM mission_size_probes WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 deleted += await ExecuteIdsAsync(conn, "DELETE FROM stage_outcomes WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 deleted += await ExecuteIdsAsync(conn, "DELETE FROM handoff_artifacts WHERE mission_id IN ({ids});", batch, token).ConfigureAwait(false);
                 deleted += await ExecuteIdsAsync(conn, "DELETE FROM missions WHERE id IN ({ids});", batch, token).ConfigureAwait(false);

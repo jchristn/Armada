@@ -64,6 +64,10 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(0, (await c.Personas.UpdateAsync(persona.Name, persona))!.CaptainPriorities.Count, "SDK clears hierarchy with empty list");
                 persona.Description = "updated";
                 AssertEqual("updated", (await c.Personas.UpdateAsync(persona.Name, persona))?.Description, "update persona");
+                persona.StageBudgetMinutes = 30;
+                AssertEqual(30, (await c.Personas.UpdateAsync(persona.Name, persona))?.StageBudgetMinutes, "SDK sets a persona budget");
+                persona.StageBudgetMinutes = null;
+                AssertNull((await c.Personas.UpdateAsync(persona.Name, persona))?.StageBudgetMinutes, "SDK clears a persona budget with null (the TUI's blank field)");
 
                 Pipeline pipeline = new Pipeline("ContractPipeline" + s);
                 pipeline.Stages.Add(new PipelineStage(1, "Worker"));
@@ -71,6 +75,19 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(1, (await c.Pipelines.GetAsync(createdPipeline.Name))?.Stages.Count ?? 0, "get pipeline");
                 createdPipeline.Description = "updated";
                 AssertEqual("updated", (await c.Pipelines.UpdateAsync(createdPipeline.Name, createdPipeline))?.Description, "update pipeline");
+                createdPipeline.MaxArchitectSlices = 2;
+                createdPipeline.Stages[0].StageBudgetMinutes = 15;
+                Pipeline capped = (await c.Pipelines.UpdateAsync(createdPipeline.Name, createdPipeline))!;
+                AssertEqual(2, capped.MaxArchitectSlices, "SDK sets a slice cap");
+                AssertEqual(15, capped.Stages[0].StageBudgetMinutes, "SDK sets a stage budget");
+                capped.MaxArchitectSlices = null;
+                capped.Stages[0].StageBudgetMinutes = null;
+                Pipeline cleared = (await c.Pipelines.UpdateAsync(capped.Name, capped))!;
+                AssertNull(cleared.MaxArchitectSlices, "SDK clears the slice cap with null");
+                AssertNull(cleared.Stages[0].StageBudgetMinutes, "SDK clears a stage budget with null");
+                cleared.Description = "kept";
+                cleared.MaxArchitectSlices = 0;
+                AssertEqual(0, (await c.Pipelines.UpdateAsync(cleared.Name, cleared))?.MaxArchitectSlices, "0 (unlimited) is stored");
                 await c.Pipelines.DeleteAsync(createdPipeline.Name);
                 await c.Personas.DeleteAsync(persona.Name);
                 await ClientContract.ExpectErrorAsync(() => c.Personas.GetAsync(persona.Name), "persona deleted", 404, 404);

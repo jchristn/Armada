@@ -141,7 +141,16 @@ namespace Armada.Core.Services
             }
 
             StringBuilder text = new StringBuilder();
-            foreach (string part in texts) text.Append(part);
+            for (int i = 0; i < texts.Count; i++)
+            {
+                text.Append(texts[i]);
+                result.Sections.Add(new PromptSectionSize
+                {
+                    Name = sections[i].Name,
+                    Chars = texts[i].Length,
+                    Trimmed = result.TrimmedSections.Contains(sections[i].Name)
+                });
+            }
             result.Text = text.ToString();
             result.EstimatedTokens = total;
             return result;

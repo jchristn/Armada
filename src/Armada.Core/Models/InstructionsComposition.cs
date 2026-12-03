@@ -37,6 +37,12 @@ namespace Armada.Core.Models
         /// </summary>
         public bool OverBudget { get; set; } = false;
 
+        /// <summary>
+        /// Each section's size in the composed text, in file order (R17-5.6).
+        /// </summary>
+        [CollectionBound(64, Reason = "At most one per instructions section")]
+        public List<PromptSectionSize> Sections { get; set; } = new List<PromptSectionSize>();
+
         #endregion
 
         #region Constructors-and-Factories

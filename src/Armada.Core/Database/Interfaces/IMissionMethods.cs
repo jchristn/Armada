@@ -125,6 +125,31 @@ namespace Armada.Core.Database.Interfaces
         Task<List<MissionCaptainExclusion>> ReadCaptainExclusionsAsync(string missionId, CancellationToken token = default);
 
         /// <summary>
+        /// Record what the size probe measured for an Architect mission (R17-5.1); writing again replaces the row.
+        /// </summary>
+        /// <param name="probe">The probe result; its MissionId names the mission.</param>
+        /// <param name="token">Cancellation token.</param>
+        Task WriteSizeProbeAsync(SizeProbeResult probe, CancellationToken token = default);
+
+        /// <summary>
+        /// Read what the size probe measured for an Architect mission (R17-5.1).
+        /// </summary>
+        /// <param name="missionId">Architect mission identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The probe result, or null when none was recorded.</returns>
+        Task<SizeProbeResult?> ReadSizeProbeAsync(string missionId, CancellationToken token = default);
+
+        /// <summary>
+        /// Record the size of the instructions a stage was launched with (R17-5.6). Touches only the prompt size columns.
+        /// </summary>
+        /// <param name="missionId">Mission identifier.</param>
+        /// <param name="chars">Characters in the instructions.</param>
+        /// <param name="tokens">Estimated tokens.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the mission exists.</returns>
+        Task<bool> RecordPromptSizeAsync(string missionId, int chars, long tokens, CancellationToken token = default);
+
+        /// <summary>
         /// Enumerate all missions.
         /// </summary>
         Task<List<Mission>> EnumerateAsync(CancellationToken token = default);

@@ -652,6 +652,11 @@ namespace Armada.Helm
                     .WithDescription("Show a pipeline's stage time settings, or set one stage's first-response timeout, budget and overrun action")
                     .WithExample("pipeline", "stage-time", "Reviewed")
                     .WithExample("pipeline", "stage-time", "Reviewed", "2", "--first-response-timeout", "300", "--stage-budget", "20");
+                pipeline.AddCommand<PipelineSliceCapCommand>("slice-cap")
+                    .WithDescription("Show or set the most slices a pipeline's Architect may plan (probe lets the size probe decide)")
+                    .WithExample("pipeline", "slice-cap", "FullPipeline")
+                    .WithExample("pipeline", "slice-cap", "FullPipeline", "2")
+                    .WithExample("pipeline", "slice-cap", "FullPipeline", "probe");
             });
 
             config.AddBranch("fleet", fleet =>

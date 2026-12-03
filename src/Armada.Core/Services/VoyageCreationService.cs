@@ -364,6 +364,7 @@ namespace Armada.Core.Services
             voyage.Status = VoyageStatusEnum.Building;
             // RS-8.7: the pipeline's Judge strength rule is fixed for the voyage when it is created.
             voyage.JudgeStrength = pipeline?.JudgeStrength;
+            voyage.MaxArchitectSlices = pipeline?.MaxArchitectSlices;
             _Creating.TryAdd(voyage.Id, 0);
             try
             {

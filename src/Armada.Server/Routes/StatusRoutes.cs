@@ -700,6 +700,12 @@ namespace Armada.Server.Routes
                     rangeError = "FirstResponseTimeoutsPerOverrun must be between 1 and 10.";
                 else if (body.FirstResponseObservationWindow.HasValue && (body.FirstResponseObservationWindow.Value < 5 || body.FirstResponseObservationWindow.Value > 1000))
                     rangeError = "FirstResponseObservationWindow must be between 5 and 1000.";
+                else if (body.ArchitectSliceCapSmall.HasValue && (body.ArchitectSliceCapSmall.Value < 1 || body.ArchitectSliceCapSmall.Value > 50))
+                    rangeError = "ArchitectSliceCapSmall must be between 1 and 50.";
+                else if (body.ArchitectSliceCapMedium.HasValue && (body.ArchitectSliceCapMedium.Value < 1 || body.ArchitectSliceCapMedium.Value > 50))
+                    rangeError = "ArchitectSliceCapMedium must be between 1 and 50.";
+                else if (body.ArchitectSliceCapLarge.HasValue && (body.ArchitectSliceCapLarge.Value < 1 || body.ArchitectSliceCapLarge.Value > 50))
+                    rangeError = "ArchitectSliceCapLarge must be between 1 and 50.";
                 if (rangeError != null)
                 {
                     req.Http.Response.StatusCode = 400;
@@ -786,6 +792,10 @@ namespace Armada.Server.Routes
                 if (body.StageOverrunAction.HasValue) _settings.StageOverrunAction = body.StageOverrunAction.Value;
                 if (body.FirstResponseTimeoutsPerOverrun.HasValue) _settings.FirstResponseTimeoutsPerOverrun = body.FirstResponseTimeoutsPerOverrun.Value;
                 if (body.FirstResponseObservationWindow.HasValue) _settings.FirstResponseObservationWindow = body.FirstResponseObservationWindow.Value;
+                if (body.ArchitectSliceCapSmall.HasValue) _settings.ArchitectSliceCapSmall = body.ArchitectSliceCapSmall.Value;
+                if (body.ArchitectSliceCapMedium.HasValue) _settings.ArchitectSliceCapMedium = body.ArchitectSliceCapMedium.Value;
+                if (body.ArchitectSliceCapLarge.HasValue) _settings.ArchitectSliceCapLarge = body.ArchitectSliceCapLarge.Value;
+                if (body.StageInstructionsByReference.HasValue) _settings.StageInstructionsByReference = body.StageInstructionsByReference.Value;
                 if (body.EscalateOnOpenEndpointBreaker.HasValue) _settings.EscalateOnOpenEndpointBreaker = body.EscalateOnOpenEndpointBreaker.Value;
                 if (body.RoutingData != null) _settings.RoutingData = body.RoutingData;
                 if (body.RuntimeLogins != null)
@@ -1084,6 +1094,10 @@ namespace Armada.Server.Routes
                 StageOverrunAction = _settings.StageOverrunAction,
                 FirstResponseTimeoutsPerOverrun = _settings.FirstResponseTimeoutsPerOverrun,
                 FirstResponseObservationWindow = _settings.FirstResponseObservationWindow,
+                ArchitectSliceCapSmall = _settings.ArchitectSliceCapSmall,
+                ArchitectSliceCapMedium = _settings.ArchitectSliceCapMedium,
+                ArchitectSliceCapLarge = _settings.ArchitectSliceCapLarge,
+                StageInstructionsByReference = _settings.StageInstructionsByReference,
                 EscalateOnOpenEndpointBreaker = _settings.EscalateOnOpenEndpointBreaker,
                 RoutingData = _settings.RoutingData,
                 RuntimeLogins = _settings.RuntimeLogins,

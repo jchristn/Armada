@@ -43,6 +43,11 @@ namespace Armada.Core.Models
         /// </summary>
         public string? Error { get; set; } = null;
 
+        /// <summary>
+        /// Slices in the parsed plan (R17-5.4), measured against the Architect's slice cap; 0 when no plan parsed.
+        /// </summary>
+        public int SliceCount => Status == ArchitectPlanParseStatusEnum.Parsed && Plan?.Missions != null ? Plan.Missions.Count : 0;
+
         #endregion
 
         #region Private-Members

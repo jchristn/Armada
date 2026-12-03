@@ -13,6 +13,12 @@ namespace Armada.Core.Models
     {
         #region Public-Members
 
+        /// <summary>Lowest MaxArchitectSlices (0 is unlimited).</summary>
+        public const int MinMaxArchitectSlices = 0;
+
+        /// <summary>Highest MaxArchitectSlices.</summary>
+        public const int MaxMaxArchitectSlices = 50;
+
         /// <summary>
         /// Unique identifier.
         /// </summary>
@@ -88,6 +94,18 @@ namespace Armada.Core.Models
         public Armada.Core.Enums.JudgeStrengthPolicyEnum? JudgeStrength { get; set; } = null;
 
         /// <summary>
+        /// Most slices an Architect in this pipeline may plan (R17-5.2). Null (the default) uses the size probe's
+        /// recommendation for the request's size class; 0 is unlimited, the 1.6.0 behavior. Range 0 to 50.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+        public int? MaxArchitectSlices
+        {
+            get => _MaxArchitectSlices;
+            set => _MaxArchitectSlices = CheckMaxArchitectSlices(value, nameof(MaxArchitectSlices));
+        }
+
+        /// <summary>
         /// Creation timestamp in UTC.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
@@ -101,6 +119,7 @@ namespace Armada.Core.Models
 
         #region Private-Members
 
+        private int? _MaxArchitectSlices = null;
         private string _Id = Constants.IdGenerator.GenerateKSortable("ppl_", 24);
         private string _Name = "WorkerOnly";
         private List<PipelineStage> _Stages = new List<PipelineStage>();
@@ -123,6 +142,24 @@ namespace Armada.Core.Models
         public Pipeline(string name)
         {
             Name = name;
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Check a MaxArchitectSlices value (R17-5.2): null, or 0 to 50.
+        /// </summary>
+        /// <param name="value">Value.</param>
+        /// <param name="name">Parameter name for the exception.</param>
+        /// <returns>The value.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is outside the range.</exception>
+        public static int? CheckMaxArchitectSlices(int? value, string name)
+        {
+            if (value.HasValue && (value.Value < MinMaxArchitectSlices || value.Value > MaxMaxArchitectSlices))
+                throw new ArgumentOutOfRangeException(name, "Must be null or in range [" + MinMaxArchitectSlices + ", " + MaxMaxArchitectSlices + "].");
+            return value;
         }
 
         #endregion

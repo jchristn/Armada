@@ -143,6 +143,12 @@ namespace Armada.Core.Services
         /// <summary>The MissionWaitCoordinator.</summary>
         internal MissionWaitCoordinator MissionWaitCoordinator { get; set; } = null!;
 
+        /// <summary>The ArchitectSizingService (R17-5.1 to R17-5.4).</summary>
+        internal ArchitectSizingService ArchitectSizingService { get; set; } = null!;
+
+        /// <summary>The PromptSizeRecorder (R17-5.6).</summary>
+        internal PromptSizeRecorder PromptSizeRecorder { get; set; } = null!;
+
         /// <summary>The OutputRepairService.</summary>
         internal OutputRepairService OutputRepairService { get; set; } = null!;
 

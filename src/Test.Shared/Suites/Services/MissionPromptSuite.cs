@@ -1230,8 +1230,12 @@ namespace Test.Shared.Suites.Services
                     ArmadaSettings settings = CreateSettings();
                     MissionService service = CreateMissionService(logging, testDb.Driver, settings, new StubGitService());
 
+                    foreach (bool byReference in new bool[] { false, true })
                     foreach (bool trackClaudeMd in new bool[] { true, false })
                     {
+                        // R17-5.8: with references the repository's instructions and the vessel's context are files under
+                        // .armada/ in the linked worktree, which must stay out of git status and git add -A too.
+                        settings.StageInstructionsByReference = byReference;
                         string repo = TestGitRepoHelper.CreateWorkingRepoCopy();
                         if (trackClaudeMd)
                         {
@@ -1244,6 +1248,7 @@ namespace Test.Shared.Suites.Services
                         VesselHealthGitHelper.RunGit(repo, null, "worktree", "add", "-q", "-b", "armada/test/msn_prompt", dock);
 
                         Vessel vessel = new Vessel("PromptVessel", "https://github.com/test/repo");
+                        vessel.ProjectContext = "Project context that becomes a file.";
                         Mission mission = new Mission();
                         mission.Title = "Leak check";
                         mission.Description = "Generated instructions must never be committable.";
@@ -1252,14 +1257,20 @@ namespace Test.Shared.Suites.Services
 
                         string content = await File.ReadAllTextAsync(Path.Combine(dock, "CLAUDE.md"));
                         AssertContains("# Mission Instructions", content);
-                        if (trackClaudeMd) AssertContains("Use explicit types.", content);
+                        if (trackClaudeMd && !byReference) AssertContains("Use explicit types.", content);
+                        if (trackClaudeMd && byReference)
+                        {
+                            AssertContains(".armada/context/repository-instructions.md", content, "the repository's instructions are named");
+                            AssertContains("Use explicit types.", await File.ReadAllTextAsync(Path.Combine(dock, ".armada", "context", "repository-instructions.md")), "and written into the dock");
+                        }
+                        if (byReference) AssertTrue(File.Exists(Path.Combine(dock, ".armada", "context", "project-context.md")), "the project context file is in the linked worktree");
 
                         string status = VesselHealthGitHelper.RunGit(dock, null, "status", "--porcelain").Trim();
-                        AssertEqual("", status, "git status in the dock (tracked CLAUDE.md: " + trackClaudeMd + ")");
+                        AssertEqual("", status, "git status in the dock (tracked CLAUDE.md: " + trackClaudeMd + ", by reference: " + byReference + ")");
 
                         VesselHealthGitHelper.RunGit(dock, null, "add", "-A");
                         string staged = VesselHealthGitHelper.RunGit(dock, null, "diff", "--cached", "--name-only").Trim();
-                        AssertEqual("", staged, "files staged by git add -A (tracked CLAUDE.md: " + trackClaudeMd + ")");
+                        AssertEqual("", staged, "files staged by git add -A (tracked CLAUDE.md: " + trackClaudeMd + ", by reference: " + byReference + ")");
                     }
                 }
             }));
@@ -1416,8 +1427,11 @@ namespace Test.Shared.Suites.Services
         private static ArmadaSettings CreateSettings()
         {
             ArmadaSettings settings = new ArmadaSettings();
+            settings.StageInstructionsByReference = false; // packed instructions; Services.StageReferences covers references
             settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_test_docks_" + Guid.NewGuid().ToString("N"));
             settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_test_repos_" + Guid.NewGuid().ToString("N"));
+            // This suite checks what the packed instructions carry; Services.StageReferences covers the reference form.
+            settings.StageInstructionsByReference = false;
             return settings;
         }
 

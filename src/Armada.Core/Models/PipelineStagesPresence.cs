@@ -4,13 +4,23 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Reads only the stages of a pipeline update body with per-member presence (see
-    /// <see cref="PipelineStageFieldPresence"/>).
+    /// Reads the stages of a pipeline update body with per-member presence (see
+    /// <see cref="PipelineStageFieldPresence"/>), and whether the body sent MaxArchitectSlices (R17-5.2), so an explicit
+    /// null clears it and an omitted member keeps it.
     /// </summary>
     public sealed class PipelineStagesPresence
     {
         /// <summary>Sent stages in request order, or null when no stages were sent.</summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<PipelineStageFieldPresence>? Stages { get; set; }
+
+        /// <summary>MaxArchitectSlices as sent, or null.</summary>
+        public int? MaxArchitectSlices { get => _MaxArchitectSlices; set { _MaxArchitectSlices = value; MaxArchitectSlicesSent = true; } }
+
+        /// <summary>Whether <see cref="MaxArchitectSlices"/> was sent (including an explicit null).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool MaxArchitectSlicesSent { get; set; } = false;
+
+        private int? _MaxArchitectSlices = null;
     }
 }

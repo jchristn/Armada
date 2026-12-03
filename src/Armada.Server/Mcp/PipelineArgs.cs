@@ -34,6 +34,18 @@ namespace Armada.Server.Mcp
         /// stored value when omitted.
         /// </summary>
         public Armada.Core.Enums.JudgeStrengthPolicyEnum? JudgeStrength { get; set; }
+
+        /// <summary>
+        /// Optional slice cap for the pipeline's Architect (R17-5.2): 0 is unlimited, 1 to 50 caps it, and null (sent
+        /// explicitly on update) clears it so the size probe decides. Update keeps the stored value when omitted.
+        /// </summary>
+        public int? MaxArchitectSlices { get => _MaxArchitectSlices; set { _MaxArchitectSlices = value; MaxArchitectSlicesSent = true; } }
+
+        /// <summary>Whether <see cref="MaxArchitectSlices"/> was sent (including an explicit null).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool MaxArchitectSlicesSent { get; set; } = false;
+
+        private int? _MaxArchitectSlices = null;
     }
 
     /// <summary>

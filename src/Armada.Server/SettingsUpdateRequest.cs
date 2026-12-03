@@ -306,6 +306,31 @@ namespace Armada.Server
         public int? FirstResponseObservationWindow { get; set; }
 
         /// <summary>
+        /// Slice cap for a request the size probe classes Small, when the pipeline sets no MaxArchitectSlices (R17-5.2,
+        /// default 1). Must be in range [1, 50]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? ArchitectSliceCapSmall { get; set; }
+
+        /// <summary>
+        /// Slice cap for a request the size probe classes Medium, when the pipeline sets no MaxArchitectSlices (R17-5.2,
+        /// default 2). Must be in range [1, 50]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? ArchitectSliceCapMedium { get; set; }
+
+        /// <summary>
+        /// Slice cap for a request the size probe classes Large, when the pipeline sets no MaxArchitectSlices (R17-5.2,
+        /// default 4). Must be in range [1, 50]; out of range is refused with 400. Null leaves it unchanged.
+        /// </summary>
+        public int? ArchitectSliceCapLarge { get; set; }
+
+        /// <summary>
+        /// Whether Worker, Test Engineer and Judge stages whose captain can read files get the prior stage, the diff and
+        /// the repository context as files under .armada/ instead of pasted into the prompt (R17-5.7, default true).
+        /// Null leaves it unchanged.
+        /// </summary>
+        public bool? StageInstructionsByReference { get; set; }
+
+        /// <summary>
         /// When true, a transient failure on a captain whose endpoint circuit breaker is open escalates right away. Null leaves it unchanged.
         /// </summary>
         public bool? EscalateOnOpenEndpointBreaker { get; set; }

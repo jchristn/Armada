@@ -26,6 +26,20 @@ All notable changes to Armada are documented in this file.
   `get_captain_first_response` and `get_model_endpoint_first_response`), shown as a p50 and p95 hint on the captain
   form. Editable in the dashboard, TUI, MCP, REST, WebSocket and with `armada pipeline stage-time`,
   `armada persona stage-time` and the `captain add|update` flags. See docs/OPERATIONS.md#stage-time.
+- **Size the plan.** Before an Architect plans, a size probe measures what the request names in its dock (files and
+  lines its paths, modules and symbols resolve to, new paths, repository size, recent diff sizes on the vessel; no model
+  call) and classes it Small, Medium or Large. The Architect gets a *Sizing* block with the numbers and a slice cap
+  (server settings `ArchitectSliceCapSmall`, `ArchitectSliceCapMedium`, `ArchitectSliceCapLarge`, defaults 1, 2 and 4;
+  a pipeline's `MaxArchitectSlices` overrides it, and 0 is unlimited, the 1.6.0 behavior; migration 153). A plan over
+  the cap goes back once through output repair; a second is accepted with a `voyage.plan_over_cap` event. Editable in
+  the dashboard and TUI pipeline forms, MCP, REST, WebSocket and with `armada pipeline slice-cap`. See
+  docs/OPERATIONS.md#sizing-the-plan.
+- **Stage artifacts instead of a packed prompt.** Worker, Test Engineer and Judge stages whose captain can read files
+  get the prior stage, its diff, the earlier stages and the repository context as files under `.armada/` in the dock,
+  named in the instructions with the diff stat, the changed files and the relevant tests, instead of pasted. Captains
+  without file tools keep the packed prompt; the server setting `StageInstructionsByReference` (default `true`) turns it
+  off. Every launch records its prompt size on the mission (`PromptChars`, `PromptTokens`) and in a
+  `mission.prompt_sized` event with each section's size. See docs/OPERATIONS.md#stage-artifacts-instead-of-a-packed-prompt.
 
 ### Removed
 
@@ -47,6 +61,10 @@ All notable changes to Armada are documented in this file.
   `IGitService` is unchanged; an implementation must now implement the 12 members that had default bodies.
 
 ### Fixed
+
+- **`.armada/` never reaches a commit or a landing.** Everything Armada writes into a dock (handoff files, stage
+  artifacts, repository context, playbooks) is git-excluded as one directory and counts as scratch, so it cannot be
+  committed as work or block a landing.
 
 - **An Admiral restart could fail work that had done nothing wrong.** Stall recoveries, process-exit requeues and
   restart relaunches shared one counter, so after a few stalls a single restart failed the stage with "Restart recovery

@@ -484,6 +484,59 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Slice cap an Architect is held to when the size probe classes its request Small and the pipeline sets no
+        /// MaxArchitectSlices (R17-5.2). Default 1; minimum 1; maximum 50.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1 or above 50.</exception>
+        public int ArchitectSliceCapSmall
+        {
+            get => _ArchitectSliceCapSmall;
+            set
+            {
+                if (value < 1 || value > 50) throw new ArgumentOutOfRangeException(nameof(ArchitectSliceCapSmall), "Must be in range [1, 50].");
+                _ArchitectSliceCapSmall = value;
+            }
+        }
+
+        /// <summary>
+        /// Slice cap an Architect is held to when the size probe classes its request Medium and the pipeline sets no
+        /// MaxArchitectSlices (R17-5.2). Default 2; minimum 1; maximum 50.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1 or above 50.</exception>
+        public int ArchitectSliceCapMedium
+        {
+            get => _ArchitectSliceCapMedium;
+            set
+            {
+                if (value < 1 || value > 50) throw new ArgumentOutOfRangeException(nameof(ArchitectSliceCapMedium), "Must be in range [1, 50].");
+                _ArchitectSliceCapMedium = value;
+            }
+        }
+
+        /// <summary>
+        /// Slice cap an Architect is held to when the size probe classes its request Large and the pipeline sets no
+        /// MaxArchitectSlices (R17-5.2). Default 4; minimum 1; maximum 50.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1 or above 50.</exception>
+        public int ArchitectSliceCapLarge
+        {
+            get => _ArchitectSliceCapLarge;
+            set
+            {
+                if (value < 1 || value > 50) throw new ArgumentOutOfRangeException(nameof(ArchitectSliceCapLarge), "Must be in range [1, 50].");
+                _ArchitectSliceCapLarge = value;
+            }
+        }
+
+        /// <summary>
+        /// Whether Worker, Test Engineer and Judge stages whose captain can read files get the prior stage, the diff and
+        /// the repository context as files under .armada/ in the dock, named in the instructions with the diff stat, the
+        /// changed files and the relevant tests, instead of pasted into the prompt (R17-5.7). Default true; false restores
+        /// the 1.6.0 packed prompt. Captains without file access always get the packed prompt.
+        /// </summary>
+        public bool StageInstructionsByReference { get; set; } = true;
+
+        /// <summary>
         /// Maximum number of times a mission is automatically re-dispatched (to a fresh captain) after a
         /// detected no-op completion before it is failed and surfaced to the operator inbox. Set to 0 to
         /// fail immediately on the first no-op. Must be in range [0, 5].
@@ -1447,6 +1500,9 @@ namespace Armada.Core.Settings
         private int? _StageBudgetMinutes = null;
         private int _FirstResponseTimeoutsPerOverrun = 2;
         private int _FirstResponseObservationWindow = 50;
+        private int _ArchitectSliceCapSmall = 1;
+        private int _ArchitectSliceCapMedium = 2;
+        private int _ArchitectSliceCapLarge = 4;
         private int _MaxModelTimeoutRecoveries = 3;
         private int _MaxProcessExitRecoveries = 3;
         private int _MaxAdmiralRestartRecoveries = 5;

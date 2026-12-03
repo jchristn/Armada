@@ -860,6 +860,8 @@ export interface Voyage {
   isEvaluation?: boolean;
   /** Judge strength rule copied from the pipeline at creation (RS-8.7); null means off. Absent on older servers. */
   judgeStrength?: JudgeStrengthPolicy | null;
+  /** Architect slice cap copied from the pipeline at creation (R17-5.2): null uses the size probe, 0 is unlimited. Absent on older servers. */
+  maxArchitectSlices?: number | null;
 }
 
 /**
@@ -3201,6 +3203,8 @@ export interface Pipeline {
   active: boolean;
   /** Judge strength rule (RS-8.7); null means off (pipelines stored before 1.5.0). New pipelines default to Wait. */
   judgeStrength?: JudgeStrengthPolicy | null;
+  /** Most slices the Architect may plan (R17-5.2): null uses the size probe's recommendation, 0 is unlimited. Absent on older servers. */
+  maxArchitectSlices?: number | null;
   createdUtc: string;
   lastUpdateUtc: string;
 }

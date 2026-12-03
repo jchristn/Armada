@@ -294,6 +294,8 @@ namespace Armada.Core.Services
             _Context.MissionScopeGuard = new MissionScopeGuard(this, _Context);
             _Context.MissionUsageSelector = new MissionUsageSelector(this, _Context);
             _Context.MissionWaitCoordinator = new MissionWaitCoordinator(this, _Context);
+            _Context.ArchitectSizingService = new ArchitectSizingService(_Context);
+            _Context.PromptSizeRecorder = new PromptSizeRecorder(_Context.Database, _Context.Logging);
             _Context.OutputRepairService = new OutputRepairService(this, _Context);
             _Context.PersonaPriorityPreviewService = new PersonaPriorityPreviewService(_Context);
             _Context.StageCheckRunner = new StageCheckRunner(this, _Context);

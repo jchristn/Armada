@@ -11825,6 +11825,11 @@
           "required": false
         },
         {
+          "name": "maxArchitectSlices",
+          "type": "integer|null",
+          "required": false
+        },
+        {
           "name": "name",
           "type": "string",
           "required": true
@@ -18854,6 +18859,11 @@
         {
           "name": "description",
           "type": "string",
+          "required": false
+        },
+        {
+          "name": "maxArchitectSlices",
+          "type": "integer|null",
           "required": false
         },
         {
@@ -28508,6 +28518,84 @@
       ]
     },
     {
+      "command": "pipeline slice-cap",
+      "description": "Show or set the most slices a pipeline's Architect may plan (probe lets the size probe decide)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "cap",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "argument",
+          "name": "pipeline",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "page-size",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "pipeline stage-target",
       "description": "Show a pipeline's stage targets, or set or clear one stage's captain target",
       "parameters": [
@@ -32251,6 +32339,24 @@
       "experimental": false
     },
     {
+      "key": "architectSliceCapLarge",
+      "type": "int",
+      "default": "4",
+      "experimental": false
+    },
+    {
+      "key": "architectSliceCapMedium",
+      "type": "int",
+      "default": "2",
+      "experimental": false
+    },
+    {
+      "key": "architectSliceCapSmall",
+      "type": "int",
+      "default": "1",
+      "experimental": false
+    },
+    {
       "key": "ask",
       "type": "object",
       "default": null,
@@ -34322,6 +34428,12 @@
       "key": "stageCheckTimeoutMinutes",
       "type": "int",
       "default": "15",
+      "experimental": false
+    },
+    {
+      "key": "stageInstructionsByReference",
+      "type": "bool",
+      "default": "true",
       "experimental": false
     },
     {

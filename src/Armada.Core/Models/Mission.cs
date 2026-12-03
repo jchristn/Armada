@@ -236,6 +236,17 @@ namespace Armada.Core.Models
         public DateTime? FirstOutputUtc { get; set; } = null;
 
         /// <summary>
+        /// Characters in the instructions the stage was last launched with (R17-5.6), or null before its first launch.
+        /// Written only by <c>RecordPromptSizeAsync</c>, never by a full mission update.
+        /// </summary>
+        public int? PromptChars { get; set; } = null;
+
+        /// <summary>
+        /// Estimated tokens of those instructions (R17-5.6), or null before the first launch.
+        /// </summary>
+        public long? PromptTokens { get; set; } = null;
+
+        /// <summary>
         /// Copy the stage time settings (not the clock) from the stage this one was cloned from: an architect's worker,
         /// a planned chained stage, or a rework round (R17-4.1).
         /// </summary>

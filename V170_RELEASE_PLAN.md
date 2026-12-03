@@ -512,6 +512,10 @@ overrun action is reroute then escalate (D2); timeouts are explicit settings wit
   and captain form; TUI `StageTimeInputs` in the pipeline stage, persona and captain forms; `armada pipeline
   stage-time`, `armada persona stage-time`, `captain add|update --first-response-timeout --stage-budget
   --overrun-action`; translations in the eight non-English locales.
+  Fixed after the phase (found by the R17-5.2 client tests): a captain update ignored the three fields (REST and
+  WebSocket presence did not track them), and `Armada.Client` dropped an explicit null, so the TUI could not clear one.
+  `CaptainUpdateFieldPresence` tracks them and the clearable members always serialize; `Client.Contract` sets and
+  clears a captain and persona budget and a stage budget.
 - [x] **R17-4.9** Tests: resolver precedence table; overrun with an eligible alternative reroutes and keeps the dock;
   strict pin escalates; nothing eligible pauses with a blocker; `WarnOnly` and `Fail`; first-response timeouts on a
   rerouted stage do not consume the R17-2.4 model-timeout allowance twice; unset settings reproduce 1.6.0.
@@ -529,38 +533,86 @@ guidance for local hardware) is deferred to after the release (R17-11.1).
 
 ### 7.1 Size the plan
 
-- [ ] **R17-5.1** Size probe: a deterministic service that, before the Architect runs, resolves paths and symbols the
+- [x] **R17-5.1** Size probe: a deterministic service that, before the Architect runs, resolves paths and symbols the
   request names against the vessel's tree, counts files and lines they cover, records repository size, and reads
   recent diff sizes of completed missions on the vessel. Output: size class and recommended slice cap, with the
   evidence. No model call. Under 2 seconds on a 10,000-file repository.
-- [ ] **R17-5.2** Slice cap setting per pipeline (`MaxArchitectSlices`: unset means use the probe's recommendation;
+  Evidence: `SizeProbe` (three git commands through the dock host's `IHostCommandExecutor`, so it runs the same on a
+  Harbor), `SizeProbeReferences` (paths, dotted modules, symbols), `SizeProbeClassifier` (files and lines decide; the
+  median diff of the vessel's recent completed Worker missions decides only when nothing named resolves),
+  `ArchitectSizingService.EnsureProbeAsync` (once per Architect, stored in `mission_size_probes`, migration 153).
+  `Services.SizeProbe` `probe_under_two_seconds_on_10000_files`.
+- [x] **R17-5.2** Slice cap setting per pipeline (`MaxArchitectSlices`: unset means use the probe's recommendation;
   0 means unlimited, the 1.6.0 behavior) with server defaults for Small, Medium and Large (1, 2, 4).
-- [ ] **R17-5.3** Architect instructions gain a short *Sizing* block with the probe's numbers and the cap
+  Evidence: `Pipeline.MaxArchitectSlices` copied to `Voyage.MaxArchitectSlices` at creation; settings
+  `ArchitectSliceCapSmall|Medium|Large`. REST/WebSocket update changes it only when sent (explicit null clears), MCP
+  `maxArchitectSlices`, dashboard and TUI pipeline forms, `armada pipeline slice-cap <pipeline> <n|unlimited|probe>`.
+  Found and fixed on the way: `Armada.Client` drops nulls, so the TUI could not clear a stage time setting (R17-4.8)
+  or the cap; the clearable members now always serialize (`JsonIgnoreCondition.Never`), checked in
+  `Client.Contract` personas/pipelines and captains.
+- [x] **R17-5.3** Architect instructions gain a short *Sizing* block with the probe's numbers and the cap
   (`MissionInstructionWriter`, `ArchitectPlanText`).
-- [ ] **R17-5.4** Over-cap plans go back once through the existing output-repair path with the reason; a second
+  Evidence: `ArchitectPlanText.SizingBlock`, added as the `sizing` section after the mission for Architect missions
+  only. `Services.SizeProbe` `sizing_block_text`.
+- [x] **R17-5.4** Over-cap plans go back once through the existing output-repair path with the reason; a second
   over-cap plan is accepted with a `voyage.plan_over_cap` warning event. `ArchitectPlanParser` reports the count.
-- [ ] **R17-5.5** Tests: probe classification on the e2e seeds (fresh repo, `tally`); cap enforcement and the single
+  Evidence: `ArchitectSizingService.CheckPlanAsync` in `MissionHandoffService` before the fan-out;
+  `ArchitectPlanParseResult.SliceCount`; `PlanOverCapEventPayload`. A plan that cannot be sent back (review gate,
+  repairs used up) is accepted at once with the warning.
+- [x] **R17-5.5** Tests: probe classification on the e2e seeds (fresh repo, `tally`); cap enforcement and the single
   bounce; unlimited reproduces 1.6.0.
+  Evidence: `Services.SizeProbe` (12 cases: the discount task on `tally` is Medium with cap 2; cancel bug and
+  low-stock are Small; both fresh tasks are Small; bounce once then accept with the event; within cap; unlimited and
+  no probe fan out as 1.6.0), `Database.SliceSizing` (4 cases, PostgreSQL parity), dashboard `sliceCap.test.ts`.
 
 ### 7.3 Reference files instead of packing the prompt
 
-- [ ] **R17-5.6** Measure first: log prompt size per stage (characters and estimated tokens) on the mission and in the
+- [x] **R17-5.6** Measure first: log prompt size per stage (characters and estimated tokens) on the mission and in the
   black box, so G5 can be checked.
-- [ ] **R17-5.7** For runtimes that can read files (every CLI harness, and Mux or API endpoint captains with file
+  Evidence: `PromptSizeRecorder` (called by `MissionInstructionWriter` after composing): `Mission.PromptChars` and
+  `PromptTokens` (migration 153, written by a targeted update only) and a `mission.prompt_sized` event with persona,
+  runtime, tool schema tokens and each section's size (`InstructionsComposition.Sections`), carried by the black box.
+  The packed baseline is measurable on the same build with `StageInstructionsByReference` off.
+- [x] **R17-5.7** For runtimes that can read files (every CLI harness, and Mux or API endpoint captains with file
   tools), Worker, Test Engineer and Judge instructions carry the diff stat, the changed-file list, paths to the
   relevant tests, and paths to stage artifacts (plan, prior results, verdicts) written into the dock under
   `.armada/`, instead of pasted file contents and whole-repository context. Runtimes without file tools keep the packed
   prompt. `MissionInstructionWriter` is the one place that decides.
-- [ ] **R17-5.8** The `.armada/` artifact directory is excluded from commits and from landing verification (so it can
+  Evidence: `MissionInstructionWriter.UsesReferences` decides (Worker, Test Engineer, Judge; `HandoffReader.CanReadFiles`;
+  server setting `StageInstructionsByReference`, default true). `HandoffReferenceRenderer` keeps verdict, required
+  actions, unresolved findings and checks, and lists the diff stat (`DiffStatReader`), changed files, relevant tests
+  (`RelevantTestFinder` over `git ls-files` on the dock host) and the artifact files written under `.armada/handoff/`
+  (prior stage, its `.diff`, earlier stages). Project context, style guide, model context and the repository's
+  instructions go to `.armada/context/`. Any write failure falls back to the packed section.
+- [x] **R17-5.8** The `.armada/` artifact directory is excluded from commits and from landing verification (so it can
   never block a landing the way the Judge's scratch file did).
-- [ ] **R17-5.9** Tests: instruction shape per runtime capability; artifacts present and excluded from landing; Test
+  Evidence: every `.armada/` write adds the one `.armada/` exclude entry (`DockArtifacts.ExcludeEntry`), and
+  `ScratchFileMatcher` treats the whole directory as scratch (commit, work-produced check, escalation memory). Proven in a
+  linked worktree: `Services.MissionPrompt` `generate_claude_md_async_never_dirties_git_in_linked_worktree` now runs in
+  both modes (status and `git add -A` empty).
+- [x] **R17-5.9** Tests: instruction shape per runtime capability; artifacts present and excluded from landing; Test
   Engineer prompt on the `existing-discounts` task at least 50% smaller than the R17-0.3 baseline.
+  Evidence: `Services.StageReferences` (7 cases). Test Engineer on the discount-codes task (real Worker diff on the
+  `tally` seed): API endpoint captain, 128k context, tools: 16,008 estimated tokens packed, 6,761 by reference; Claude
+  Code: 9,963 packed, 3,761 by reference; both at most half the 20,000-token R17-0.3 baseline. A captain without file
+  tools keeps the packed prompt. `Services.HandoffArtifact` `judge_findings_reach_rework_worker_by_reference`.
 
 ### 7.2 Parallel slices
 
-- [ ] **R17-5.10** Find out why the 2026-12-02 matrix's slices ran sequentially although `ArchitectPlanMission` has
+- [x] **R17-5.10** Find out why the 2026-12-02 matrix's slices ran sequentially although `ArchitectPlanMission` has
   `OwnedPaths`, `ReadsPaths`, `DependsOn` and `BranchStrategy`: did the Architects chain every slice with `DependsOn`,
   leave paths empty, or does fan-out serialize regardless? Record the answer here; it shapes R17-5.11.
+  Answer (2026-12-02, from the code; the matrix's Admiral data directory had been cleaned, so the per-voyage plans
+  could not be re-read): fan-out does not serialize. `ApplyArchitectMissionDependencies` leaves a slice without a
+  `parent` waiting only on the Architect, the Architect brief already asks for sibling slices with disjoint
+  `ownedPaths`, and admission gates siblings only by captain capacity, `MaxParallelMissionsPerVoyage` (default 4)
+  and routing. In the matrix every persona was strictly pinned to one captain (`run-e2e.py` sends
+  `StrictCaptain: true` per role) shared by every cell running at once: Claude Code is a CLI captain with one slot,
+  and the API captains sat at capacity (report section 6, "at capacity (4/4)"). Sibling slices therefore queued for
+  the same captain. The code finding that shapes R17-5.11: admission never looks at owned paths, so two siblings
+  that overlap would run at once today, and a slice with empty `ownedPaths` is treated as disjoint from everything.
+  R17-5.11 makes the disjointness check gate admission, and R17-5.16 proves two disjoint slices run concurrently
+  when the captain has room.
 - [ ] **R17-5.11** Disjointness check: two slices run concurrently only if neither depends on the other (directly or
   transitively), their owned paths do not overlap (glob-aware, host case rules), and neither owns a path the other
   reads. Slices with empty `OwnedPaths` are never parallel. The check is one class with a table test.

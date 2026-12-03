@@ -28,12 +28,12 @@ namespace Armada.Core.Services
         };
 
         /// <summary>
-        /// Repository-relative directories whose files are scratch: the handoff files Armada writes for captains that can
-        /// only read files (<see cref="HandoffRenderer.HandoffDirectory"/>).
+        /// Repository-relative directories whose files are scratch: everything Armada writes into a dock under
+        /// <see cref="DockArtifacts.Root"/> (stage artifacts, handoff files, repository context, playbooks; R17-5.8).
         /// </summary>
         public static IReadOnlyList<string> DirectoryPrefixes { get; } = new List<string>
         {
-            HandoffRenderer.HandoffDirectory + "/"
+            DockArtifacts.ExcludeEntry
         };
 
         #endregion

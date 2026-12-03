@@ -650,6 +650,63 @@ observed first response of a captain or endpoint (`GET /api/v1/captains/{id}/fir
 little above the observed p95 catches stuck starts without cutting off slow ones. Armada never changes a timeout on its
 own.
 
+## Sizing the plan
+
+Before an Architect plans, Armada measures the request in the Architect's dock, with no model call: the paths, dotted
+modules and defined symbols it names that resolve to tracked files, their line counts, the paths it names that do not
+exist yet, the repository's size, and the median diff of recent completed Worker missions on the vessel. Three git
+commands on the dock's host (the Admiral or a Harbor), under 2 seconds on a 10,000-file repository. The result is a size
+class and a slice cap:
+
+| Size class | When | Default cap |
+|---|---|---|
+| Small | At most 2 named files and 300 lines, or nothing named that resolves (unless at least 3 recent missions changed a median of more than 200 lines) | 1 |
+| Medium | Between Small and Large | 2 |
+| Large | 8 or more named files, or 1500 or more lines | 4 |
+
+The Architect's instructions carry a *Sizing* block with the numbers, the named files and the cap; the integration
+slice counts toward it. A plan over the cap goes back once through output repair with the reason. A second over-cap
+plan (or one that cannot be sent back, for example on a review-gated stage) is accepted, and `voyage.plan_over_cap`
+records it with the slice count, the cap and where it came from: refusing work over a size guess would be worse than a
+slow voyage. The probe runs once per Architect mission, so a relaunch or a repair plans against the same numbers. When
+it cannot run (the dock is not a git checkout), the plan has no cap, as in 1.6.0.
+
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `ArchitectSliceCapSmall` | 1 | 1 to 50 | Cap for a Small request |
+| `ArchitectSliceCapMedium` | 2 | 1 to 50 | Cap for a Medium request |
+| `ArchitectSliceCapLarge` | 4 | 1 to 50 | Cap for a Large request |
+
+A pipeline's `MaxArchitectSlices` overrides the probe: 1 to 50 caps every Architect it runs, and 0 allows any number
+(the 1.6.0 behavior). Set it on the pipeline form (dashboard, TUI), with `armada pipeline slice-cap <pipeline> <cap>`
+(`probe` clears it, `unlimited` is 0), or through REST, MCP and WebSocket. A voyage copies the pipeline's value when it
+is created.
+
+## Stage artifacts instead of a packed prompt
+
+A Worker, Test Engineer or Judge stage whose captain can read files (every CLI runtime, and Mux or API endpoint captains
+with tools enabled) does not get the prior stage pasted into its instructions. Armada writes it into the dock under
+`.armada/` and names it:
+
+| Path | What it holds |
+|---|---|
+| `.armada/handoff/<persona>-<mission>.md` | The prior stage's complete artifact: every finding, check, the full output and the full diff; and one per earlier stage (the plan, earlier verdicts) |
+| `.armada/handoff/<persona>-<mission>.diff` | The prior stage's diff alone |
+| `.armada/context/project-context.md`, `style-guide.md`, `model-context.md`, `repository-instructions.md` | The vessel's project context, style guide and model context, and the repository's own instructions file |
+| `.armada/playbooks/` | Playbooks delivered into the worktree |
+
+The instructions keep the verdict, required actions, unresolved findings and check results, and add the diff stat, the
+changed files, the tests that matter (changed tests, then tests named after a changed file) and those paths. A captain
+without file tools gets the packed prompt, as in 1.6.0; so does any section whose file could not be written. The server
+setting `StageInstructionsByReference` (default `true`) turns it off.
+
+The whole `.armada/` directory is in the dock's git exclude file and counts as scratch: it is never committed, never
+counts as the stage's work, and never blocks a landing.
+
+Every launch records the size of its instructions on the mission (`PromptChars`, `PromptTokens`) and in a
+`mission.prompt_sized` event with the size of each section, which the black box carries, so a large prompt can be traced
+to the section that made it large.
+
 ## Per-model timeouts and endpoint concurrency
 
 The health check takes four timeouts from the captain's model profile when it has one (RS-8.8). Each value comes from

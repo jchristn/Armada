@@ -64,6 +64,7 @@ namespace Test.Shared.Suites.Services
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;
             ArmadaSettings settings = new ArmadaSettings();
+            settings.StageInstructionsByReference = false; // packed instructions; Services.StageReferences covers references
             StubGitService git = new StubGitService { IsRepositoryResult = true };
             DockService docks = new DockService(logging, db, settings, git);
             CaptainService captains = new CaptainService(logging, db, settings, git, docks);

@@ -452,7 +452,7 @@ namespace Armada.Core.Services
             return "- " + label + "\n";
         }
 
-        private static string FindingText(HandoffFinding finding)
+        internal static string FindingText(HandoffFinding finding)
         {
             StringBuilder text = new StringBuilder();
             text.Append(finding.Number).Append(". [").Append(finding.Severity).Append("] ");
@@ -462,7 +462,7 @@ namespace Armada.Core.Services
             return text.ToString();
         }
 
-        private static string ChecksText(List<StageCheckResult> checks)
+        internal static string ChecksText(List<StageCheckResult> checks)
         {
             if (checks.Count == 0) return "No check result recorded (the work was not mechanically verified).\n";
             StringBuilder text = new StringBuilder();
@@ -479,7 +479,7 @@ namespace Armada.Core.Services
             return text.ToString();
         }
 
-        private static string ListOrNone(List<string> items)
+        internal static string ListOrNone(List<string> items)
         {
             if (items.Count == 0) return "None recorded.\n";
             StringBuilder text = new StringBuilder();

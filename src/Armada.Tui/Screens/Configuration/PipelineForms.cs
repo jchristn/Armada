@@ -56,6 +56,7 @@ namespace Armada.Tui.Screens.Configuration
             JudgeStrengthPolicyEnum judgeDefault = existing != null ? (existing.JudgeStrength ?? JudgeStrengthPolicyEnum.Off) : JudgeStrengthPolicyEnum.Wait;
             SelectField<string> judge = form.Select("Judge strength", JudgeStrengthOptions(context), judgeDefault.ToString(), null, true,
                 "When the only Judge captain is not stronger than the Worker: Off reviews anyway, Wait blocks until a stronger Judge is available, Proceed and flag reviews and flags the result");
+            InputField sliceCap = form.Number(SliceCapLabel, existing?.MaxArchitectSlices, Pipeline.MinMaxArchitectSlices, Pipeline.MaxMaxArchitectSlices, false, SliceCapHint);
             List<PipelineStage> stages = existing != null ? existing.Stages.OrderBy(s => s.Order).Select(CopyStage).ToList() : new List<PipelineStage>();
             RecordListField<PipelineStage> stageList = form.List<PipelineStage>("Stages", s => Describe(context, s), stages, 7, "a adds a stage; Enter edits; Del removes; Alt+Up/Down reorders.");
             stageList.Fingerprint = s => s.PersonaName + "|" + s.IsOptional + "|" + s.RequiresReview + "|" + s.ReviewDenyAction + "|" + s.Description + "|" + s.FirstResponseTimeoutMs + "|" + s.StageBudgetMinutes + "|" + s.OverrunAction;
@@ -80,6 +81,7 @@ namespace Armada.Tui.Screens.Configuration
                 body.Description = EntityUi.Blank(description.Value);
                 body.Stages = payloadStages;
                 body.JudgeStrength = EntityForm.EnumValue(judge, judgeDefault);
+                body.MaxArchitectSlices = EntityForm.IntValue(sliceCap);
                 if (existing != null)
                 {
                     body.Id = existing.Id;
@@ -177,6 +179,7 @@ namespace Armada.Tui.Screens.Configuration
                 body.Name = PersonaForms.DuplicateName(pipeline.Name);
                 body.Description = pipeline.Description;
                 body.JudgeStrength = pipeline.JudgeStrength;
+                body.MaxArchitectSlices = pipeline.MaxArchitectSlices;
                 int order = 1;
                 body.Stages = pipeline.Stages.OrderBy(s => s.Order).Select(s =>
                 {
@@ -279,6 +282,28 @@ namespace Armada.Tui.Screens.Configuration
         public static string DenyLabel(TuiContext context, ReviewDenyActionEnum action)
         {
             return context.Loc.T(action == ReviewDenyActionEnum.FailPipeline ? "Fail pipeline" : "Retry stage");
+        }
+
+        /// <summary>English label of the Architect slice cap field (R17-5.2).</summary>
+        public const string SliceCapLabel = "Architect slice cap";
+
+        /// <summary>English hint of the Architect slice cap field.</summary>
+        public const string SliceCapHint = "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.";
+
+        /// <summary>
+        /// Translated text of a pipeline's Architect slice cap (R17-5.2).
+        /// </summary>
+        /// <param name="context">Context.</param>
+        /// <param name="maxArchitectSlices">Stored cap, or null.</param>
+        /// <returns>The text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when context is null.</exception>
+        public static string SliceCapText(TuiContext context, int? maxArchitectSlices)
+        {
+            if (context == null) throw new ArgumentNullException(nameof(context));
+            if (!maxArchitectSlices.HasValue) return context.Loc.T("Size probe decides");
+            if (maxArchitectSlices.Value == 0) return context.Loc.T("Unlimited");
+            return maxArchitectSlices.Value == 1 ? context.Loc.T("1 slice")
+                : context.Loc.T("{{count}} slices", new Dictionary<string, object?> { { "count", maxArchitectSlices.Value } });
         }
 
         /// <summary>

@@ -62,8 +62,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     using (SqliteCommand cmd = conn.CreateCommand())
                     {
                         cmd.Transaction = transaction;
-                        cmd.CommandText = @"INSERT INTO pipelines (id, tenant_id, user_id, scope, name, description, is_built_in, active, judge_strength, created_utc, last_update_utc)
-                            VALUES (@id, @tenant_id, @user_id, @scope, @name, @description, @is_built_in, @active, @judge_strength, @created_utc, @last_update_utc);";
+                        cmd.CommandText = @"INSERT INTO pipelines (id, tenant_id, user_id, scope, name, description, is_built_in, active, judge_strength, max_architect_slices, created_utc, last_update_utc)
+                            VALUES (@id, @tenant_id, @user_id, @scope, @name, @description, @is_built_in, @active, @judge_strength, @max_architect_slices, @created_utc, @last_update_utc);";
                         cmd.Parameters.AddWithValue("@id", pipeline.Id);
                         cmd.Parameters.AddWithValue("@tenant_id", (object?)pipeline.TenantId ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@user_id", (object?)pipeline.UserId ?? DBNull.Value);
@@ -73,6 +73,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         cmd.Parameters.AddWithValue("@is_built_in", pipeline.IsBuiltIn ? 1 : 0);
                         cmd.Parameters.AddWithValue("@active", pipeline.Active ? 1 : 0);
                         cmd.Parameters.AddWithValue("@judge_strength", pipeline.JudgeStrength.HasValue ? (object)pipeline.JudgeStrength.Value.ToString() : DBNull.Value);
+                        cmd.Parameters.AddWithValue("@max_architect_slices", pipeline.MaxArchitectSlices.HasValue ? (object)pipeline.MaxArchitectSlices.Value : DBNull.Value);
                         cmd.Parameters.AddWithValue("@created_utc", SqliteDatabaseDriver.ToIso8601(pipeline.CreatedUtc));
                         cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(pipeline.LastUpdateUtc));
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -201,7 +202,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                             description = @description,
                             is_built_in = @is_built_in,
                             active = @active,
-                            judge_strength = @judge_strength,
+                            judge_strength = @judge_strength, max_architect_slices = @max_architect_slices,
                             last_update_utc = @last_update_utc
                             WHERE id = @id;";
                         cmd.Parameters.AddWithValue("@id", pipeline.Id);
@@ -213,6 +214,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                         cmd.Parameters.AddWithValue("@is_built_in", pipeline.IsBuiltIn ? 1 : 0);
                         cmd.Parameters.AddWithValue("@active", pipeline.Active ? 1 : 0);
                         cmd.Parameters.AddWithValue("@judge_strength", pipeline.JudgeStrength.HasValue ? (object)pipeline.JudgeStrength.Value.ToString() : DBNull.Value);
+                        cmd.Parameters.AddWithValue("@max_architect_slices", pipeline.MaxArchitectSlices.HasValue ? (object)pipeline.MaxArchitectSlices.Value : DBNull.Value);
                         cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(pipeline.LastUpdateUtc));
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }
@@ -497,6 +499,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             pipeline.IsBuiltIn = Convert.ToInt64(reader["is_built_in"]) == 1;
             pipeline.Active = Convert.ToInt64(reader["active"]) == 1;
             try { pipeline.JudgeStrength = Armada.Core.Services.JudgeStrengthRule.Parse(reader["judge_strength"]); } catch { }
+            try { pipeline.MaxArchitectSlices = reader["max_architect_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_architect_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
             pipeline.CreatedUtc = SqliteDatabaseDriver.FromIso8601(reader["created_utc"].ToString()!);
             pipeline.LastUpdateUtc = SqliteDatabaseDriver.FromIso8601(reader["last_update_utc"].ToString()!);
             return pipeline;

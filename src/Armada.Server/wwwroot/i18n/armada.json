@@ -8861,7 +8861,14 @@
         "Seconds to wait for the first output before an attempt counts as a slow start. Blank inherits.": "Segundos que se espera la primera salida antes de contar el intento como un inicio lento. En blanco hereda.",
         "Total minutes the stage may run across relaunches, not counting waits. Blank inherits.": "Minutos totales que puede durar la etapa entre relanzamientos, sin contar esperas. En blanco hereda.",
         "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).": "Reasignar y luego escalar, solo advertir o hacer fallar la etapa. En blanco hereda (por defecto del servidor: reasignar y luego escalar).",
-        "The number is out of range.": "El número está fuera de rango."
+        "The number is out of range.": "El número está fuera de rango.",
+        "Architect slice cap": "Límite de porciones del Arquitecto",
+        "Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.": "Máximo de porciones que puede planificar el Arquitecto. En blanco usa la sonda de tamaño: Armada mide la solicitud antes de que se ejecute el Arquitecto y permite 1, 2 o 4 porciones para una solicitud pequeña, mediana o grande. 0 permite cualquier número. Un plan que supera el límite se devuelve una vez y luego se acepta con una advertencia.",
+        "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.": "Máximo de porciones que puede planificar el Arquitecto. En blanco usa la sonda de tamaño (1, 2 o 4 para una solicitud pequeña, mediana o grande); 0 permite cualquier número.",
+        "Size probe decides": "Decide la sonda de tamaño",
+        "1 slice": "1 porción",
+        "{{count}} slices": "{{count}} porciones",
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "El límite de porciones debe ser 0 (sin límite) o estar entre 1 y 50."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16672,7 +16679,14 @@
         "Seconds to wait for the first output before an attempt counts as a slow start. Blank inherits.": "等待首次输出的秒数，超过即视为启动缓慢。留空则继承。",
         "Total minutes the stage may run across relaunches, not counting waits. Blank inherits.": "阶段跨重新启动可运行的总分钟数，不计等待时间。留空则继承。",
         "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).": "改派然后升级、仅警告或使阶段失败。留空则继承（服务器默认：改派，然后升级）。",
-        "The number is out of range.": "数字超出范围。"
+        "The number is out of range.": "数字超出范围。",
+        "Architect slice cap": "Architect 切片上限",
+        "Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.": "Architect 最多可规划的切片数。留空则使用规模探测：Armada 在 Architect 运行前测量请求，对小、中、大请求分别允许 1、2 或 4 个切片。0 表示不限。超出上限的计划会退回一次，之后带警告接受。",
+        "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.": "Architect 最多可规划的切片数。留空则使用规模探测（小、中、大请求分别为 1、2 或 4）；0 表示不限。",
+        "Size probe decides": "由规模探测决定",
+        "1 slice": "1 个切片",
+        "{{count}} slices": "{{count}} 个切片",
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限必须为 0（不限）或介于 1 到 50 之间。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -24446,7 +24460,14 @@
         "Seconds to wait for the first output before an attempt counts as a slow start. Blank inherits.": "等待首次輸出的秒數，超過即視為啟動緩慢。留空則繼承。",
         "Total minutes the stage may run across relaunches, not counting waits. Blank inherits.": "階段跨重新啟動可執行的總分鐘數，不計等待時間。留空則繼承。",
         "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).": "改派然後升級、僅警告或使階段失敗。留空則繼承（伺服器預設：改派，然後升級）。",
-        "The number is out of range.": "數字超出範圍。"
+        "The number is out of range.": "數字超出範圍。",
+        "Architect slice cap": "Architect 切片上限",
+        "Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.": "Architect 最多可規劃的切片數。留空則使用規模探測：Armada 在 Architect 執行前測量請求，對小、中、大請求分別允許 1、2 或 4 個切片。0 表示不限。超出上限的計劃會退回一次，之後帶警告接受。",
+        "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.": "Architect 最多可規劃的切片數。留空則使用規模探測（小、中、大請求分別為 1、2 或 4）；0 表示不限。",
+        "Size probe decides": "由規模探測決定",
+        "1 slice": "1 個切片",
+        "{{count}} slices": "{{count}} 個切片",
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限必須為 0（不限）或介於 1 到 50 之間。"
       },
       "sections": {}
     },
@@ -32181,7 +32202,14 @@
         "Seconds to wait for the first output before an attempt counts as a slow start. Blank inherits.": "等首次輸出嘅秒數，超過就當係啟動緩慢。留空就繼承。",
         "Total minutes the stage may run across relaunches, not counting waits. Blank inherits.": "階段跨重新啟動可以行嘅總分鐘數，唔計等候時間。留空就繼承。",
         "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).": "改派之後升級、淨係警告或者令階段失敗。留空就繼承（伺服器預設：改派，之後升級）。",
-        "The number is out of range.": "數字超出範圍。"
+        "The number is out of range.": "數字超出範圍。",
+        "Architect slice cap": "Architect 切片上限",
+        "Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.": "Architect 最多可以規劃幾多個切片。留空就用規模探測：Armada 喺 Architect 行之前量度請求，細、中、大請求分別容許 1、2 或者 4 個切片。0 即係唔限。超出上限嘅計劃會退返一次，之後帶警告接受。",
+        "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.": "Architect 最多可以規劃幾多個切片。留空就用規模探測（細、中、大請求分別係 1、2 或者 4）；0 即係唔限。",
+        "Size probe decides": "由規模探測決定",
+        "1 slice": "1 個切片",
+        "{{count}} slices": "{{count}} 個切片",
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "切片上限一定要係 0（唔限）或者喺 1 至 50 之間。"
       },
       "sections": {}
     },
@@ -39933,7 +39961,14 @@
         "Seconds to wait for the first output before an attempt counts as a slow start. Blank inherits.": "最初の出力を待つ秒数。超えると開始が遅いとみなします。空欄は継承します。",
         "Total minutes the stage may run across relaunches, not counting waits. Blank inherits.": "再起動をまたいでステージが実行できる合計分数（待ち時間は含みません）。空欄は継承します。",
         "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).": "再割り当て後にエスカレート、警告のみ、またはステージを失敗にします。空欄は継承します（サーバー既定：再割り当て後にエスカレート）。",
-        "The number is out of range.": "数値が範囲外です。"
+        "The number is out of range.": "数値が範囲外です。",
+        "Architect slice cap": "Architect のスライス上限",
+        "Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.": "Architect が計画できるスライスの上限。空欄はサイズ測定を使います。Armada は Architect の実行前に依頼を測定し、小・中・大の依頼にそれぞれ 1、2、4 スライスを許可します。0 は無制限です。上限を超えた計画は一度差し戻され、その後は警告付きで受け入れられます。",
+        "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.": "Architect が計画できるスライスの上限。空欄はサイズ測定を使います（小・中・大の依頼でそれぞれ 1、2、4）。0 は無制限です。",
+        "Size probe decides": "サイズ測定で決定",
+        "1 slice": "1 スライス",
+        "{{count}} slices": "{{count}} スライス",
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "スライス上限は 0（無制限）か 1 から 50 の間にしてください。"
       },
       "sections": {}
     },
@@ -47675,7 +47710,14 @@
         "Seconds to wait for the first output before an attempt counts as a slow start. Blank inherits.": "Sekunden bis zur ersten Ausgabe, bevor ein Versuch als langsamer Start gilt. Leer erbt.",
         "Total minutes the stage may run across relaunches, not counting waits. Blank inherits.": "Gesamtminuten, die die Stufe über Neustarts hinweg laufen darf, ohne Wartezeiten. Leer erbt.",
         "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).": "Umleiten, dann eskalieren, nur warnen oder die Stufe fehlschlagen lassen. Leer erbt (Serverstandard: umleiten, dann eskalieren).",
-        "The number is out of range.": "Die Zahl liegt außerhalb des Bereichs."
+        "The number is out of range.": "Die Zahl liegt außerhalb des Bereichs.",
+        "Architect slice cap": "Slice-Obergrenze des Architekten",
+        "Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.": "Höchstzahl an Slices, die der Architekt planen darf. Leer verwendet die Größenmessung: Armada misst die Anfrage, bevor der Architekt läuft, und erlaubt 1, 2 oder 4 Slices für eine kleine, mittlere oder große Anfrage. 0 erlaubt beliebig viele. Ein Plan über der Obergrenze wird einmal zurückgeschickt und danach mit einer Warnung angenommen.",
+        "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.": "Höchstzahl an Slices, die der Architekt planen darf. Leer verwendet die Größenmessung (1, 2 oder 4 für eine kleine, mittlere oder große Anfrage); 0 erlaubt beliebig viele.",
+        "Size probe decides": "Größenmessung entscheidet",
+        "1 slice": "1 Slice",
+        "{{count}} slices": "{{count}} Slices",
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Die Slice-Obergrenze muss 0 (unbegrenzt) oder zwischen 1 und 50 sein."
       },
       "sections": {}
     },
@@ -55417,7 +55459,14 @@
         "Seconds to wait for the first output before an attempt counts as a slow start. Blank inherits.": "Secondes d'attente de la première sortie avant qu'une tentative compte comme un démarrage lent. Vide hérite.",
         "Total minutes the stage may run across relaunches, not counting waits. Blank inherits.": "Minutes totales d'exécution de l'étape sur les relances, sans compter les attentes. Vide hérite.",
         "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).": "Réaffecter puis escalader, avertir seulement, ou faire échouer l'étape. Vide hérite (par défaut du serveur : réaffecter, puis escalader).",
-        "The number is out of range.": "Le nombre est hors limites."
+        "The number is out of range.": "Le nombre est hors limites.",
+        "Architect slice cap": "Plafond de tranches de l'Architecte",
+        "Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.": "Nombre maximal de tranches que l'Architecte peut planifier. Vide utilise la sonde de taille : Armada mesure la demande avant l'exécution de l'Architecte et autorise 1, 2 ou 4 tranches pour une demande petite, moyenne ou grande. 0 autorise n'importe quel nombre. Un plan au-delà du plafond est renvoyé une fois, puis accepté avec un avertissement.",
+        "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.": "Nombre maximal de tranches que l'Architecte peut planifier. Vide utilise la sonde de taille (1, 2 ou 4 pour une demande petite, moyenne ou grande) ; 0 autorise n'importe quel nombre.",
+        "Size probe decides": "La sonde de taille décide",
+        "1 slice": "1 tranche",
+        "{{count}} slices": "{{count}} tranches",
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Le plafond de tranches doit être 0 (illimité) ou compris entre 1 et 50."
       },
       "sections": {}
     },
@@ -63159,7 +63208,14 @@
         "Seconds to wait for the first output before an attempt counts as a slow start. Blank inherits.": "Secondi di attesa del primo output prima che un tentativo conti come avvio lento. Vuoto eredita.",
         "Total minutes the stage may run across relaunches, not counting waits. Blank inherits.": "Minuti totali di esecuzione della fase tra i riavvii, senza contare le attese. Vuoto eredita.",
         "Reroute then escalate, warn only, or fail the stage. Blank inherits (server default: reroute, then escalate).": "Riassegnare poi escalare, solo avviso o far fallire la fase. Vuoto eredita (predefinito del server: riassegnare, poi escalare).",
-        "The number is out of range.": "Il numero è fuori intervallo."
+        "The number is out of range.": "Il numero è fuori intervallo.",
+        "Architect slice cap": "Limite di sezioni dell'Architetto",
+        "Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.": "Numero massimo di sezioni che l'Architetto può pianificare. Vuoto usa la sonda di dimensione: Armada misura la richiesta prima che l'Architetto venga eseguito e consente 1, 2 o 4 sezioni per una richiesta piccola, media o grande. 0 consente qualsiasi numero. Un piano oltre il limite viene rimandato una volta, poi accettato con un avviso.",
+        "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.": "Numero massimo di sezioni che l'Architetto può pianificare. Vuoto usa la sonda di dimensione (1, 2 o 4 per una richiesta piccola, media o grande); 0 consente qualsiasi numero.",
+        "Size probe decides": "Decide la sonda di dimensione",
+        "1 slice": "1 sezione",
+        "{{count}} slices": "{{count}} sezioni",
+        "The slice cap must be 0 (unlimited) or between 1 and 50.": "Il limite di sezioni deve essere 0 (illimitato) o compreso tra 1 e 50."
       },
       "sections": {}
     }

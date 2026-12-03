@@ -149,6 +149,12 @@ namespace Armada.Core.Models
         public Armada.Core.Enums.JudgeStrengthPolicyEnum? JudgeStrength { get; set; } = null;
 
         /// <summary>
+        /// The slice cap its pipeline set when the voyage was created (R17-5.2): null uses the size probe's
+        /// recommendation, 0 is unlimited. Copied once; a later pipeline edit does not change it.
+        /// </summary>
+        public int? MaxArchitectSlices { get; set; } = null;
+
+        /// <summary>
         /// The voyage's current black box entry (bbx_ prefix), or null when it has none.
         /// </summary>
         public string? LastBlackBoxEntryId { get; set; } = null;
