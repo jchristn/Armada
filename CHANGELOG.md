@@ -172,6 +172,17 @@ All notable changes to Armada are documented in this file.
   needs one, and fan-out drops an integration slice that follows a single slice and owns no files. Before, a task that
   fit one change ran a second Worker, Test Engineer and Judge round that changed nothing.
 
+- **A requeued merge queue entry could fail every retry within the same second.** Integration branches are named to
+  the second, and on the Admiral host cleanup removed the worktree but kept the branch, so a requeue in the same second
+  reused a branch built on the old target and each push was refused until the requeue limit. Cleanup now deletes the
+  branch on the Admiral as it already did on a Harbor.
+- **`createdAfter` could return the boundary memory on Linux and Windows.** The API reports times in whole
+  microseconds while SQLite there keeps 100ns ticks, so a memory created just after a reported time compared as later
+  than itself. Memories are now stamped in whole microseconds.
+- **Redirected Helm stderr carried ANSI codes under GitHub Actions.** Spectre's default enrichers switch ANSI back on
+  for CI hosts, so bold and dim markup reached a redirected stderr as escape codes. When stderr is not a terminal the
+  default enrichers are off.
+
 ### Benchmarks and tooling
 
 - **Doctor: Persona Routing.** Warns when a persona captain priority matches no active captain, for example a Mux

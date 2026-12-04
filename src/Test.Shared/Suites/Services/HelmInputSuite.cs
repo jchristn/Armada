@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Helm.Commands;
     using Armada.Helm.Infrastructure;
     using Armada.Runtimes;
+    using Spectre.Console;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -44,6 +45,35 @@ namespace Test.Shared.Suites.Services
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
             cases.Add(CaseAsync("pi_mcp_install_target", "armada mcp install offers pi only when detected, writes mcpServers.armada into ~/.pi/agent/mcp.json (or $PI_CODING_AGENT_DIR) and keeps existing entries", TestTags.Positive, PiMcpInstallAsync));
+
+            cases.Add(Case("redirected_stderr_plain_under_ci", "Redirected Helm stderr carries no ANSI codes under GitHub Actions, where Spectre's default enrichers would turn ANSI back on", TestTags.Positive, () =>
+            {
+                string previous = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
+                try
+                {
+                    Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+
+                    StringWriter control = new StringWriter();
+                    IAnsiConsole defaults = AnsiConsole.Create(new AnsiConsoleSettings
+                    {
+                        Out = new AnsiConsoleOutput(control),
+                        Ansi = AnsiSupport.No,
+                        ColorSystem = ColorSystemSupport.NoColors
+                    });
+                    defaults.MarkupLine("[bold red]Captain not found:[/] cpt_x");
+                    AssertTrue(control.ToString().Contains('\u001b'), "control: the default enrichers turn ANSI on under GitHub Actions");
+
+                    StringWriter writer = new StringWriter();
+                    IAnsiConsole console = HelmConsole.CreateErrorConsole(writer, false);
+                    console.MarkupLine("[bold red]Captain not found:[/] cpt_x");
+                    AssertFalse(writer.ToString().Contains('\u001b'), "redirected stderr must be plain text: " + writer);
+                    AssertContains("Captain not found: cpt_x", writer.ToString());
+                }
+                finally
+                {
+                    Environment.SetEnvironmentVariable("GITHUB_ACTIONS", previous);
+                }
+            }));
 
             cases.Add(Case("runtime_names_map_to_every_runtime", "Runtime names and aliases map to every AgentRuntimeEnum value", TestTags.Positive, () =>
             {
