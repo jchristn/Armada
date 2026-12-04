@@ -703,6 +703,8 @@ namespace Test.Shared.Suites.Services
                 Ansi = AnsiSupport.No,
                 ColorSystem = ColorSystemSupport.NoColors,
                 Interactive = InteractionSupport.No,
+                // The default enrichers turn ANSI back on under CI (GITHUB_ACTIONS), whatever Ansi says.
+                Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false },
                 Out = new AnsiConsoleOutput(writer)
             });
             try
