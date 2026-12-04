@@ -789,7 +789,7 @@ call and one glance. Decision D4: every surface.
   dashboard `tsc --noEmit` clean and Vitest 304 files, 2,318 tests passed; VS Code typecheck and lint clean, 287
   passed, 0 failed. Open: `full.yml` on ubuntu, windows and macOS needs `feature/v1.7.0` on the remote, which is
   Joel's push.
-- [ ] **R17-8.2** G3: battery thrash with the four pipelines on the final build against an isolated local Admiral.
+- [x] **R17-8.2** G3: battery thrash with the four pipelines on the final build against an isolated local Admiral.
   First run (build `413f2f70f`, before the R17-8.4 fixes): `benchmarks/results/gate-20261203T200114Z.md`, 48/48 graded
   tasks passed (L-Cloud, L-Mixed, L-ClaudeJudge, L-ClaudeWorker 12/12 each). The report's stuck-mission measure counted
   1: a DeepSeek Judge (python/bom-crlf, L-ClaudeWorker) reached WorkProduced with PASS, the battery cancelled the
@@ -801,6 +801,9 @@ call and one glance. Decision D4: every surface.
   without a `mission.work_produced` event before the cancel. The check now reads the typed `mission.status_changed`
   payloads written after the claim (`96aaf885c`); `Services.StageOutcome`, `Services.MissionTransitions`,
   `Services.MissionOutcome`, `Services.SourceGuards` 64/64. Third run on `96aaf885c`.
+  Evidence: third run on `96aaf885c`, `benchmarks/results/gate-20261204T005616Z.md` (2026-12-04 00:56Z to 04:13Z),
+  overall PASS: 48/48 graded tasks passed (12/12 per pipeline), stuck-mission measure 0, format-only reruns 0, no
+  unclassified runtime failures. All 168 stage attempts on the build recorded Completed. G3 passes.
 - [x] **R17-8.3** G4: restart chaos. Script restarts of the local Admiral (a) during each landing mode, (b) while three
   stages are in first-response timeouts, (c) during parallel slices. Record events and outcomes.
   Evidence: `benchmarks/chaos/run-chaos.py` (SIGKILL, restart on the same data; a reference-transaction hook holds
@@ -984,3 +987,4 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
 | 2026-12-03 | R17-10.1 | Changelog headings | `CHANGELOG.md` `## v1.7.0 (2026-12-03)`; VS Code `## 1.7.0 (2026-12-03)`; docs only, no suite affected |
+| 2026-12-04 | `96aaf885c` | R17-8.2 battery thrash, third run | 48/48 passed (L-Cloud, L-Mixed, L-ClaudeJudge, L-ClaudeWorker 12/12 each); stuck measure 0; 168/168 attempts Completed; G3 PASS |
