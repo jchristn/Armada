@@ -268,6 +268,19 @@ describe('VoyageDetail', () => {
     expect(screen.queryByTestId('voyage-delete')).toBeNull();
   });
 
+  it('says why the voyage is not finished and marks the blocking mission', async () => {
+    serveVoyage(voyage('vyg_1', 'Gateway hardening'), [mission('msn_1', 'WorkProduced'), mission('msn_2', 'InProgress')]);
+    api.getVoyageBlockers.mockResolvedValue({ voyageId: 'vyg_1', voyageStatus: 'InProgress', finished: false, summary: '', mainReason: 'LandingFailed',
+      runningMissions: 1, blockerCount: 1, computedUtc: '2026-10-04T00:00:00Z', blockers: [{ reason: 'LandingFailed', missionId: 'msn_1', missionTitle: 'Mission msn_1',
+        persona: 'Worker', missionStatus: 'WorkProduced', detailCode: null, captainId: null, sinceUtc: '2026-10-04T00:00:00Z', estimatedClearUtc: null,
+        summary: 'The push was refused.', actions: [] }] });
+    await renderScreen(<VoyageDetail id="vyg_1" />);
+    expect(await screen.findByTestId('voyage-blocker-section')).toHaveTextContent(/Landing failed · Mission msn_1/);
+    expect(screen.getByTestId('voyage-blocker-badge-msn_1')).toHaveTextContent('Landing failed');
+    expect(screen.queryByTestId('voyage-blocker-badge-msn_2')).toBeNull();
+    expect(api.getVoyageBlockers).toHaveBeenCalledWith('vyg_1');
+  });
+
   it('loads missions separately when getVoyage returns the bare voyage', async () => {
     api.getVoyage.mockResolvedValue(voyage('vyg_1', 'Bare', { status: 'Complete' }) as never);
     api.listMissions.mockResolvedValue(page([mission('msn_5', 'Complete')]) as never);

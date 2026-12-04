@@ -2809,6 +2809,14 @@
     },
     {
       "kind": "api",
+      "key": "getCaptainStageSpeed",
+      "status": "implemented",
+      "mobile": "CaptainStageSpeedSection",
+      "workstream": "W3.2",
+      "notes": "Captain detail Observed speed section: p50, p95 and sample count per persona, with the slow badge"
+    },
+    {
+      "kind": "api",
       "key": "getCaptainTools",
       "status": "implemented",
       "mobile": "src/screens/captains",
@@ -3361,6 +3369,14 @@
     },
     {
       "kind": "api",
+      "key": "getStageSpeed",
+      "status": "implemented",
+      "mobile": "src/screens/captains",
+      "workstream": "W3.2",
+      "notes": "Captains list slow badge on captains whose p50 for a persona is more than 5 times the fleet median"
+    },
+    {
+      "kind": "api",
       "key": "getStatus",
       "status": "implemented",
       "mobile": "HomeScreen",
@@ -3566,6 +3582,14 @@
       "mobile": "src/screens/blackbox/VoyageCascadeSection.tsx",
       "workstream": "W2.2",
       "notes": "Cascade section on a failed voyage: missions with status, failure kind, root marker and edges, linked to missions and entries"
+    },
+    {
+      "kind": "api",
+      "key": "getVoyageBlockers",
+      "status": "implemented",
+      "mobile": "VoyageBlockerSection",
+      "workstream": "W2.3",
+      "notes": "Voyage detail \"Why this voyage is not finished\" section with the suggested actions, and the blocker badge on each blocking mission row"
     },
     {
       "kind": "api",

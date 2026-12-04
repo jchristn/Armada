@@ -1,4 +1,5 @@
-import { cancelVoyage, createMission, getMission, getVoyage, listMissions, purgeVoyage } from '@dashboard/api/client';
+import { cancelVoyage, createMission, getMission, getVoyage, getVoyageBlockers, listMissions, purgeVoyage } from '@dashboard/api/client';
+import { BLOCKER_REASON_LABEL, blockersByMission } from '@dashboard/lib/voyageBlockers';
 import { listAll } from '@dashboard/api/paging';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
 import {
@@ -14,9 +15,9 @@ import { describeCaptainTarget } from '@dashboard/lib/captainTarget';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
 import { useLoginLookup } from '../../data/useLoginLookup';
 import { assignmentPath, assignmentText } from './voyage/voyageAssignments';
-import type { Mission, MissionPlaybookSnapshot, Voyage, VoyageProgress } from '@dashboard/types/models';
+import type { Mission, MissionPlaybookSnapshot, Voyage, VoyageBlockerReport, VoyageProgress } from '@dashboard/types/models';
 import { Stack, useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { JsonSheet } from '../../components/app/JsonSheet';
@@ -38,6 +39,7 @@ import { BlackBoxPanel } from '../blackbox/BlackBoxPanel';
 import { voyageMayHaveBlackBox } from '../blackbox/blackBoxModel';
 import { VoyageCascadeSection } from '../blackbox/VoyageCascadeSection';
 import { VoyageTreeSection } from './voyage/VoyageTreeSection';
+import { VoyageBlockerBadge, VoyageBlockerSection } from './voyage/VoyageBlockerSection';
 import { dispatchWarningsOf, firstWarningMessage, mergeWarnings, warningCount } from '../blackbox/insightModel';
 
 interface VoyageData {
@@ -100,7 +102,10 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
   const [missionMenu, setMissionMenu] = useState<Mission | null>(null);
   const landingModes = getVoyageLandingModes(t);
 
-  useLiveRefresh(['mission.', 'voyage.'], () => { void query.reload(); }, !deleted);
+  // Why the voyage is not finished (R17-6.4); a failed read shows no blockers.
+  const blockerQuery = useQuery<VoyageBlockerReport | null>(() => Promise.resolve().then(() => getVoyageBlockers(id)).catch(() => null), [id]);
+  const blockerMap = useMemo(() => blockersByMission(blockerQuery.data), [blockerQuery.data]);
+  useLiveRefresh(['mission.', 'voyage.'], () => { void query.reload(); void blockerQuery.reload(); }, !deleted);
   const loaded = query.data?.voyage;
   // Login names for the assignment rows (any captain on a login) and the voyage's default target.
   const assignmentLogins = useLoginLookup(loaded ? [loaded.captainTarget?.loginId, ...voyageCaptainAssignments(loaded).map((a) => a.loginId)] : []);
@@ -243,6 +248,12 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
 
       {voyageMayHaveBlackBox(voyage.status) ? <BlackBoxPanel source={{ kind: 'voyage', id: voyage.id }} /> : null}
       {voyageMayHaveBlackBox(voyage.status) || failedCount > 0 ? <VoyageCascadeSection voyageId={voyage.id} /> : null}
+      <VoyageBlockerSection
+        report={blockerQuery.data}
+        captains={lookups.captains}
+        onChanged={() => { void query.reload(); void blockerQuery.reload(); }}
+        onError={setError}
+      />
       <VoyageTreeSection voyageId={voyage.id} missionLimit={missions[0]?.vesselId ? lookups.vessels.find(v => v.id === missions[0].vesselId)?.maxParallelMissionsPerVoyage : undefined} />
 
       <Section title={t('Details')}>
@@ -322,8 +333,13 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
             testID={`voyage-mission-row-${m.id}`}
             title={m.title}
             subtitle={[m.id, `${t('Vessel')}: ${lookups.vesselName(m.vesselId)}`, `${t('Captain')}: ${lookups.captainName(m.captainId)}`, m.branchName ? `${t('Branch')}: ${m.branchName}` : null].filter(Boolean).join('\n')}
-            accessory={<EntityStatusBadge status={m.status} />}
-            accessibilityValue={t(m.status)}
+            accessory={blockerMap.has(m.id) ? (
+              <View style={styles.badges}>
+                <EntityStatusBadge status={m.status} />
+                <VoyageBlockerBadge blocker={blockerMap.get(m.id)} />
+              </View>
+            ) : <EntityStatusBadge status={m.status} />}
+            accessibilityValue={[t(m.status), blockerMap.has(m.id) ? t(BLOCKER_REASON_LABEL[blockerMap.get(m.id)!.reason] ?? 'Unknown') : null]}
             menu={{ label: t('Actions'), onPress: () => setMissionMenu(m), testID: `voyage-mission-menu-${m.id}` }}
             onPress={() => router.push(`/missions/${m.id}` as Href)}
             onLongPress={() => setMissionMenu(m)}
@@ -359,4 +375,5 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.md, marginBottom: spacing.md },
   progress: { paddingHorizontal: spacing.lg, gap: spacing.xs, marginBottom: spacing.lg },
+  badges: { alignItems: 'flex-end', gap: spacing.xs },
 });

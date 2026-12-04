@@ -94,6 +94,16 @@ describe('Captains tab', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/captains/cpt_1');
   });
 
+  it('marks a captain that is slow for a persona', async () => {
+    api.getStageSpeed.mockResolvedValue({ window: 20, minimumSamples: 3, slowFactor: 5, computedUtc: NOW, captains: [
+      { captainId: 'cpt_1', window: 20, slow: true, computedUtc: NOW, personas: [{ captainId: 'cpt_1', persona: 'Worker', samples: 6, p50Ms: 600000, p95Ms: 900000, ranked: true, fleetMedianMs: 60000, slow: true }] },
+      { captainId: 'cpt_2', window: 20, slow: false, computedUtc: NOW, personas: [] },
+    ] });
+    await render(<BuildProviders><CaptainsTab /></BuildProviders>);
+    expect(await screen.findByTestId('captain-slow-Ada')).toBeTruthy();
+    expect(screen.queryByTestId('captain-slow-Bob')).toBeNull();
+  });
+
   it('reloads on captain events', async () => {
     await render(<BuildProviders><CaptainsTab /></BuildProviders>);
     await waitFor(() => expect(screen.getByTestId('captain-row-Ada')).toBeTruthy());
@@ -167,6 +177,15 @@ describe('Captain detail', () => {
     await fireEvent.press(screen.getByTestId('captain-cli-policy'));
     await fireEvent.press(screen.getByTestId('captain-cli-policy-option-Refuse'));
     await waitFor(() => expect(api.setCaptainCliPermissionPolicy).toHaveBeenCalledWith('cpt_1', 'Refuse'));
+  });
+
+  it('shows the captain\'s observed stage speed', async () => {
+    api.getCaptain.mockResolvedValue(captain());
+    api.getCaptainStageSpeed.mockResolvedValue({ captainId: 'cpt_1', window: 20, slow: false, computedUtc: NOW,
+      personas: [{ captainId: 'cpt_1', persona: 'Judge', samples: 4, p50Ms: 45000, p95Ms: 120000, ranked: true, fleetMedianMs: 50000, slow: false }] });
+    await render(<BuildProviders><CaptainDetailScreen id="cpt_1" /></BuildProviders>);
+    expect(await screen.findByTestId('captain-stage-speed-Judge')).toHaveTextContent(/Judge: p50 45 s, p95 2 min \(4 stages\)/);
+    expect(api.getCaptainStageSpeed).toHaveBeenCalledWith('cpt_1');
   });
 
   it('keeps the CLI policy read-only for non-admins', async () => {

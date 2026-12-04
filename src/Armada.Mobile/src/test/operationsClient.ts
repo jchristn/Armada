@@ -7,7 +7,7 @@
 const OPERATIONS_CALLS = [
   'authorizeCaptainSelectionRecovery', 'getCaptainSelection', 'getCaptainSelectionHistory', 'getCaptainSelectionDecision', 'getCaptainSelectionCandidates', 'previewCaptainSelection',
   'getStatus', 'getHealth', 'getDoctor', 'getSettings',
-  'getVoyageTree', 'getMissionWaits', 'getVesselConcurrency',
+  'getVoyageTree', 'getVoyageBlockers', 'getMissionWaits', 'getVesselConcurrency',
   'listMissions', 'listMissionSummaries', 'getMission', 'getMissionHistory', 'getTokenUsage', 'getMissionLandingPreview',
   'getMissionAttempts', 'listMissionSubmissions', 'listModelProfiles', 'getModelProfile',
   'getMissionGitHubPullRequest', 'enumerateMissionPullRequestReviews', 'enumerateMissionPullRequestChecks', 'createMission', 'updateMission', 'deleteMission', 'purgeMission', 'dispatchMission',

@@ -1,7 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { deleteCaptain, getUsageLatest, listCaptains } from '@dashboard/api/client';
+import { deleteCaptain, getStageSpeed, getUsageLatest, listCaptains } from '@dashboard/api/client';
+import { slowCaptainMap } from '@dashboard/lib/stageSpeed';
 import { canCaptainStartPlanning } from '@dashboard/lib/captains';
 import type { Captain } from '@dashboard/types/models';
 import { ListPane } from '../../build/ListPane';
@@ -20,6 +21,7 @@ import { captainLoginText, isHarnessRuntime } from '@dashboard/lib/runtimeLogins
 import { percentText } from './logins/loginsModel';
 import { CaptainDetailScreen } from './CaptainDetailScreen';
 import { CaptainFormSheet } from './CaptainFormSheet';
+import { StageSpeedBadge } from './StageSpeed';
 import { TierBadge } from './TierBadge';
 import { useCaptainActions } from './useCaptainActions';
 import { UserScopeField } from './UserScopeField';
@@ -91,6 +93,9 @@ export function CaptainsTab() {
     { live: ['captain.'] },
   );
   const captains = useMemo(() => resource.data ?? [], [resource.data]);
+  // Captains that are slow for a persona (R17-5.20); a failed read marks none.
+  const stageSpeed = useLiveResource(() => Promise.resolve().then(() => getStageSpeed()).catch(() => null), [], { live: ['captain.'] });
+  const slowCaptains = useMemo(() => slowCaptainMap(stageSpeed.data), [stageSpeed.data]);
   const rows = useMemo(() => filterCaptains(captains, filters), [captains, filters]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- externally changed filters reset the paged usage lookup
   useEffect(() => setUsagePage(0), [filters.search, filters.runtime, filters.state, userScope]);
@@ -155,9 +160,10 @@ export function CaptainsTab() {
           <View style={styles.badges}>
             <TierBadge tier={item.tier} />
             <StatusBadge label={item.state} tone={statusTone(item.state)} />
+            <StageSpeedBadge slow={slowCaptains.get(item.id) ?? []} inRow testID={`captain-slow-${item.name}`} />
           </View>
         )}
-        accessibilityValue={[item.tier ? t(item.tier) : null, item.state]}
+        accessibilityValue={[item.tier ? t(item.tier) : null, item.state, slowCaptains.has(item.id) ? t('slow') : null]}
         selected={selecting ? isSelected : selection.selectedId === item.id}
         onPress={() => (selecting ? toggle(item.id) : selection.open(item.id))}
         onLongPress={() => setMenuFor(item)}

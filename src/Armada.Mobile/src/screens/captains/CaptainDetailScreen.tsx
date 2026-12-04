@@ -24,6 +24,7 @@ import { CaptainChat } from './CaptainChat';
 import { CaptainFormSheet } from './CaptainFormSheet';
 import { CaptainLogView } from './CaptainLogView';
 import { CaptainToolsView } from './CaptainToolsView';
+import { CaptainStageSpeedSection } from './StageSpeed';
 import { TierBadge } from './TierBadge';
 import { useCaptainActions } from './useCaptainActions';
 import { loginRoute } from './logins/loginsModel';
@@ -174,6 +175,8 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
             <InfoRow label={t('Allowed Personas')} value={captain.allowedPersonas || t('Any (no restriction)')} />
             <InfoRow label={t('Preferred Persona')} value={captain.preferredPersona || t('None')} />
           </Section>
+
+          <CaptainStageSpeedSection captainId={captain.id} />
 
           <Section title={t('CLI tool permissions')}>
             <View style={styles.inner}>
