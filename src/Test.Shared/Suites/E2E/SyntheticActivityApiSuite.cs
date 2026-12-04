@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Text.Json;
     using Armada.Client;
+    using Armada.Core.Database;
     using Armada.Core.Models;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -22,7 +23,7 @@ namespace Test.Shared.Suites.E2E
                 new TestCaseDescriptor("E2E.SyntheticActivity", "admin_access", "Only global admins can generate synthetic activity; malformed profiles return 400 and fixed profiles replay", async token =>
                 {
                     E2EServerFixture server = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                    SyntheticActivityRequest profile = new SyntheticActivityRequest { BatchId = "activity-" + Guid.NewGuid().ToString("N"), Days = 3, Density = 0.1, Entropy = 1, Seed = 82, ToUtc = DateTime.UtcNow.AddMinutes(-1) };
+                    SyntheticActivityRequest profile = new SyntheticActivityRequest { BatchId = "activity-" + Guid.NewGuid().ToString("N"), Days = 3, Density = 0.1, Entropy = 1, Seed = 82, ToUtc = UtcClock.NowToMicroseconds().AddMinutes(-1) }; // the API JSON carries whole microseconds
                     using (StringContent body = JsonHelper.ToJsonContent(profile))
                     using (HttpResponseMessage response = await server.UnauthClient.PostAsync("/api/v1/activity/synthetic", body, token).ConfigureAwait(false)) AssertEqual(HttpStatusCode.Unauthorized, response.StatusCode);
                     E2ETenantUser tenantAdmin = await E2ETenantUser.CreateAsync(server.AuthClient, "activity-admin", true).ConfigureAwait(false);

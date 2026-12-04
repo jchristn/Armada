@@ -34,6 +34,19 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// The current UTC time cut to whole microseconds, the precision of the REST API's JSON and of PostgreSQL
+        /// timestamps. A record stamped with it reads back over the API as the value that was stored, so a returned
+        /// timestamp used as an exclusive bound excludes that record on every host. Linux and Windows clocks tick in
+        /// 100 ns steps; macOS already ticks in microseconds.
+        /// </summary>
+        /// <returns>The current UTC time with no sub-microsecond ticks.</returns>
+        internal static DateTime NowToMicroseconds()
+        {
+            long ticks = DateTime.UtcNow.Ticks;
+            return new DateTime(ticks - (ticks % TimeSpan.TicksPerMicrosecond), DateTimeKind.Utc);
+        }
+
+        /// <summary>
         /// Format the value on the UTC clock with an invariant culture.
         /// </summary>
         /// <param name="value">Timestamp of any kind.</param>

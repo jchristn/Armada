@@ -141,7 +141,7 @@ namespace Test.Shared.Suites.E2E
                     using DatabaseDriver db = await UsageTestData.OpenAsync(fx).ConfigureAwait(false);
                     Captain captain = await db.Captains.CreateAsync(new Captain { TenantId = owner.TenantId, Name = "retained-captain" }).ConfigureAwait(false);
                     Harbor harbor = await db.Harbors.CreateAsync(new Harbor { TenantId = owner.TenantId, Name = "retained-host" }).ConfigureAwait(false);
-                    DateTime observed = DateTime.UtcNow.AddDays(-8);
+                    DateTime observed = UtcClock.NowToMicroseconds().AddDays(-8); // the API JSON carries whole microseconds
                     UsageSnapshot snapshot = new UsageSnapshot { TenantId = owner.TenantId, HostId = harbor.Id, HarborId = harbor.Id, AccountKey = "retained", Provider = "anthropic", CapturedUtc = observed, ReceivedUtc = observed, Status = UsageSnapshotStatusEnum.Ok, WindowsJson = UsageWindowsJson.Serialize(new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 42 } }) };
                     UsageLatestState state = new UsageLatestState { TenantId = owner.TenantId, HostId = harbor.Id, Runtime = snapshot.Runtime, AccountKey = "retained", Provider = "anthropic", LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = observed, LastGoodWindowsJson = snapshot.WindowsJson, RequestedIntervalSeconds = 120, EffectiveIntervalSeconds = 600 };
                     await db.UsageSnapshots.CreateWithLatestStateAsync(snapshot, new List<string> { captain.Id }, state).ConfigureAwait(false);

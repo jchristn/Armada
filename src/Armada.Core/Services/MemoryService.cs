@@ -160,8 +160,9 @@ namespace Armada.Core.Services
             memory.UserId = auth.UserId;
             memory.Scope = ScopedVisibility.ResolveCreateScope(auth, memory.Scope);
             memory.Version = 1;
-            memory.CreatedUtc = DateTime.UtcNow;
-            memory.LastUpdateUtc = DateTime.UtcNow;
+            // Whole microseconds, so a CreatedUtc returned by the API excludes this memory as a createdAfter bound.
+            memory.CreatedUtc = UtcClock.NowToMicroseconds();
+            memory.LastUpdateUtc = memory.CreatedUtc;
 
             _Logging.Info(_Header + "creating " + memory.Type + " memory " + memory.Id + (String.IsNullOrEmpty(memory.Topic) ? "" : " [" + memory.Topic + "]"));
             return await _Database.Memories.CreateAsync(memory, token).ConfigureAwait(false);
@@ -227,7 +228,7 @@ namespace Armada.Core.Services
             existing.Tags = memory.Tags;
             if (auth.IsAdmin || auth.IsTenantAdmin) existing.Scope = memory.Scope;
             existing.Version = existing.Version + 1;
-            existing.LastUpdateUtc = DateTime.UtcNow;
+            existing.LastUpdateUtc = UtcClock.NowToMicroseconds();
 
             _Logging.Info(_Header + "updating memory " + existing.Id);
             return await _Database.Memories.UpdateAsync(existing, token).ConfigureAwait(false);

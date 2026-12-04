@@ -240,7 +240,8 @@ namespace Test.Shared.Suites.E2E
                         Directory.CreateDirectory(dock.WorktreePath!);
                         File.WriteAllText(Path.Combine(dock.WorktreePath!, "uncommitted.txt"), "survives rollout");
                         captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("Remote API captain", AgentRuntimeEnum.ApiEndpoint) { State = CaptainStateEnum.Working, ProcessId = 2000000007}).ConfigureAwait(false);
-                        mission = await db.Missions.CreateAsync(new Mission("Keep running") { Status = MissionStatusEnum.InProgress, CaptainId = captain.Id, VesselId = vessel.Id, DockId = dock.Id, BranchName = dock.BranchName, StartedUtc = DateTime.UtcNow.AddMinutes(-1), ProcessId = captain.ProcessId }).ConfigureAwait(false);
+                        // Whole microseconds: the mission is read back over the API, whose JSON carries microseconds.
+                        mission = await db.Missions.CreateAsync(new Mission("Keep running") { Status = MissionStatusEnum.InProgress, CaptainId = captain.Id, VesselId = vessel.Id, DockId = dock.Id, BranchName = dock.BranchName, StartedUtc = UtcClock.NowToMicroseconds().AddMinutes(-1), ProcessId = captain.ProcessId }).ConfigureAwait(false);
                         captain.Assignment = mission;
                         await CaptainAssignmentFixture.UpdateAsync(db, captain).ConfigureAwait(false);
                         await db.HarborJobs.CreateAsync(new HarborJobRecord { JobId = "rollout-existing-job", HarborId = harbor.Id, MissionId = mission.Id, CaptainId = captain.Id, Kind = Armada.Core.Harbor.HarborJobKindEnum.Mission, Runtime = captain.Runtime.ToString(), StartedUtc = mission.StartedUtc }).ConfigureAwait(false);
