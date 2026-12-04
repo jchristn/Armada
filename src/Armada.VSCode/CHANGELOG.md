@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0 (2026-12-03)
+
+- **Why a voyage is not finished**: the Voyages tree tooltip names the main blocker (for example a stage held over its
+  time budget) with its sentence, and how many other blockers there are, with the `armada voyage why` command for the
+  rest (Admiral 1.7.0, `includeBlockers`).
+- **Fastest strategy**: captain targets show and accept the `Fastest` strategy: inside each routing bucket the captain
+  with the lowest median stage time for the persona goes first.
+
 ## 1.6.0 (2026-11-28)
 
 - **Runtime logins** (Admiral 1.6.0): a **Logins** record kind lists every vendor account captains can run as, with

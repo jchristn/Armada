@@ -914,7 +914,11 @@ call and one glance. Decision D4: every surface.
 
 ## Phase 10: Release (gated)
 
-- [ ] **R17-10.1** CHANGELOG `Unreleased` becomes `v1.7.0 (yyyy-MM-dd)`; VS Code extension changelog likewise.
+- [x] **R17-10.1** CHANGELOG `Unreleased` becomes `v1.7.0 (yyyy-MM-dd)`; VS Code extension changelog likewise.
+  Evidence: `## v1.7.0 (2026-12-03)` in `CHANGELOG.md` and a new `## 1.7.0 (2026-12-03)` entry in
+  `src/Armada.VSCode/CHANGELOG.md` (voyage blocker tooltip, `Fastest` strategy). Change the date at R17-10.4 if the
+  tag lands later. The separate `## Unreleased` section in `CHANGELOG.md` lists fixes already in the rebuilt 1.6.0
+  images and stays as it is.
 - [ ] **R17-10.2** [HUMAN] Joel approves merging `feature/v1.7.0` to `main`. Agents do not push or merge without this.
 - [ ] **R17-10.3** [HUMAN] Deploy to the homedns Admiral, and apply the local-model settings learned from the matrix
   there (Qwen captain concurrency 6 to 8, first-response timeout 300 s or more). Not done by an agent without an
@@ -979,3 +983,4 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `5a054802f` | R17-8.4 G5 re-measure after D14 | 10/10 Pass; discounts alone 5.4 min (H-Claude), 6.7 (H-DeepSeek); TE median 8,775 (API 9,802); G5 PASS under D15 |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
+| 2026-12-03 | R17-10.1 | Changelog headings | `CHANGELOG.md` `## v1.7.0 (2026-12-03)`; VS Code `## 1.7.0 (2026-12-03)`; docs only, no suite affected |

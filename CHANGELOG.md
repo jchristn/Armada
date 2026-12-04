@@ -4,7 +4,7 @@ All notable changes to Armada are documented in this file.
 
 ---
 
-## 1.7.0 (in progress on `feature/v1.7.0`)
+## v1.7.0 (2026-12-03)
 
 ### Added
 
