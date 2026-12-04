@@ -103,7 +103,7 @@ a { color: var(--accent); }
   <h2><span class="n">1</span>Bottom line</h2>
   <div class="findings">
     <div class="finding"><b>G2 passes.</b> On the fixed build, 25 of 25 cells passed end to end on a temporary private GitHub repository, each landed with MergeAndPush and graded by hidden acceptance tests. The four staffings without a rescue stage went 20 for 20. X-ClaudeJudge, which puts the slow local model on the Worker stage, finished all five cells inside the 180-minute limit, with two reroutes for time.</div>
-    <div class="finding warn"><b>G5 passes with a measurement condition to confirm (D15).</b> Measured alone, H-Claude finished the discount-codes task in 5.4 minutes and H-DeepSeek in 6.7 (limit 10). Inside the full matrix H-Claude took 10.1 minutes, of which 5.1 were queue waits for the single Claude Code captain that seven cells share.</div>
+    <div class="finding"><b>G5 passes, measured with the cell running alone (D15).</b> Measured alone, H-Claude finished the discount-codes task in 5.4 minutes and H-DeepSeek in 6.7 (limit 10). Inside the full matrix H-Claude took 10.1 minutes, of which 5.1 were queue waits for the single Claude Code captain that seven cells share.</div>
     <div class="finding warn"><b>The Test Engineer prompt is under the target.</b> After the shortened stage instructions (D14) the median Test Engineer launch is 8,775 estimated tokens against a target of 10,000, tool schemas included. On API captains alone, which carry about 4,200 tokens of tool schemas, the median is 9,802, so the margin there is small.</div>
     <div class="finding"><b>The first run found three real defects, all fixed:</b> a GitHub push refused once was never retried, the stage time budget carried across reroutes so the rescue captain started already over time, and the report's prompt gate matched the wrong persona name.</div>
   </div>
@@ -184,10 +184,10 @@ a { color: var(--accent); }
 </section>
 
 <section>
-  <h2><span class="n">5</span>Open items</h2>
+  <h2><span class="n">5</span>Decisions and open items</h2>
   <ul class="decisions">
-    <li><b>D13:</b> a reroute or escalation for time gives the next captain the full stage budget. Proposed and implemented; waits for confirmation.</li>
-    <li><span class="chip w">D15:</span> G5's discounts cell is measured alone. Proposed; waits for confirmation.</li>
+    <li><b>D13 (confirmed 2026-12-04):</b> a reroute or escalation for time gives the next captain the full stage budget.</li>
+    <li><b>D15 (confirmed 2026-12-04):</b> G5's discounts cell is measured alone.</li>
     <li>The API-captain Test Engineer median (<span class="chip w">9,802</span>) is close to the target. If a later release adds prompt text, the handoff budget is the largest remaining lever.</li>
   </ul>
 </section>

@@ -9,7 +9,7 @@ A formatted version of this report is in `20261203-v170-release-matrix.html` bes
   landed with MergeAndPush and graded by hidden acceptance tests. The four staffings without a rescue stage went 20
   for 20. X-ClaudeJudge, which puts the slow local model on the Worker stage, finished all five cells inside the
   180-minute limit, with two reroutes for time.
-- **G5 passes with a measurement condition to confirm (D15).** Measured alone, H-Claude finished the discount-codes
+- **G5 passes, measured with the cell running alone (D15).** Measured alone, H-Claude finished the discount-codes
   task in 5.4 minutes and H-DeepSeek in 6.7 (limit 10). Inside the full matrix H-Claude took 10.1 minutes, of which
   5.1 were queue waits for the single Claude Code captain that seven cells share.
 - **The Test Engineer prompt is under the target.** After the shortened stage instructions (D14) the median Test
@@ -88,10 +88,9 @@ mission itself: the plan, the acceptance contract and the previous stage's hando
 | Report | The Test Engineer prompt gate matched `TestEngineer`; stage missions carry `Test Engineer`, so it counted 0 stages | Runner fixed |
 | H-Claude existing-discounts | 10.8 minutes while sharing captains with a battery thrash | Rerun on a separate Admiral; see section 3 |
 
-## 5. Open items
+## 5. Decisions and open items
 
-- **D13:** a reroute or escalation for time gives the next captain the full stage budget. Proposed and implemented;
-  waits for confirmation.
-- **D15:** G5's discounts cell is measured alone. Proposed; waits for confirmation.
+- **D13 (confirmed 2026-12-04):** a reroute or escalation for time gives the next captain the full stage budget.
+- **D15 (confirmed 2026-12-04):** G5's discounts cell is measured alone.
 - The API-captain Test Engineer median (9,802) is close to the target. If a later release adds prompt text, the
   handoff budget is the largest remaining lever.

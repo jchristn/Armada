@@ -4,8 +4,7 @@ Branch: `feature/v1.7.0`, cut from `main`. Plan written at `864753cb5`. Target r
 approved 2026-12-02, see R17-0.2). Created 2026-12-02.
 
 Archived 2026-12-04: every item an agent can do is complete. G2, G3, G4 and G5 pass (G5 under D15), and the
-macOS full suite, dashboard and VS Code checks pass. Still open, all needing a person: the D13 and D15 confirmations,
-the three-OS `full.yml` run of R17-8.1 after the push, and R17-10.2 to R17-10.4 (merge, homedns deploy, tag and
+macOS full suite, dashboard and VS Code checks pass. D13 and D15 were confirmed on 2026-12-04. Still open: the three-OS `full.yml` run of R17-8.1 (the agent may push the branch, never merge), and R17-10.2 to R17-10.4 (merge, homedns deploy, tag and
 publish). Phase 11 (R17-11.1 sizing guide, R17-11.2 Judge catch rate) was planned for after the release. All of
 these are listed in [docs/BACKLOG.md](../docs/BACKLOG.md) under "From 1.7.0".
 
@@ -820,7 +819,7 @@ call and one glance. Decision D4: every surface.
   (3 `mission.stage_rerouted`); a voyage killed while both slice Workers were assigned completed all seven stages. No
   stage failed and no failure reason names the restart. PullRequest landing after a restart is covered on real git
   by `Services.SharedCloneLanding` `restart_mid_landing_resumed_PullRequest`. G4 passes.
-- [ ] **R17-8.4** G2 and G5: run the release matrix on a temporary private repository; write
+- [x] **R17-8.4** G2 and G5: run the release matrix on a temporary private repository; write
   `benchmarks/e2e/reports/{yyyyMMdd}-v170-release-matrix.md` (and `.html`) with the grid, events and timings; delete the
   repository and vessels afterwards.
   First run (2026-12-03, 21:57 to 22:55 UTC, on the battery-thrash Admiral while the thrash ran, captains shared):
@@ -853,7 +852,7 @@ call and one glance. Decision D4: every surface.
   `g5prompts-state.local-report.md`, 10/10 Pass. Discounts alone: H-Claude 5.4 minutes, H-DeepSeek 6.7. Test Engineer
   median 8,775 over 11 launches (API captains 9,802 over 6, largest 11,742; Claude Code 5,187). **G5 PASS** under D15.
   Write-up: `benchmarks/e2e/reports/20261203-v170-release-matrix.md` and `.html`. All temporary repositories deleted;
-  the second Admiral is stopped. Closes when Joel confirms D13 and D15.
+  the second Admiral is stopped. Joel confirmed D13 and D15 on 2026-12-04; closed.
   (4) H-Claude existing-discounts took 10.8 minutes (G5 limit 10) while sharing captains with the thrash; it is rerun
   alone.
 - [x] **R17-8.5** G6: record final line counts, interface sizes, hook count and reflection count against R17-0.3.
@@ -962,9 +961,9 @@ call and one glance. Decision D4: every surface.
 | D10 | 2026-12-02 | Local data cleanup | All of `benchmarks/.run` removed and the local test Admiral stopped (R17-0.4). |
 | D11 | 2026-12-02 | Default `MaxParallelSlices` | 2, falling back to 1 if the release matrix (G2) fails with it (R17-5.15). |
 | D12 | 2026-12-02 | Commits and live runs for this plan | Commit locally per item; run everything including the GitHub release matrix and model spend, but never push. Work sequentially, no multi-agent workflow. |
-| D13 | 2026-12-03 | Stage budget after a reroute or escalation for time | Made by the agent from the first release matrix, for Joel to confirm: the next captain starts with the full budget. With the clock carried over, a stage that used its budget was over budget on every next captain within seconds, so `RerouteThenEscalate` could not give another captain a chance (D2). Relaunches on the same captain still share one budget, and the number of reroutes is bounded by the eligible captains. |
+| D13 | 2026-12-03 | Stage budget after a reroute or escalation for time | Made by the agent from the first release matrix, confirmed by Joel 2026-12-04: the next captain starts with the full budget. With the clock carried over, a stage that used its budget was over budget on every next captain within seconds, so `RerouteThenEscalate` could not give another captain a chance (D2). Relaunches on the same captain still share one budget, and the number of reroutes is bounded by the eligible captains. |
 | D14 | 2026-12-03 | What G5's Test Engineer prompt size counts | Joel: everything the stage is launched with, tool schemas included (`PromptTokens`), at most 10,000. The first run's median was 10,886, so the stage instructions are shortened: more concise and direct prose, no lost content. |
-| D15 | 2026-12-03 | Whether G5's discounts cell runs alone | Proposed (for Joel): measure it alone. Inside the full matrix the single Claude Code captain serves five H-Claude cells and two mixed ones, so the cell measures queueing for that captain (5.1 of 10.1 minutes), not Armada. Both numbers are reported. |
+| D15 | 2026-12-03 | Whether G5's discounts cell runs alone | Confirmed by Joel 2026-12-04: measure it alone. Inside the full matrix the single Claude Code captain serves five H-Claude cells and two mixed ones, so the cell measures queueing for that captain (5.1 of 10.1 minutes), not Armada. Both numbers are reported. |
 
 ## Validation log
 
