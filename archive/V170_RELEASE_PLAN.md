@@ -3,6 +3,12 @@
 Branch: `feature/v1.7.0`, cut from `main`. Plan written at `864753cb5`. Target release: Armada 1.7.0 (version change
 approved 2026-12-02, see R17-0.2). Created 2026-12-02.
 
+Archived 2026-12-04: every item an agent can do is complete. G2, G3, G4 and G5 pass (G5 under D15), and the
+macOS full suite, dashboard and VS Code checks pass. Still open, all needing a person: the D13 and D15 confirmations,
+the three-OS `full.yml` run of R17-8.1 after the push, and R17-10.2 to R17-10.4 (merge, homedns deploy, tag and
+publish). Phase 11 (R17-11.1 sizing guide, R17-11.2 Judge catch rate) was planned for after the release. All of
+these are listed in [docs/BACKLOG.md](../docs/BACKLOG.md) under "From 1.7.0".
+
 ## Why this plan exists
 
 On 1 and 2 December 2026 Armada ran a 45-cell end-to-end matrix on a temporary GitHub repository: nine staffings
@@ -927,8 +933,10 @@ call and one glance. Decision D4: every surface.
   there (Qwen captain concurrency 6 to 8, first-response timeout 300 s or more). Not done by an agent without an
   explicit instruction.
 - [ ] **R17-10.4** [HUMAN] Tag, sign and publish (NuGet, Docker Hub, Open VSX, stores) per `docs/RELEASING.md`.
-- [ ] **R17-10.5** Move this plan to `archive/` with a closing note, and move any open item to `docs/BACKLOG.md`
+- [x] **R17-10.5** Move this plan to `archive/` with a closing note, and move any open item to `docs/BACKLOG.md`
   under "From 1.7.0".
+  Evidence: moved to `archive/V170_RELEASE_PLAN.md` with the closing note above; three rows added to
+  `docs/BACKLOG.md` (sizing guide, Judge catch rate, steps that need a person).
 
 ## Phase 11: After the release
 
@@ -988,3 +996,4 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
 | 2026-12-03 | R17-10.1 | Changelog headings | `CHANGELOG.md` `## v1.7.0 (2026-12-03)`; VS Code `## 1.7.0 (2026-12-03)`; docs only, no suite affected |
 | 2026-12-04 | `96aaf885c` | R17-8.2 battery thrash, third run | 48/48 passed (L-Cloud, L-Mixed, L-ClaudeJudge, L-ClaudeWorker 12/12 each); stuck measure 0; 168/168 attempts Completed; G3 PASS |
+| 2026-12-04 | R17-10.5 | Plan archived | `archive/V170_RELEASE_PLAN.md`; backlog rows added; docs only, no suite affected |
