@@ -81,6 +81,10 @@ All notable changes to Armada are documented in this file.
 
 ### Changed
 
+- **Captain Usage limits table: a sortable Resets column; Interval hidden by default.** The table now has a Resets
+  column showing when the soonest of each account's limit windows resets, with the exact time and window on hover.
+  Sorting it uses the new `sortBy=resets` on `GET /api/v1/usage/latest`; accounts that report no reset time sort last
+  in either direction. Interval is hidden by default and can be turned back on from the Columns menu.
 - **`AdmiralService` takes its host services through the constructor (for code that embeds Armada.Core).** The 17
   public `Func<>`/`Action<>` hook properties are gone. Process tracking, landing, notifications, login verification and
   tunnel status are five small interfaces in `Armada.Core.Services.Hosting` (`IAgentProcessMonitor`, `ILandingHost`,

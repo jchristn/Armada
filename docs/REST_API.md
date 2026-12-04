@@ -11438,9 +11438,10 @@ Ranges use UTC ISO-8601 `from` and `to`, inclusive start and exclusive end.
 Snapshots default to the last 24 hours; series and missions require both dates.
 Latest has no implicit date cutoff: old observations remain visible with their original
 age and stale flag. Explicit dates still restrict latest observations. Latest supports
-`sortBy=captainId|hostId|runtime|limits|updated|interval` (default `updated`) and
+`sortBy=captainId|hostId|runtime|limits|updated|interval|resets` (default `updated`) and
 `sortDirection=ascending|descending` (default descending), before paging, with stable
-account ID tie-breaking. The legacy `totalTokens` default maps to `updated`.
+account ID tie-breaking. `resets` (1.7.0) orders by the soonest reset among the account's limit windows; accounts
+that report no reset time come last in either direction. The legacy `totalTokens` default maps to `updated`.
 `UsageSnapshotView.AccountId` is the stable persisted `ust_` account-state ID;
 `Id` remains the selected observation ID for compatibility. `UsageSnapshotView.LoginId`
 (1.6.0) is the runtime login the shown observation was captured under (for latest,

@@ -8920,7 +8920,8 @@
         "Why this voyage is not finished": "Por qué este viaje no ha terminado",
         "Hide other blockers": "Ocultar los demás bloqueos",
         "{{count}} more blockers": "{{count}} bloqueos más",
-        "Why it is not finished": "Por qué no ha terminado"
+        "Why it is not finished": "Por qué no ha terminado",
+        "When the soonest of this account's limit windows resets. Accounts that report no reset time sort last.": "Cuándo se restablece la más próxima de las ventanas de límite de esta cuenta. Las cuentas que no informan una hora de restablecimiento se ordenan al final."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -16789,7 +16790,8 @@
         "Why this voyage is not finished": "此航程为何尚未完成",
         "Hide other blockers": "隐藏其他阻碍",
         "{{count}} more blockers": "另有 {{count}} 个阻碍",
-        "Why it is not finished": "为何尚未完成"
+        "Why it is not finished": "为何尚未完成",
+        "When the soonest of this account's limit windows resets. Accounts that report no reset time sort last.": "此账户各限额窗口中最早重置的时间。未报告重置时间的账户排在最后。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -24621,7 +24623,8 @@
         "Why this voyage is not finished": "此航程為何尚未完成",
         "Hide other blockers": "隱藏其他阻礙",
         "{{count}} more blockers": "另有 {{count}} 個阻礙",
-        "Why it is not finished": "為何尚未完成"
+        "Why it is not finished": "為何尚未完成",
+        "When the soonest of this account's limit windows resets. Accounts that report no reset time sort last.": "此帳戶各限額視窗中最早重設的時間。未回報重設時間的帳戶排在最後。"
       },
       "sections": {}
     },
@@ -32414,7 +32417,8 @@
         "Why this voyage is not finished": "點解呢個航程未完成",
         "Hide other blockers": "收埋其他阻礙",
         "{{count}} more blockers": "仲有 {{count}} 個阻礙",
-        "Why it is not finished": "點解未完成"
+        "Why it is not finished": "點解未完成",
+        "When the soonest of this account's limit windows resets. Accounts that report no reset time sort last.": "呢個帳戶啲限額視窗之中最早重設嘅時間。冇報重設時間嘅帳戶排喺最後。"
       },
       "sections": {}
     },
@@ -40224,7 +40228,8 @@
         "Why this voyage is not finished": "この航海が終わらない理由",
         "Hide other blockers": "他のブロック要因を隠す",
         "{{count}} more blockers": "他に {{count}} 件のブロック要因",
-        "Why it is not finished": "終わらない理由"
+        "Why it is not finished": "終わらない理由",
+        "When the soonest of this account's limit windows resets. Accounts that report no reset time sort last.": "このアカウントの制限ウィンドウのうち最も早くリセットされる時刻。リセット時刻を報告しないアカウントは最後に並びます。"
       },
       "sections": {}
     },
@@ -48024,7 +48029,8 @@
         "Why this voyage is not finished": "Warum diese Voyage nicht fertig ist",
         "Hide other blockers": "Weitere Blocker ausblenden",
         "{{count}} more blockers": "{{count}} weitere Blocker",
-        "Why it is not finished": "Warum sie nicht fertig ist"
+        "Why it is not finished": "Warum sie nicht fertig ist",
+        "When the soonest of this account's limit windows resets. Accounts that report no reset time sort last.": "Wann das früheste Limitfenster dieses Kontos zurückgesetzt wird. Konten ohne gemeldete Rücksetzzeit werden zuletzt sortiert."
       },
       "sections": {}
     },
@@ -55824,7 +55830,8 @@
         "Why this voyage is not finished": "Pourquoi ce voyage n'est pas terminé",
         "Hide other blockers": "Masquer les autres blocages",
         "{{count}} more blockers": "{{count}} autres blocages",
-        "Why it is not finished": "Pourquoi il n'est pas terminé"
+        "Why it is not finished": "Pourquoi il n'est pas terminé",
+        "When the soonest of this account's limit windows resets. Accounts that report no reset time sort last.": "Moment où la plus proche des fenêtres de limite de ce compte se réinitialise. Les comptes qui ne signalent aucune heure de réinitialisation sont triés en dernier."
       },
       "sections": {}
     },
@@ -63624,7 +63631,8 @@
         "Why this voyage is not finished": "Perché questo viaggio non è finito",
         "Hide other blockers": "Nascondi gli altri blocchi",
         "{{count}} more blockers": "Altri {{count}} blocchi",
-        "Why it is not finished": "Perché non è finito"
+        "Why it is not finished": "Perché non è finito",
+        "When the soonest of this account's limit windows resets. Accounts that report no reset time sort last.": "Quando si azzera la prima delle finestre di limite di questo account. Gli account che non indicano un orario di azzeramento vengono ordinati per ultimi."
       },
       "sections": {}
     }

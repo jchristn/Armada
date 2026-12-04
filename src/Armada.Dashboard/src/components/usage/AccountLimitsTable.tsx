@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { getUsageLatest } from '../../api/client';
 import { useLocale } from '../../context/LocaleContext';
 import { useUsageRevision } from '../../context/WebSocketContext';
-import { captainUsagePath, reservationEstimateFor, viewKind } from '../../lib/usage';
+import { captainUsagePath, nextReset, reservationEstimateFor, viewKind } from '../../lib/usage';
 import type { EnumerationResult, UsageSnapshotView } from '../../types/models';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import UsageState from './UsageState';
@@ -140,7 +140,21 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
       render: (view) => (view.observedUtc ? formatRelativeTime(view.observedUtc) : <span className="text-dim">{t('Never')}</span>),
     },
     {
-      key: 'interval', sortKey: 'interval',
+      key: 'resets', sortKey: 'resets',
+      label: t('Resets'),
+      headerTitle: t('When the soonest of this account\'s limit windows resets. Accounts that report no reset time sort last.'),
+      cellTitle: (view) => {
+        const next = nextReset(view);
+        return next ? `${next.window.name}: ${formatDateTime(next.resetsUtc)}` : undefined;
+      },
+      render: (view) => {
+        const next = nextReset(view);
+        if (!next) return <span className="text-dim">{t('Not reported')}</span>;
+        return <span>{formatRelativeTime(next.resetsUtc)} <span className="text-dim">({next.window.name})</span></span>;
+      },
+    },
+    {
+      key: 'interval', sortKey: 'interval', defaultHidden: true,
       label: t('Interval'),
       headerTitle: t('Requested and effective capture interval for this account. Captains that share the account share one schedule.'),
       cellTitle: (view) => t('Every {{effective}}s (requested {{requested}}s)', { effective: view.effectiveIntervalSeconds, requested: view.requestedIntervalSeconds }),

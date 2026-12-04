@@ -154,3 +154,13 @@ export function viewsForCaptainLogin<T extends { loginId?: string | null }>(view
   const current = captainLoginId || null;
   return (views ?? []).filter((view) => view.loginId === undefined || (view.loginId || null) === current);
 }
+
+/** The soonest reset among an account's limit windows, or null when no window reports one. */
+export function nextReset(view: UsageSnapshotView): { window: UsageWindow; resetsUtc: string } | null {
+  let best: { window: UsageWindow; resetsUtc: string } | null = null;
+  for (const window of view.windows) {
+    if (!window.resetsUtc) continue;
+    if (!best || Date.parse(window.resetsUtc) < Date.parse(best.resetsUtc)) best = { window, resetsUtc: window.resetsUtc };
+  }
+  return best;
+}

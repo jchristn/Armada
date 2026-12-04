@@ -175,7 +175,7 @@ namespace Armada.Server
             Stopwatch timer = Stopwatch.StartNew();
             await ScopeAsync(caller, query).ConfigureAwait(false);
             string sortBy = query.SortBy == "totalTokens" ? "updated" : query.SortBy;
-            if (!new[] { "captainId", "hostId", "runtime", "limits", "updated", "interval" }.Contains(sortBy)) throw new ArgumentException("Unsupported latest sortBy.");
+            if (!new[] { "captainId", "hostId", "runtime", "limits", "updated", "interval", "resets" }.Contains(sortBy)) throw new ArgumentException("Unsupported latest sortBy.");
             if (query.SortDirection != "ascending" && query.SortDirection != "descending") throw new ArgumentException("sortDirection must be ascending or descending.");
             // Current state has no implicit history window. Explicit dates still use the shared validation.
             if (query.FromUtc.HasValue || query.ToUtc.HasValue) ValidateRange(query);
@@ -244,16 +244,29 @@ namespace Armada.Server
                 "runtime" => row => row.Runtime.ToString(),
                 "limits" => row => row.Windows.Select(window => window.UsedPercent).Max(),
                 "interval" => row => row.EffectiveIntervalSeconds,
+                "resets" => row => NextResetUtc(row),
                 _ => row => row.ObservedUtc ?? row.CapturedUtc
             };
+            // An account that reports no reset time sorts last in either direction, so ordering by resets always
+            // starts with the accounts whose reset is known.
+            IOrderedEnumerable<UsageSnapshotView> grouped = rows.OrderBy(row => sortBy == "resets" && !NextResetUtc(row).HasValue ? 1 : 0);
             IEnumerable<UsageSnapshotView> ordered = query.SortDirection == "ascending"
-                ? rows.OrderBy(key).ThenBy(row => row.AccountId, StringComparer.Ordinal)
-                : rows.OrderByDescending(key).ThenBy(row => row.AccountId, StringComparer.Ordinal);
+                ? grouped.ThenBy(key).ThenBy(row => row.AccountId, StringComparer.Ordinal)
+                : grouped.ThenByDescending(key).ThenBy(row => row.AccountId, StringComparer.Ordinal);
             int count = rows.Count;
             List<UsageSnapshotView> visible = ordered.Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToList();
             await AttachReservationEstimatesAsync(query.TenantId!, visible).ConfigureAwait(false);
             await AttachCaptainNamesAsync(query.TenantId!, visible).ConfigureAwait(false);
             return new EnumerationResult<UsageSnapshotView> { TotalMs = Math.Round(timer.Elapsed.TotalMilliseconds, 2), Objects = visible, PageNumber = query.PageNumber, PageSize = query.PageSize, TotalRecords = count, TotalPages = (int)Math.Ceiling(count / (double)query.PageSize) };
+        }
+
+        // The soonest reset among the account's limit windows, or null when no window reports one.
+        private static DateTime? NextResetUtc(UsageSnapshotView row)
+        {
+            DateTime? next = null;
+            foreach (UsageWindow window in row.Windows)
+                if (window.ResetsUtc.HasValue && (!next.HasValue || window.ResetsUtc.Value < next.Value)) next = window.ResetsUtc.Value;
+            return next;
         }
 
         // Reservation totals come from the same ledger selection reads, matched to each observed window by its budget

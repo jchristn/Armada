@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AccountLimitsTable from './AccountLimitsTable';
@@ -51,9 +51,12 @@ describe('AccountLimitsTable', () => {
     expect(screen.getByRole('link', { name: 'cpt_b' })).toHaveAttribute('href', '/captains/cpt_b?section=usage');
     expect(getUsageLatest).toHaveBeenCalledWith({ provider: 'anthropic', accountKey: undefined, hostId: 'hbr_laptop', pageNumber: 1, pageSize: 25, sortBy: 'updated', sortDirection: 'descending' });
     const table = screen.getByRole('table', { name: 'Limits grouped by account and host' });
-    expect(within(table).getAllByRole('columnheader').map((header) => header.querySelector('.th-sort-label')?.textContent ?? header.textContent?.replace(/[⇅↕↑↓▲▼]/g, '').trim())).toEqual(['Captain', 'Host ID', 'Runtime', 'Limits', 'Updated', 'Interval']);
+    expect(within(table).getAllByRole('columnheader').map((header) => header.querySelector('.th-sort-label')?.textContent ?? header.textContent?.replace(/[⇅↕↑↓▲▼]/g, '').trim())).toEqual(['Captain', 'Host ID', 'Runtime', 'Limits', 'Updated', 'Resets']);
     expect(screen.getByRole('progressbar', { name: '5-hour limit usage' })).toHaveAttribute('aria-valuenow', '82');
-    expect(screen.getByText('600s')).toBeInTheDocument();
+    expect(screen.queryByText('600s')).toBeNull();
+    const trigger = screen.getByRole('button', { name: /^Columns/ });
+    await act(async () => { fireEvent.click(trigger); });
+    fireEvent.click(within(screen.getByRole('menu', { name: 'Choose visible columns' })).getByRole('menuitemcheckbox', { name: /Interval/ }));
     expect(screen.getByText('600s').closest('td')).toHaveAttribute('title', 'Every 600s (requested 300s)');
     expect(screen.queryByText('acct_1234567890abcdef')).not.toBeInTheDocument();
   });
@@ -130,6 +133,33 @@ describe('AccountLimitsTable', () => {
     const calls = vi.mocked(getUsageLatest).mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => expect(getUsageLatest).toHaveBeenCalledTimes(calls + 1));
+  });
+
+  it('shows the soonest window reset in its own sortable column and hides Interval by default', async () => {
+    const soon = new Date(Date.now() + 2 * 3600_000).toISOString();
+    const later = new Date(Date.now() + 5 * 86400_000).toISOString();
+    vi.mocked(getUsageLatest).mockResolvedValue(page([
+      view({ id: 'usn_r', windows: [
+        { name: '7d', usedPercent: 10, used: null, limit: null, unit: null, windowMinutes: 10080, resetsUtc: later, model: null, scope: null, coverageNote: null },
+        { name: '5h', usedPercent: 82, used: null, limit: null, unit: null, windowMinutes: 300, resetsUtc: soon, model: null, scope: null, coverageNote: null },
+      ] }),
+    ]));
+    renderTable();
+    const table = await screen.findByRole('table');
+    expect(within(table).queryByRole('button', { name: 'Interval' })).toBeNull();
+    const resetCell = within(table).getByText('(5h)').closest('td')!;
+    expect(resetCell).toHaveAttribute('title', expect.stringContaining('5h:'));
+    fireEvent.click(screen.getByRole('button', { name: 'Resets' }));
+    await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'resets', sortDirection: 'ascending', pageNumber: 1 })));
+    fireEvent.click(screen.getByRole('button', { name: 'Resets' }));
+    await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'resets', sortDirection: 'descending' })));
+  });
+
+  it('says when no window reports a reset time', async () => {
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view()]));
+    renderTable();
+    await screen.findByRole('table');
+    expect(screen.getByText('Not reported')).toBeInTheDocument();
   });
 
 });

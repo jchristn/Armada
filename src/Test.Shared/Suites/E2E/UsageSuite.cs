@@ -58,6 +58,25 @@ namespace Test.Shared.Suites.E2E
                     AssertTrue(newest.TotalMs > 0, "shared table receives measured query time");
                     await UsageTestData.StatusAsync(client, "/api/v1/usage/latest?sortBy=unsupported", HttpStatusCode.BadRequest).ConfigureAwait(false);
 
+                    // resets: the soonest window reset orders the accounts; an account with no reset time is last both ways.
+                    DateTime resetBase = DateTime.UtcNow;
+                    foreach (string account in new[] { "unrelated", "selected" })
+                    {
+                        UsageSnapshot sample = await UsageTestData.SnapshotAsync(db, owner.TenantId, account == "unrelated" ? now.AddHours(-1) : now, account, new List<string> { a.Id, b.Id }).ConfigureAwait(false);
+                        List<UsageWindow> windows = new List<UsageWindow>
+                        {
+                            new UsageWindow { Name = "five_hour", UsedPercent = 62, Unit = "percent", ResetsUtc = resetBase.AddHours(account == "selected" ? 1 : 3) },
+                            new UsageWindow { Name = "seven_day", UsedPercent = 10, Unit = "percent", ResetsUtc = resetBase.AddDays(5) }
+                        };
+                        await db.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = owner.TenantId, HostId = sample.HostId, Runtime = sample.Runtime, Provider = sample.Provider, AccountKey = account, LastGoodStatus = UsageSnapshotStatusEnum.Ok, LastGoodSnapshotId = sample.Id, LastGoodCapturedUtc = sample.CapturedUtc, LastGoodWindowsJson = UsageWindowsJson.Serialize(windows) }).ConfigureAwait(false);
+                    }
+                    UsageSnapshot noReset = await UsageTestData.SnapshotAsync(db, owner.TenantId, now, "no-reset", new List<string> { a.Id }).ConfigureAwait(false);
+                    await db.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = owner.TenantId, HostId = noReset.HostId, Runtime = noReset.Runtime, Provider = noReset.Provider, AccountKey = "no-reset", LastGoodStatus = UsageSnapshotStatusEnum.Ok, LastGoodSnapshotId = noReset.Id, LastGoodCapturedUtc = noReset.CapturedUtc, LastGoodWindowsJson = noReset.WindowsJson }).ConfigureAwait(false);
+                    EnumerationResult<UsageSnapshotView> soonest = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, "/api/v1/usage/latest?sortBy=resets&sortDirection=ascending").ConfigureAwait(false);
+                    AssertEqual("selected,unrelated,no-reset", String.Join(",", soonest.Objects.Select(view => view.AccountKey)), "ascending resets: soonest first, unknown last");
+                    EnumerationResult<UsageSnapshotView> latest = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, "/api/v1/usage/latest?sortBy=resets&sortDirection=descending").ConfigureAwait(false);
+                    AssertEqual("unrelated,selected,no-reset", String.Join(",", latest.Objects.Select(view => view.AccountKey)), "descending resets: latest first, unknown still last");
+
                     EnumerationResult<UsageSnapshotView> missing = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, "/api/v1/usage/latest?captainIds=" + empty.Id).ConfigureAwait(false);
                     AssertEqual(0L, missing.TotalRecords, "no sample is not zero usage");
                     using (HttpResponseMessage openApiResponse = await fx.AuthClient.GetAsync("/openapi.json").ConfigureAwait(false))
