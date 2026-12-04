@@ -88,12 +88,12 @@ describe('app config', () => {
     expect(() => addRecentsPrivacy('class MainActivity {}')).toThrow(/template changed/);
   });
 
-  it('uses the family store identity, version 1.5.0, and remote build numbers', () => {
+  it('uses the family store identity, version 1.7.0, and remote build numbers', () => {
     const config = resolveConfig();
     expect(config.ios?.bundleIdentifier).toBe('ai.latticetech.armada');
     expect(config.android?.package).toBe('ai.latticetech.armada');
-    expect(config.version).toBe('1.5.0');
-    expect(config.extra?.releaseVersion).toBe('1.5.0');
+    expect(config.version).toBe('1.7.0');
+    expect(config.extra?.releaseVersion).toBe('1.7.0');
     expect(config.ios?.buildNumber).toBeUndefined();
     expect(config.android?.versionCode).toBeUndefined();
     expect(config.ios?.config?.usesNonExemptEncryption).toBe(false);
