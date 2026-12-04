@@ -4,7 +4,8 @@ Branch: `feature/v1.7.0`, cut from `main`. Plan written at `864753cb5`. Target r
 approved 2026-12-02, see R17-0.2). Created 2026-12-02.
 
 Archived 2026-12-04: every item an agent can do is complete. G2, G3, G4 and G5 pass (G5 under D15), and the
-macOS full suite, dashboard and VS Code checks pass. D13 and D15 were confirmed on 2026-12-04. Still open: the three-OS `full.yml` run of R17-8.1 (the agent may push the branch, never merge), and R17-10.2 to R17-10.4 (merge, homedns deploy, tag and
+macOS full suite, dashboard and VS Code checks pass. D13 and D15 were confirmed on 2026-12-04. R17-8.1 closed on
+2026-12-04 on the local full suite, as Joel decided. Still open: R17-10.2 to R17-10.4 (merge, homedns deploy, tag and
 publish). Phase 11 (R17-11.1 sizing guide, R17-11.2 Judge catch rate) was planned for after the release. All of
 these are listed in [docs/BACKLOG.md](../docs/BACKLOG.md) under "From 1.7.0".
 
@@ -789,11 +790,16 @@ call and one glance. Decision D4: every surface.
 
 ## Phase 8: Verification
 
-- [ ] **R17-8.1** G1: full suite on three OSes, dashboard Vitest, TUI, VS Code.
+- [x] **R17-8.1** G1: full suite on three OSes, dashboard Vitest, TUI, VS Code.
   Partial evidence at `8feb62320`: macOS full suite 8,405 total, 0 failed (`a606aac39`, includes the `Tui.*` shape suites);
   dashboard `tsc --noEmit` clean and Vitest 304 files, 2,318 tests passed; VS Code typecheck and lint clean, 287
   passed, 0 failed. Open: `full.yml` on ubuntu, windows and macOS needs `feature/v1.7.0` on the remote, which is
   Joel's push.
+  Evidence 2026-12-04: the first `full.yml` run (47270238057, `c7c14314e`) failed on mobile parity (stage speed and
+  voyage blockers missing from the app) and 11 Linux tests (merge queue branch reused within a second, microsecond
+  timestamps, Spectre ANSI under GitHub Actions, a slot-count race); fixed in `6455a3862` to `ff3f7794c`, with the Linux
+  suites reproduced and passing in a Linux container. Joel closed the item on the local full suite instead of waiting
+  on CI: `a4b26bb47`, 8,409 total, 8,381 passed, 0 failed, 28 skipped.
 - [x] **R17-8.2** G3: battery thrash with the four pipelines on the final build against an isolated local Admiral.
   First run (build `413f2f70f`, before the R17-8.4 fixes): `benchmarks/results/gate-20261203T200114Z.md`, 48/48 graded
   tasks passed (L-Cloud, L-Mixed, L-ClaudeJudge, L-ClaudeWorker 12/12 each). The report's stuck-mission measure counted
@@ -997,3 +1003,4 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | R17-10.1 | Changelog headings | `CHANGELOG.md` `## v1.7.0 (2026-12-03)`; VS Code `## 1.7.0 (2026-12-03)`; docs only, no suite affected |
 | 2026-12-04 | `96aaf885c` | R17-8.2 battery thrash, third run | 48/48 passed (L-Cloud, L-Mixed, L-ClaudeJudge, L-ClaudeWorker 12/12 each); stuck measure 0; 168/168 attempts Completed; G3 PASS |
 | 2026-12-04 | R17-10.5 | Plan archived | `archive/V170_RELEASE_PLAN.md`; backlog rows added; docs only, no suite affected |
+| 2026-12-04 | `a4b26bb47` | R17-8.1 full suite after the Linux and mobile fixes | 8,409 total, 8,381 passed, 0 failed, 28 skipped; mobile Jest 1,574/1,574 on iOS and Android, parity check clean |
