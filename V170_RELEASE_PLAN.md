@@ -797,6 +797,10 @@ call and one glance. Decision D4: every surface.
   Cancelled. Nothing was stuck. Fixed: an attempt whose mission produced work after its exit was claimed records
   Completed even if the mission is cancelled later (`Services.StageOutcome`
   `record_attempt_cancel_after_work_produced_is_completed`). Rerun on the final build.
+  Second run (`38a20ed8d`) stopped after L-Cloud (12/12): the race came back with a Judge, which reached WorkProduced
+  without a `mission.work_produced` event before the cancel. The check now reads the typed `mission.status_changed`
+  payloads written after the claim (`96aaf885c`); `Services.StageOutcome`, `Services.MissionTransitions`,
+  `Services.MissionOutcome`, `Services.SourceGuards` 64/64. Third run on `96aaf885c`.
 - [x] **R17-8.3** G4: restart chaos. Script restarts of the local Admiral (a) during each landing mode, (b) while three
   stages are in first-response timeouts, (c) during parallel slices. Record events and outcomes.
   Evidence: `benchmarks/chaos/run-chaos.py` (SIGKILL, restart on the same data; a reference-transaction hook holds
