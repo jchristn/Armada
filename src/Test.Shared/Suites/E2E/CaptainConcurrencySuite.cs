@@ -71,8 +71,10 @@ namespace Test.Shared.Suites.E2E
                         // Cancel a non-primary slot. The two sibling processes and docks must survive.
                         Mission cancelled = running[1];
                         using (HttpResponseMessage response = await client.DeleteAsync("/api/v1/missions/" + cancelled.Id, ct)) response.EnsureSuccessStatusCode();
+                        // The cancel releases exactly its own slot. Its dispatch wake may already have given that slot to
+                        // the waiting mission (a fast host does it before this read), so the third slot, if held, is that one.
                         occupied = await Get<Captain>(client, "/api/v1/captains/" + captain.Id);
-                        AssertEqual(2, occupied.ActiveMissionCount);
+                        AssertSlotsAfterCancel(occupied, cancelled.Id, running, pending.Id, "after cancel");
                         AssertEqual(CaptainStateEnum.Working, occupied.State);
                         foreach (Mission sibling in running.Where(m => m.Id != cancelled.Id))
                         {
@@ -82,7 +84,7 @@ namespace Test.Shared.Suites.E2E
                             AssertTrue(StubAgentProcesses.IsRunning(sibling.ProcessId!.Value), "sibling OS process remains alive");
                         }
                         using (HttpResponseMessage response = await client.DeleteAsync("/api/v1/missions/" + cancelled.Id, ct)) response.EnsureSuccessStatusCode();
-                        AssertEqual(2, (await Get<Captain>(client, "/api/v1/captains/" + captain.Id)).ActiveMissionCount, "duplicate cancel cannot release another slot");
+                        AssertSlotsAfterCancel(await Get<Captain>(client, "/api/v1/captains/" + captain.Id), cancelled.Id, running, pending.Id, "duplicate cancel cannot release another slot");
                         await fx.Server.Admiral.HealthCheckAsync(ct);
                         // The cancel's dispatch wake runs asynchronously: wait for this mission, not for "nothing Assigned".
                         pending = await E2eBackgroundLaunch.WaitForStatusAsync(client, pending.Id, MissionStatusEnum.InProgress, ct);
@@ -159,6 +161,16 @@ namespace Test.Shared.Suites.E2E
             response.EnsureSuccessStatusCode();
             return await JsonHelper.DeserializeAsync<T>(response);
         }
+        private static void AssertSlotsAfterCancel(Captain captain, string cancelledId, List<Mission> running, string pendingId, string label)
+        {
+            AssertFalse(captain.ActiveMissionIds.Contains(cancelledId), label + ": the cancelled mission holds no slot");
+            foreach (Mission sibling in running.Where(m => m.Id != cancelledId))
+                AssertTrue(captain.ActiveMissionIds.Contains(sibling.Id), label + ": sibling " + sibling.Id + " keeps its slot");
+            List<string> others = captain.ActiveMissionIds.Where(id => running.All(m => m.Id != id)).ToList();
+            AssertTrue(others.Count == 0 || (others.Count == 1 && others[0] == pendingId), label + ": only the waiting mission may take the freed slot, held: " + String.Join(",", captain.ActiveMissionIds));
+            AssertEqual(captain.ActiveMissionIds.Count, captain.ActiveMissionCount, label + ": count matches the held slots");
+        }
+
         private static async Task<T> Get<T>(HttpClient client, string path)
         {
             using HttpResponseMessage response = await client.GetAsync(path);
