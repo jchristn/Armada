@@ -991,6 +991,7 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | `413f2f70f` | R17-8.2 battery thrash, first run | 48/48 passed; stuck measure 1 (outcome written after a post-PASS cancel), fixed; `--suites Services.StageOutcome,Services.SourceGuards,Services.MissionOutcome` 57/57 |
 | 2026-12-03 | `55c847d0a` | R17-8.4 release matrix, second run | 25/25 Pass; G2 PASS; G5 FAIL (H-Claude discounts 10.1 min, 5.1 of it queued for the one Claude captain; TE median 10,946 before D14) |
 | 2026-12-03 | `5a054802f` | R17-8.4 G5 re-measure after D14 | 10/10 Pass; discounts alone 5.4 min (H-Claude), 6.7 (H-DeepSeek); TE median 8,775 (API 9,802); G5 PASS under D15 |
+| 2026-12-03 | `0a898b219` | Full suite, Phase 8 gate | Total 8,409, passed 8,381, failed 0, skipped 28 |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
 | 2026-12-03 | R17-10.1 | Changelog headings | `CHANGELOG.md` `## v1.7.0 (2026-12-03)`; VS Code `## 1.7.0 (2026-12-03)`; docs only, no suite affected |
