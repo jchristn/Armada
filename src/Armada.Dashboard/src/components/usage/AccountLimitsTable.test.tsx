@@ -162,4 +162,14 @@ describe('AccountLimitsTable', () => {
     expect(screen.getByText('Not reported')).toBeInTheDocument();
   });
 
+  it('hides Interval once for a column choice saved before it left the defaults', async () => {
+    localStorage.setItem('armada_columns_usage-account-limits', JSON.stringify({ hidden: [] }));
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view()]));
+    renderTable();
+    const table = await screen.findByRole('table');
+    expect(within(table).queryByRole('button', { name: 'Interval' })).toBeNull();
+    expect(screen.queryByText('600s')).toBeNull();
+    expect(within(table).getByRole('button', { name: 'Resets' })).toBeInTheDocument();
+  });
+
 });

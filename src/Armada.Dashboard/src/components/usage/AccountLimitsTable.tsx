@@ -168,6 +168,8 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
     {status === 'error' && <div role="alert"><UsageState kind="error" onRetry={() => setAttempt((n) => n + 1)} /><p className="text-dim">{error}</p></div>}
     <DataTable
       tableKey="usage-account-limits"
+      // 1: Interval moved out of the default columns (1.7.0); saved choices from before hide it once.
+      columnsVersion={1}
       className="request-history-table"
       autoRefresh={{ seconds, onChange: setSeconds }}
       onRefresh={load}
