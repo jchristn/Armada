@@ -33,6 +33,7 @@ namespace Armada.Core.Services
 
         #region Private-Members
 
+        private static readonly JsonSerializerOptions _StatusPayloadOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         private string _Header = "[StageOutcomeService] ";
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
@@ -381,22 +382,31 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Whether a <c>mission.work_produced</c> event of the mission was written after the exit was claimed. False when
-        /// the event cannot be read; the outcome must still be recorded.
+        /// Whether the mission moved to a status that holds produced work (WorkProduced, PullRequestOpen or Complete) after
+        /// the exit was claimed, read from the typed <c>mission.status_changed</c> payloads. False when the events cannot be
+        /// read; the outcome must still be recorded.
         /// </summary>
         private async Task<bool> ReadWorkProducedAfterClaimAsync(Mission mission, StageAttemptCapture capture, CancellationToken token)
         {
             try
             {
-                EnumerationResult<ArmadaEvent> produced = await _Database.Events.EnumerateAsync(new EnumerationQuery
+                EnumerationResult<ArmadaEvent> changes = await _Database.Events.EnumerateAsync(new EnumerationQuery
                 {
                     MissionId = mission.Id,
-                    EventType = MissionOutcomeTelemetry.WorkProducedEventType,
+                    EventType = MissionTransitions.StatusChangedEventType,
                     CreatedAfter = capture.EndedUtc,
-                    PageSize = 1,
-                    Order = EnumerationOrderEnum.CreatedDescending
+                    PageSize = 50,
+                    Order = EnumerationOrderEnum.CreatedAscending
                 }, token).ConfigureAwait(false);
-                return produced.Objects.Count > 0;
+                foreach (ArmadaEvent change in changes.Objects)
+                {
+                    if (String.IsNullOrWhiteSpace(change.Payload)) continue;
+                    MissionStatusChangedPayload? payload = JsonSerializer.Deserialize<MissionStatusChangedPayload>(change.Payload!, _StatusPayloadOptions);
+                    if (payload == null) continue;
+                    if (payload.Status == MissionStatusEnum.WorkProduced || payload.Status == MissionStatusEnum.PullRequestOpen || payload.Status == MissionStatusEnum.Complete)
+                        return true;
+                }
+                return false;
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {

@@ -45,6 +45,11 @@ namespace Armada.Core.Services
         private readonly string _Header = "[MissionTransitions] ";
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule? _Logging;
+        /// <summary>
+        /// Event written for every mission status change, with a <see cref="MissionStatusChangedPayload"/>.
+        /// </summary>
+        internal const string StatusChangedEventType = "mission.status_changed";
+
         private static readonly JsonSerializerOptions _PayloadOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
         #endregion
@@ -189,7 +194,7 @@ namespace Armada.Core.Services
                     return;
                 }
 
-                ArmadaEvent evt = new ArmadaEvent("mission.status_changed", message);
+                ArmadaEvent evt = new ArmadaEvent(StatusChangedEventType, message);
                 evt.TenantId = mission.TenantId;
                 evt.UserId = mission.UserId;
                 evt.EntityType = "mission";

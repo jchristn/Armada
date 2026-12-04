@@ -387,8 +387,7 @@ namespace Test.Shared.Suites.Services
                 DateTime claimed = DateTime.UtcNow.AddMinutes(-1);
 
                 Mission cancelledEarly = await CreateMissionAsync(db, MissionStatusEnum.Cancelled, null, null).ConfigureAwait(false);
-                ArmadaEvent earlier = new ArmadaEvent(MissionOutcomeTelemetry.WorkProducedEventType, "Work produced by an earlier attempt");
-                earlier.MissionId = cancelledEarly.Id;
+                ArmadaEvent earlier = StatusChanged(cancelledEarly.Id, MissionStatusEnum.WorkProduced, MissionStatusEnum.Verifying);
                 earlier.CreatedUtc = claimed.AddMinutes(-5);
                 await db.Events.CreateAsync(earlier).ConfigureAwait(false);
                 StageAttemptCapture early = Capture(exitCode: 0);
@@ -401,8 +400,13 @@ namespace Test.Shared.Suites.Services
                 Mission cancelledLate = await CreateMissionAsync(db, MissionStatusEnum.Cancelled, null, null).ConfigureAwait(false);
                 cancelledLate.CommitHash = "716623d406d1953a2a0cc5750c03a788fc71f186";
                 await db.Missions.UpdateAsync(cancelledLate).ConfigureAwait(false);
-                ArmadaEvent produced = new ArmadaEvent(MissionOutcomeTelemetry.WorkProducedEventType, "Work produced");
-                produced.MissionId = cancelledLate.Id;
+                ArmadaEvent verifying = StatusChanged(cancelledLate.Id, MissionStatusEnum.Verifying, MissionStatusEnum.InProgress);
+                verifying.CreatedUtc = claimed.AddSeconds(1);
+                await db.Events.CreateAsync(verifying).ConfigureAwait(false);
+                ArmadaEvent cancelledEvent = StatusChanged(cancelledLate.Id, MissionStatusEnum.Cancelled, MissionStatusEnum.WorkProduced);
+                cancelledEvent.CreatedUtc = claimed.AddSeconds(3);
+                await db.Events.CreateAsync(cancelledEvent).ConfigureAwait(false);
+                ArmadaEvent produced = StatusChanged(cancelledLate.Id, MissionStatusEnum.WorkProduced, MissionStatusEnum.Verifying);
                 produced.CreatedUtc = claimed.AddSeconds(2);
                 await db.Events.CreateAsync(produced).ConfigureAwait(false);
                 StageAttemptCapture late = Capture(exitCode: 0);
@@ -1173,6 +1177,15 @@ namespace Test.Shared.Suites.Services
             FailureCauseRule rule = new FailureCauseRule { Name = name, Priority = priority, Cause = cause, Enabled = true };
             configure(rule.Match);
             return rule;
+        }
+
+        private static ArmadaEvent StatusChanged(string missionId, MissionStatusEnum status, MissionStatusEnum previous)
+        {
+            ArmadaEvent evt = new ArmadaEvent(MissionTransitions.StatusChangedEventType, "Mission " + status);
+            evt.MissionId = missionId;
+            evt.Payload = JsonSerializer.Serialize(new MissionStatusChangedPayload { Status = status, PreviousStatus = previous },
+                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+            return evt;
         }
 
         private static StageAttemptCapture Capture(int? exitCode)
