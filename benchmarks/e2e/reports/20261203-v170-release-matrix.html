@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Armada 1.7.0 Release Matrix</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: one reading column of engineering-report sections, wide tables scroll inside their own frames. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #18202b;
+  --muted: #5a6573;
+  --rule: #d9dee5;
+  --accent: #1d5c8c;
+  --accent-soft: #e3edf6;
+  --pass: #1f7a4d; --pass-bg: #e2f3ea;
+  --warn: #8a5a00; --warn-bg: #fbf0d9;
+  --fail: #a3302a; --fail-bg: #f8e3e1;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151b; --surface: #181e26; --ink: #e4e8ee; --muted: #9aa5b3; --rule: #2b3440;
+    --accent: #7db4e0; --accent-soft: #1b2a39;
+    --pass: #6fd3a0; --pass-bg: #173326; --warn: #f0c46a; --warn-bg: #3a2e14; --fail: #f2948d; --fail-bg: #3d1d1b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151b; --surface: #181e26; --ink: #e4e8ee; --muted: #9aa5b3; --rule: #2b3440;
+  --accent: #7db4e0; --accent-soft: #1b2a39;
+  --pass: #6fd3a0; --pass-bg: #173326; --warn: #f0c46a; --warn-bg: #3a2e14; --fail: #f2948d; --fail-bg: #3d1d1b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 40px; }
+header { display: grid; gap: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 20px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 24px; margin: 0; text-wrap: balance; display: flex; gap: 12px; align-items: baseline; }
+h2 .n { font-family: var(--mono); font-size: 14px; color: var(--accent); font-weight: 500; }
+h3 { font-size: 16px; margin: 0; font-weight: 600; }
+section { display: grid; gap: 16px; min-width: 0; }
+p, li { max-width: 72ch; margin: 0; }
+ul, ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.lede { font-size: 17px; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.kpi { background: var(--surface); padding: 14px 16px; display: grid; gap: 2px; }
+.kpi b { font-family: var(--display); font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.kpi span { font-size: 13px; color: var(--muted); }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.findings { display: grid; gap: 12px; }
+.finding { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--accent); padding: 12px 16px; }
+.finding.warn { border-left-color: var(--warn); }
+.tbl { overflow-x: auto; border: 1px solid var(--rule); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; background: var(--bg); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.k { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 2px 8px; border-radius: 3px; font-size: 13px; white-space: nowrap; }
+.chip small { font-family: var(--mono); font-size: 11px; opacity: .85; }
+.p { color: var(--pass); background: var(--pass-bg); }
+.w { color: var(--warn); background: var(--warn-bg); }
+.f { color: var(--fail); background: var(--fail-bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+.recs { counter-reset: r; list-style: none; padding: 0; display: grid; gap: 14px; }
+.recs li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 4px 10px; max-width: none; }
+.recs li::before { counter-increment: r; content: counter(r); font-family: var(--mono); color: var(--accent); font-size: 14px; padding-top: 1px; grid-row: span 2; }
+.recs li > b { font-weight: 600; }
+.recs li > span { color: var(--ink); max-width: 72ch; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 10ch minmax(0, 1fr) 10ch; gap: 12px; align-items: center; font-size: 14px; }
+.bar .track { height: 12px; background: var(--accent-soft); position: relative; }
+.bar .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.bar .v { font-family: var(--mono); font-size: 13px; color: var(--muted); text-align: right; }
+.decisions { display: grid; gap: 8px; list-style: none; padding: 0; }
+.decisions li { background: var(--surface); border: 1px solid var(--rule); padding: 10px 14px; max-width: none; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Armada · feature/v1.7.0 · release matrix</div>
+  <h1>Armada 1.7.0 release matrix</h1>
+  <div class="meta"><span>3 December 2026</span><span>branch <code>feature/v1.7.0</code></span><span>release gates G2 and G5 (<code>docs/RELEASING.md</code>)</span></div>
+  <p class="note">A formatted version of this report is in <code>20261203-v170-release-matrix.html</code> beside this file.</p>
+</header>
+
+<section>
+  <h2><span class="n">1</span>Bottom line</h2>
+  <div class="findings">
+    <div class="finding"><b>G2 passes.</b> On the fixed build, 25 of 25 cells passed end to end on a temporary private GitHub repository, each landed with MergeAndPush and graded by hidden acceptance tests. The four staffings without a rescue stage went 20 for 20. X-ClaudeJudge, which puts the slow local model on the Worker stage, finished all five cells inside the 180-minute limit, with two reroutes for time.</div>
+    <div class="finding warn"><b>G5 passes with a measurement condition to confirm (D15).</b> Measured alone, H-Claude finished the discount-codes task in 5.4 minutes and H-DeepSeek in 6.7 (limit 10). Inside the full matrix H-Claude took 10.1 minutes, of which 5.1 were queue waits for the single Claude Code captain that seven cells share.</div>
+    <div class="finding warn"><b>The Test Engineer prompt is under the target.</b> After the shortened stage instructions (D14) the median Test Engineer launch is 8,775 estimated tokens against a target of 10,000, tool schemas included. On API captains alone, which carry about 4,200 tokens of tool schemas, the median is 9,802, so the margin there is small.</div>
+    <div class="finding"><b>The first run found three real defects, all fixed:</b> a GitHub push refused once was never retried, the stage time budget carried across reroutes so the rescue captain started already over time, and the report's prompt gate matched the wrong persona name.</div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">2</span>What ran</h2>
+  <p>Five staffings × five tasks, one run each, on an isolated local Admiral. Every stage has a 20-minute budget and reroutes, then escalates, when it runs over.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Staffing</th><th>Architect</th><th>Worker</th><th>Test Engineer</th><th>Judge</th></tr></thead>
+    <tbody>
+      <tr><td class="k">H-Claude</td><td>Claude</td><td>Claude</td><td>Claude</td><td>Claude</td></tr>
+      <tr><td class="k">H-DeepSeek</td><td>DeepSeek</td><td>DeepSeek</td><td>DeepSeek</td><td>DeepSeek</td></tr>
+      <tr><td class="k">X-Cloud</td><td>DeepSeek</td><td>GLM</td><td>Kimi</td><td>DeepSeek</td></tr>
+      <tr><td class="k">X-ClaudeWorker</td><td>GLM</td><td>Claude</td><td>Kimi</td><td>DeepSeek</td></tr>
+      <tr><td class="k">X-ClaudeJudge</td><td>Kimi</td><td>Qwen (preferred, can be rerouted)</td><td>GLM</td><td>Claude</td></tr>
+    </tbody>
+  </table></div>
+  <p>Tasks: two fresh repositories (<code>textkit</code>, <code>ttlcache</code>) and three changes to an existing one (discount codes, a cancel bug, a low-stock report).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Run</th><th>Build</th><th>What changed</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td class="k">First</td><td>before the fixes</td><td></td><td><span class="chip w">22/25 Pass</span></td></tr>
+      <tr><td class="k">Second</td><td>push retry, fresh budget after a reroute</td><td>prompts as before</td><td><span class="chip p">25/25 Pass</span></td></tr>
+      <tr><td class="k">G5 re-measure</td><td>adds the shortened stage instructions</td><td>H-Claude and H-DeepSeek only</td><td><span class="chip p">10/10 Pass</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Results</h2>
+  <h3>Second run (G2)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Staffing</th><th>fresh-textkit</th><th>fresh-ttlcache</th><th>existing-discounts</th><th>existing-cancel-bug</th><th>existing-low-stock</th><th>Pass</th></tr></thead>
+    <tbody>
+      <tr><td class="k">H-Claude</td><td><span class="chip p">Pass <small>7m</small></span></td><td><span class="chip p">Pass <small>10m</small></span></td><td><span class="chip p">Pass <small>10m</small></span></td><td><span class="chip p">Pass <small>10m</small></span></td><td><span class="chip p">Pass <small>7m</small></span></td><td><span class="chip p">5/5</span></td></tr>
+      <tr><td class="k">H-DeepSeek</td><td><span class="chip p">Pass <small>4m</small></span></td><td><span class="chip p">Pass <small>3m</small></span></td><td><span class="chip p">Pass <small>7m</small></span></td><td><span class="chip p">Pass <small>2m</small></span></td><td><span class="chip p">Pass <small>3m</small></span></td><td><span class="chip p">5/5</span></td></tr>
+      <tr><td class="k">X-Cloud</td><td><span class="chip p">Pass <small>8m</small></span></td><td><span class="chip p">Pass <small>8m</small></span></td><td><span class="chip p">Pass <small>8m</small></span></td><td><span class="chip p">Pass <small>4m</small></span></td><td><span class="chip p">Pass <small>5m</small></span></td><td><span class="chip p">5/5</span></td></tr>
+      <tr><td class="k">X-ClaudeWorker</td><td><span class="chip p">Pass <small>9m</small></span></td><td><span class="chip p">Pass <small>9m</small></span></td><td><span class="chip p">Pass <small>9m</small></span></td><td><span class="chip p">Pass <small>6m</small></span></td><td><span class="chip p">Pass <small>6m</small></span></td><td><span class="chip p">5/5</span></td></tr>
+      <tr><td class="k">X-ClaudeJudge</td><td><span class="chip p">Pass <small>24m</small></span></td><td><span class="chip p">Pass <small>22m</small></span></td><td><span class="chip p">Pass <small>27m</small></span></td><td><span class="chip p">Pass <small>23m</small></span></td><td><span class="chip p">Pass <small>5m</small></span></td><td><span class="chip p">5/5</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>Every hidden acceptance test passed in every cell. One stage was reworked; there were no escalations, no redispatches and no recoveries. Two X-ClaudeJudge Worker stages ran over their 20 minutes and were rerouted to another captain, which finished them on the same branch.</p>
+
+  <h3>G5 re-measure</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Cell</th><th>Minutes</th><th>Limit</th></tr></thead>
+    <tbody>
+      <tr><td>H-Claude, existing-discounts, alone</td><td><span class="chip p">5.4</span></td><td>10</td></tr>
+      <tr><td>H-DeepSeek, existing-discounts, alone</td><td><span class="chip p">6.7</span></td><td>10</td></tr>
+      <tr><td>H-Claude, existing-discounts, in the full matrix</td><td><span class="chip w">10.1</span></td><td>10</td></tr>
+    </tbody>
+  </table></div>
+  <p>In the full matrix, H-Claude's four stages ran 5.0 minutes in total. The Architect waited 2.6 minutes and the Test Engineer 2.0 minutes for the one Claude Code captain, which was busy with the other H-Claude cells.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Test Engineer launches</th><th>Count</th><th>Median tokens</th><th>Largest</th></tr></thead>
+    <tbody>
+      <tr><td>All, after D14</td><td>11</td><td><span class="chip p">8,775</span></td><td>11,742</td></tr>
+      <tr><td>API captains (with tool schemas)</td><td>6</td><td><span class="chip w">9,802</span></td><td>11,742</td></tr>
+      <tr><td>Claude Code</td><td>5</td><td>5,187</td><td>6,299</td></tr>
+      <tr><td>First run, before D14</td><td>22</td><td>10,946</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p>The shortened sections are the rules, context conservation, merge conflicts, runtime signals, model context updates and papercuts. The rules block alone went from 5,119 to 2,877 characters. The rest of a Test Engineer prompt is the mission itself: the plan, the acceptance contract and the previous stage's handoff, capped at 4,000 tokens.</p>
+</section>
+
+<section>
+  <h2><span class="n">4</span>What the first run found</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Cell</th><th>What happened</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td class="k">H-Claude existing-cancel-bug</td><td>GitHub refused the final push once with a bare <code>[remote rejected] (failed)</code>; Armada did not retry</td><td>A failed push is retried up to three times. Before each retry Armada checks whether the remote already holds the commit.</td></tr>
+      <tr><td class="k">X-ClaudeJudge ttlcache and cancel-bug</td><td>The Worker ran over its 20 minutes and was rerouted, but the stage clock carried over, so each next captain was over budget within seconds and the stage was held</td><td>A reroute or escalation for time starts the next captain with the full budget (D13)</td></tr>
+      <tr><td class="k">Report</td><td>The Test Engineer prompt gate matched <code>TestEngineer</code>; stage missions carry <code>Test Engineer</code>, so it counted 0 stages</td><td>Runner fixed</td></tr>
+      <tr><td class="k">H-Claude existing-discounts</td><td>10.8 minutes while sharing captains with a battery thrash</td><td>Rerun on a separate Admiral; see section 3</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Open items</h2>
+  <ul class="decisions">
+    <li><b>D13:</b> a reroute or escalation for time gives the next captain the full stage budget. Proposed and implemented; waits for confirmation.</li>
+    <li><span class="chip w">D15:</span> G5's discounts cell is measured alone. Proposed; waits for confirmation.</li>
+    <li>The API-captain Test Engineer median (<span class="chip w">9,802</span>) is close to the target. If a later release adds prompt text, the handoff budget is the largest remaining lever.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>

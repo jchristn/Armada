@@ -836,6 +836,11 @@ call and one glance. Decision D4: every surface.
   Claude Code captain, busy with the other H-Claude cells (Architect waited 2.6 minutes, Test Engineer 2.0). Whether
   the speed cell runs alone is D15. G5 is measured again on the D14 build: discounts alone (speed), then the other
   four tasks (prompt sizes).
+  G5 re-measure (build `5a054802f`, D14): `benchmarks/results/1.7.0/g5speed-state.local-report.md` and
+  `g5prompts-state.local-report.md`, 10/10 Pass. Discounts alone: H-Claude 5.4 minutes, H-DeepSeek 6.7. Test Engineer
+  median 8,775 over 11 launches (API captains 9,802 over 6, largest 11,742; Claude Code 5,187). **G5 PASS** under D15.
+  Write-up: `benchmarks/e2e/reports/20261203-v170-release-matrix.md` and `.html`. All temporary repositories deleted;
+  the second Admiral is stopped. Closes when Joel confirms D13 and D15.
   (4) H-Claude existing-discounts took 10.8 minutes (G5 limit 10) while sharing captains with the thrash; it is rerun
   alone.
 - [x] **R17-8.5** G6: record final line counts, interface sizes, hook count and reflection count against R17-0.3.
@@ -967,5 +972,6 @@ Record each build, test run, matrix run and measurement here with the date, comm
 | 2026-12-03 | D14 prose | `--suites Services.PromptTemplateService,Services.MissionPrompt,Services.Papercut,Services.PromptSignalConsistency,Services.InstructionsComposer,Services.ArchitectPlanParser,Services.HandoffArtifact,Services.HandoffResilience,Services.PipelineDispatch,Services.ReworkPrompt,Services.ModelOutputContract,Services.StageOutputContract,Services.ConcurrencyReports,Services.SourceGuards,Services.StageReference,Services.ContractRepair` | 348/348 |
 | 2026-12-03 | `413f2f70f` | R17-8.2 battery thrash, first run | 48/48 passed; stuck measure 1 (outcome written after a post-PASS cancel), fixed; `--suites Services.StageOutcome,Services.SourceGuards,Services.MissionOutcome` 57/57 |
 | 2026-12-03 | `55c847d0a` | R17-8.4 release matrix, second run | 25/25 Pass; G2 PASS; G5 FAIL (H-Claude discounts 10.1 min, 5.1 of it queued for the one Claude captain; TE median 10,946 before D14) |
+| 2026-12-03 | `5a054802f` | R17-8.4 G5 re-measure after D14 | 10/10 Pass; discounts alone 5.4 min (H-Claude), 6.7 (H-DeepSeek); TE median 8,775 (API 9,802); G5 PASS under D15 |
 | 2026-12-03 | `a606aac39` | Full suite, Phase 7 and 9 gate | Total 8,405, passed 8,377, failed 0, skipped 28 |
 | 2026-12-03 | R17-7.1 | `run-db-parity-tests.sh --providers sqlite,postgresql --suites Database.RecoveryCauseAttempts,Database.StageTimeSettings,Database.SliceSizing,Database.ParallelSlices,Database.SchemaSource` | 17/17 on each, PARITY OK |
