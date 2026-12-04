@@ -2,8 +2,8 @@
 # waits for its screen and saves <name>.png in the run's output folder (maestro test --test-output-dir); the
 # PNGs then go through JPEG and back to drop the alpha channel. MISSION_ID, VOYAGE_ID and PROFILE_ID come from the
 # demo's demo-ids.json, as does LOGIN_ID (the foundation login, opened beside the list on a tablet); LAST_LOGIN_ID is
-# the last login in the Logins list (work@example.net) and SELECTION_MISSION_ID a mission of the voyage "Spread work
-# across Claude Code logins".
+# the last login in the Logins list (work@example.net), SELECTION_MISSION_ID a mission of the voyage "Spread work
+# across Claude Code logins", and BLOCKED_VOYAGE_ID the voyage "Redesign the storefront checkout" (1.7.0 blockers).
 appId: ${APP_ID}
 name: 02-store-shots
 ---
@@ -21,6 +21,12 @@ name: 02-store-shots
 - extendedWaitUntil:
     visible: "System Status"
     timeout: 15000
+# Android draws a focus highlight on the first tab until the screen is touched: tap the heading (no action) first.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "System Status"
 - waitForAnimationToEnd
 - takeScreenshot: 01-home
 # 02: Voyages
@@ -124,11 +130,23 @@ name: 02-store-shots
     direction: DOWN
     speed: 10
     visibilityPercentage: 100
-# A tablet shows the list beside an empty detail pane: open the foundation login (LOGIN_ID) there.
+    optional: true
+# A tablet shows the list beside an empty detail pane: open the foundation login (LOGIN_ID) there. On an Android
+# tablet the scroll above swipes the empty pane in the middle of the screen, so swipe the list column itself.
 - runFlow:
     when:
       visible: "Select an item to see its details."
     commands:
+      - repeat:
+          times: 6
+          while:
+            notVisible:
+              id: "login-row-${LOGIN_ID}"
+          commands:
+            - swipe:
+                start: 25%, 80%
+                end: 25%, 45%
+                duration: 600
       - tapOn:
           id: "login-row-${LOGIN_ID}"
       - extendedWaitUntil:
@@ -137,6 +155,14 @@ name: 02-store-shots
           timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: 08-logins
+# A tablet keeps the previous mission or voyage in its detail pane when a link targets another one on the same
+# route, so restart the app first.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "(tab-ask|sidebar-/ask)"
+    timeout: 30000
 # 09: a mission's captain selection: what it asked for, the strategy, the login it ran as and why
 - runFlow:
     file: ../common/open-link.yaml
@@ -156,21 +182,46 @@ name: 02-store-shots
     direction: DOWN
     speed: 10
     visibilityPercentage: 100
-# Then the next heading, so the reason and time under the explanation are in view; on iOS, which scrolls past it,
-# back up to the section's own heading.
+# Then the next heading, so the reason and time under the explanation are in view, and back up to the section's own
+# heading, which both platforms scroll past.
 - scrollUntilVisible:
     element: "(?i)landing preview"
     direction: DOWN
     speed: 10
     visibilityPercentage: 100
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - scrollUntilVisible:
-          element: "(?i)captain selection"
-          direction: UP
-          speed: 10
-          visibilityPercentage: 100
+- scrollUntilVisible:
+    element: "(?i)captain selection"
+    direction: UP
+    speed: 10
+    visibilityPercentage: 100
 - waitForAnimationToEnd
 - takeScreenshot: 09-captain-selection
+# A tablet keeps the previous mission or voyage in its detail pane when a link targets another one on the same
+# route, so restart the app first.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "(tab-ask|sidebar-/ask)"
+    timeout: 30000
+# 10: why a voyage is not finished (1.7.0): the voyage's primary blocker, when it should clear and what to do
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: "armada://voyages/${BLOCKED_VOYAGE_ID}"
+- extendedWaitUntil:
+    visible: ".*Redesign the storefront checkout.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "voyage-blocker-section"
+    direction: DOWN
+    speed: 10
+    visibilityPercentage: 100
+- scrollUntilVisible:
+    element: "(?i)why this voyage is not finished"
+    direction: UP
+    speed: 10
+    visibilityPercentage: 100
+- waitForAnimationToEnd
+- takeScreenshot: 10-voyage-blockers
