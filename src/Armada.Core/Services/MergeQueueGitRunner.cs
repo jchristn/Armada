@@ -192,6 +192,17 @@ namespace Armada.Core.Services
                     _Queue.Logging.Warn(_Header + "cleanup error for " + worktreePath + ": " + ex.ToString());
                 }
 
+                // Integration branch names carry the time to the second, so an entry requeued within the same second
+                // gets the same name: a branch left behind here would be reattached, still built on the old target.
+                try
+                {
+                    await _Queue.Git.DeleteLocalBranchAsync(repoPath, integrationBranch, token).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _Queue.Logging.Debug(_Header + "integration branch " + integrationBranch + " not deleted: " + ex.Message);
+                }
+
                 return;
             }
 
