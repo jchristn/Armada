@@ -277,6 +277,11 @@ npx eas-cli submit --profile preview --platform ios         # to App Store Conne
 npx eas-cli submit --profile preview --platform android     # to the Play internal track (draft)
 ```
 
+The iOS profiles in `eas.json` pin the EAS build image to `macos-tahoe-26.6-xcode-27.2`. Left to `auto`, Expo SDK 57
+builds on Xcode 26.6 (iOS 26.5 SDK), and App Store Connect warns (ITMS-90725) that from April 2027 uploads need the
+iOS 27 SDK. Xcode 27 builds launch on iOS 27 only with the UIKit scene life cycle, which
+`plugins/withSceneLifecycle.js` provides until the app moves to an SDK whose template does it.
+
 To run the app on your own phone from a Mac without EAS: connect it with USB, turn on Developer Mode (iOS) or USB
 debugging (Android), and run `npx expo run:ios --device` or `npx expo run:android --device`. On iOS this needs an
 Apple ID signed in to Xcode (**Settings > Accounts**); with a free Apple ID the build expires after 7 days and push

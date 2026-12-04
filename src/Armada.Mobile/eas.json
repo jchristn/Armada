@@ -8,7 +8,7 @@
       "developmentClient": false,
       "distribution": "internal",
       "environment": "development",
-      "ios": { "simulator": true },
+      "ios": { "simulator": true, "image": "macos-tahoe-26.6-xcode-27.2" },
       "android": { "buildType": "apk" },
       "env": { "APP_VARIANT": "development" }
     },
@@ -20,6 +20,7 @@
       "distribution": "store",
       "environment": "preview",
       "autoIncrement": true,
+      "ios": { "image": "macos-tahoe-26.6-xcode-27.2" },
       "android": { "buildType": "app-bundle" },
       "env": { "APP_VARIANT": "preview" }
     },
@@ -27,6 +28,7 @@
       "distribution": "store",
       "environment": "production",
       "autoIncrement": true,
+      "ios": { "image": "macos-tahoe-26.6-xcode-27.2" },
       "android": { "buildType": "app-bundle" },
       "env": { "APP_VARIANT": "production" }
     }
