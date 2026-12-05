@@ -2,7 +2,6 @@ namespace Armada.Harbor
 {
     using System;
     using System.Collections.Generic;
-    using System.Runtime.InteropServices;
     using Armada.Core.Hosting;
     using Avalonia.Controls;
     using Avalonia.Interactivity;
@@ -49,8 +48,6 @@ namespace Armada.Harbor
 
             AddText(EnvironmentGrid, "Harbor settings", HarborAppSettings.DefaultPath());
             AddText(EnvironmentGrid, "Armada data", admiral == null ? "-" : admiral.DataDirectory + (admiral.IsLocal ? "" : " (not available: " + admiral.Reason.TrimEnd('.') + ")"));
-            AddText(EnvironmentGrid, ".NET", RuntimeInformation.FrameworkDescription);
-            AddText(EnvironmentGrid, "OS", RuntimeInformation.OSDescription);
         }
 
         #endregion

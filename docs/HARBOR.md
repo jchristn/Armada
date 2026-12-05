@@ -180,8 +180,8 @@ connection too, with the Harbor's version and the link status at the top, so not
 | Tray | Armada Harbor and its version (for example Armada Harbor 1.7.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Connect, Disconnect, Reconnect, Open Dashboard, Copy MCP URL, Settings..., a **Help** submenu (Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Open Harbor Folder, Copy Diagnostics), About Armada Harbor, Quit Armada Harbor |
 
 The **About Armada Harbor** window shows the version, links to GitHub, the changelog, a new issue and the Discord
-server, then two sections: **This Harbor** (name, Harbor ID, Admiral address) and **Environment** (settings file,
-Armada data folder, .NET and OS). Copy Diagnostics copies the same report as Help > Copy Diagnostics.
+server, then two sections: **This Harbor** (name, Harbor ID, Admiral address) and **Environment** (settings file and
+Armada data folder). Copy Diagnostics copies the same report as Help > Copy Diagnostics.
 
 The Status window:
 
