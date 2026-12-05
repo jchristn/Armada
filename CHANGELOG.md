@@ -86,6 +86,9 @@ All notable changes to Armada are documented in this file.
   now Reconnect); Open Dashboard and Copy MCP URL; Settings...; a Help submenu (Armada Documentation, Changelog,
   Report an Issue..., Join the Discord Server, Open Harbor Folder, Copy Diagnostics); About Armada Harbor; and Quit
   last. The menu bar's Help menu gains Changelog and Join the Discord Server. The links live in `HarborLinks`.
+- **Harbor About window: more room, and links.** The window is wider with more padding, has a row of links (GitHub,
+  Changelog, Report an Issue, Join the Discord Server), and groups its details in a card with two sections, This
+  Harbor and Environment, with labels aligned to the top of wrapped paths.
 - **Captain Usage limits table: a sortable Resets column; Interval hidden by default.** The table now has a Resets
   column showing when the soonest of each account's limit windows resets, with the exact time and window on hover.
   Sorting it uses the new `sortBy=resets` on `GET /api/v1/usage/latest`; accounts that report no reset time sort last

@@ -9,7 +9,7 @@ namespace Armada.Harbor
     using Avalonia.Layout;
 
     /// <summary>
-    /// The About Armada Harbor window: version, identity, and the paths Harbor uses. Framework code-behind (partial
+    /// The About Armada Harbor window: version, links (GitHub, changelog, issues, Discord), identity, and the paths Harbor uses. Framework code-behind (partial
     /// class as Avalonia requires).
     /// </summary>
     public partial class AboutWindow : Window
@@ -43,39 +43,72 @@ namespace Armada.Harbor
 
             VersionText.Text = "Version " + HarborDiagnostics.Version();
 
-            AddText("Harbor", settings.Name);
-            AddValue("Harbor ID", new CopyableIdText(settings.HarborId, "Harbor ID") { HorizontalAlignment = HorizontalAlignment.Left });
-            AddValue("Admiral address", new UrlTextBox(settings.ServerLinkUrl, "Admiral address", true));
-            AddText("Harbor settings", HarborAppSettings.DefaultPath());
-            AddText("Armada data", admiral == null ? "-" : admiral.DataDirectory + (admiral.IsLocal ? "" : " (not available: " + admiral.Reason.TrimEnd('.') + ")"));
-            AddText(".NET", RuntimeInformation.FrameworkDescription);
-            AddText("OS", RuntimeInformation.OSDescription);
+            AddText(HarborGrid, "Name", settings.Name);
+            AddValue(HarborGrid, "Harbor ID", new CopyableIdText(settings.HarborId, "Harbor ID") { HorizontalAlignment = HorizontalAlignment.Left });
+            AddValue(HarborGrid, "Admiral address", new UrlTextBox(settings.ServerLinkUrl, "Admiral address", true));
+
+            AddText(EnvironmentGrid, "Harbor settings", HarborAppSettings.DefaultPath());
+            AddText(EnvironmentGrid, "Armada data", admiral == null ? "-" : admiral.DataDirectory + (admiral.IsLocal ? "" : " (not available: " + admiral.Reason.TrimEnd('.') + ")"));
+            AddText(EnvironmentGrid, ".NET", RuntimeInformation.FrameworkDescription);
+            AddText(EnvironmentGrid, "OS", RuntimeInformation.OSDescription);
         }
 
         #endregion
 
         #region Private-Methods
 
-        private void AddText(string label, string value)
+        private void AddText(Grid grid, string label, string value)
         {
-            SelectableTextBlock text = new SelectableTextBlock { Text = value, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            SelectableTextBlock text = new SelectableTextBlock { Text = value, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Top };
             text.Bind(SelectableTextBlock.ForegroundProperty, text.GetResourceObservable("HarborSecondaryTextBrush"));
-            AddValue(label, text);
+            AddValue(grid, label, text, VerticalAlignment.Top);
         }
 
-        private void AddValue(string label, Control value)
+        private void AddValue(Grid grid, string label, Control value, VerticalAlignment labelAlignment = VerticalAlignment.Center)
         {
-            int row = DetailsGrid.RowDefinitions.Count;
-            DetailsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            int row = grid.RowDefinitions.Count;
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-            TextBlock labelBlock = new TextBlock { Text = label, FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            TextBlock labelBlock = new TextBlock { Text = label, FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = labelAlignment };
             Grid.SetRow(labelBlock, row);
             Grid.SetColumn(labelBlock, 0);
-            DetailsGrid.Children.Add(labelBlock);
+            grid.Children.Add(labelBlock);
 
             Grid.SetRow(value, row);
             Grid.SetColumn(value, 1);
-            DetailsGrid.Children.Add(value);
+            grid.Children.Add(value);
+        }
+
+        private void OpenLink(string url, string what)
+        {
+            if (PlatformShell.Open(url, out string? error))
+            {
+                ErrorText.IsVisible = false;
+                return;
+            }
+
+            ErrorText.Text = "Could not open " + what + ": " + (error ?? "unknown error") + ". The address is " + url + ".";
+            ErrorText.IsVisible = true;
+        }
+
+        private void OnGitHubClick(object? sender, RoutedEventArgs e)
+        {
+            OpenLink(HarborLinks.Repository, "GitHub");
+        }
+
+        private void OnChangelogClick(object? sender, RoutedEventArgs e)
+        {
+            OpenLink(HarborLinks.Changelog, "the changelog");
+        }
+
+        private void OnReportIssueClick(object? sender, RoutedEventArgs e)
+        {
+            OpenLink(HarborLinks.ReportIssue, "the issue tracker");
+        }
+
+        private void OnDiscordClick(object? sender, RoutedEventArgs e)
+        {
+            OpenLink(HarborLinks.Discord, "the Discord server");
         }
 
         private void OnCopyDiagnosticsClick(object? sender, RoutedEventArgs e)

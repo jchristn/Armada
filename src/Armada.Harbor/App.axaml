@@ -220,6 +220,20 @@
       <Setter Property="Foreground" Value="{DynamicResource HarborTextBrush}" />
     </Style>
 
+    <!-- A text link (the About window's GitHub, Changelog, Report an Issue and Discord links). -->
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource HarborAccentBrush}" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HarborHoverBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource HarborAccentBrush}" />
+    </Style>
+
     <!-- A small square icon button (the copy button next to an ID). -->
     <Style Selector="Button.icon">
       <Setter Property="Padding" Value="5" />

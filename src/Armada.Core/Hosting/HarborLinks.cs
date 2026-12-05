@@ -1,10 +1,15 @@
 namespace Armada.Core.Hosting
 {
     /// <summary>
-    /// Web links the Harbor menus open: documentation, changelog, issue tracker, and the community Discord server.
+    /// Web links the Harbor menus and About window open: repository, documentation, changelog, issue tracker, and the community Discord server.
     /// </summary>
     public static class HarborLinks
     {
+        /// <summary>
+        /// The Armada repository on GitHub.
+        /// </summary>
+        public const string Repository = "https://github.com/jchristn/armada";
+
         /// <summary>
         /// The Armada documentation (the repository README).
         /// </summary>
