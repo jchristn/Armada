@@ -75,13 +75,7 @@ namespace Armada.Core.Hosting
                 })
             };
 
-            List<HarborMenuEntry> help = new List<HarborMenuEntry>
-            {
-                HarborMenuEntry.Item("Armada Documentation", HarborMenuCommandEnum.Documentation),
-                HarborMenuEntry.Item("Report an Issue...", HarborMenuCommandEnum.ReportIssue),
-                HarborMenuEntry.Separator(),
-                HarborMenuEntry.Item("Copy Diagnostics", HarborMenuCommandEnum.CopyDiagnostics)
-            };
+            List<HarborMenuEntry> help = HelpEntries(false);
 
             if (!isMacOS)
             {
@@ -128,9 +122,11 @@ namespace Armada.Core.Hosting
         }
 
         /// <summary>
-        /// The tray (menu bar extra) menu: the Harbor's name and version, the link status, a warning while a login is signed out (it opens the Logins tab),
-        /// the three windows, connect and disconnect, the dashboard,
-        /// and Quit. Tray items carry no shortcuts: those work only while a Harbor window is focused.
+        /// The tray (menu bar extra) menu, grouped like the other trays of the product family: the Harbor's name and
+        /// version, the link status, a warning while a login is signed out (it opens the Logins tab); the windows; link
+        /// control; the dashboard and MCP URL; Settings; a Help submenu (documentation, changelog, issues, Discord, the
+        /// Harbor folder, diagnostics); About; and Quit last. Tray items carry no shortcuts: those work only while a
+        /// Harbor window is focused.
         /// </summary>
         /// <returns>Entries.</returns>
         public static List<HarborMenuEntry> TrayMenu()
@@ -144,15 +140,42 @@ namespace Armada.Core.Hosting
                 HarborMenuEntry.Item("Open Armada Harbor", HarborMenuCommandEnum.ShowWindow),
                 HarborMenuEntry.Item("Status", HarborMenuCommandEnum.Status),
                 HarborMenuEntry.Item("Logs", HarborMenuCommandEnum.Logs),
-                HarborMenuEntry.Item("Settings...", HarborMenuCommandEnum.Settings),
                 HarborMenuEntry.Separator(),
                 HarborMenuEntry.Item("Connect", HarborMenuCommandEnum.Connect),
                 HarborMenuEntry.Item("Disconnect", HarborMenuCommandEnum.Disconnect),
+                HarborMenuEntry.Item("Reconnect", HarborMenuCommandEnum.Reconnect),
                 HarborMenuEntry.Separator(),
                 HarborMenuEntry.Item("Open Dashboard", HarborMenuCommandEnum.OpenDashboard),
+                HarborMenuEntry.Item("Copy MCP URL", HarborMenuCommandEnum.CopyMcpUrl),
+                HarborMenuEntry.Separator(),
+                HarborMenuEntry.Item("Settings...", HarborMenuCommandEnum.Settings),
+                HarborMenuEntry.Separator(),
+                HarborMenuEntry.Submenu("Help", HelpEntries(true)),
+                HarborMenuEntry.Item("About Armada Harbor", HarborMenuCommandEnum.About),
                 HarborMenuEntry.Separator(),
                 HarborMenuEntry.Item("Quit Armada Harbor", HarborMenuCommandEnum.Quit)
             };
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static List<HarborMenuEntry> HelpEntries(bool tray)
+        {
+            List<HarborMenuEntry> help = new List<HarborMenuEntry>
+            {
+                HarborMenuEntry.Item("Armada Documentation", HarborMenuCommandEnum.Documentation),
+                HarborMenuEntry.Item("Changelog", HarborMenuCommandEnum.Changelog),
+                HarborMenuEntry.Item("Report an Issue...", HarborMenuCommandEnum.ReportIssue),
+                HarborMenuEntry.Item("Join the Discord Server", HarborMenuCommandEnum.Community),
+                HarborMenuEntry.Separator()
+            };
+
+            // The window menu bar already has Open Harbor Folder in its Harbor menu.
+            if (tray) help.Add(HarborMenuEntry.Item("Open Harbor Folder", HarborMenuCommandEnum.OpenHarborFolder));
+            help.Add(HarborMenuEntry.Item("Copy Diagnostics", HarborMenuCommandEnum.CopyDiagnostics));
+            return help;
         }
 
         #endregion

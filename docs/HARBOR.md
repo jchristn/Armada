@@ -176,8 +176,8 @@ connection too, with the Harbor's version and the link status at the top, so not
 | **Edit** (macOS) | Undo (Cmd+Z), Redo (Shift+Cmd+Z), Cut, Copy, Paste, Select All, acting on the focused text field, plus the items macOS adds (Writing Tools, AutoFill, Dictation, Emoji & Symbols) |
 | **View** | Status (Cmd/Ctrl+I), Activity, Logs (Cmd/Ctrl+L), Logins, Appearance (System, Light, or Dark; saved like the Settings color scheme), and on macOS Enter Full Screen |
 | **Window** (macOS) | Minimize (Cmd+M), Zoom, Armada Harbor, Bring All to Front |
-| **Help** | Armada Documentation, Report an Issue..., Copy Diagnostics (versions, paths, link state, recent activity; credentials are reported only as configured or not), and About on Windows and Linux |
-| Tray | Armada Harbor and its version (for example Armada Harbor 1.7.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Settings..., Connect, Disconnect, Open Dashboard, Quit Armada Harbor |
+| **Help** | Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Copy Diagnostics (versions, paths, link state, recent activity; credentials are reported only as configured or not), and About on Windows and Linux |
+| Tray | Armada Harbor and its version (for example Armada Harbor 1.7.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Connect, Disconnect, Reconnect, Open Dashboard, Copy MCP URL, Settings..., a **Help** submenu (Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Open Harbor Folder, Copy Diagnostics), About Armada Harbor, Quit Armada Harbor |
 
 The Status window:
 

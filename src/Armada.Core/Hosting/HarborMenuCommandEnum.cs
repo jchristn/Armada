@@ -161,6 +161,16 @@ namespace Armada.Core.Hosting
         ReportIssue,
 
         /// <summary>
+        /// Open the Armada changelog in the browser.
+        /// </summary>
+        Changelog,
+
+        /// <summary>
+        /// Open the Armada community Discord server in the browser.
+        /// </summary>
+        Community,
+
+        /// <summary>
         /// Quit Harbor.
         /// </summary>
         Quit

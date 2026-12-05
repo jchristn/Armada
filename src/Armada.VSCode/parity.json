@@ -6145,11 +6145,27 @@
     },
     {
       "kind": "harbor",
+      "key": "menu:Changelog",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V7",
+      "notes": ""
+    },
+    {
+      "kind": "harbor",
       "key": "menu:CloseWindow",
       "status": "not-applicable",
       "surface": "",
       "milestone": "",
       "notes": "Editing, window, appearance and quit commands come from VS Code itself"
+    },
+    {
+      "kind": "harbor",
+      "key": "menu:Community",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V7",
+      "notes": ""
     },
     {
       "kind": "harbor",

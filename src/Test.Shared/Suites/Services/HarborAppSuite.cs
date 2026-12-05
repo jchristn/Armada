@@ -137,6 +137,17 @@ namespace Test.Shared.Suites.Services
                 }
                 AssertTrue(Flatten(tray).All(e => e.Key == HarborMenuKeyEnum.None), "tray items carry no shortcuts");
                 AssertEqual(HarborMenuCommandEnum.Quit, tray[tray.Count - 1].Command, "Quit is last in the tray");
+                AssertEqual(1, tray.Count(e => e.Command == HarborMenuCommandEnum.About), "About is in the tray");
+                List<HarborMenuEntry> trayHelp = tray.First(e => e.Header == "Help").Children!;
+                AssertEqual("Documentation,Changelog,ReportIssue,Community,OpenHarborFolder,CopyDiagnostics", String.Join(",", Commands(trayHelp)), "the tray Help submenu");
+                AssertEqual("Join the Discord Server", trayHelp.First(e => e.Command == HarborMenuCommandEnum.Community).Header, "the Discord item label");
+                AssertEqual(HarborMenuCommandEnum.About, tray[tray.FindIndex(e => e.Header == "Help") + 1].Command, "About follows Help in the tray");
+                foreach (bool isMacOS in new bool[] { true, false })
+                {
+                    List<HarborMenuCommandEnum> barHelp = Commands(HarborMenuLayout.WindowMenu(isMacOS).First(e => e.Header == "Help").Children!);
+                    AssertTrue(barHelp.Contains(HarborMenuCommandEnum.Community) && barHelp.Contains(HarborMenuCommandEnum.Changelog), "the menu bar Help has Discord and the changelog (macOS " + isMacOS + ")");
+                }
+                AssertEqual("https://discord.gg/tRAN8HgvK5", HarborLinks.Discord, "the Discord invite");
             }));
 
             cases.Add(CaseAsync("log_sources_follow_where_the_admiral_runs", "Harbor's log and its jobs are always offered; the Admiral's logs only when the Admiral is on this machine", TestTags.Positive, async () =>

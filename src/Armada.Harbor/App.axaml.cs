@@ -60,8 +60,6 @@ namespace Armada.Harbor
 
         #region Private-Members
 
-        private const string _DocumentationUrl = "https://github.com/jchristn/armada#readme";
-        private const string _ReportIssueUrl = "https://github.com/jchristn/armada/issues/new";
         private const int _DiagnosticsActivityLines = 60;
 
         private HarborAppSettings? _Settings;
@@ -175,6 +173,8 @@ namespace Armada.Harbor
                 case HarborMenuCommandEnum.OpenHarborFolder:
                 case HarborMenuCommandEnum.Documentation:
                 case HarborMenuCommandEnum.ReportIssue:
+                case HarborMenuCommandEnum.Changelog:
+                case HarborMenuCommandEnum.Community:
                 case HarborMenuCommandEnum.Quit:
                 case HarborMenuCommandEnum.BringAllToFront:
                 case HarborMenuCommandEnum.Undo:
@@ -296,10 +296,16 @@ namespace Armada.Harbor
                     Report(PlatformShell.Open(_Settings.DashboardUrl, out string? dashboardError), "open the dashboard", dashboardError);
                     break;
                 case HarborMenuCommandEnum.Documentation:
-                    Report(PlatformShell.Open(_DocumentationUrl, out string? docsError), "open the documentation", docsError);
+                    Report(PlatformShell.Open(HarborLinks.Documentation, out string? docsError), "open the documentation", docsError);
+                    break;
+                case HarborMenuCommandEnum.Changelog:
+                    Report(PlatformShell.Open(HarborLinks.Changelog, out string? changelogError), "open the changelog", changelogError);
                     break;
                 case HarborMenuCommandEnum.ReportIssue:
-                    Report(PlatformShell.Open(_ReportIssueUrl, out string? issueError), "open the issue tracker", issueError);
+                    Report(PlatformShell.Open(HarborLinks.ReportIssue, out string? issueError), "open the issue tracker", issueError);
+                    break;
+                case HarborMenuCommandEnum.Community:
+                    Report(PlatformShell.Open(HarborLinks.Discord, out string? discordError), "open the Discord server", discordError);
                     break;
                 case HarborMenuCommandEnum.CopyDiagnostics:
                     _ = CopyAsync(BuildDiagnostics(), "Diagnostics");
