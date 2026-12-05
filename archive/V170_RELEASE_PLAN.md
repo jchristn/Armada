@@ -933,7 +933,8 @@ call and one glance. Decision D4: every surface.
   `src/Armada.VSCode/CHANGELOG.md` (voyage blocker tooltip, `Fastest` strategy). Change the date at R17-10.4 if the
   tag lands later. The separate `## Unreleased` section in `CHANGELOG.md` lists fixes already in the rebuilt 1.6.0
   images and stays as it is.
-- [ ] **R17-10.2** [HUMAN] Joel approves merging `feature/v1.7.0` to `main`. Agents do not push or merge without this.
+- [x] **R17-10.2** [HUMAN] Joel approves merging `feature/v1.7.0` to `main`. Agents do not push or merge without this.
+  Evidence: approved by Joel ("commit/push/merge to main"); `main` fast-forwarded to `09472cf15`.
 - [ ] **R17-10.3** [HUMAN] Deploy to the homedns Admiral, and apply the local-model settings learned from the matrix
   there (Qwen captain concurrency 6 to 8, first-response timeout 300 s or more). Not done by an agent without an
   explicit instruction.
