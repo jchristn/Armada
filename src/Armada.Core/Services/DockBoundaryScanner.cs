@@ -23,8 +23,17 @@ namespace Armada.Core.Services
             new KeyValuePair<string, Regex>("slack-token", new Regex(@"\bxox[baprs]-[A-Za-z0-9-]{10,}\b", RegexOptions.Compiled)),
             new KeyValuePair<string, Regex>("google-api-key", new Regex(@"\bAIza[0-9A-Za-z_\-]{35}\b", RegexOptions.Compiled)),
             new KeyValuePair<string, Regex>("private-key-block", new Regex(@"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----", RegexOptions.Compiled)),
+            // Generic assignment, quoted value: a secret-named key (bare, or quoted as in JSON and YAML) assigned a
+            // quoted literal of 16 or more credential characters.
             new KeyValuePair<string, Regex>("generic-secret-assignment", new Regex(
-                @"(?i)\b(?:api[_-]?key|secret|password|passwd|token|access[_-]?key)\b\s*[:=]\s*[""']?[A-Za-z0-9/\+_\-]{16,}[""']?",
+                @"(?i)\b(?:api[_-]?key|secret|password|passwd|token|access[_-]?key)\b[""']?\s*[:=]\s*([""'])[A-Za-z0-9/\+_\-]{16,}=*\1",
+                RegexOptions.Compiled)),
+            // Generic assignment, unquoted value: only a value that holds both a digit and a letter and is not
+            // followed by a call, member access, path, generic, index or macro. An identifier or expression such as
+            // "token: mint_session_token()", "token: correlation_label" or "token: cancellationToken" is runtime
+            // code, not a hardcoded credential (issue #119).
+            new KeyValuePair<string, Regex>("generic-secret-assignment", new Regex(
+                @"(?i)\b(?:api[_-]?key|secret|password|passwd|token|access[_-]?key)\b[""']?\s*[:=]\s*(?=[A-Za-z0-9/\+_\-]*[0-9])(?=[A-Za-z0-9/\+_\-]*[A-Za-z])[A-Za-z0-9/\+_\-]{16,}=*(?![A-Za-z0-9/\+_\-=(.\[<:!])",
                 RegexOptions.Compiled)),
         };
 

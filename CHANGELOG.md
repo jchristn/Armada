@@ -195,6 +195,12 @@ All notable changes to Armada are documented in this file.
 - **Redirected Helm stderr carried ANSI codes under GitHub Actions.** Spectre's default enrichers switch ANSI back on
   for CI hosts, so bold and dim markup reached a redirected stderr as escape codes. When stderr is not a terminal the
   default enrichers are off.
+- **Secret scanning flagged code as a hardcoded credential (#119).** The `generic-secret-assignment` rule matched any
+  16 or more identifier characters after a secret-named key, so `token: mint_session_token(),`,
+  `token: correlation_label,` and the C# named argument `token: cancellationToken` failed a mission's dock boundary
+  check. A quoted value is flagged as before. An unquoted value is flagged only when it holds both a digit and a letter
+  and is not followed by a call, member access, path, generic, index or macro. A quoted key such as JSON's
+  `"password": "..."`, which the rule missed, is now flagged.
 
 ### Benchmarks and tooling
 

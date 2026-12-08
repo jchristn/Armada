@@ -108,6 +108,48 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(2, findings[0].Line);
             }));
 
+            cases.Add(Case("generic_assignment_runtime_expressions_not_flagged", "A secret-named field assigned a call, variable or named argument is not flagged (issue #119)", TestTags.Negative, () =>
+            {
+                string[] lines = new string[]
+                {
+                    "+        token: mint_session_token(),",
+                    "+        token: correlation_label,",
+                    "+        await SendAsync(request, token: cancellationToken).ConfigureAwait(false);",
+                    "+    password = load_password_from_vault()",
+                    "+    secret = settings.ClientSecretValue",
+                    "+    api_key: SomeCredentialProvider::from_env(),",
+                    "+    token: Option<AuthenticationToken2>,",
+                    "+    if (token == expectedTokenValue12345) return;"
+                };
+                foreach (string line in lines)
+                {
+                    List<BoundaryFinding> findings = DockBoundaryScanner.Scan(FileDiff("src/example.rs", line), null, new DockBoundaryPolicy { SecretScanEnabled = true });
+                    AssertEqual(0, findings.Count, "unexpected secret finding for: " + line);
+                }
+            }));
+
+            cases.Add(Case("generic_assignment_literals_flagged", "Quoted and unquoted credential literals assigned to a secret-named key are flagged", TestTags.Positive, () =>
+            {
+                string[] lines = new string[]
+                {
+                    "+token = \"abcd1234abcd1234\"",
+                    "+token=abcd1234abcd1234",
+                    "+        token: \"Zx9_kQ2-mP7rT4vB8nL1\",",
+                    "+password: 'correct-horse-battery-staple'",
+                    "+  \"password\": \"correct-horse-battery-staple\",",
+                    "+  'api_key': 'k3y_abcdefghijklmnop',",
+                    "+SECRET=dGhpc2lzYXNlY3JldDEyMzQ=",
+                    "+access_key: AbCdEf0123456789XyZ"
+                };
+                foreach (string line in lines)
+                {
+                    List<BoundaryFinding> findings = DockBoundaryScanner.Scan(FileDiff("config/app.cfg", line), null, new DockBoundaryPolicy { SecretScanEnabled = true });
+                    AssertEqual(1, findings.Count, "expected one secret finding for: " + line);
+                    AssertEqual("secret", findings[0].Kind);
+                    AssertEqual("generic-secret-assignment", findings[0].RuleId);
+                }
+            }));
+
             cases.Add(Case("deleted_protected_file_flagged_from_diff", "Deleting a protected file is flagged from the diff alone", TestTags.Positive, () =>
             {
                 string diff =
