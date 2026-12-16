@@ -52,6 +52,7 @@ namespace Test.Shared.Suites.Onboarding
                 SupportCase seenByMember = await h.Services.Support.GetAsync(member.Session, memberCase.Id).ConfigureAwait(false);
                 AssertEqual(1, seenByMember.Messages!.Count, "internal note hidden");
                 AssertFalse(seenByMember.Messages.Any(m => m.Internal), "no internal messages");
+                AssertFalse(Armada.Onboarding.OnboardingJson.Serialize(seenByMember).Contains("Internal", StringComparison.Ordinal), "Internal never in a customer's JSON");
                 AssertEqual("Member question details", seenByMember.Description, "description in detail");
                 SupportCase seenByStaff = await h.Services.Support.GetAsync(staff, memberCase.Id).ConfigureAwait(false);
                 AssertEqual(2, seenByStaff.Messages!.Count, "staff see the note");

@@ -1,6 +1,7 @@
 namespace Armada.Onboarding.Models
 {
     using System;
+    using System.Text.Json.Serialization;
 
     /// <summary>
     /// A message on a support case.
@@ -28,8 +29,9 @@ namespace Armada.Onboarding.Models
         public bool FromStaff { get; set; } = false;
 
         /// <summary>
-        /// Internal note, shown to staff only.
+        /// Internal note, shown to staff only. Written to JSON only when true, so a customer's view never carries it.
         /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool Internal { get; set; } = false;
 
         /// <summary>
