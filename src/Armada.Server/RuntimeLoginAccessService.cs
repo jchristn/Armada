@@ -679,7 +679,7 @@ namespace Armada.Server
             return all;
         }
 
-        private async Task EnsureHarborVisibleAsync(AuthContext caller, string? harborId, CancellationToken token)
+        internal async Task EnsureHarborVisibleAsync(AuthContext caller, string? harborId, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(harborId)) return;
             Harbor? harbor = await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);

@@ -161,7 +161,33 @@ namespace Armada.Server
 
             // In split mode codex and its config live on the Harbor that runs the captain, not on the Admiral (which, in a
             // container, has neither), so 'codex mcp list' runs there over the link.
-            RuntimeHostContext host = await ResolveHostContextAsync(captain, database, token).ConfigureAwait(false);
+            RuntimeHostContext host;
+            if (CaptainLaunchRouter.UsesLocalCodex(captain))
+            {
+                host = new RuntimeHostContext { Executor = new LocalHostCommandExecutor() };
+            }
+            else if (captain.LaunchHarborId != null)
+            {
+                string selected = captain.LaunchHarborId;
+                snapshot.AvailabilitySource = "codex-harbor-probe";
+                if (_HarborConnections == null || !_HarborConnections.IsConnected(selected))
+                {
+                    snapshot.Summary = "The selected Codex Harbor is offline.";
+                    return snapshot;
+                }
+                Dock? dock = await CaptainContextResolver.ReadDockAsync(database, captain).ConfigureAwait(false);
+                host = new RuntimeHostContext
+                {
+                    IsRemote = true,
+                    HarborId = selected,
+                    Executor = new RemoteHostCommandExecutor(_HarborConnections, selected),
+                    WorkingDirectory = dock?.HarborId == selected ? dock.WorktreePath : null
+                };
+            }
+            else
+            {
+                host = await ResolveHostContextAsync(captain, database, token).ConfigureAwait(false);
+            }
             if (host.IsRemote)
             {
                 snapshot.AvailabilitySource = "codex-harbor-probe";
@@ -1222,10 +1248,10 @@ namespace Armada.Server
             public List<string>? DisabledTools { get; set; } = null;
 
             [JsonPropertyName("startup_timeout_sec")]
-            public int? StartupTimeoutSec { get; set; } = null;
+            public double? StartupTimeoutSec { get; set; } = null;
 
             [JsonPropertyName("tool_timeout_sec")]
-            public int? ToolTimeoutSec { get; set; } = null;
+            public double? ToolTimeoutSec { get; set; } = null;
         }
 
         private sealed class CodexMcpTransport

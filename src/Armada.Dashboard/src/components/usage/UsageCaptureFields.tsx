@@ -21,7 +21,8 @@ interface UsageCaptureFieldsProps {
 
 /** Captain usage capture configuration: switch, mode, interval and the Custom executable contract in one section. */
 export default function UsageCaptureFields({ captain, canEdit, onSaved }: UsageCaptureFieldsProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const codex = captain.runtime === 'Codex';
   const [form, setForm] = useState<UsageCaptureFormState>(() => usageCaptureFormFromCaptain(captain));
   const [harbors, setHarbors] = useState<Harbor[]>([]);
   const [hostError, setHostError] = useState('');
@@ -58,7 +59,7 @@ export default function UsageCaptureFields({ captain, canEdit, onSaved }: UsageC
     setSaving(true);
     setServerError('');
     try {
-      const updated = await updateCaptain(captain.id, buildUsageCapturePayload(form));
+      const updated = await updateCaptain(captain.id, buildUsageCapturePayload(codex ? { ...form, harborId: undefined } : form));
       setTouched(false);
       setSaved(true);
       onSaved(updated);
@@ -99,6 +100,9 @@ export default function UsageCaptureFields({ captain, canEdit, onSaved }: UsageC
         </div>
       </div>
       <div className="form-field">
+        {codex ? <p className="text-dim">{locale?.startsWith('zh')
+          ? '用量采集跟随执行机器。请在编辑 Captain 中更改。'
+          : 'Usage capture follows the execution host. Change it in Edit Captain.'}</p> : <>
         <label htmlFor={fieldId('harbor')}>{t('Credential Harbor')}</label>
         <select id={fieldId('harbor')} value={form.harborId ?? ''} onChange={(event) => update({ harborId: event.target.value })}>
           <option value="">{t('Automatic (current dock or standalone Admiral)')}</option>
@@ -107,6 +111,7 @@ export default function UsageCaptureFields({ captain, canEdit, onSaved }: UsageC
         </select>
         <p className="text-dim">{t('Select the machine where this runtime is signed in. This choice is saved for scheduled capture while the captain is idle and does not change mission placement.')}</p>
         {hostError && <p className="usage-form-error" role="alert">{hostError}</p>}
+        </>}
       </div>
       {form.mode === 'Custom' && (
         <div className="usage-capture-custom">

@@ -187,6 +187,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/captains/delete/multiple", "Captain", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
 
             // RuntimeLoginRoutes: reads follow captain read, writes and host operations follow captain write.
+            Add("GET", "/api/v1/codex/models", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/runtime-logins", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/runtime-logins/enumerate", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/runtime-logins/summary", "RuntimeLogin", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Captains from './Captains';
-import { ApiError, createCaptain, listCaptains } from '../api/client';
+import { ApiError, createCaptain, listCaptains, listCodexModels } from '../api/client';
 import { translateTemplate } from '../i18n/runtime';
 import type { Captain, RuntimeLogin } from '../types/models';
 
@@ -18,10 +18,17 @@ vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
   listCaptains: vi.fn(),
   createCaptain: vi.fn(),
+  listCodexModels: vi.fn(async () => ({
+    models: [{ id: 'gpt-6.3-astra', displayName: 'GPT-6.3 Astra', efforts: ['medium', 'persistent'], defaultEffort: 'medium' }],
+  })),
   getUsageLatest: vi.fn(async () => page([])),
   enumerateModelEndpoints: vi.fn(async () => page([])),
-  listRuntimeLogins: vi.fn(async () => page(logins)),
-  listHarbors: vi.fn(async () => []),
+  listRuntimeLogins: vi.fn(async () => page([
+    ...logins,
+    { ...logins[0], runtime: 'Codex', id: 'local', accountEmail: 'local@example.com' },
+    { ...logins[0], runtime: 'Codex', id: 'remote', harborId: 'office', accountEmail: 'remote@example.com' },
+  ])),
+  listHarbors: vi.fn(async () => [{ id: 'office', name: 'Office', enabled: true, connectionStatus: 'Connected' }]),
 }));
 
 const localeValue = {
@@ -85,6 +92,67 @@ describe('Captains login column', () => {
 });
 
 describe('Captains create form login', () => {
+  it('filters the login and requests models on the selected host, including its default login', async () => {
+    renderPage();
+    await screen.findByText('claude-a');
+    fireEvent.click(screen.getByRole('button', { name: /\+ Captain/ }));
+    const dialog = screen.getByRole('heading', { name: 'Create Captain' }).closest('form')!;
+    const controls = within(dialog);
+    fireEvent.change(controls.getAllByRole('textbox')[0], { target: { value: 'codex-office' } });
+    fireEvent.change(controls.getByDisplayValue('Select runtime...'), { target: { value: 'Codex' } });
+    const host = controls.getByLabelText('Execution host');
+    const login = controls.getByLabelText('Login');
+    await within(login).findByText(/local@example.com/);
+    expect(within(login).queryByText(/remote@example.com/)).toBeNull();
+    fireEvent.change(host, { target: { value: 'office' } });
+    await controls.findByText('GPT-6.3 Astra');
+    expect(within(login).queryByText(/local@example.com/)).toBeNull();
+    expect(within(login).getByText(/remote@example.com/)).toBeInTheDocument();
+    expect(listCodexModels).toHaveBeenLastCalledWith('', 'office', expect.any(AbortSignal));
+    fireEvent.change(login, { target: { value: 'remote' } });
+    await controls.findByText('GPT-6.3 Astra');
+    expect(listCodexModels).toHaveBeenLastCalledWith('remote', 'office', expect.any(AbortSignal));
+    fireEvent.change(controls.getByLabelText('Model'), { target: { value: 'gpt-6.3-astra' } });
+    fireEvent.change(controls.getByLabelText('Reasoning effort'), { target: { value: 'Persistent' } });
+    fireEvent.change(host, { target: { value: '' } });
+    await controls.findByText('GPT-6.3 Astra');
+    expect(listCodexModels).toHaveBeenLastCalledWith('', '', expect.any(AbortSignal));
+    expect(login).toHaveValue('');
+    expect(controls.getByLabelText('Model')).toHaveValue('');
+    expect(controls.getByLabelText('Reasoning effort')).toHaveValue('');
+    expect(controls.getByText(/automatic routing/)).toBeInTheDocument();
+    fireEvent.change(host, { target: { value: 'office' } });
+    await controls.findByText('GPT-6.3 Astra');
+    fireEvent.submit(dialog);
+    await waitFor(() => expect(createCaptain).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(createCaptain).mock.calls[0][0]).toMatchObject({ usageCaptureHarborId: 'office' });
+    expect(vi.mocked(createCaptain).mock.calls[0][0]).not.toHaveProperty('loginId');
+  });
+
+  it('submits the selected Codex model and effort and removes them when switching runtimes', async () => {
+    renderPage();
+    await screen.findByText('claude-a');
+    fireEvent.click(screen.getByRole('button', { name: /\+ Captain/ }));
+    const dialog = screen.getByRole('heading', { name: 'Create Captain' }).closest('form')!;
+    const controls = within(dialog);
+    fireEvent.change(controls.getAllByRole('textbox')[0], { target: { value: 'codex-new' } });
+    const runtime = controls.getByDisplayValue('Select runtime...');
+    fireEvent.change(runtime, { target: { value: 'Codex' } });
+    await controls.findByText('GPT-6.3 Astra');
+    fireEvent.change(controls.getByLabelText('Model'), { target: { value: 'gpt-6.3-astra' } });
+    fireEvent.change(controls.getByLabelText('Reasoning effort'), { target: { value: 'Persistent' } });
+    fireEvent.change(runtime, { target: { value: 'ClaudeCode' } });
+    expect(controls.getByLabelText('Model')).toHaveValue('');
+    fireEvent.change(runtime, { target: { value: 'Codex' } });
+    await controls.findByText('GPT-6.3 Astra');
+    expect(controls.getByLabelText('Reasoning effort')).toHaveValue('');
+    fireEvent.change(controls.getByLabelText('Model'), { target: { value: 'gpt-6.3-astra' } });
+    fireEvent.change(controls.getByLabelText('Reasoning effort'), { target: { value: 'Persistent' } });
+    fireEvent.submit(dialog);
+    await waitFor(() => expect(createCaptain).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(createCaptain).mock.calls[0][0]).toMatchObject({ model: 'gpt-6.3-astra', reasoningEffort: 'Persistent' });
+  });
+
   it('sends the chosen login and shows a mismatch error at the field', async () => {
     vi.mocked(createCaptain).mockRejectedValueOnce(new ApiError('mismatch', 400, { code: 'RuntimeLoginMismatch', reason: 'The login is on another host.' }));
     renderPage();

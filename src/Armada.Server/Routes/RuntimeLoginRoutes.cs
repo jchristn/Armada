@@ -36,6 +36,7 @@ namespace Armada.Server.Routes
 
         private const string Tag = "Runtime Logins";
         private readonly RuntimeLoginAccessService _Logins;
+        private readonly HarborConnectionManager? _Connections;
         private readonly CaptainSelectionAccessService? _Selections;
         private readonly JsonSerializerOptions _JsonOptions;
 
@@ -50,8 +51,10 @@ namespace Armada.Server.Routes
         /// <param name="selections">Captain selection access for the preview route, or null (the preview answers 503).</param>
         /// <param name="jsonOptions">Request body serializer options.</param>
         /// <exception cref="ArgumentNullException">Thrown when a required argument is null.</exception>
-        public RuntimeLoginRoutes(RuntimeLoginAccessService logins, CaptainSelectionAccessService? selections, JsonSerializerOptions jsonOptions)
+        /// <param name="connections">Authenticated Harbor links.</param>
+        public RuntimeLoginRoutes(RuntimeLoginAccessService logins, CaptainSelectionAccessService? selections, JsonSerializerOptions jsonOptions, HarborConnectionManager? connections = null)
         {
+            _Connections = connections;
             _Logins = logins ?? throw new ArgumentNullException(nameof(logins));
             _Selections = selections;
             _JsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
@@ -73,6 +76,28 @@ namespace Armada.Server.Routes
             ArgumentNullException.ThrowIfNull(app);
             ArgumentNullException.ThrowIfNull(authenticate);
             ArgumentNullException.ThrowIfNull(authz);
+
+            app.Get("/api/v1/codex/models", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                string? loginId = QueryValueReader.Read(req.Query, "loginId");
+                RuntimeLogin? login = String.IsNullOrWhiteSpace(loginId) ? null :
+                    await _Logins.ReadAsync(ctx, loginId, req.Http.Token).ConfigureAwait(false);
+                string? requested = QueryValueReader.Read(req.Query, "harborId");
+                string? host = String.IsNullOrWhiteSpace(requested) ? null : requested.Trim();
+                await _Logins.EnsureHarborVisibleAsync(ctx, host, req.Http.Token).ConfigureAwait(false);
+                try
+                {
+                    return new { models = await CodexModelCatalog.ReadAsync(login, host, _Connections, req.Http.Token).ConfigureAwait(false) };
+                }
+                catch (Exception ex) when (ex is not ArgumentException)
+                {
+                    req.Http.Response.StatusCode = 503;
+                    return new ApiStatusErrorResponse(ApiStatusErrorCodeEnum.ServiceUnavailable, "Codex model discovery failed. Check the execution host, Harbor version and Codex login.");
+                }
+            }), api => api.WithTag(Tag).WithSummary("Visible models and reasoning efforts for a Codex login")
+                .WithParameter(OpenApiParameterMetadata.Query("harborId", "Execution host, omitted for local", false))
+                .WithParameter(OpenApiParameterMetadata.Query("loginId", "Optional Codex runtime login", false))
+                .WithSecurity("ApiKey"));
 
             app.Get("/api/v1/runtime-logins", req => HandleAsync(req, authenticate, authz, async ctx =>
             {

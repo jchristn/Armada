@@ -226,7 +226,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(loginEx), Data = loginEx.ToErrorDetail() };
                 }
-                CaptainModelValidationFailure? createValidationError = await _agentLifecycle.Models.ValidateCaptainModelDetailedAsync(captain).ConfigureAwait(false);
+                CaptainModelValidationFailure? createValidationError = await ValidateSelectionAsync(captain, req.Http.Token).ConfigureAwait(false);
                 if (createValidationError != null)
                 {
                     req.Http.Response.StatusCode = 400;
@@ -440,10 +440,10 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(loginEx), Data = loginEx.ToErrorDetail() };
                 }
                 bool usageConfigurationChanged = CaptainUsageCaptureValidator.ConfigurationChanged(existing, updated);
-                // Live model validation runs only when the merged update changes Model, Runtime, or ModelEndpointId.
+                // A Codex login or effort change can also invalidate a model selection.
                 CaptainModelValidationFailure? updateValidationError = null;
-                if (AgentLifecycleHandler.ModelBindingChanged(existing, updated))
-                    updateValidationError = await _agentLifecycle.Models.ValidateCaptainModelDetailedAsync(updated).ConfigureAwait(false);
+                if (AgentLifecycleHandler.ModelBindingChanged(existing, updated) || (updated.Runtime == AgentRuntimeEnum.Codex && (existing.LaunchHarborId != updated.LaunchHarborId || existing.ReasoningEffort != updated.ReasoningEffort || existing.LoginId != updated.LoginId)))
+                    updateValidationError = await ValidateSelectionAsync(updated, req.Http.Token).ConfigureAwait(false);
                 if (updateValidationError != null)
                 {
                     req.Http.Response.StatusCode = 400;
@@ -876,6 +876,33 @@ namespace Armada.Server.Routes
         private StageSpeedService Speeds()
         {
             return StageSpeeds ??= new StageSpeedService(_database, _settings);
+        }
+
+        // The login binding has already been checked for this tenant. Do not start a paid turn on save.
+        private async Task<CaptainModelValidationFailure?> ValidateSelectionAsync(Captain captain, CancellationToken token)
+        {
+            if (captain.Runtime != AgentRuntimeEnum.Codex)
+                return await _agentLifecycle.Models.ValidateCaptainModelDetailedAsync(captain, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(captain.Model)) return null;
+            try
+            {
+                RuntimeLogin? login = null;
+                if (!String.IsNullOrEmpty(captain.LoginId))
+                    login = await _database.RuntimeLogins.ReadAsync(captain.LoginId, token).ConfigureAwait(false)
+                        ?? throw new InvalidOperationException();
+                List<CodexModelOption> models = await CodexModelCatalog.ReadAsync(login, captain.LaunchHarborId, _agentLifecycle.HarborConnections, token).ConfigureAwait(false);
+                CodexModelOption? option = models.FirstOrDefault(m => m.Id == captain.Model);
+                string? effort = ReasoningEffortTranslator.ToCodexReasoningEffort(captain.ReasoningEffort);
+                if (option == null || (effort != null && !option.Efforts.Contains(effort)))
+                    return CaptainModelValidationFailure.Create(CaptainModelValidationFailureEnum.ModelRejected,
+                        "This model or reasoning effort is unavailable. Reopen the picker and choose again.");
+                return null;
+            }
+            catch (Exception) when (!token.IsCancellationRequested)
+            {
+                return CaptainModelValidationFailure.Create(CaptainModelValidationFailureEnum.RuntimeUnavailable,
+                    "Unable to read the selected host Codex model list. Check the CLI and login.");
+            }
         }
     }
 }

@@ -26,6 +26,7 @@ namespace Armada.Core.Harbor
             { HarborCapabilityFlags.EditLinePrefixGuard, "rejecting edits that carry line-number prefixes" },
             { HarborCapabilityFlags.ContextDiscovery, "discovering a local model's context window" },
             { HarborCapabilityFlags.ModelWarmup, "warming the model before the first turn" },
+            { HarborCapabilityFlags.CodexModels, "reading Codex models and reasoning levels" },
             { HarborCapabilityFlags.RuntimeLogins, "running captains as their own runtime logins" },
             { HarborCapabilityFlags.RuntimeLoginTerminal, "opening a sign-in terminal for a runtime login from the Admiral" }
         };

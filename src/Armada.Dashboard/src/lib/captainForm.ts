@@ -29,6 +29,8 @@ export type CaptainFormState = {
    * without the key leaves the login out of the payload and the stored binding unchanged.
    */
   loginId?: string;
+  /** Explicit Codex execution host. Empty selects the Admiral machine. */
+  codexHost?: string;
   /**
    * Stage time settings (1.7.0) for stages this captain runs. Optional like loginId: a form without the key leaves
    * them out of the payload and the stored values unchanged.
@@ -111,7 +113,10 @@ export function captainFormFromCaptain(c: Captain, options: { withEndpoint?: boo
     ...muxFormFromCaptain(c),
   };
   if (options.withEndpoint) form.modelEndpointId = c.modelEndpointId ?? '';
-  if (options.withLogin) form.loginId = c.loginId ?? '';
+  if (options.withLogin) {
+    form.loginId = c.loginId ?? '';
+    if (c.runtime === 'Codex') form.codexHost = c.usageCaptureHarborId ?? c.login?.harborId ?? c.launchHarborId ?? '';
+  }
   if (options.withStageTime) form.stageTime = stageTimeFormFrom(c);
   if (options.withPersonas) {
     form.allowedPersonas = c.allowedPersonas ?? '';
@@ -169,7 +174,9 @@ export function buildCaptainPayload(form: CaptainFormState): Record<string, unkn
   delete payload.muxApprovalPolicy;
   delete payload.cliPermissionPolicy;
   delete payload.stageTime;
+  delete payload.codexHost;
   if (form.stageTime) Object.assign(payload, stageTimePayload(form.stageTime));
+  if (form.codexHost !== undefined) payload.usageCaptureHarborId = form.codexHost || null;
   if ('loginId' in form) {
     // Update: an explicit null unbinds the captain (back to the host default login); a non-harness runtime has none.
     payload.loginId = isHarnessRuntime(form.runtime) && form.loginId ? form.loginId : null;

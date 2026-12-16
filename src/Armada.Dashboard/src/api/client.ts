@@ -1261,6 +1261,20 @@ export const deleteObjectiveRefinementSession = (sessionId: string) =>
   del<void>(`/api/v1/objective-refinement-sessions/${encodeURIComponent(sessionId)}`);
 
 // ==================== Captains ====================
+export interface CodexModel {
+  id: string;
+  displayName: string;
+  efforts: string[];
+  defaultEffort: string;
+}
+
+export function listCodexModels(loginId: string, harborId: string, signal?: AbortSignal) {
+  const query = new URLSearchParams();
+  if (harborId) query.set('harborId', harborId);
+  if (loginId) query.set('loginId', loginId);
+  return get<{ models: CodexModel[] }>('/api/v1/codex/models' + (query.size ? '?' + query.toString() : ''), { signal });
+}
+
 export const listCaptains = (params?: { pageNumber?: number; pageSize?: number; filters?: Record<string, string> }) =>
   get<EnumerationResult<Captain>>(`/api/v1/captains${buildQuery(params)}`);
 export const getCaptain = (id: string) => get<Captain>(`/api/v1/captains/${id}`);

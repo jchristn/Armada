@@ -163,6 +163,25 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("hbr_b", decision.HarborId);
             }));
 
+            cases.Add(Case("required_host_pins_without_dock", "An explicit execution host wins even when another host is preferred", TestTags.Positive, () =>
+            {
+                HarborRouter router = new HarborRouter();
+                List<Harbor> harbors = new List<Harbor> { Cap("hbr_a", "same", 1, "codex"), Cap("hbr_b", "same", 1, "codex") };
+                HarborRoutingRequest request = new HarborRoutingRequest { RequiredHarborId = "hbr_b", PreferredHarborId = "hbr_a", RequestedRuntime = "codex" };
+                AssertEqual("hbr_b", router.Select(harbors, All, Zero, request).HarborId);
+            }));
+
+            cases.Add(Case("required_host_unavailable", "An explicit execution host never silently falls back", TestTags.Negative, () =>
+            {
+                HarborRouter router = new HarborRouter();
+                List<Harbor> harbors = new List<Harbor> { Cap("hbr_a", "A", 1, "codex"), Cap("hbr_b", "B", 1, "codex") };
+                HarborRoutingRequest request = new HarborRoutingRequest { RequiredHarborId = "hbr_b", RequestedRuntime = "codex" };
+                AssertFalse(router.Select(harbors, id => id == "hbr_a", Zero, request).Success, "Selected host is offline");
+                AssertFalse(router.Select(harbors, All, id => id == "hbr_b" ? 1 : 0, request).Success, "Selected host is busy");
+                request.ExistingHarborId = "hbr_a";
+                AssertFalse(router.Select(harbors, All, Zero, request).Success, "The existing dock belongs to another host");
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Services.HarborRouter",
                 displayName: "Harbor Router",

@@ -67,6 +67,9 @@ namespace Armada.Core.Harbor
         /// </summary>
         public const string RuntimeLogins = "runtime-logins";
 
+        /// <summary>Can read Codex model lists and apply extended reasoning levels.</summary>
+        public const string CodexModels = "codex-models-v1";
+
         /// <summary>
         /// Opens a terminal on the Harbor's desktop running a login's sign-in command (1.6.0): accepts the
         /// <c>runtimeLoginOpenTerminal</c> message. Advertised only by a Harbor that has a desktop session and a terminal
@@ -82,7 +85,7 @@ namespace Armada.Core.Harbor
         {
             InferenceStreaming, SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, MalformedCallRetry,
             RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup,
-            RuntimeLogins, RuntimeLoginTerminal
+            CodexModels, RuntimeLogins, RuntimeLoginTerminal
         };
 
         /// <summary>
@@ -92,7 +95,7 @@ namespace Armada.Core.Harbor
         public static IReadOnlyList<string> Advertised { get; } = new List<string>
         {
             SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, RepetitionGuard, ToolLimitsScaled, EditEncodingPreserve,
-            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins
+            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, CodexModels, RuntimeLogins
         };
 
         #endregion

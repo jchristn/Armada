@@ -96,6 +96,20 @@ namespace Armada.Server
 
             HarborConnectionManager? harbors = _Handler.HarborConnections;
             string? branchHarborId = request.BranchHarborId;
+            string? selectedHost = captain.Runtime == AgentRuntimeEnum.Codex ? captain.LaunchHarborId : null;
+            if (CaptainLaunchRouter.UsesLocalCodex(captain))
+            {
+                if (_Handler.Settings.RequireHarborForLaunch || branchHarborId != null ||
+                    !String.IsNullOrWhiteSpace(request.RequestedHarborId) ||
+                    (request.RequiredCredentialHostId != null && !request.CredentialHostIsAdmiral))
+                    return DockPlacement.WaitFor("This Codex configuration is local but the mission requires a Harbor.");
+                return DockPlacement.OnAdmiral("Codex model selected on this Admiral");
+            }
+            if (selectedHost != null && (request.BranchOnAdmiral ||
+                (request.RequiredCredentialHostId != null && (request.CredentialHostIsAdmiral || selectedHost != request.RequiredCredentialHostId)) ||
+                (branchHarborId != null && branchHarborId != selectedHost) ||
+                (!String.IsNullOrWhiteSpace(request.RequestedHarborId) && request.RequestedHarborId.Trim() != selectedHost)))
+                return DockPlacement.WaitFor("The selected Codex Harbor conflicts with the branch, credentials or requested host.");
             if (request.RequiredCredentialHostId != null)
             {
                 if (request.CredentialHostIsAdmiral)
@@ -119,6 +133,7 @@ namespace Armada.Server
             }
             if (harbors == null || !harbors.HasConnectedHarbor())
             {
+                if (selectedHost != null) return DockPlacement.WaitFor("The selected Codex Harbor is offline.");
                 if (request.RequiredCredentialHostId != null)
                     return DockPlacement.WaitFor("the credential Harbor that supplied captured usage is not connected");
                 if (branchHarborId != null)
@@ -209,6 +224,8 @@ namespace Armada.Server
             if (branchHarborId != null)
                 return DockPlacement.WaitFor("its branch " + request.BranchName + " is in the repository on Harbor " + harbors.Describe(branchHarborId) + ", which cannot take it now (" + why + ")");
 
+            if (selectedHost != null)
+                return DockPlacement.WaitFor("Waiting for the selected Codex Harbor " + selectedHost + ": " + why);
             if (olderHarborId != null && refusals.Count == 1)
                 return DockPlacement.OnAdmiral(why + "; the dock is created on the Admiral host");
 
@@ -281,6 +298,9 @@ namespace Armada.Server
             CaptainLaunchRouter router = new CaptainLaunchRouter(_Handler.Settings, _Handler.RuntimeFactory, _Handler.HarborConnections, _Handler.EndpointResolver, _Handler.Logging);
             CaptainLaunchDecision decision = await router.DecideAsync(context).ConfigureAwait(false);
             bool harborDock = DockHostResolver.IsHarborDock(dock);
+            if (captain.Runtime == AgentRuntimeEnum.Codex && captain.LaunchHarborId != null &&
+                (!harborDock || decision.HarborId != captain.LaunchHarborId))
+                throw new HarborLaunchUnavailableException(captain.LaunchHarborId, true, "The selected Codex Harbor must own the dock and be available.");
             if (harborDock && (decision.HarborId == null || _Handler.HarborConnections == null))
             {
                 // The dock exists only on its Harbor: the captain can run nowhere else. The mission returns to Pending.

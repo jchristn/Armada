@@ -10,6 +10,7 @@ export interface RuntimeLoginOptions {
   loading: boolean;
   /** True when the logins could not be read (older server or no access); pickers then offer only the host default. */
   failed: boolean;
+  harborsFailed?: boolean;
   reload: () => Promise<void>;
 }
 
@@ -17,6 +18,7 @@ export function useRuntimeLoginOptions(enabled = true): RuntimeLoginOptions {
   const [logins, setLogins] = useState<RuntimeLogin[]>([]);
   const [harbors, setHarbors] = useState<Harbor[]>([]);
   const [loading, setLoading] = useState(enabled);
+  const [harborsFailed, setHarborsFailed] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const reload = useCallback(async () => {
@@ -31,8 +33,9 @@ export function useRuntimeLoginOptions(enabled = true): RuntimeLoginOptions {
     }
     try {
       setHarbors((await listHarbors()) ?? []);
+      setHarborsFailed(false);
     } catch {
-      setHarbors([]);
+      setHarborsFailed(true);
     }
     setLoading(false);
   }, []);
@@ -41,5 +44,5 @@ export function useRuntimeLoginOptions(enabled = true): RuntimeLoginOptions {
     if (enabled) void reload();
   }, [enabled, reload]);
 
-  return { logins, harbors, loading, failed, reload };
+  return { logins, harbors, loading, failed, harborsFailed, reload };
 }
