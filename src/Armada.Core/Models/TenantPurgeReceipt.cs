@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// What a tenant purge removed (1.8.0), returned by DELETE /api/v1/tenants/{id}?purge=true. It holds counts only,
@@ -22,6 +23,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Rows deleted per table, including those the entity cascade removed.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One entry per table with a tenant_id column (about 60)")]
         public List<TenantPurgeTableCount> Tables { get; set; } = new List<TenantPurgeTableCount>();
 
         /// <summary>

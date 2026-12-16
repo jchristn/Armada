@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// The manifest.json of a tenant export archive (1.8.0).
@@ -21,6 +22,7 @@ namespace Armada.Core.Models
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 
         /// <summary>Files in the archive with their record counts.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One entry per exported entity type (about 12)")]
         public List<TenantExportManifestFile> Files { get; set; } = new List<TenantExportManifestFile>();
     }
 }
