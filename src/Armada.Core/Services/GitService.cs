@@ -253,7 +253,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(localPath)) throw new ArgumentNullException(nameof(localPath));
 
             _Logging.Debug(_Header + "cloning bare: " + repoUrl + " -> " + localPath);
-            await Processes.RunGitAsync(null, "clone", "--bare", repoUrl, localPath).ConfigureAwait(false);
+            await Processes.RunGitAsync(null, "clone", "--bare", "--", repoUrl, localPath).ConfigureAwait(false);
 
             // Keep fetches on remote-tracking refs so active mission branches checked out
             // in worktrees are not overwritten by background refreshes.

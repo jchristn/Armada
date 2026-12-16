@@ -186,6 +186,28 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// An HTTP client for the endpoint over a given transport (for example a hosted Admiral's
+        /// <see cref="OutboundUrlGuard.Handler"/>), created for every authentication type so every request goes through
+        /// that transport. The provider client still applies its own default credential. A null transport is
+        /// <see cref="CreateHttpClient(ModelEndpoint, Action{UsageHeaderObservation})"/>.
+        /// </summary>
+        /// <param name="endpoint">Endpoint.</param>
+        /// <param name="usageSink">Receives each response's allowlisted rate-limit headers, or null for no capture.</param>
+        /// <param name="transport">Innermost handler, or null for the shared default.</param>
+        /// <returns>Client; null only when the transport is null and no Armada handler is needed.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="endpoint"/> is null.</exception>
+        public static HttpClient? CreateHttpClient(ModelEndpoint endpoint, Action<UsageHeaderObservation>? usageSink, HttpMessageHandler? transport)
+        {
+            if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
+            if (transport == null) return CreateHttpClient(endpoint, usageSink);
+            HttpMessageHandler inner = endpoint.AuthType == ModelEndpointAuthTypeEnum.ProviderDefault && endpoint.Headers.Count == 0
+                ? transport
+                : new ModelEndpointAuthHandler(endpoint, transport);
+            if (usageSink != null) inner = new UsageRateLimitHandler(usageSink, inner);
+            return new HttpClient(inner, false);
+        }
+
+        /// <summary>
         /// A stable description of the authentication settings, for grouping endpoints that share a credential.
         /// </summary>
         /// <param name="endpoint">Endpoint.</param>

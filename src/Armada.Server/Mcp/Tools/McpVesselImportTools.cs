@@ -159,6 +159,10 @@ namespace Armada.Server.Mcp.Tools
                     {
                         return (object)McpToolError.FromException(ex, VesselImportCodes.BatchNotFound);
                     }
+                    catch (HostedModeRefusedException ex)
+                    {
+                        return (object)McpToolError.FromException(ex);
+                    }
                     catch (InvalidOperationException ex)
                     {
                         return (object)McpToolError.FromException(ex, VesselImportCodes.BatchBusy);
@@ -216,6 +220,10 @@ namespace Armada.Server.Mcp.Tools
                     catch (KeyNotFoundException ex)
                     {
                         return (object)McpToolError.FromException(ex, VesselImportCodes.BatchNotFound);
+                    }
+                    catch (HostedModeRefusedException ex)
+                    {
+                        return (object)McpToolError.FromException(ex);
                     }
                     catch (InvalidOperationException ex)
                     {
@@ -290,6 +298,10 @@ namespace Armada.Server.Mcp.Tools
                     catch (KeyNotFoundException ex)
                     {
                         return (object)McpToolError.FromException(ex, VesselImportCodes.BatchNotFound);
+                    }
+                    catch (HostedModeRefusedException ex)
+                    {
+                        return (object)McpToolError.FromException(ex);
                     }
                     catch (InvalidOperationException ex)
                     {

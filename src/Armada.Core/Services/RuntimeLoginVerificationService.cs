@@ -193,6 +193,12 @@ namespace Armada.Core.Services
                     {
                         continue;
                     }
+                    catch (HostedModeRefusedException)
+                    {
+                        // A login of the Admiral's own host on a hosted Admiral (1.8.0) is never checked there.
+                        _Logging.Debug(_Header + "skipped runtime login " + login.Id + ": it is on the Admiral's host and this Admiral is hosted");
+                        continue;
+                    }
                     catch (Exception ex) when (!(ex is OperationCanceledException))
                     {
                         _Logging.Warn(_Header + "could not verify runtime login " + login.Id + ": " + ex.GetType().Name + ": " + ex.Message);
@@ -236,6 +242,10 @@ namespace Armada.Core.Services
                 after = await _Operations.VerifyAsync(null, loginId, token).ConfigureAwait(false);
             }
             catch (KeyNotFoundException)
+            {
+                return null;
+            }
+            catch (HostedModeRefusedException)
             {
                 return null;
             }

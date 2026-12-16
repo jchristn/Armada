@@ -17,7 +17,9 @@ namespace Armada.Server.Routes
     /// A <see cref="DuplicateEntityException"/> (or a provider unique-constraint violation, translated so its text is
     /// never returned) is always 409 with a <see cref="DuplicateEntityErrorDetail"/> in Data. A
     /// <see cref="VesselCheckoutUnavailableException"/> (the vessel has no checkout on the Admiral host or any connected
-    /// Harbor) is always 409 with a <see cref="VesselCheckoutErrorDetail"/> in Data.
+    /// Harbor) is always 409 with a <see cref="VesselCheckoutErrorDetail"/> in Data. A
+    /// <see cref="HostedModeRefusedException"/> (a hosted Admiral refusing work on its own host) is always 409 with a
+    /// <see cref="HostedModeErrorDetail"/> (Code HostedModeRefused) in Data.
     /// </summary>
     public static class RouteErrorMapper
     {
@@ -51,6 +53,7 @@ namespace Armada.Server.Routes
             if (ex == null) throw new ArgumentNullException(nameof(ex));
             if (UniqueConstraintViolation.Translate(ex) != null) return 409;
             if (ex is VesselCheckoutUnavailableException) return 409;
+            if (ex is HostedModeRefusedException) return 409;
             if (ex is KeyNotFoundException) return 404;
             if (ex is ArgumentException) return 400;
             if (ex is UnauthorizedAccessException) return 403;
@@ -95,6 +98,11 @@ namespace Armada.Server.Routes
             {
                 req.Http.Response.StatusCode = 409;
                 return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = tenantLimit.Message, Data = TenantLimitErrorDetail.FromException(tenantLimit) };
+            }
+            if (ex is HostedModeRefusedException hosted)
+            {
+                req.Http.Response.StatusCode = 409;
+                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = hosted.Message, Data = HostedModeErrorDetail.FromException(hosted) };
             }
             int statusCode = StatusCodeFor(ex, invalidOperationStatusCode);
             req.Http.Response.StatusCode = statusCode;
@@ -239,6 +247,13 @@ namespace Armada.Server.Routes
                 // A tenant over one of its entitlements (1.8.0) is a typed 409, never a 500.
                 WebserverException conflict = new WebserverException(ApiResultEnum.Conflict, tenantLimit.Message, tenantLimit);
                 conflict.Data = TenantLimitErrorDetail.FromException(tenantLimit);
+                throw conflict;
+            }
+            catch (HostedModeRefusedException hosted)
+            {
+                // Work a hosted Admiral (1.8.0) will not run on its own host is a typed 409, never a 500.
+                WebserverException conflict = new WebserverException(ApiResultEnum.Conflict, hosted.Message, hosted);
+                conflict.Data = HostedModeErrorDetail.FromException(hosted);
                 throw conflict;
             }
             catch (CollectionLimitExceededException limit)

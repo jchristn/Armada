@@ -146,7 +146,8 @@ namespace Armada.Core.Models
         /// <see cref="Code"/> <see cref="DuplicateEntityException.ErrorCode"/> unless a code is given. A
         /// <see cref="VesselCheckoutUnavailableException"/> is Unavailable with <see cref="Code"/>
         /// "VesselCheckoutUnavailable.&lt;reason&gt;" (for example VesselCheckoutUnavailable.NoHarborCheckout) and the message
-        /// that says what to set.
+        /// that says what to set. A <see cref="HostedModeRefusedException"/> is Conflict with Code HostedModeRefused, and an
+        /// <see cref="OutboundUrlRefusedException"/> InvalidArgument with Code OutboundUrlRefused.
         /// </summary>
         /// <param name="ex">Exception.</param>
         /// <param name="code">Feature-specific detail code, or null.</param>
@@ -161,6 +162,10 @@ namespace Armada.Core.Models
                 return new McpToolError(McpToolErrorCodeEnum.Unavailable, checkout.Message, code ?? (VesselCheckoutUnavailableException.ErrorCode + "." + checkout.Code));
             if (ex is CollectionLimitExceededException limit)
                 return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, limit.Message, code ?? CollectionLimitExceededException.ErrorCode);
+            if (ex is HostedModeRefusedException hosted)
+                return new McpToolError(McpToolErrorCodeEnum.Conflict, hosted.Message, code ?? HostedModeRefusedException.ErrorCode);
+            if (ex is OutboundUrlRefusedException outbound)
+                return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, outbound.Message, code ?? OutboundUrlRefusedException.ErrorCode);
             McpToolErrorCodeEnum category = McpToolErrorCodeEnum.Failed;
             if (ex is KeyNotFoundException) category = McpToolErrorCodeEnum.NotFound;
             else if (ex is ArgumentException) category = McpToolErrorCodeEnum.InvalidArgument;

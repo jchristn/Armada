@@ -633,7 +633,8 @@ namespace Armada.Core.Services
 
         private IHostCommandExecutor? ExecutorFor(UsageCaptureGroup group)
         {
-            if (String.IsNullOrWhiteSpace(group.HarborId)) return _LocalExecutor;
+            // A hosted Admiral (1.8.0) never runs a usage probe on its own host: only a Harbor captures usage.
+            if (String.IsNullOrWhiteSpace(group.HarborId)) return _Settings.HostedMode ? null : _LocalExecutor;
             if (_Harbors == null) return null;
             return new RemoteHostCommandExecutor(_Harbors, group.HarborId);
         }

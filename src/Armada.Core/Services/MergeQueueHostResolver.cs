@@ -98,6 +98,7 @@ namespace Armada.Core.Services
         /// the vessel cannot be found. Callers check <see cref="IsWaitingOnHarbor"/> first.
         /// </summary>
         /// <exception cref="InvalidOperationException">Thrown when the Admiral has no clone of the vessel.</exception>
+        /// <exception cref="HostedModeRefusedException">Thrown on a hosted Admiral when the branch is not in a Harbor dock.</exception>
         internal async Task<MergeQueueHost?> ResolveHostAsync(MergeEntry entry, Dock? dock, CancellationToken token)
         {
             if (dock != null && _Queue.DockHosts != null && DockHostResolver.IsHarborDock(dock))
@@ -114,6 +115,11 @@ namespace Armada.Core.Services
                 bool windows = FleetActionShellCommandBuilder.IsWindowsPlatform(harbor?.OsPlatform);
                 return new MergeQueueHost(dock.RepositoryPath!, integrationRoot, harborId, dockHost.Commands, windows);
             }
+
+            // A hosted Admiral (1.8.0) never tests or merges a branch on its own host: only an entry whose branch was made
+            // in a Harbor dock is processed, on that Harbor.
+            if (_Queue.Settings.HostedMode)
+                throw new HostedModeRefusedException("The merge queue", "Only a branch made by a mission on a Harbor can be merged through the queue; land it from that Harbor.");
 
             string? repoPath = await GetRepoPathAsync(entry, token).ConfigureAwait(false);
             if (repoPath == null) return null;

@@ -47,13 +47,30 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The context length, or null when the model is not loaded or the server does not report it.</returns>
         /// <exception cref="ArgumentNullException">Thrown when endpoint is null.</exception>
-        public static async Task<int?> ReadOllamaAsync(ModelEndpoint endpoint, string? model, CancellationToken token = default)
+        public static Task<int?> ReadOllamaAsync(ModelEndpoint endpoint, string? model, CancellationToken token = default)
+        {
+            return ReadOllamaAsync(endpoint, model, null, token);
+        }
+
+        /// <summary>
+        /// <see cref="ReadOllamaAsync(ModelEndpoint, string?, CancellationToken)"/> through an outbound URL guard: on a
+        /// hosted Admiral (1.8.0) a base URL the guard refuses is not called (null), and the request goes through the
+        /// guard's transport.
+        /// </summary>
+        /// <param name="endpoint">Ollama endpoint.</param>
+        /// <param name="model">Model.</param>
+        /// <param name="guard">Outbound URL guard, or null for none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The context length, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when endpoint is null.</exception>
+        public static async Task<int?> ReadOllamaAsync(ModelEndpoint endpoint, string? model, OutboundUrlGuard? guard, CancellationToken token = default)
         {
             if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
             string? root = OllamaRoot(endpoint.BaseUrl);
             if (root == null) return null;
+            if (guard != null && await guard.CheckAsync(root, token).ConfigureAwait(false) != null) return null;
 
-            HttpClient? configured = ModelEndpointAuth.CreateHttpClient(endpoint);
+            HttpClient? configured = ModelEndpointAuth.CreateHttpClient(endpoint, null, guard?.TransportOrNull());
             using (HttpClient http = configured ?? new HttpClient())
             using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, root + "/api/ps"))
             {

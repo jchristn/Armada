@@ -113,6 +113,7 @@ namespace Armada.Core.Services
         public async Task<VesselDiscoveryResult> DiscoverAsync(string tenantId, VesselDiscoveryRequest request, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            EnsureNotHosted();
             List<string> inputs = ValidateAndNormalize(request);
 
             int maxDepth = request.MaxDepth ?? _Settings.Import.MaxDepth;
@@ -213,12 +214,14 @@ namespace Armada.Core.Services
         /// <inheritdoc />
         public void ValidateRequest(VesselDiscoveryRequest request)
         {
+            EnsureNotHosted();
             ValidateAndNormalize(request);
         }
 
         /// <inheritdoc />
         public Task<VesselBrowseResult> BrowseAsync(string? path, EnumerationQuery? page = null, CancellationToken token = default)
         {
+            EnsureNotHosted();
             if (page == null) page = new EnumerationQuery();
             List<string> allowedRoots = GetAllowedRoots();
             HashSet<string> excluded = new HashSet<string>(_Settings.Import.ExcludedDirectoryNames, StringComparer.OrdinalIgnoreCase);
@@ -313,6 +316,12 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // A hosted Admiral (1.8.0) never browses or scans its own disk for a tenant.
+        private void EnsureNotHosted()
+        {
+            new HostedModePolicy(_Settings).EnsureAdmiralHostAllowed("Importing vessels from folders", "Add each vessel with its repository URL, and map it in Harbor > Settings > Repositories.");
+        }
 
         private List<string> ValidateAndNormalize(VesselDiscoveryRequest request)
         {

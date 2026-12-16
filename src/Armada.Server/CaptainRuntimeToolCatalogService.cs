@@ -17,6 +17,15 @@ namespace Armada.Server
     /// </summary>
     internal sealed class CaptainRuntimeToolCatalogService
     {
+        #region Public-Members
+
+        /// <summary>
+        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) no runtime tool inventory is read or probed.
+        /// </summary>
+        public HostedModePolicy? Policy { get; set; } = null;
+
+        #endregion
+
         #region Private-Members
 
         private readonly LoggingModule _Logging;
@@ -72,6 +81,18 @@ namespace Armada.Server
         {
             if (captain == null) throw new ArgumentNullException(nameof(captain));
             if (database == null) throw new ArgumentNullException(nameof(database));
+
+            // A hosted Admiral (1.8.0) never reads runtime configuration, starts MCP servers or calls their URLs on its
+            // own host for a captain, and does not probe them on a Harbor either (the probe connects from the Admiral).
+            if (Policy != null && Policy.IsHosted && captain.Runtime != AgentRuntimeEnum.ApiEndpoint && captain.Runtime != AgentRuntimeEnum.Custom)
+            {
+                return new RuntimeToolCatalogSnapshot
+                {
+                    AvailabilityVerified = false,
+                    AvailabilitySource = "hosted-admiral",
+                    Summary = "This Admiral is hosted: it does not inspect runtime tool configuration or MCP servers for captains. The captain's tools are the ones configured on the Harbor that runs it."
+                };
+            }
 
             string? contextDirectory = await ResolveContextDirectoryAsync(captain, database).ConfigureAwait(false);
 

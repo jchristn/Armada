@@ -820,6 +820,11 @@ namespace Armada.Server
                 workingDir = missionDock.CheckoutPath ?? missionDock.RepositoryPath;
                 pullDir = missionDock.CheckoutPath;
             }
+            else if (_Settings.HostedMode)
+            {
+                // A hosted Admiral (1.8.0) never runs gh or git on its own host; only a Harbor dock's PR is checked.
+                return false;
+            }
 
             if (String.IsNullOrEmpty(workingDir)) return false;
 

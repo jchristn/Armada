@@ -194,6 +194,7 @@ namespace Armada.Server
             ScopeOf(caller);
             if (request.ApiKey != null && _Logins.ApiKeyWriter == null) throw new RuntimeLoginOperationsUnavailableException("API key write");
             RuntimeLogin login = request.ToLogin(caller.TenantId, caller.UserId);
+            RequireHarborWhenHosted(login.HarborId);
             await EnsureHarborVisibleAsync(caller, login.HarborId, token).ConfigureAwait(false);
             RuntimeLogin created = await _Logins.CreateAsync(login, token).ConfigureAwait(false);
             await PublishTelemetryAsync(token).ConfigureAwait(false);
@@ -220,6 +221,7 @@ namespace Armada.Server
             if (request.ApiKey != null && _Logins.ApiKeyWriter == null) throw new RuntimeLoginOperationsUnavailableException("API key write");
             RuntimeLogin existing = await RequireAsync(caller, id, token).ConfigureAwait(false);
             request.ApplyTo(existing);
+            RequireHarborWhenHosted(existing.HarborId);
             await EnsureHarborVisibleAsync(caller, existing.HarborId, token).ConfigureAwait(false);
             RuntimeLogin updated = await _Logins.UpdateAsync(ScopeOf(caller), existing, token).ConfigureAwait(false);
             await PublishTelemetryAsync(token).ConfigureAwait(false);
@@ -243,6 +245,7 @@ namespace Armada.Server
             if (String.IsNullOrWhiteSpace(apiKey)) throw new ArgumentException("apiKey is required.", nameof(apiKey));
             if (_Logins.ApiKeyWriter == null) throw new RuntimeLoginOperationsUnavailableException("API key write");
             RuntimeLogin existing = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            RequireHarborWhenHosted(existing.HarborId);
             if (existing.Mode != RuntimeLoginModeEnum.ApiKey)
                 throw new ArgumentException("Runtime login " + existing.Id + " uses mode " + existing.Mode + "; set Mode to ApiKey before storing a key.", nameof(apiKey));
             existing.ApiKeyInput = apiKey;
@@ -417,6 +420,7 @@ namespace Armada.Server
         public async Task<RuntimeLogin> VerifyAsync(AuthContext caller, string id, CancellationToken token = default)
         {
             RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            RequireHarborWhenHosted(login.HarborId);
             IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("verify");
             RuntimeLogin verified;
             try
@@ -445,6 +449,7 @@ namespace Armada.Server
         public async Task<RuntimeLoginSignIn> GetSignInAsync(AuthContext caller, string id, CancellationToken token = default)
         {
             RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            RequireHarborWhenHosted(login.HarborId);
             IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("sign-in");
             return await operations.GetSignInAsync(ScopeOf(caller), login.Id, token).ConfigureAwait(false);
         }
@@ -463,6 +468,7 @@ namespace Armada.Server
         public async Task<RuntimeLoginTerminalResult> OpenTerminalAsync(AuthContext caller, string id, CancellationToken token = default)
         {
             RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            RequireHarborWhenHosted(login.HarborId);
             IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("open a sign-in terminal");
             return await operations.OpenTerminalAsync(ScopeOf(caller), login.Id, token).ConfigureAwait(false);
         }
@@ -480,6 +486,7 @@ namespace Armada.Server
         {
             string? tenant = ScopeOf(caller);
             string? harbor = String.IsNullOrWhiteSpace(harborId) ? null : harborId.Trim();
+            RequireHarborWhenHosted(harbor);
             await EnsureHarborVisibleAsync(caller, harbor, token).ConfigureAwait(false);
             IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("discover");
             List<RuntimeLoginCandidate> candidates = await operations.DiscoverAsync(tenant, harbor, token).ConfigureAwait(false) ?? new List<RuntimeLoginCandidate>();
@@ -503,6 +510,7 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(request);
             ScopeOf(caller);
             if (String.IsNullOrWhiteSpace(request.Name)) throw new ArgumentException("Name is required.", nameof(request));
+            RequireHarborWhenHosted(String.IsNullOrWhiteSpace(request.HarborId) ? null : request.HarborId);
             await EnsureHarborVisibleAsync(caller, request.HarborId, token).ConfigureAwait(false);
             IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("adopt");
             // Adopted logins belong to the caller's own tenant, also for a global administrator.
@@ -527,6 +535,7 @@ namespace Armada.Server
         {
             ArgumentNullException.ThrowIfNull(request);
             RuntimeLogin login = await RequireAsync(caller, id, token).ConfigureAwait(false);
+            RequireHarborWhenHosted(login.HarborId);
             IRuntimeLoginOperations operations = Operations ?? throw new RuntimeLoginOperationsUnavailableException("import");
             RuntimeLogin imported = await operations.ImportAsync(ScopeOf(caller), login.Id, request, token).ConfigureAwait(false);
             await PublishTelemetryAsync(token).ConfigureAwait(false);
@@ -622,6 +631,13 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        // A hosted Admiral (1.8.0) keeps no runtime logins on its own host: every login names the Harbor it belongs to.
+        private void RequireHarborWhenHosted(string? harborId)
+        {
+            if (!String.IsNullOrWhiteSpace(harborId)) return;
+            new HostedModePolicy(_Settings).EnsureAdmiralHostAllowed("A runtime login on the Admiral's host", "Choose the Harbor the login belongs to (HarborId).");
+        }
 
         private async Task<RuntimeLogin> RequireAsync(AuthContext caller, string id, CancellationToken token)
         {

@@ -20,6 +20,13 @@ namespace Armada.Core.Services
         /// </summary>
         public Action<Deployment>? OnDeploymentChanged { get; set; }
 
+        /// <summary>
+        /// The outbound URL guard, or null. On a hosted Admiral (1.8.0) health checks and verification requests are sent
+        /// only to addresses the guard allows (never loopback, private, link-local or other internal addresses), through
+        /// its transport; a refused URL is recorded as a failed check run.
+        /// </summary>
+        public OutboundUrlGuard? OutboundGuard { get; set; } = null;
+
         private readonly string _Header = "[DeploymentService] ";
         private readonly DatabaseDriver _Database;
         private readonly WorkflowProfileService _WorkflowProfiles;
@@ -617,11 +624,12 @@ namespace Armada.Core.Services
             string url = BuildAbsoluteUrl(baseUrl, healthEndpoint);
             DateTime startedUtc = DateTime.UtcNow;
 
-            using HttpClient client = new HttpClient();
+            using HttpClient client = OutboundGuard != null ? OutboundGuard.CreateHttpClient() : new HttpClient();
             HttpResponseMessage response;
             string body;
             try
             {
+                if (OutboundGuard != null) await OutboundGuard.EnsureAllowedAsync(url, "healthEndpoint", token).ConfigureAwait(false);
                 response = await client.GetAsync(url, token).ConfigureAwait(false);
                 body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
             }
@@ -826,7 +834,7 @@ namespace Armada.Core.Services
                 }, token).ConfigureAwait(false);
             }
 
-            using HttpClient client = new HttpClient();
+            using HttpClient client = OutboundGuard != null ? OutboundGuard.CreateHttpClient() : new HttpClient();
             using HttpRequestMessage request = new HttpRequestMessage(new HttpMethod(method), url);
             Dictionary<string, string> requestHeaders = definition.Headers ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, string> header in requestHeaders)
@@ -852,6 +860,7 @@ namespace Armada.Core.Services
             string responseBody;
             try
             {
+                if (OutboundGuard != null) await OutboundGuard.EnsureAllowedAsync(url, "path", token).ConfigureAwait(false);
                 response = await client.SendAsync(request, token).ConfigureAwait(false);
                 responseBody = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
             }

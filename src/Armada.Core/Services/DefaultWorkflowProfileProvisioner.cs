@@ -34,6 +34,16 @@ namespace Armada.Core.Services
 
         #endregion
 
+        #region Public-Members
+
+        /// <summary>
+        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) no layout is read: the Admiral neither reads a
+        /// vessel's paths on its own host nor clones its repository URL there, and the vessel keeps a generic profile.
+        /// </summary>
+        public HostedModePolicy? Policy { get; set; } = null;
+
+        #endregion
+
         #region Constructors-and-Factories
 
         /// <summary>
@@ -141,6 +151,9 @@ namespace Armada.Core.Services
         {
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
 
+            // A hosted Admiral (1.8.0) never reads a tenant's paths on its own host and never clones a tenant's URL there.
+            if (Policy != null && Policy.IsHosted) return null;
+
             if (!String.IsNullOrWhiteSpace(vessel.WorkingDirectory) && Directory.Exists(vessel.WorkingDirectory))
             {
                 List<string> files = ListWorkingDirectory(vessel.WorkingDirectory!);
@@ -161,7 +174,7 @@ namespace Armada.Core.Services
                     HostCommandResult clone = await _Commands.RunAsync(new HostCommandRequest
                     {
                         Executable = "git",
-                        Arguments = new List<string> { "clone", "--depth", "1", "--filter=blob:none", "--no-checkout", "--quiet", vessel.RepoUrl!, temp },
+                        Arguments = new List<string> { "clone", "--depth", "1", "--filter=blob:none", "--no-checkout", "--quiet", "--", vessel.RepoUrl!, temp },
                         WorkingDirectory = String.Empty,
                         TimeoutMs = _CloneTimeoutMs
                     }, token).ConfigureAwait(false);

@@ -348,7 +348,7 @@ namespace Armada.Core.Services
             _VoyageCreation = new VoyageCreationService(_Logging, _Database, _Settings, _Missions, _Playbooks);
             _Escalation = escalation;
             // DockHosts is assigned after construction, so the provenance probe resolves the host on each probe.
-            _StageOutcomes = new StageOutcomeService(_Database, _Logging, new StageProvenanceProbe(_Logging, ProvenanceCommandsFor), () => (_Missions as MissionService)?.DockHosts);
+            _StageOutcomes = new StageOutcomeService(_Database, _Logging, new StageProvenanceProbe(_Logging, ProvenanceCommandsFor) { OutboundGuard = new OutboundUrlGuard(_Settings) }, () => (_Missions as MissionService)?.DockHosts);
             if (_Missions is MissionService wired) wired.DispatchRequested = RequestDispatch;
             _VoyageCreation.DispatchRequested = RequestDispatch;
             _Hosts = hosts ?? new AdmiralHosts();
@@ -1265,6 +1265,8 @@ namespace Armada.Core.Services
         private IHostCommandExecutor? ProvenanceCommandsFor(string? harborId)
         {
             DockHostResolver? hosts = (_Missions as MissionService)?.DockHosts;
+            // A hosted Admiral (1.8.0) never runs a runtime on its own host to read its version.
+            if (String.IsNullOrEmpty(harborId) && _Settings.HostedMode) return null;
             if (String.IsNullOrEmpty(harborId)) return hosts != null ? hosts.Local.Commands : new LocalHostCommandExecutor();
             if (hosts?.Harbors == null) return null;
             return hosts.ForHarbor(harborId!).Commands;

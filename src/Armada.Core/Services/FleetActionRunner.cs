@@ -683,8 +683,11 @@ namespace Armada.Core.Services
             FleetActionExecutorSelection? selection = await ResolveExecutorAsync(vessel, token).ConfigureAwait(false);
             if (selection == null)
             {
+                string why = String.IsNullOrWhiteSpace(vessel.PreferredHarborId)
+                    ? new HostedModeRefusedException("A fleet action command").Message
+                    : "Preferred Harbor " + vessel.PreferredHarborId + " is not connected.";
                 await CompleteTargetAsync(run.Kind, target, FleetActionTargetStatusEnum.Skipped, FleetActionReasonCodes.HarborUnavailable, null,
-                    "Preferred Harbor " + vessel.PreferredHarborId + " is not connected.", token).ConfigureAwait(false);
+                    why, token).ConfigureAwait(false);
                 return;
             }
 
@@ -850,7 +853,11 @@ namespace Armada.Core.Services
         private async Task<FleetActionExecutorSelection?> ResolveExecutorAsync(Vessel vessel, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(vessel.PreferredHarborId))
+            {
+                // A hosted Admiral (1.8.0) never runs a fleet action on its own host: the vessel needs a preferred Harbor.
+                if (_Settings.HostedMode) return null;
                 return new FleetActionExecutorSelection(_LocalExecutor, false, null);
+            }
 
             string harborId = vessel.PreferredHarborId!;
             if (_Harbors == null || !_Harbors.IsConnected(harborId)) return null;

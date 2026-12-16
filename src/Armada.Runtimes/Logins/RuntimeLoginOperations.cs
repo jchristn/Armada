@@ -76,6 +76,12 @@ namespace Armada.Runtimes.Logins
             set => _LocalOpensTerminals = value ?? throw new ArgumentNullException(nameof(LocalOpensTerminals));
         }
 
+        /// <summary>
+        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) every operation on a login of the Admiral's own
+        /// host (HarborId null) is refused with <see cref="HostedModeRefusedException"/>.
+        /// </summary>
+        public HostedModePolicy? Policy { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -358,6 +364,7 @@ namespace Armada.Runtimes.Logins
                 throw new ArgumentException("Runtime login '" + login.Name + "' uses an API key and needs no sign-in. Set or rotate its key instead.");
             if (login.HarborId == null)
             {
+                Policy?.EnsureAdmiralHostAllowed("A runtime login sign-in terminal", "Choose the Harbor the login belongs to (HarborId).");
                 if (!_LocalOpensTerminals())
                     throw new NotSupportedException("The Admiral does not open sign-in terminals for its own logins: RuntimeLogins.AdmiralOpensSignInTerminal is false, or the Admiral has no desktop session. Run the sign-in command in a terminal on the Admiral host instead.");
             }
@@ -412,7 +419,7 @@ namespace Armada.Runtimes.Logins
         private bool CanOpenTerminal(RuntimeLogin login)
         {
             if (login.Mode == RuntimeLoginModeEnum.ApiKey) return false;
-            if (login.HarborId == null) return _LocalOpensTerminals();
+            if (login.HarborId == null) return (Policy == null || Policy.AdmiralHostAllowed) && _LocalOpensTerminals();
             return _Harbors != null && _Harbors.IsConnected(login.HarborId) && _Harbors.Supports(login.HarborId, HarborCapabilityFlags.RuntimeLoginTerminal);
         }
 
@@ -433,7 +440,12 @@ namespace Armada.Runtimes.Logins
 
         private async Task<HarborRuntimeLoginReply> SendAsync(string? harborId, HarborRuntimeLoginRequest request, int timeoutMs, CancellationToken token)
         {
-            if (harborId == null) return await _Local.HandleAsync(request, token).ConfigureAwait(false);
+            if (harborId == null)
+            {
+                // A hosted Admiral (1.8.0) never probes, writes or deletes login files on its own host.
+                Policy?.EnsureAdmiralHostAllowed("Runtime login checks and changes", "Choose the Harbor the login belongs to (HarborId).");
+                return await _Local.HandleAsync(request, token).ConfigureAwait(false);
+            }
             if (_Harbors == null || !_Harbors.IsConnected(harborId))
                 throw new RuntimeLoginHostUnreachableException(harborId, "Harbor " + harborId + " is not connected, so its runtime logins cannot be checked or changed now.");
             if (!_Harbors.Supports(harborId, HarborCapabilityFlags.RuntimeLogins))
