@@ -290,6 +290,24 @@ namespace Armada.Server
         /// <summary>The server's login rate limiter.</summary>
         internal LoginRateLimiter LoginRateLimiter { get; set; } = null!;
 
+        /// <summary>Tenant provisioning for the hosted platform (1.8.0).</summary>
+        internal TenantProvisioningService TenantProvisioning { get; set; } = null!;
+
+        /// <summary>Tenant data exports (1.8.0).</summary>
+        internal TenantExportService TenantExports { get; set; } = null!;
+
+        /// <summary>Tenant delete and purge (1.8.0).</summary>
+        internal TenantPurgeService TenantPurge { get; set; } = null!;
+
+        /// <summary>Per-tenant request budget in hosted mode (1.8.0).</summary>
+        internal TenantRequestRateLimiter TenantRateLimiter { get; set; } = null!;
+
+        /// <summary>Hosted-platform housekeeping (1.8.0).</summary>
+        internal TenantLifecycleSweeper TenantSweeper { get; set; } = null!;
+
+        /// <summary>The hosted-platform housekeeping loop.</summary>
+        internal Task TenantSweepTask { get; set; } = Task.CompletedTask;
+
         /// <summary>The server's authorization service.</summary>
         internal IAuthorizationService AuthorizationService { get; set; } = null!;
 

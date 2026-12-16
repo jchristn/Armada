@@ -953,6 +953,27 @@ no tenant admin was seeded (an `admin@armada` user already exists in the tenant)
 }
 ```
 
+**With an owner (1.8.0).** Set `Owner` to create the tenant's first user as its tenant admin instead of seeding
+`admin@armada`, and `CreateCredential` to also create a bearer credential for that user. The tenant, owner and
+credential are created together; if any step fails, none remain. With `UniqueEmailAcrossTenants` on, an owner email
+already used in any tenant is `409`.
+
+```json
+{
+  "Name": "Acme Corp",
+  "Owner": { "Email": "ada@acme.example", "FirstName": "Ada", "LastName": "Lovelace", "Password": "a-strong-password" },
+  "CreateCredential": true,
+  "CredentialName": "onboarding"
+}
+```
+
+The response adds `OwnerUserId`, `OwnerEmail` and `Credential` (`Id`, `Name`, `BearerToken`; the token is shown in
+this response only).
+
+**Idempotency-Key header (1.8.0).** Send 1 to 128 characters to make the call safe to retry. A repeat with the same key
+and the same body within 24 hours returns `201` with the first result (including the same credential); the same key
+with a different body is `409`; a repeat while the first call is still running is `409` with `Retry-After: 2`.
+
 ---
 
 #### GET /api/v1/tenants/{id}
@@ -992,6 +1013,98 @@ Deleting an unprotected tenant cascades through all tenant-scoped subordinate re
 The delete flow is ownership-aware: direct delete of a protected tenant, user, or credential returns `403`, but protected child auth records can still be removed as part of an allowed parent delete.
 
 **Response:** `200 OK`
+
+**`?purge=true` (1.8.0).** Also removes every row of every table with the tenant's `tenant_id`, the tenant's data
+exports and its mission and captain log files, and returns a `TenantPurgeReceipt`:
+
+```json
+{ "TenantId": "ten_...", "PurgedUtc": "2026-12-15T10:00:00Z", "Tables": [ { "Table": "missions", "Rows": 40 } ], "FilesDeleted": 12 }
+```
+
+---
+
+#### PUT /api/v1/tenants/{id}/state
+
+Set a tenant's state (1.8.0). Global admin only. The protected default tenant cannot be changed (`403`).
+
+**Request Body:** `{ "State": "Suspended", "Reason": "Payment failed", "DeletionScheduledUtc": null }`. `State` is
+`Active`, `Suspended` or `PendingDeletion`; `PendingDeletion` needs a future `DeletionScheduledUtc` (`400` otherwise).
+`Reason` is at most 1024 characters.
+
+While a tenant is not `Active`, its users and credentials cannot authenticate (REST, MCP, WebSocket, Harbor links),
+and its pending missions wait with the blocker reason `TenantSuspended`. The Admiral purges a `PendingDeletion` tenant
+once `DeletionScheduledUtc` passes (checked every 5 minutes). Each change records a `tenant.state_changed` event.
+
+**Response:** `200 OK` - [TenantMetadata](#tenantmetadata), now with `State`, `StateReason`, `StateChangedUtc` and
+`DeletionScheduledUtc`.
+
+---
+
+#### GET /api/v1/tenants/{id}/entitlements
+
+The tenant's plan limits (1.8.0). Global admins, or a tenant admin of the tenant.
+
+**Response:** `200 OK` - `TenantEntitlements`: `TenantId`, `PlanName`, `MaxUsers`, `MaxCaptains`, `MaxHarbors`,
+`MaxVessels`, `MaxConcurrentMissions`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
+never given entitlements returns all nulls.
+
+#### PUT /api/v1/tenants/{id}/entitlements
+
+Replace the tenant's limits (1.8.0). Global admin only. Limits are 0 to 1,000,000, `RetentionDays` 1 to 3650.
+Lowering a limit below current use removes nothing; it only refuses new creations. Creating a user, captain, Harbor
+or vessel past a limit is `409`:
+
+```json
+{ "Error": "Conflict", "Message": "...", "Data": { "Code": "TenantLimitExceeded", "Kind": "Captains", "Limit": 3 } }
+```
+
+A mission past `MaxConcurrentMissions` waits with the blocker reason `TenantConcurrencyLimit`.
+
+---
+
+#### GET /api/v1/tenants/{id}/usage
+
+Counts and token use (1.8.0). Global admins, or a tenant admin of the tenant. Query `fromUtc` and `toUtc`
+(ISO 8601; default the last 30 days).
+
+**Response:** `200 OK` - `TenantUsageSummary`: `Users`, `Captains`, `Harbors`, `HarborsConnected`, `Vessels`,
+`Fleets`, `MissionsTotal`, `MissionsInRange`, `VoyagesTotal`, `VoyagesInRange`, `InputTokensInRange`,
+`OutputTokensInRange`, with `FromUtc` and `ToUtc`.
+
+---
+
+#### POST /api/v1/tenants/{id}/exports
+
+Start a data export (1.8.0). Global admins, or a tenant admin of the tenant. Returns `202 Accepted` with a
+`TenantExport` (`Id` with the `tex_` prefix, `Status` `Pending`). Poll `GET /api/v1/tenants/{id}/exports/{exportId}`
+until `Status` is `Completed` or `Failed`. The zip holds one JSON file per entity type (users without password
+hashes, credentials without tokens) and `manifest.json` with counts. A completed export expires after 7 days.
+
+#### GET /api/v1/tenants/{id}/exports
+
+One `EnumerationResult<TenantExport>` page, newest first.
+
+#### GET /api/v1/tenants/{id}/exports/{exportId}
+
+One `TenantExport`: `Id`, `TenantId`, `RequestedByUserId`, `Status` (`Pending`, `Running`, `Completed`, `Failed`,
+`Expired`), `CreatedUtc`, `CompletedUtc`, `ExpiresUtc`, `SizeBytes`, `Error`.
+
+#### GET /api/v1/tenants/{id}/exports/{exportId}/download
+
+The zip (`application/zip`) while the export is `Completed`; `404` otherwise.
+
+---
+
+#### POST /api/v1/users/verify-password
+
+Check a user's password without opening a session, whatever the tenant's state (1.8.0). Global admin only; rate
+limited per client address like sign-in. The onboarding service uses it to sign in the owner of a suspended tenant.
+
+**Request Body:** `{ "TenantId": "ten_...", "Email": "ada@acme.example", "Password": "..." }`
+
+**Response:** `200 OK` - `{ "Valid": true, "UserId": "usr_...", "Email": "...", "FirstName": "...", "LastName":
+"...", "IsTenantAdmin": true, "TenantState": "Suspended", "TenantActive": true }`. A wrong password or unknown user
+returns `Valid: false` with the other fields empty.
 
 ---
 

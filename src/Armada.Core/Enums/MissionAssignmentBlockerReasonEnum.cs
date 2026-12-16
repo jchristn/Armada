@@ -135,6 +135,18 @@ namespace Armada.Core.Enums
         /// overlapping paths, one owns a path the other reads, one names no owned paths, or one depends on the other
         /// (1.7.0). The earlier slice in the plan goes first; this one starts when it finishes.
         /// </summary>
-        SliceOverlap
+        SliceOverlap,
+
+        /// <summary>
+        /// The mission's tenant is Suspended or PendingDeletion, or inactive (1.8.0). It waits until the tenant is
+        /// Active again.
+        /// </summary>
+        TenantSuspended,
+
+        /// <summary>
+        /// The mission's tenant already runs its entitlements' MaxConcurrentMissions (1.8.0). It starts when one of the
+        /// tenant's missions finishes.
+        /// </summary>
+        TenantConcurrencyLimit
     }
 }

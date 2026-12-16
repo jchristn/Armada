@@ -168,6 +168,15 @@ namespace Armada.Client
             string requestId = NewRequestId();
             using (HttpRequestMessage request = BuildRequest(method, path, requestId))
             {
+                if (options != null)
+                {
+                    foreach (KeyValuePair<string, string> header in options.Headers)
+                    {
+                        request.Headers.Remove(header.Key);
+                        request.Headers.TryAddWithoutValidation(header.Key, header.Value);
+                    }
+                }
+
                 if (sendBody)
                 {
                     string json = body == null ? "{}" : ArmadaJson.Serialize(body);

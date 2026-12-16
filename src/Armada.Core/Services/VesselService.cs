@@ -7,6 +7,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// Shared vessel creation logic. Thread-safe: holds no mutable state beyond the database driver.
@@ -65,6 +66,7 @@ namespace Armada.Core.Services
 
             vessel.NormalizeGitHubTokenOverride();
             await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(_Database, vessel, token).ConfigureAwait(false);
+            await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, vessel.TenantId, TenantLimitKindEnum.Vessels, token).ConfigureAwait(false);
             Vessel created = await _Database.Vessels.CreateAsync(vessel, token).ConfigureAwait(false);
             Action<Vessel>? afterCreate = AfterCreate;
             if (afterCreate != null) afterCreate(created);

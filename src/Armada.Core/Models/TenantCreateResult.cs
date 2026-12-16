@@ -18,6 +18,22 @@ namespace Armada.Core.Models
         /// </summary>
         public string? AdminPassword { get; set; } = null;
 
+        /// <summary>
+        /// Id of the owner created from the request's Owner (1.8.0); null when the tenant was created without one.
+        /// </summary>
+        public string? OwnerUserId { get; set; } = null;
+
+        /// <summary>
+        /// Email of the owner created from the request's Owner (1.8.0).
+        /// </summary>
+        public string? OwnerEmail { get; set; } = null;
+
+        /// <summary>
+        /// The owner's first credential when the request set CreateCredential (1.8.0). Its bearer token is returned only
+        /// in this response and in an idempotent repeat of it.
+        /// </summary>
+        public TenantCreateCredential? Credential { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories
@@ -41,6 +57,10 @@ namespace Armada.Core.Models
             result.Name = tenant.Name;
             result.Active = tenant.Active;
             result.IsProtected = tenant.IsProtected;
+            result.State = tenant.State;
+            result.StateReason = tenant.StateReason;
+            result.StateChangedUtc = tenant.StateChangedUtc;
+            result.DeletionScheduledUtc = tenant.DeletionScheduledUtc;
             result.CreatedUtc = tenant.CreatedUtc;
             result.LastUpdateUtc = tenant.LastUpdateUtc;
             return result;

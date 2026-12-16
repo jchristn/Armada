@@ -732,6 +732,11 @@ namespace Armada.Core
         public static readonly string CredentialIdPrefix = "crd_";
 
         /// <summary>
+        /// Tenant data export ID prefix (1.8.0).
+        /// </summary>
+        public static readonly string TenantExportIdPrefix = "tex_";
+
+        /// <summary>
         /// Header name for session tokens.
         /// </summary>
         public static readonly string SessionTokenHeader = "X-Token";

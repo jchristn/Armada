@@ -29,6 +29,21 @@ namespace Armada.Server.Routes
         public Armada.Core.BlackBox.IBlackBoxLifecycleHooks? BlackBoxHooks { get; set; } = null;
 
         /// <summary>
+        /// Server settings (1.8.0): UniqueEmailAcrossTenants. Null behaves as the defaults.
+        /// </summary>
+        public Armada.Core.Settings.ArmadaSettings? Settings { get; set; } = null;
+
+        /// <summary>
+        /// Provisioning service for tenant creation with an owner (1.8.0).
+        /// </summary>
+        public TenantProvisioningService? Provisioning { get; set; } = null;
+
+        /// <summary>
+        /// Purge service for DELETE ?purge=true (1.8.0) and the entity cascade.
+        /// </summary>
+        public TenantPurgeService? Purge { get; set; } = null;
+
+        /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
@@ -97,6 +112,8 @@ namespace Armada.Server.Routes
                 // The seeded tenant admin never gets the well-known default password: the creator supplies one, or the
                 // server generates a random one and returns it once in this response.
                 TenantCreateRequest? createRequest = JsonSerializer.Deserialize<TenantCreateRequest>(body, _jsonOptions);
+                if (createRequest?.Owner != null)
+                    return await CreateWithOwnerAsync(req, tenant, createRequest, body).ConfigureAwait(false);
                 string? suppliedPassword = createRequest?.AdminPassword;
                 if (!String.IsNullOrEmpty(suppliedPassword)
                     && (suppliedPassword.Length < PasswordChangeRequest.MinimumLength || String.Equals(suppliedPassword, ArmadaConstants.DefaultUserPassword, StringComparison.Ordinal)))
@@ -123,7 +140,9 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Tenants")
                 .WithSummary("Create tenant (admin only)")
-                .WithDescription("Creates a tenant and seeds its tenant admin admin@armada. Pass AdminPassword to set that account's password; otherwise a random password is generated and returned once as AdminPassword in the response.")
+                .WithDescription("Creates a tenant and seeds its tenant admin admin@armada. Pass AdminPassword to set that account's password; otherwise a random password is generated and returned once as AdminPassword in the response. With Owner (1.8.0: Email, FirstName, LastName, Password) the owner is created as tenant admin instead of admin@armada, with CreateCredential also the owner's first credential (bearer token returned once in Credential); tenant, owner and credential are created as one unit. An Idempotency-Key header (1 to 128 characters) makes a repeat within 24 hours return the first 201 response and create nothing; the same key with a different body is 409. 409 when the owner's email is taken.")
+                .WithParameter(OpenApiParameterMetadata.Header("Idempotency-Key", "Optional idempotency key, 1 to 128 characters", false))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Owner email taken, or Idempotency-Key reused with a different request"))
                 .WithResponse(201, OpenApiJson.For<TenantCreateResult>("Created tenant with the seeded admin's sign-in"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
 
@@ -176,10 +195,16 @@ namespace Armada.Server.Routes
                 TenantMetadata? tenant = await _database.Tenants.ReadAsync(id).ConfigureAwait(false);
                 if (tenant == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
                 if (tenant.IsProtected) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Protected resources cannot be deleted directly" }; }
-                await DeleteTenantCascadeAsync(id).ConfigureAwait(false);
+                if (String.Equals(QueryValueReader.Read(req.Query, "purge"), "true", StringComparison.OrdinalIgnoreCase))
+                {
+                    TenantPurgeReceipt? receipt = await PurgeService().PurgeAsync(id).ConfigureAwait(false);
+                    if (receipt == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                    return (object)receipt;
+                }
+                await PurgeService().DeleteCascadeAsync(id).ConfigureAwait(false);
                 return (object)new { Success = true };
             },
-            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Delete tenant (admin only)").WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            api => api.WithResponse(200, OpenApiResponseMetadata.Create("Successful response")).WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Delete tenant (admin only)").WithDescription("Deletes the tenant and its entities. With purge=true (1.8.0) also removes every remaining row with the tenant's id from every table, its exports and its mission and captain log files, and returns a TenantPurgeReceipt of counts.").WithParameter(OpenApiParameterMetadata.Query("purge", "true to purge every row and file of the tenant", false)).WithResponse(200, OpenApiJson.For<TenantPurgeReceipt>("Purge receipt (with purge=true)")).WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             // User CRUD
             app.Get("/api/v1/users", async (ApiRequest req) =>
@@ -282,7 +307,8 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 403;
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Forbidden" };
                 }
-                await DuplicateEntityGuard.EnsureUserEmailAvailableAsync(_database, user).ConfigureAwait(false);
+                await DuplicateEntityGuard.EnsureUserEmailAvailableAsync(_database, user, Settings?.UniqueEmailAcrossTenants ?? false).ConfigureAwait(false);
+                await TenantEntitlementGuard.EnsureCanCreateAsync(_database, user.TenantId, Armada.Core.Enums.TenantLimitKindEnum.Users).ConfigureAwait(false);
                 user = await _database.Users.CreateAsync(user).ConfigureAwait(false);
                 Credential credential = new Credential(user.TenantId, user.Id)
                 {
@@ -379,7 +405,7 @@ namespace Armada.Server.Routes
                     user.IsTenantAdmin = existing.IsTenantAdmin;
                     user.Active = existing.Active;
                 }
-                await DuplicateEntityGuard.EnsureUserEmailAvailableAsync(_database, user).ConfigureAwait(false);
+                await DuplicateEntityGuard.EnsureUserEmailAvailableAsync(_database, user, Settings?.UniqueEmailAcrossTenants ?? false).ConfigureAwait(false);
                 user = await _database.Users.UpdateAsync(user).ConfigureAwait(false);
                 return (object)UserMaster.Redact(user);
             },
@@ -603,34 +629,72 @@ namespace Armada.Server.Routes
             return requirePassword ? null : existingHash;
         }
 
-        private async Task DeleteTenantCascadeAsync(string tenantId)
+        private TenantPurgeService PurgeService()
         {
-            // Black box entries and their objects (external stores included) go first, pinned ones too.
-            if (BlackBoxHooks != null) await BlackBoxHooks.OnTenantDeletedAsync(tenantId).ConfigureAwait(false);
-            foreach (Signal signal in await _database.Signals.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Signals.DeleteAsync(tenantId, signal.Id).ConfigureAwait(false);
-            foreach (ArmadaEvent evt in await _database.Events.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Events.DeleteAsync(tenantId, evt.Id).ConfigureAwait(false);
-            foreach (MergeEntry entry in await _database.MergeEntries.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.MergeEntries.DeleteAsync(tenantId, entry.Id).ConfigureAwait(false);
-            foreach (Mission mission in await _database.Missions.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Missions.DeleteAsync(tenantId, mission.Id).ConfigureAwait(false);
-            foreach (Dock dock in await _database.Docks.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Docks.DeleteAsync(tenantId, dock.Id).ConfigureAwait(false);
-            foreach (Voyage voyage in await _database.Voyages.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Voyages.DeleteAsync(voyage.Id).ConfigureAwait(false);
-            foreach (Vessel vessel in await _database.Vessels.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Vessels.DeleteAsync(tenantId, vessel.Id).ConfigureAwait(false);
-            foreach (Captain captain in await _database.Captains.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Captains.DeleteAsync(tenantId, captain.Id).ConfigureAwait(false);
-            foreach (Fleet fleet in await _database.Fleets.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Fleets.DeleteAsync(tenantId, fleet.Id).ConfigureAwait(false);
-            foreach (Credential cred in await _database.Credentials.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Credentials.DeleteAsync(tenantId, cred.Id).ConfigureAwait(false);
-            await _database.PushDevices.DeleteByTenantAsync(tenantId).ConfigureAwait(false);
-            foreach (UserMaster user in await _database.Users.EnumerateAsync(tenantId).ConfigureAwait(false))
-                await _database.Users.DeleteAsync(tenantId, user.Id).ConfigureAwait(false);
-            await _database.Tenants.DeleteAsync(tenantId).ConfigureAwait(false);
+            return Purge ?? new TenantPurgeService(_database) { BlackBoxHooks = BlackBoxHooks };
+        }
+
+        private async Task<object> CreateWithOwnerAsync(ApiRequest req, TenantMetadata tenant, TenantCreateRequest createRequest, string body)
+        {
+            TenantProvisioningService provisioning = Provisioning ?? throw new InvalidOperationException("Tenant provisioning is not configured.");
+            string? key = req.Http.Request.Headers.Get("Idempotency-Key");
+            if (key != null && (key.Length < 1 || key.Length > 128))
+            {
+                req.Http.Response.StatusCode = 400;
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Idempotency-Key must be 1 to 128 characters" };
+            }
+            string requestHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
+            if (!String.IsNullOrEmpty(key))
+            {
+                TenantCreateRecord? existing = await _database.Tenants.ReadCreateRecordAsync(key).ConfigureAwait(false);
+                if (existing != null) return Replay(req, existing, requestHash);
+                bool claimed = await _database.Tenants.TryClaimCreateRecordAsync(new TenantCreateRecord { IdempotencyKey = key, RequestHash = requestHash }).ConfigureAwait(false);
+                if (!claimed)
+                {
+                    existing = await _database.Tenants.ReadCreateRecordAsync(key).ConfigureAwait(false);
+                    if (existing != null) return Replay(req, existing, requestHash);
+                }
+            }
+
+            TenantCreateResult result;
+            try
+            {
+                result = await provisioning.CreateWithOwnerAsync(tenant, createRequest.Owner!, createRequest.CreateCredential, createRequest.CredentialName).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                if (!String.IsNullOrEmpty(key)) await _database.Tenants.ReleaseCreateRecordAsync(key).ConfigureAwait(false);
+                if (ex is DuplicateEntityException duplicate) return RouteErrorMapper.Conflict(req, duplicate);
+                if (ex is ArgumentException argument)
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = argument.Message };
+                }
+                throw;
+            }
+
+            if (!String.IsNullOrEmpty(key))
+                await _database.Tenants.CompleteCreateRecordAsync(key, result.Id, JsonSerializer.Serialize(result, _jsonOptions)).ConfigureAwait(false);
+            req.Http.Response.StatusCode = 201;
+            return result;
+        }
+
+        private object Replay(ApiRequest req, TenantCreateRecord existing, string requestHash)
+        {
+            if (!String.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
+            {
+                req.Http.Response.StatusCode = 409;
+                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Idempotency-Key was already used with a different request" };
+            }
+            if (String.IsNullOrEmpty(existing.ResponseJson))
+            {
+                req.Http.Response.StatusCode = 409;
+                req.Http.Response.Headers.Add("Retry-After", "2");
+                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "A request with this Idempotency-Key is still in progress; retry shortly" };
+            }
+            TenantCreateResult? replay = JsonSerializer.Deserialize<TenantCreateResult>(existing.ResponseJson, _jsonOptions);
+            req.Http.Response.StatusCode = 201;
+            return (object?)replay ?? new ApiErrorResponse { Error = ApiResultEnum.InternalError, Message = "Stored response could not be read" };
         }
 
         private async Task DeleteUserCascadeAsync(string tenantId, string userId)

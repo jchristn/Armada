@@ -267,7 +267,7 @@ namespace Armada.Server.Routes
                 }
 
                 TenantMetadata? tenant = await _database.Tenants.ReadAsync(onbReq.TenantId).ConfigureAwait(false);
-                if (tenant == null || !tenant.Active)
+                if (tenant == null || !tenant.AllowsAccess)
                 {
                     req.Http.Response.StatusCode = 400;
                     return (object)new OnboardingResult { Success = false, ErrorMessage = "Tenant not found or inactive" };
@@ -287,7 +287,14 @@ namespace Armada.Server.Routes
                 newUser.IsTenantAdmin = false;
                 try
                 {
+                    await DuplicateEntityGuard.EnsureUserEmailAvailableAsync(_database, newUser, _settings.UniqueEmailAcrossTenants).ConfigureAwait(false);
+                    await TenantEntitlementGuard.EnsureCanCreateAsync(_database, newUser.TenantId, Armada.Core.Enums.TenantLimitKindEnum.Users).ConfigureAwait(false);
                     await _database.Users.CreateAsync(newUser).ConfigureAwait(false);
+                }
+                catch (TenantLimitExceededException limitEx)
+                {
+                    req.Http.Response.StatusCode = 409;
+                    return (object)new OnboardingResult { Success = false, ErrorMessage = limitEx.Message };
                 }
                 catch (DuplicateEntityException)
                 {

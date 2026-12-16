@@ -1109,6 +1109,7 @@ namespace Armada.Core.Database.Sqlite
             tenant.IsProtected = Convert.ToInt64(reader["is_protected"]) == 1;
             tenant.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);
             tenant.LastUpdateUtc = FromIso8601(reader["last_update_utc"].ToString()!);
+            TenantHostingStore.ReadState(reader, tenant);
             return tenant;
         }
 

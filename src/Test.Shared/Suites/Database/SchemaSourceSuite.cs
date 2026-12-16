@@ -33,7 +33,8 @@ namespace Test.Shared.Suites.Database
             RecoveryCauseAttemptsSchema.Definition,
             StageTimeSettingsSchema.Definition,
             SliceSizingSchema.Definition,
-            ParallelSlicesSchema.Definition
+            ParallelSlicesSchema.Definition,
+            HostedTenancySchema.Definition
         };
 
         /// <summary>

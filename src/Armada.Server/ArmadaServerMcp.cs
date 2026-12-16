@@ -146,6 +146,27 @@ namespace Armada.Server
                     return AuthenticationResult.BearerChallenge(null, "invalid_token", "Invalid or expired credential", "Invalid or expired credential.");
                 }
 
+                // Hosted mode (1.8.0): a user's MCP calls share the tenant's per-minute budget with its REST calls. Captain
+                // (mission-scoped) traffic is bounded by the tenant's concurrent missions instead and is not counted.
+                if (String.IsNullOrEmpty(ctx.MissionId))
+                {
+                    TimeSpan? tenantRetry = _Components.Settings.HostedMode && !ctx.IsAdmin && !String.IsNullOrEmpty(ctx.TenantId)
+                        ? _Components.TenantRateLimiter?.TryAcquire(ctx.TenantId!, DateTime.UtcNow)
+                        : null;
+                    if (tenantRetry != null)
+                    {
+                        string seconds = LoginRateLimiter.ToRetryAfterSeconds(tenantRetry.Value);
+                        AuthenticationResult throttled = new AuthenticationResult
+                        {
+                            IsAuthenticated = false,
+                            StatusCode = 429,
+                            ErrorMessage = "This account sent too many requests; try again in " + seconds + " seconds"
+                        };
+                        throttled.Headers["Retry-After"] = seconds;
+                        return throttled;
+                    }
+                }
+
                 AuthenticationResult result = new AuthenticationResult { IsAuthenticated = true, Principal = ctx.UserId };
                 result.Claims = new Dictionary<string, string>
                 {

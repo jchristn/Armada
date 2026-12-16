@@ -189,7 +189,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             query ??= new EnumerationQuery();
 
             const string fromWhere = " FROM users u INNER JOIN tenants t ON t.id = u.tenant_id"
-                + " WHERE u.email = @email AND t.active = true AND t.id <> @system_id";
+                + " WHERE u.email = @email AND t.active = true AND (t.state IS NULL OR t.state = 'Active') AND t.id <> @system_id";
             using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);

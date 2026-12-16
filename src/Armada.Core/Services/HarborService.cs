@@ -134,6 +134,7 @@ namespace Armada.Core.Services
             harbor.LastUpdateUtc = DateTime.UtcNow;
 
             _Logging.Info(_Header + "registering harbor " + harbor.Id + " (" + harbor.Name + ")");
+            await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, harbor.TenantId, TenantLimitKindEnum.Harbors, token).ConfigureAwait(false);
             return await _Database.Harbors.CreateAsync(harbor, token).ConfigureAwait(false);
         }
 
@@ -270,6 +271,7 @@ namespace Armada.Core.Services
                     LastUpdateUtc = now
                 };
                 _Logging.Info(_Header + "harbor " + harborId + " connected (new registration)");
+                await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, created.TenantId, TenantLimitKindEnum.Harbors, token).ConfigureAwait(false);
                 return await _Database.Harbors.CreateAsync(created, token).ConfigureAwait(false);
             }
 

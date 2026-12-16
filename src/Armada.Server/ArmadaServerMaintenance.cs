@@ -210,6 +210,20 @@ namespace Armada.Server
             }
         }
 
+        internal async Task TenantSweepLoopAsync(CancellationToken token)
+        {
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(TenantLifecycleSweeper.Interval, token).ConfigureAwait(false);
+                    await _Components.TenantSweeper.TickAsync(DateTime.UtcNow, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
+                catch (Exception sweepEx) { _Components.Logging.Warn(_Header + "tenant housekeeping error: " + sweepEx.Message); }
+            }
+        }
+
         internal async Task HealthCheckLoopAsync(CancellationToken token)
         {
             // Waits a previous server run left open end at this restart; the next evaluation opens fresh ones.

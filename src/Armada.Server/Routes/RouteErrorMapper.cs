@@ -91,6 +91,11 @@ namespace Armada.Server.Routes
             if (duplicate != null) return Conflict(req, duplicate);
             if (ex is VesselCheckoutUnavailableException checkout) return CheckoutUnavailable(req, checkout);
             if (ex is CollectionLimitExceededException limit) return LimitExceeded(req, limit);
+            if (ex is TenantLimitExceededException tenantLimit)
+            {
+                req.Http.Response.StatusCode = 409;
+                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = tenantLimit.Message, Data = TenantLimitErrorDetail.FromException(tenantLimit) };
+            }
             int statusCode = StatusCodeFor(ex, invalidOperationStatusCode);
             req.Http.Response.StatusCode = statusCode;
             return new ApiErrorResponse { Error = ResultFor(statusCode), Message = UserFacingExceptionMessage.For(ex) };
@@ -227,6 +232,13 @@ namespace Armada.Server.Routes
                 DuplicateEntityException duplicate = UniqueConstraintViolation.Translate(ex)!;
                 WebserverException conflict = new WebserverException(ApiResultEnum.Conflict, duplicate.Message, duplicate);
                 conflict.Data = DuplicateEntityErrorDetail.FromException(duplicate);
+                throw conflict;
+            }
+            catch (TenantLimitExceededException tenantLimit)
+            {
+                // A tenant over one of its entitlements (1.8.0) is a typed 409, never a 500.
+                WebserverException conflict = new WebserverException(ApiResultEnum.Conflict, tenantLimit.Message, tenantLimit);
+                conflict.Data = TenantLimitErrorDetail.FromException(tenantLimit);
                 throw conflict;
             }
             catch (CollectionLimitExceededException limit)

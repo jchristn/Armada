@@ -575,6 +575,15 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/tenants/{id}", "Tenant", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/tenants/{id}", "Tenant", ResourceOperationEnum.Update, PermissionLevel.AdminOnly);
             Add("DELETE", "/api/v1/tenants/{id}", "Tenant", ResourceOperationEnum.Delete, PermissionLevel.AdminOnly);
+            Add("PUT", "/api/v1/tenants/{id}/state", "Tenant", ResourceOperationEnum.Update, PermissionLevel.AdminOnly);
+            Add("GET", "/api/v1/tenants/{id}/entitlements", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("PUT", "/api/v1/tenants/{id}/entitlements", "Tenant", ResourceOperationEnum.Update, PermissionLevel.AdminOnly);
+            Add("GET", "/api/v1/tenants/{id}/usage", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/tenants/{id}/exports", "Tenant", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/tenants/{id}/exports", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/tenants/{id}/exports/{exportId}", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/tenants/{id}/exports/{exportId}/download", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/users/verify-password", "User", ResourceOperationEnum.Execute, PermissionLevel.AdminOnly);
             Add("GET", "/api/v1/users", "User", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/users/enumerate", "User", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/users", "User", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);

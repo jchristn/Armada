@@ -30,12 +30,22 @@ namespace Armada.Client
             set { _AcceptStatuses = value ?? new List<int>(); }
         }
 
+        /// <summary>
+        /// Extra request headers for this call (for example <c>Idempotency-Key</c>). Never null.
+        /// </summary>
+        public Dictionary<string, string> Headers
+        {
+            get { return _Headers; }
+            set { _Headers = value ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); }
+        }
+
         #endregion
 
         #region Private-Members
 
         private int? _TimeoutMs = null;
         private List<int> _AcceptStatuses = new List<int>();
+        private Dictionary<string, string> _Headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         #endregion
 

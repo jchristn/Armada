@@ -27,6 +27,24 @@ then replace the binaries the way you installed them. The new Admiral migrates t
 Use the update script that matches how you installed; they are not interchangeable (for example `update.bat`
 updates the global-tool install and does not touch the `ArmadaAdmiral` startup entry).
 
+### Changes to act on when coming to 1.8.0
+
+Nothing, for an Admiral that is not hosted. Migration 155 runs on the first start on SQLite and PostgreSQL: it adds
+four nullable columns to `tenants` (`state`, `state_reason`, `state_changed_utc`, `deletion_scheduled_utc`; a null
+state reads as `Active`) and creates the `tenant_entitlements` and `tenant_create_requests` tables, which stay empty
+until you use them. Every existing tenant keeps working, with no limits.
+
+Two behaviors are new for everyone:
+
+- `POST /api/v1/tenants` with an `Owner` creates that user as the tenant admin instead of seeding `admin@armada`. A
+  request without `Owner` is unchanged.
+- A pending mission of a tenant you set to `Suspended` or `PendingDeletion` waits (`TenantSuspended`) instead of
+  starting, and the tenant's users and credentials stop authenticating until it is `Active` again.
+
+If you are going to run a hosted Admiral shared by unrelated tenants, read [HOSTED_MODE.md](HOSTED_MODE.md) before you
+turn on `hostedMode`: it turns off the `apiKey` (sign in with a global admin user or a bearer credential instead) and
+requires a Harbor for every captain launch.
+
 ### Changes to act on when coming to 1.7.0
 
 1.7.0 removes MySQL and SQL Server support. The supported database providers are SQLite (the default) and

@@ -68,6 +68,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", tenant.LastUpdateUtc);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
+                await TenantHostingStore.WriteStateAsync(conn, null, false, tenant, token).ConfigureAwait(false);
             }
 
             return tenant;
@@ -146,6 +147,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", tenant.LastUpdateUtc);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
+                await TenantHostingStore.WriteStateAsync(conn, null, false, tenant, token).ConfigureAwait(false);
             }
 
             return tenant;
@@ -160,7 +162,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (NpgsqlTransaction transaction = (NpgsqlTransaction)await conn.BeginTransactionAsync(token).ConfigureAwait(false))
                 {
-                    foreach (string table in new[] { "captain_selection_execution_events", "usage_budget_reservations", "captain_selection_windows", "captain_selection_candidate_reasons", "captain_selection_omitted_candidates", "captain_selection_candidates", "usage_untracked_executions", "usage_account_cooldowns", "captain_selection_decisions", "captain_selection_policy_revisions", "usage_snapshot_captains", "usage_snapshots", "usage_latest_state", "usage_account_memberships", "usage_hourly_rollups", "tenants" })
+                    foreach (string table in new[] { "captain_selection_execution_events", "usage_budget_reservations", "captain_selection_windows", "captain_selection_candidate_reasons", "captain_selection_omitted_candidates", "captain_selection_candidates", "usage_untracked_executions", "usage_account_cooldowns", "captain_selection_decisions", "captain_selection_policy_revisions", "usage_snapshot_captains", "usage_snapshots", "usage_latest_state", "usage_account_memberships", "usage_hourly_rollups", "tenant_entitlements", "tenants" })
                     {
                         using (NpgsqlCommand cmd = conn.CreateCommand())
                         {
@@ -293,6 +295,145 @@ namespace Armada.Core.Database.Postgresql.Implementations
             }
         }
 
+        /// <inheritdoc />
+        public async Task<TenantEntitlements?> ReadEntitlementsAsync(string tenantId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.ReadEntitlementsAsync(conn, tenantId, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<TenantEntitlements> UpsertEntitlementsAsync(TenantEntitlements entitlements, CancellationToken token = default)
+        {
+            if (entitlements == null) throw new ArgumentNullException(nameof(entitlements));
+            entitlements.LastUpdateUtc = DateTime.UtcNow;
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                await TenantHostingStore.UpsertEntitlementsAsync(conn, false, entitlements, token).ConfigureAwait(false);
+            }
+            return entitlements;
+        }
+
+        /// <inheritdoc />
+        public async Task<List<TenantMetadata>> EnumerateByStateAsync(TenantStateEnum state, CancellationToken token = default)
+        {
+            List<TenantMetadata> results = new List<TenantMetadata>();
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                using (NpgsqlCommand cmd = new NpgsqlCommand("", conn))
+                {
+                    cmd.CommandText = state == TenantStateEnum.Active
+                        ? "SELECT * FROM tenants WHERE (state = @state OR state IS NULL) AND id != @system_id ORDER BY created_utc;"
+                        : "SELECT * FROM tenants WHERE state = @state AND id != @system_id ORDER BY created_utc;";
+                    cmd.Parameters.AddWithValue("@state", state.ToString());
+                    cmd.Parameters.AddWithValue("@system_id", "ten_system");
+                    using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
+                    {
+                        while (await reader.ReadAsync(token).ConfigureAwait(false))
+                            results.Add(TenantFromReader(reader));
+                    }
+                }
+            }
+            return results;
+        }
+
+        /// <inheritdoc />
+        public async Task<TenantCreateRecord?> ReadCreateRecordAsync(string idempotencyKey, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.ReadCreateRecordAsync(conn, idempotencyKey, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> TryClaimCreateRecordAsync(TenantCreateRecord record, CancellationToken token = default)
+        {
+            if (record == null) throw new ArgumentNullException(nameof(record));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.TryClaimCreateRecordAsync(conn, false, record, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task CompleteCreateRecordAsync(string idempotencyKey, string tenantId, string responseJson, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (responseJson == null) throw new ArgumentNullException(nameof(responseJson));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                await TenantHostingStore.CompleteCreateRecordAsync(conn, idempotencyKey, tenantId, responseJson, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task ReleaseCreateRecordAsync(string idempotencyKey, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                await TenantHostingStore.ReleaseCreateRecordAsync(conn, idempotencyKey, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<long> CountRowsAsync(string tenantId, string table, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(table)) throw new ArgumentNullException(nameof(table));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.CountRowsAsync(conn, false, tenantId, table, fromUtc, toUtc, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<long> SumTokenUsageAsync(string tenantId, string column, DateTime fromUtc, DateTime toUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(column)) throw new ArgumentNullException(nameof(column));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.SumTokenUsageAsync(conn, false, tenantId, column, fromUtc, toUtc, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<List<TenantPurgeTableCount>> PurgeRowsAsync(string tenantId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.PurgeRowsAsync(conn, false, tenantId, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<int> PruneCreateRecordsAsync(DateTime olderThanUtc, CancellationToken token = default)
+        {
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.PruneCreateRecordsAsync(conn, false, olderThanUtc, token).ConfigureAwait(false);
+            }
+        }
+
         #endregion
 
         #region Private-Methods
@@ -306,6 +447,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             tenant.IsProtected = (bool)reader["is_protected"];
             tenant.CreatedUtc = DateTime.SpecifyKind((DateTime)reader["created_utc"], DateTimeKind.Utc);
             tenant.LastUpdateUtc = DateTime.SpecifyKind((DateTime)reader["last_update_utc"], DateTimeKind.Utc);
+            TenantHostingStore.ReadState(reader, tenant);
             return tenant;
         }
 

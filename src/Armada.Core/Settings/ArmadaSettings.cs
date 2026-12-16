@@ -1072,6 +1072,32 @@ namespace Armada.Core.Settings
         public bool AllowSelfRegistration { get; set; } = false;
 
         /// <summary>
+        /// Hosted mode (1.8.0): this Admiral is shared by unrelated tenants that sign up through Armada.Onboarding. When
+        /// true, loading or saving the settings forces <see cref="UniqueEmailAcrossTenants"/>,
+        /// <see cref="RequireHarborForLaunch"/> and <c>Harbor.RequireAuth</c> on, <see cref="AllowSelfRegistration"/>
+        /// off, and clears the legacy <see cref="ApiKey"/>; tenant work never runs on the Admiral host, and each
+        /// tenant's REST and MCP requests are limited by <see cref="TenantRateLimit"/>. See docs/HOSTED_MODE.md.
+        /// </summary>
+        public bool HostedMode { get; set; } = false;
+
+        /// <summary>
+        /// When true (1.8.0), an email belongs to at most one user across all tenants: creating a user, or changing a
+        /// user's email, to one already used in any tenant fails with 409. Sign-in finds the tenant by email, so a
+        /// shared Admiral needs this. Forced on by <see cref="HostedMode"/>.
+        /// </summary>
+        public bool UniqueEmailAcrossTenants { get; set; } = false;
+
+        /// <summary>
+        /// Per-tenant request budget applied in <see cref="HostedMode"/> (1.8.0). Never null; setting null restores the
+        /// defaults.
+        /// </summary>
+        public TenantRateLimitSettings TenantRateLimit
+        {
+            get => _TenantRateLimit;
+            set => _TenantRateLimit = value ?? new TenantRateLimitSettings();
+        }
+
+        /// <summary>
         /// Deprecated and ignored. POST /api/v1/server/stop, restart, rebuild, and rollback always require an
         /// authenticated global admin (the CLI sends the local API key). Kept so existing settings files still load.
         /// </summary>
@@ -1557,6 +1583,7 @@ namespace Armada.Core.Settings
         private RemoteControlSettings _RemoteControl = new RemoteControlSettings();
         private McpSettings _Mcp = new McpSettings();
         private LoginRateLimitSettings _LoginRateLimit = new LoginRateLimitSettings();
+        private TenantRateLimitSettings _TenantRateLimit = new TenantRateLimitSettings();
         private RuntimeLoginSettings _RuntimeLogins = new RuntimeLoginSettings();
         private TelemetrySettings _Telemetry = new TelemetrySettings();
         private WeathertopSettings _Weathertop = new WeathertopSettings();
@@ -1716,6 +1743,7 @@ namespace Armada.Core.Settings
         public bool WriteBack(string? path = null)
         {
             UsageSelection.Validate();
+            ApplyHostedMode();
             NormalizeConcurrency();
             NormalizePaths();
             path ??= EffectiveSettingsFilePath;
@@ -1744,6 +1772,24 @@ namespace Armada.Core.Settings
             {
                 _Harbor.AdvertisedMcpBaseUrl = ArmadaMcpConfigBuilder.GetMcpUrl(McpPort, ArmadaMcpConfigBuilder.ClientHostFor(Rest?.Hostname));
             }
+            ApplyHostedMode();
+        }
+
+        /// <summary>
+        /// Apply what <see cref="HostedMode"/> forces (1.8.0): unique emails across tenants, a Harbor for every launch,
+        /// authenticated Harbors, no self-registration and no legacy API key. Does nothing when hosted mode is off.
+        /// Called when settings are loaded and before they are written.
+        /// </summary>
+        /// <param name="warning">Receives one line per setting that was changed; defaults to stderr.</param>
+        public void ApplyHostedMode(Action<string>? warning = null)
+        {
+            if (!HostedMode) return;
+            warning ??= message => Console.Error.WriteLine("[HostedMode] " + message);
+            if (!UniqueEmailAcrossTenants) { UniqueEmailAcrossTenants = true; warning("UniqueEmailAcrossTenants forced on"); }
+            if (!RequireHarborForLaunch) { RequireHarborForLaunch = true; warning("RequireHarborForLaunch forced on"); }
+            if (AllowSelfRegistration) { AllowSelfRegistration = false; warning("AllowSelfRegistration forced off"); }
+            if (_Harbor != null && !_Harbor.RequireAuth) { _Harbor.RequireAuth = true; warning("Harbor.RequireAuth forced on"); }
+            if (!String.IsNullOrEmpty(ApiKey)) { ApiKey = null; warning("the legacy ApiKey is refused and was cleared; use a sysadmin credential"); }
         }
 
         /// <summary>

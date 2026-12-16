@@ -1,0 +1,129 @@
+namespace Armada.Core.Models
+{
+    using System;
+
+    /// <summary>
+    /// What a tenant may use on a hosted Admiral (1.8.0). A null limit is unlimited; a tenant with no stored row has
+    /// every limit null.
+    /// </summary>
+    public class TenantEntitlements
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// Tenant id.
+        /// </summary>
+        public string TenantId
+        {
+            get => _TenantId;
+            set
+            {
+                if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(TenantId));
+                _TenantId = value;
+            }
+        }
+
+        /// <summary>
+        /// Name of the plan these limits come from, for display. At most 128 characters.
+        /// </summary>
+        public string? PlanName
+        {
+            get => _PlanName;
+            set
+            {
+                if (value != null && value.Length > 128) throw new ArgumentOutOfRangeException(nameof(PlanName), "PlanName is at most 128 characters.");
+                _PlanName = value;
+            }
+        }
+
+        /// <summary>
+        /// Most users, or null for unlimited.
+        /// </summary>
+        public int? MaxUsers { get => _MaxUsers; set => _MaxUsers = CheckLimit(value, nameof(MaxUsers)); }
+
+        /// <summary>
+        /// Most captains, or null for unlimited.
+        /// </summary>
+        public int? MaxCaptains { get => _MaxCaptains; set => _MaxCaptains = CheckLimit(value, nameof(MaxCaptains)); }
+
+        /// <summary>
+        /// Most registered Harbors, or null for unlimited.
+        /// </summary>
+        public int? MaxHarbors { get => _MaxHarbors; set => _MaxHarbors = CheckLimit(value, nameof(MaxHarbors)); }
+
+        /// <summary>
+        /// Most vessels, or null for unlimited.
+        /// </summary>
+        public int? MaxVessels { get => _MaxVessels; set => _MaxVessels = CheckLimit(value, nameof(MaxVessels)); }
+
+        /// <summary>
+        /// Most missions assigned or in progress at once, or null for unlimited.
+        /// </summary>
+        public int? MaxConcurrentMissions { get => _MaxConcurrentMissions; set => _MaxConcurrentMissions = CheckLimit(value, nameof(MaxConcurrentMissions)); }
+
+        /// <summary>
+        /// Most days the tenant's missions, voyages, events and black box records are kept, or null for the server's
+        /// retention. Never longer than the server's.
+        /// </summary>
+        public int? RetentionDays
+        {
+            get => _RetentionDays;
+            set
+            {
+                if (value.HasValue && (value.Value < 1 || value.Value > 3650)) throw new ArgumentOutOfRangeException(nameof(RetentionDays), "RetentionDays is 1 to 3650, or null.");
+                _RetentionDays = value;
+            }
+        }
+
+        /// <summary>
+        /// Last update timestamp in UTC.
+        /// </summary>
+        public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
+
+        #endregion
+
+        #region Private-Members
+
+        private string _TenantId = "unknown";
+        private string? _PlanName = null;
+        private int? _MaxUsers = null;
+        private int? _MaxCaptains = null;
+        private int? _MaxHarbors = null;
+        private int? _MaxVessels = null;
+        private int? _MaxConcurrentMissions = null;
+        private int? _RetentionDays = null;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Instantiate with no limits.
+        /// </summary>
+        public TenantEntitlements()
+        {
+        }
+
+        /// <summary>
+        /// Instantiate for a tenant with no limits.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <exception cref="ArgumentNullException">The tenant id is empty.</exception>
+        public TenantEntitlements(string tenantId)
+        {
+            TenantId = tenantId;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static int? CheckLimit(int? value, string name)
+        {
+            if (value.HasValue && (value.Value < 0 || value.Value > 1000000)) throw new ArgumentOutOfRangeException(name, name + " is 0 to 1000000, or null for unlimited.");
+            return value;
+        }
+
+        #endregion
+    }
+}

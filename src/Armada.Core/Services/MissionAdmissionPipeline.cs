@@ -26,6 +26,7 @@ namespace Armada.Core.Services
         private readonly ArmadaSettings _Settings;
         private readonly UsageSelectionBlockerStore _UsageSelection;
         private readonly VesselAdmissionLockRegistry _VesselAdmissionLocks;
+        private readonly TenantAdmission _TenantAdmission;
 
         #endregion
 
@@ -47,6 +48,7 @@ namespace Armada.Core.Services
             _Settings = context.Settings;
             _UsageSelection = context.UsageSelection;
             _VesselAdmissionLocks = context.VesselAdmissionLocks;
+            _TenantAdmission = new TenantAdmission(context.Database);
         }
 
         #endregion
@@ -202,8 +204,18 @@ namespace Armada.Core.Services
             return blocker;
         }
 
+        // 1.8.0: a suspended tenant's missions wait, and a tenant at its MaxConcurrentMissions waits for a slot.
+        internal async Task<MissionAssignmentBlocker?> EvaluateTenantAdmissionAsync(Mission mission, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(mission.TenantId)) return null;
+            List<Captain> captains = await _Context.MissionDispatchPass.PassCaptainsAsync(token).ConfigureAwait(false);
+            return await _TenantAdmission.EvaluateAsync(mission, captains, token).ConfigureAwait(false);
+        }
+
         internal async Task<MissionAssignmentBlocker?> EvaluateSafetyAdmissionAsync(Mission mission, Vessel vessel, CancellationToken token)
         {
+            MissionAssignmentBlocker? tenantBlocker = await EvaluateTenantAdmissionAsync(mission, token).ConfigureAwait(false);
+            if (tenantBlocker != null) return tenantBlocker;
             List<Mission> running = (await _Context.MissionCaptainRouter.ActiveMissionsOnVesselAsync(vessel.Id, token).ConfigureAwait(false))
                 .Where(m => m.Id != mission.Id && (m.Status == MissionStatusEnum.Assigned || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying)).ToList();
             MissionAssignmentBlocker? safety = MissionAdmissionEvaluator.RunningLocks(mission, vessel, running,

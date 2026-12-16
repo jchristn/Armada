@@ -168,7 +168,7 @@ namespace Armada.Core.Services
 
                 // Verify tenant is active
                 TenantMetadata? tenant = await _Database.Tenants.ReadAsync(tenantId, token).ConfigureAwait(false);
-                if (tenant == null || !tenant.Active) return new AuthContext();
+                if (tenant == null || !tenant.AllowsAccess) return new AuthContext();
 
                 AuthContext credentialsCtx = AuthContext.Authenticated(
                     tenantId,
@@ -210,7 +210,7 @@ namespace Armada.Core.Services
                 }
 
                 TenantMetadata? tenant = await _Database.Tenants.ReadAsync(credential.TenantId, token).ConfigureAwait(false);
-                if (tenant == null || !tenant.Active) return null;
+                if (tenant == null || !tenant.AllowsAccess) return null;
 
                 return AuthContext.Authenticated(
                     credential.TenantId,
@@ -241,7 +241,7 @@ namespace Armada.Core.Services
 
                 // Verify tenant is still active
                 TenantMetadata? tenant = await _Database.Tenants.ReadAsync(ctx.TenantId!, token).ConfigureAwait(false);
-                if (tenant == null || !tenant.Active) return null;
+                if (tenant == null || !tenant.AllowsAccess) return null;
 
                 // A mission-scoped token lives only as long as its mission is assigned to or running on the captain it
                 // was minted for; once the mission ends or is reassigned the token stops working, even before it expires.

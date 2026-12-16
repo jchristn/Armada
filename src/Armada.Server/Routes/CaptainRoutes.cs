@@ -233,6 +233,7 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = createValidationError.Message, Data = createValidationError };
                 }
                 await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(_database, captain).ConfigureAwait(false);
+                await TenantEntitlementGuard.EnsureCanCreateAsync(_database, captain.TenantId, TenantLimitKindEnum.Captains).ConfigureAwait(false);
                 captain = await _database.Captains.CreateAsync(captain).ConfigureAwait(false);
                 if (captain.UsageCaptureActive && OnUsageCaptureConfigurationChanged != null)
                     await OnUsageCaptureConfigurationChanged().ConfigureAwait(false);

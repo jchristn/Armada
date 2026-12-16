@@ -1295,6 +1295,7 @@ namespace Armada.Core.Services
                 string name = "captain-" + (totalCount + i + 1);
                 Captain captain = new Captain(name);
                 captain.State = CaptainStateEnum.Idle;
+                await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, captain.TenantId, TenantLimitKindEnum.Captains, token).ConfigureAwait(false);
                 await _Database.Captains.CreateAsync(captain, token).ConfigureAwait(false);
                 _Logging.Info(_Header + "auto-spawned captain " + captain.Id + " (" + name + ")");
             }

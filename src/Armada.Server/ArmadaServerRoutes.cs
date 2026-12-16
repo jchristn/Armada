@@ -74,7 +74,14 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Tenants, users, credentials
-            new TenantRoutes(_Components.Database, ArmadaServer.JsonOptions) { BlackBoxHooks = _Components.BlackBox?.Hooks }
+            new TenantRoutes(_Components.Database, ArmadaServer.JsonOptions)
+            {
+                BlackBoxHooks = _Components.BlackBox?.Hooks,
+                Settings = _Components.Settings,
+                Provisioning = _Components.TenantProvisioning,
+                Purge = _Components.TenantPurge
+            }.Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new HostedTenantRoutes(_Components.Database, _Components.TenantProvisioning, _Components.TenantExports, _Components.LoginRateLimiter, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Status, health, doctor, settings, server control
@@ -445,6 +452,24 @@ namespace Armada.Server
                 await ctx.Response.Send(_Components.App.Serializer.SerializeJson(denied, false)).ConfigureAwait(false);
                 return;
             }
+
+            // Hosted mode (1.8.0): each tenant's requests share one budget per minute; global admins are not limited.
+            TimeSpan? tenantRetry = TenantRetryAfter(auth);
+            if (tenantRetry != null)
+            {
+                ApiErrorResponse limited = AuthRoutes.TooManyAttempts(ctx, tenantRetry.Value);
+                limited.Message = "This account sent too many requests. Try again in " + Math.Max(1, (int)Math.Ceiling(tenantRetry.Value.TotalSeconds)) + " seconds.";
+                ApplyCorsHeaders(ctx);
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.Send(_Components.App.Serializer.SerializeJson(limited, false)).ConfigureAwait(false);
+                return;
+            }
+        }
+
+        internal TimeSpan? TenantRetryAfter(AuthContext auth)
+        {
+            if (!_Components.Settings.HostedMode || auth == null || !auth.IsAuthenticated || auth.IsAdmin || String.IsNullOrEmpty(auth.TenantId)) return null;
+            return _Components.TenantRateLimiter?.TryAcquire(auth.TenantId!, DateTime.UtcNow);
         }
 
         internal async Task<AuthContext> AuthenticateRequestAsync(WatsonWebserver.Core.HttpContextBase ctx)

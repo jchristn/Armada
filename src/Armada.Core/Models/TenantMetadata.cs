@@ -1,5 +1,8 @@
 namespace Armada.Core.Models
 {
+    using System;
+    using Armada.Core.Enums;
+
     /// <summary>
     /// Represents a tenant in the multi-tenant system.
     /// </summary>
@@ -44,6 +47,46 @@ namespace Armada.Core.Models
         public bool IsProtected { get; set; } = false;
 
         /// <summary>
+        /// Lifecycle state (1.8.0). Sign-in and tokens work only while <see cref="Active"/> is true and the state is
+        /// <see cref="TenantStateEnum.Active"/>; see <see cref="AllowsAccess"/>.
+        /// </summary>
+        public TenantStateEnum State { get; set; } = TenantStateEnum.Active;
+
+        /// <summary>
+        /// Why the state was last changed, for example "Payment overdue". At most 1024 characters.
+        /// </summary>
+        public string? StateReason
+        {
+            get => _StateReason;
+            set
+            {
+                if (value != null && value.Length > MaxStateReasonLength) throw new ArgumentOutOfRangeException(nameof(StateReason), "StateReason is at most " + MaxStateReasonLength + " characters.");
+                _StateReason = value;
+            }
+        }
+
+        /// <summary>
+        /// When the state was last changed, in UTC; null when it never changed.
+        /// </summary>
+        public DateTime? StateChangedUtc { get; set; } = null;
+
+        /// <summary>
+        /// When a tenant in <see cref="TenantStateEnum.PendingDeletion"/> is purged, in UTC.
+        /// </summary>
+        public DateTime? DeletionScheduledUtc { get; set; } = null;
+
+        /// <summary>
+        /// Whether the tenant's users and tokens may authenticate: active and in the Active state.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool AllowsAccess => Active && State == TenantStateEnum.Active;
+
+        /// <summary>
+        /// Most characters in <see cref="StateReason"/>.
+        /// </summary>
+        public const int MaxStateReasonLength = 1024;
+
+        /// <summary>
         /// Creation timestamp in UTC.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
@@ -59,6 +102,7 @@ namespace Armada.Core.Models
 
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.TenantIdPrefix, 24);
         private string _Name = "My Tenant";
+        private string? _StateReason = null;
 
         #endregion
 

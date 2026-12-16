@@ -342,6 +342,7 @@ namespace Armada.Server.WebSocket
                         return WebSocketCommandError.Create("create_vessel", WebSocketCommandErrorCodeEnum.InvalidArgument, UserFacingExceptionMessage.For(envelopeEx));
                     }
                     await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(_Database, newVessel).ConfigureAwait(false);
+                    await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, newVessel.TenantId, TenantLimitKindEnum.Vessels).ConfigureAwait(false);
                     newVessel = await _Database.Vessels.CreateAsync(newVessel).ConfigureAwait(false);
                     return new { type = "command.result", action = "create_vessel", data = (object)newVessel };
 
@@ -961,6 +962,7 @@ namespace Armada.Server.WebSocket
                         return WebSocketCommandError.Create("create_captain", WebSocketCommandErrorCodeEnum.InvalidArgument, loginEx.Message);
                     }
                     await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(_Database, newCaptain).ConfigureAwait(false);
+                    await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, newCaptain.TenantId, TenantLimitKindEnum.Captains).ConfigureAwait(false);
                     newCaptain = await _Database.Captains.CreateAsync(newCaptain).ConfigureAwait(false);
                     return new { type = "command.result", action = "create_captain", data = (object)newCaptain };
 

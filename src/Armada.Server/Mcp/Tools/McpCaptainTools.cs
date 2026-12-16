@@ -271,6 +271,7 @@ namespace Armada.Server.Mcp.Tools
                     }
 
                     await DuplicateEntityGuard.EnsureCaptainNameAvailableAsync(database, captain).ConfigureAwait(false);
+                    await TenantEntitlementGuard.EnsureCanCreateAsync(database, captain.TenantId, TenantLimitKindEnum.Captains).ConfigureAwait(false);
                     captain = await database.Captains.CreateAsync(captain).ConfigureAwait(false);
                     return (object)captain;
                 });

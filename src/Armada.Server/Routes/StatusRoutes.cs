@@ -135,6 +135,7 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
                 ArmadaStatus status = await _admiral.GetStatusAsync(ctx).ConfigureAwait(false);
+                status.HostedMode = _settings.HostedMode;
                 return status;
             },
             api => api
@@ -170,7 +171,8 @@ namespace Armada.Server.Routes
                         Mcp = _settings.McpPort
                     },
                     RemoteTunnel = BuildRemoteTunnelStatus(),
-                    RuntimeLogins = loginHealth
+                    RuntimeLogins = loginHealth,
+                    HostedMode = _settings.HostedMode
                 };
             },
             api => api

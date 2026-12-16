@@ -1,6 +1,7 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -163,7 +164,22 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
         /// <exception cref="DuplicateEntityException">Thrown when the email is taken.</exception>
-        public static async Task EnsureUserEmailAvailableAsync(DatabaseDriver database, UserMaster user, CancellationToken token = default)
+        public static Task EnsureUserEmailAvailableAsync(DatabaseDriver database, UserMaster user, CancellationToken token = default)
+        {
+            return EnsureUserEmailAvailableAsync(database, user, false, token);
+        }
+
+        /// <summary>
+        /// Throw when another user already has this user's email in the same tenant or, with
+        /// <paramref name="acrossTenants"/> (the UniqueEmailAcrossTenants setting, 1.8.0), in any tenant.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="user">The user being created or updated.</param>
+        /// <param name="acrossTenants">Also refuse an email used in another tenant.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <exception cref="ArgumentNullException">The database or user is missing.</exception>
+        /// <exception cref="DuplicateEntityException">The email is taken.</exception>
+        public static async Task EnsureUserEmailAvailableAsync(DatabaseDriver database, UserMaster user, bool acrossTenants, CancellationToken token = default)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (user == null) throw new ArgumentNullException(nameof(user));
@@ -173,6 +189,17 @@ namespace Armada.Core.Services
             {
                 throw new DuplicateEntityException("User", "Email", user.Email,
                     "A user with email '" + user.Email + "' already exists in this tenant.");
+            }
+            if (!acrossTenants) return;
+            List<UserMaster> everywhere = await database.Users.ReadByEmailAnyTenantAsync(user.Email.ToLowerInvariant(), token).ConfigureAwait(false);
+            foreach (UserMaster candidate in everywhere)
+            {
+                if (String.Equals(candidate.Id, Constants.SystemUserId, StringComparison.Ordinal)) continue;
+                if (IsOther(candidate.Id, user.Id))
+                {
+                    throw new DuplicateEntityException("User", "Email", user.Email,
+                        "A user with email '" + user.Email + "' already exists.");
+                }
             }
         }
 

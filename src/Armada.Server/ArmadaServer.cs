@@ -337,6 +337,10 @@ namespace Armada.Server
                 return Task.CompletedTask;
             };
             _Components.BlackBox = Armada.Core.BlackBox.BlackBoxRuntime.Create(_Components.Database, _Components.Settings, _Components.Logging, new BuildIdentityBlackBoxVersionProvider(), blackBoxEvents);
+            _Components.TenantProvisioning = new TenantProvisioningService(_Components.Database, _Components.Settings, _Components.Logging);
+            _Components.TenantExports = new TenantExportService(_Components.Database, _Components.Settings, _Components.Logging);
+            _Components.TenantPurge = new TenantPurgeService(_Components.Database, _Components.Settings, _Components.Logging) { BlackBoxHooks = _Components.BlackBox.Hooks, Exports = _Components.TenantExports };
+            _Components.TenantSweeper = new TenantLifecycleSweeper(_Components.Database, _Components.TenantPurge, _Components.TenantExports, _Components.Logging);
             missionService.BlackBox = _Components.BlackBox.Capture;
             IVoyageService voyageService = new VoyageService(_Components.Logging, _Components.Database);
             IEscalationService escalationService = new EscalationService(_Components.Logging, _Components.Database, _Components.Settings);
@@ -628,6 +632,7 @@ namespace Armada.Server
             _Components.SessionTokenService = new SessionTokenService(_Components.Settings.SessionTokenEncryptionKey);
             _Components.AuthenticationService = new AuthenticationService(_Components.Database, _Components.SessionTokenService, _Components.Settings, _Components.Logging);
             _Components.LoginRateLimiter = new LoginRateLimiter(_Components.Settings.LoginRateLimit);
+            _Components.TenantRateLimiter = new TenantRequestRateLimiter(_Components.Settings.TenantRateLimit);
             _Components.AuthorizationService = new AuthorizationService();
 
             // Seed synthetic admin identity if API key is configured
@@ -1197,6 +1202,7 @@ namespace Armada.Server
             // Usage capture runs on its own loop: captures must stay fresh even while a health check is busy, because
             // captain selection treats stale usage as unknown.
             _Components.UsageCaptureTask = Maintenance.UsageCaptureLoopAsync(_Components.TokenSource.Token);
+            _Components.TenantSweepTask = Maintenance.TenantSweepLoopAsync(_Components.TokenSource.Token);
         }
 
         /// <summary>

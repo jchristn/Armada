@@ -48,5 +48,10 @@ namespace Armada.Core.Models
         /// Port configuration.
         /// </summary>
         public HealthPorts? Ports { get; set; }
+
+        /// <summary>
+        /// Whether this Admiral runs in hosted mode (1.8.0).
+        /// </summary>
+        public bool HostedMode { get; set; }
     }
 }

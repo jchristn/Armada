@@ -68,6 +68,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(tenant.LastUpdateUtc));
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
+                await TenantHostingStore.WriteStateAsync(conn, null, true, tenant, token).ConfigureAwait(false);
             }
 
             return tenant;
@@ -144,6 +145,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(tenant.LastUpdateUtc));
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
+                await TenantHostingStore.WriteStateAsync(conn, null, true, tenant, token).ConfigureAwait(false);
             }
 
             return tenant;
@@ -159,7 +161,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteTransaction transaction = (SqliteTransaction)await conn.BeginTransactionAsync(token).ConfigureAwait(false))
                 {
-                    foreach (string table in new[] { "captain_selection_execution_events", "usage_budget_reservations", "captain_selection_windows", "captain_selection_candidate_reasons", "captain_selection_omitted_candidates", "captain_selection_candidates", "usage_untracked_executions", "usage_account_cooldowns", "captain_selection_decisions", "captain_selection_policy_revisions", "usage_snapshot_captains", "usage_snapshots", "usage_latest_state", "usage_account_memberships", "usage_hourly_rollups", "tenants" })
+                    foreach (string table in new[] { "captain_selection_execution_events", "usage_budget_reservations", "captain_selection_windows", "captain_selection_candidate_reasons", "captain_selection_omitted_candidates", "captain_selection_candidates", "usage_untracked_executions", "usage_account_cooldowns", "captain_selection_decisions", "captain_selection_policy_revisions", "usage_snapshot_captains", "usage_snapshots", "usage_latest_state", "usage_account_memberships", "usage_hourly_rollups", "tenant_entitlements", "tenants" })
                     {
                         using (SqliteCommand cmd = conn.CreateCommand())
                         {
@@ -284,6 +286,151 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     long count = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                     return count > 0;
                 }
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<TenantEntitlements?> ReadEntitlementsAsync(string tenantId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.ReadEntitlementsAsync(conn, tenantId, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<TenantEntitlements> UpsertEntitlementsAsync(TenantEntitlements entitlements, CancellationToken token = default)
+        {
+            if (entitlements == null) throw new ArgumentNullException(nameof(entitlements));
+            entitlements.LastUpdateUtc = DateTime.UtcNow;
+            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                await TenantHostingStore.UpsertEntitlementsAsync(conn, true, entitlements, token).ConfigureAwait(false);
+            }
+            return entitlements;
+        }
+
+        /// <inheritdoc />
+        public async Task<List<TenantMetadata>> EnumerateByStateAsync(TenantStateEnum state, CancellationToken token = default)
+        {
+            List<TenantMetadata> results = new List<TenantMetadata>();
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                using (SqliteCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = state == TenantStateEnum.Active
+                        ? "SELECT * FROM tenants WHERE (state = @state OR state IS NULL) AND id != @system_id ORDER BY created_utc;"
+                        : "SELECT * FROM tenants WHERE state = @state AND id != @system_id ORDER BY created_utc;";
+                    cmd.Parameters.AddWithValue("@state", state.ToString());
+                    cmd.Parameters.AddWithValue("@system_id", "ten_system");
+                    using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
+                    {
+                        while (await reader.ReadAsync(token).ConfigureAwait(false))
+                            results.Add(SqliteDatabaseDriver.TenantFromReader(reader));
+                    }
+                }
+            }
+            return results;
+        }
+
+        /// <inheritdoc />
+        public async Task<TenantCreateRecord?> ReadCreateRecordAsync(string idempotencyKey, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.ReadCreateRecordAsync(conn, idempotencyKey, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> TryClaimCreateRecordAsync(TenantCreateRecord record, CancellationToken token = default)
+        {
+            if (record == null) throw new ArgumentNullException(nameof(record));
+            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.TryClaimCreateRecordAsync(conn, true, record, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task CompleteCreateRecordAsync(string idempotencyKey, string tenantId, string responseJson, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (responseJson == null) throw new ArgumentNullException(nameof(responseJson));
+            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                await TenantHostingStore.CompleteCreateRecordAsync(conn, idempotencyKey, tenantId, responseJson, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task ReleaseCreateRecordAsync(string idempotencyKey, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(idempotencyKey)) throw new ArgumentNullException(nameof(idempotencyKey));
+            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                await TenantHostingStore.ReleaseCreateRecordAsync(conn, idempotencyKey, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<long> CountRowsAsync(string tenantId, string table, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(table)) throw new ArgumentNullException(nameof(table));
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.CountRowsAsync(conn, true, tenantId, table, fromUtc, toUtc, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<long> SumTokenUsageAsync(string tenantId, string column, DateTime fromUtc, DateTime toUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(column)) throw new ArgumentNullException(nameof(column));
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.SumTokenUsageAsync(conn, true, tenantId, column, fromUtc, toUtc, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<List<TenantPurgeTableCount>> PurgeRowsAsync(string tenantId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.PurgeRowsAsync(conn, true, tenantId, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<int> PruneCreateRecordsAsync(DateTime olderThanUtc, CancellationToken token = default)
+        {
+            using (SqliteWriteLease writeLease = await _Driver.WriteGate.EnterAsync(token).ConfigureAwait(false))
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                return await TenantHostingStore.PruneCreateRecordsAsync(conn, true, olderThanUtc, token).ConfigureAwait(false);
             }
         }
 

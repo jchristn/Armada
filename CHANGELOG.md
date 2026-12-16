@@ -17,6 +17,36 @@ All notable changes to Armada are documented in this file.
   cases with attachments, and staff pages for sign-up codes, accounts, the support queue and the audit log. The
   onboarding service serves its build from `portal/dist`. See `src/Armada.Onboarding/portal/README.md`.
 
+- **Tenant creation with an owner and a credential, in one idempotent call.** `POST /api/v1/tenants` accepts `Owner`
+  (email, names, password), `CreateCredential` and `CredentialName`, and creates the tenant, its owner as tenant admin
+  and an optional bearer credential together, removing all of them if any step fails. An `Idempotency-Key` header
+  makes a retry return the first result for 24 hours; the same key with a different body is `409`.
+  `UniqueEmailAcrossTenants` (default off) keeps an email to one user across all tenants. Migration 155.
+- **Tenant state.** `PUT /api/v1/tenants/{id}/state` (global admins) sets `Active`, `Suspended` or `PendingDeletion`
+  (with a future `DeletionScheduledUtc`) and a reason. A tenant that is not `Active` cannot sign in or use its
+  credentials on REST, MCP, WebSocket or Harbor links, and its pending missions wait with the new blocker reason
+  `TenantSuspended`. The Admiral purges a `PendingDeletion` tenant when its time passes (checked every 5 minutes).
+- **Tenant entitlements.** `GET` and `PUT /api/v1/tenants/{id}/entitlements` hold a plan name and optional limits on
+  users, captains, Harbors, vessels and concurrent missions. Creating past a limit is `409` with
+  `Data.Code = TenantLimitExceeded`; a mission over `MaxConcurrentMissions` waits as `TenantConcurrencyLimit`. A
+  tenant without entitlements has no limits.
+- **Tenant usage, data export and purge.** `GET /api/v1/tenants/{id}/usage` counts users, captains, Harbors,
+  vessels, missions, voyages and tokens in a time range. `POST /api/v1/tenants/{id}/exports` builds a zip of the
+  tenant's data (no password hashes or tokens) that a tenant admin downloads for 7 days.
+  `DELETE /api/v1/tenants/{id}?purge=true` removes every row with the tenant's id and its log files and returns a
+  receipt with counts per table.
+- **`POST /api/v1/users/verify-password`** (global admins) checks a user's password in any tenant state without
+  opening a session, for the onboarding service.
+- **Hosted mode.** `hostedMode` (default off) prepares an Admiral to be shared by unrelated tenants: it forces
+  `UniqueEmailAcrossTenants`, `requireHarborForLaunch` and Harbor authentication, turns off self-registration and the
+  `apiKey`, and limits each tenant's REST and MCP requests to `tenantRateLimit.requestsPerMinute` (default 600; `429`
+  with `Retry-After` over it). `GET /api/v1/status` and `/api/v1/status/health` report `HostedMode`. See
+  docs/HOSTED_MODE.md.
+- **.NET client.** `client.Tenants` gains `CreateAsync(request, idempotencyKey)`, `PurgeAsync`, `SetStateAsync`,
+  `GetEntitlementsAsync`, `SetEntitlementsAsync`, `GetUsageAsync`, `StartExportAsync`, `ListExportsAsync`,
+  `GetExportAsync`, `DownloadExportAsync` and `VerifyPasswordAsync`. `ArmadaRequestOptions.Headers` sends extra
+  request headers.
+
 ### Changed
 
 - **Version 1.8.0.** The development tree is at 1.8.0. The plan for this release is `SAAS_PLATFORM_PLAN.md`.

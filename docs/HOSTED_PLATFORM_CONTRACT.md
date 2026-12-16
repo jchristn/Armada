@@ -96,7 +96,8 @@ Sysadmin, or a tenant admin of that tenant. Range defaults to the last 30 days.
 
 - `POST /api/v1/tenants/{id}/exports` (sysadmin or tenant admin of the tenant) starts an export; returns `202` with a
   `TenantExport`.
-- `GET /api/v1/tenants/{id}/exports` lists them; `GET /api/v1/tenants/{id}/exports/{exportId}` returns one.
+- `GET /api/v1/tenants/{id}/exports` returns one `EnumerationResult<TenantExport>` page, newest first (`pageSize` up to
+  1000); `GET /api/v1/tenants/{id}/exports/{exportId}` returns one.
 - `GET /api/v1/tenants/{id}/exports/{exportId}/download` returns the zip (`application/zip`) while `Completed` and
   not expired.
 
@@ -110,6 +111,26 @@ missions, voyages, signals, events, personas, pipelines) and a `manifest.json` w
 `DELETE /api/v1/tenants/{id}?purge=true` (sysadmin) removes every row and stored file of the tenant and returns a
 `TenantPurgeReceipt`: `{ "TenantId": "...", "PurgedUtc": "...", "Tables": [ { "Table": "missions", "Rows": 40 } ],
 "FilesDeleted": 12 }`. Without `purge=true` the existing delete is unchanged.
+
+### Tenant housekeeping
+
+Every 5 minutes the Admiral purges each `PendingDeletion` tenant whose `DeletionScheduledUtc` has passed (the same
+purge as `DELETE ?purge=true`), deletes `Idempotency-Key` records older than 24 hours, and deletes expired export
+archives. The onboarding service's own purge job may therefore find the tenant already gone (`404`) and treats that
+as done.
+
+### Mission admission
+
+A pending mission of a tenant that is not `Active` waits with the assignment blocker reason `TenantSuspended`; one of
+a tenant already running its `MaxConcurrentMissions` waits with `TenantConcurrencyLimit`. Neither fails the mission.
+
+### `POST /api/v1/users/verify-password` (sysadmin)
+
+Body `{ "TenantId": "ten_...", "Email": "...", "Password": "..." }`. Returns `PasswordVerifyResult`:
+`{ Valid, UserId, Email, FirstName, LastName, IsTenantAdmin, TenantState, TenantActive }`. It checks the password
+without opening a session and works whatever the tenant's state, so the onboarding service can sign in the owner of
+a suspended tenant (a restricted session: billing, data and support only). It is rate limited per client address like
+sign-in, and records nothing on success.
 
 ### Settings
 
@@ -143,9 +164,14 @@ Base path `/api/v1`, port `7895`. The portal is served by the same process at `/
   "Email": "ada@acme.example", "FirstName": "Ada", "LastName": "Lovelace",
   "UserId": "usr_...", "TenantId": "ten_...", "TenantName": "Acme", "IsTenantAdmin": true,
   "AccountId": "acc_...", "AccountState": "Active", "AdmiralUrl": "https://admiral.example.com",
-  "PlanName": "Free", "SubscriptionStatus": "Active"
+  "PlanName": "Free", "SubscriptionStatus": "Active",
+  "Restricted": false, "StateReason": null
 }
 ```
+
+`Restricted` is true when the Admiral tenant is `Suspended` or `PendingDeletion`: the session was opened with
+`verify-password` and holds no Admiral credential, so only account, subscription, billing, data and support pages
+work; credential and user management return `403`. `StateReason` is the tenant's `StateReason` when restricted.
 
 ### Endpoints
 
