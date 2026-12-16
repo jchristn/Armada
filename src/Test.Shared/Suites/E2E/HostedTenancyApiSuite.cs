@@ -145,6 +145,49 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
+            cases.Add(CaseAsync("suspended_sign_in_names_the_state", "A right password on a suspended tenant is 403 with the state, reason and portal URL; a wrong one stays 401", TestTags.Negative, async () =>
+            {
+                using (SecurityTestServer server = await StartAsync(s => s.PortalUrl = "https://accounts.example.com/").ConfigureAwait(false))
+                using (HttpClient admin = server.CreateRestClient(true))
+                using (HttpClient anonymous = server.CreateRestClient(false))
+                {
+                    HttpResponseMessage health = await anonymous.GetAsync("/api/v1/status/health").ConfigureAwait(false);
+                    AssertContains("https://accounts.example.com", await health.Content.ReadAsStringAsync().ConfigureAwait(false));
+
+                    string email = "signin-" + Guid.NewGuid().ToString("N") + "@example.com";
+                    TenantCreateResult created = await CreateTenantAsync(admin, "Sign In Co", email, null).ConfigureAwait(false);
+                    HttpResponseMessage suspend = await admin.PutAsync("/api/v1/tenants/" + created.Id + "/state",
+                        JsonHelper.ToJsonContent(new { State = "Suspended", Reason = "Payment failed" })).ConfigureAwait(false);
+                    AssertEqual(200, (int)suspend.StatusCode, "suspend");
+
+                    HttpResponseMessage lookup = await anonymous.PostAsync("/api/v1/tenants/lookup", JsonHelper.ToJsonContent(new { Email = email })).ConfigureAwait(false);
+                    AssertContains(created.Id, await lookup.Content.ReadAsStringAsync().ConfigureAwait(false));
+
+                    HttpResponseMessage right = await anonymous.PostAsync("/api/v1/authenticate", JsonHelper.ToJsonContent(new
+                    {
+                        TenantId = created.Id,
+                        Email = email,
+                        Password = OwnerPassword
+                    })).ConfigureAwait(false);
+                    AssertEqual(403, (int)right.StatusCode, "right password, suspended tenant");
+                    AuthenticateResult blocked = await JsonHelper.DeserializeAsync<AuthenticateResult>(right).ConfigureAwait(false);
+                    AssertFalse(blocked.Success);
+                    AssertNull(blocked.Token, "no session for a suspended tenant");
+                    AssertEqual(TenantStateEnum.Suspended, blocked.AccountState);
+                    AssertEqual("Payment failed", blocked.StateReason);
+                    AssertEqual("https://accounts.example.com", blocked.PortalUrl);
+
+                    HttpResponseMessage wrong = await anonymous.PostAsync("/api/v1/authenticate", JsonHelper.ToJsonContent(new
+                    {
+                        TenantId = created.Id,
+                        Email = email,
+                        Password = "wrong-password-123"
+                    })).ConfigureAwait(false);
+                    AssertEqual(401, (int)wrong.StatusCode, "wrong password reveals nothing");
+                    AssertFalse((await wrong.Content.ReadAsStringAsync().ConfigureAwait(false)).Contains("Suspended"), "no state on a wrong password");
+                }
+            }));
+
             cases.Add(CaseAsync("pending_deletion_needs_future_date", "PendingDeletion without a future deletion time is 400", TestTags.Negative, async () =>
             {
                 using (SecurityTestServer server = await StartAsync(null).ConfigureAwait(false))

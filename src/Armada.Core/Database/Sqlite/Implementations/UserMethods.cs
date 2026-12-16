@@ -185,7 +185,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             query ??= new EnumerationQuery();
 
             const string fromWhere = " FROM users u INNER JOIN tenants t ON t.id = u.tenant_id"
-                + " WHERE u.email = @email AND t.active = 1 AND (t.state IS NULL OR t.state = 'Active') AND t.id <> @system_id";
+                + " WHERE u.email = @email AND t.active = 1 AND t.id <> @system_id";
             using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);

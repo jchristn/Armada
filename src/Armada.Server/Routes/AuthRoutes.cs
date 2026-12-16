@@ -100,6 +100,18 @@ namespace Armada.Server.Routes
                 if (authReq != null && !string.IsNullOrEmpty(authReq.TenantId) && !string.IsNullOrEmpty(authReq.Email) && !string.IsNullOrEmpty(authReq.Password))
                 {
                     AuthContext credCtx = await _authenticationService.AuthenticateWithCredentialsAsync(authReq.TenantId, authReq.Email, authReq.Password).ConfigureAwait(false);
+                    if (credCtx.BlockedTenantState != null)
+                    {
+                        // The password was right; the account's tenant is suspended or pending deletion (1.8.0).
+                        req.Http.Response.StatusCode = 403;
+                        return (object)new AuthenticateResult
+                        {
+                            Success = false,
+                            AccountState = credCtx.BlockedTenantState,
+                            StateReason = credCtx.BlockedTenantReason,
+                            PortalUrl = _settings.PortalUrl
+                        };
+                    }
                     if (!credCtx.IsAuthenticated) _rateLimiter?.RecordPasswordFailure(authReq.TenantId, authReq.Email, address);
                     if (credCtx.IsAuthenticated)
                     {

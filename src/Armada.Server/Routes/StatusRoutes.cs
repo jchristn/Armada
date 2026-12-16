@@ -172,7 +172,8 @@ namespace Armada.Server.Routes
                     },
                     RemoteTunnel = BuildRemoteTunnelStatus(),
                     RuntimeLogins = loginHealth,
-                    HostedMode = _settings.HostedMode
+                    HostedMode = _settings.HostedMode,
+                    PortalUrl = _settings.PortalUrl
                 };
             },
             api => api

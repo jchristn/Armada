@@ -53,5 +53,10 @@ namespace Armada.Core.Models
         /// Whether this Admiral runs in hosted mode (1.8.0).
         /// </summary>
         public bool HostedMode { get; set; }
+
+        /// <summary>
+        /// The hosted account portal's URL (1.8.0), or null.
+        /// </summary>
+        public string? PortalUrl { get; set; }
     }
 }

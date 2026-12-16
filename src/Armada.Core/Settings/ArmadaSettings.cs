@@ -1088,6 +1088,25 @@ namespace Armada.Core.Settings
         public bool UniqueEmailAcrossTenants { get; set; } = false;
 
         /// <summary>
+        /// Public URL of the hosted account portal (the onboarding service), for example
+        /// <c>https://accounts.example.com</c> (1.8.0). Reported by <c>GET /api/v1/status/health</c> so apps can offer
+        /// sign-up, account deletion and billing links, and in a suspended account's sign-in answer. Null when this
+        /// Admiral has no portal. Must be an absolute http or https URL.
+        /// </summary>
+        public string? PortalUrl
+        {
+            get { return _PortalUrl; }
+            set
+            {
+                if (String.IsNullOrWhiteSpace(value)) { _PortalUrl = null; return; }
+                string trimmed = value.Trim().TrimEnd('/');
+                if (!Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+                    throw new ArgumentException("PortalUrl must be an absolute http or https URL", nameof(PortalUrl));
+                _PortalUrl = trimmed;
+            }
+        }
+
+        /// <summary>
         /// Per-tenant request budget applied in <see cref="HostedMode"/> (1.8.0). Never null; setting null restores the
         /// defaults.
         /// </summary>
@@ -1583,6 +1602,7 @@ namespace Armada.Core.Settings
         private RemoteControlSettings _RemoteControl = new RemoteControlSettings();
         private McpSettings _Mcp = new McpSettings();
         private LoginRateLimitSettings _LoginRateLimit = new LoginRateLimitSettings();
+        private string? _PortalUrl = null;
         private TenantRateLimitSettings _TenantRateLimit = new TenantRateLimitSettings();
         private RuntimeLoginSettings _RuntimeLogins = new RuntimeLoginSettings();
         private TelemetrySettings _Telemetry = new TelemetrySettings();

@@ -27,6 +27,23 @@ namespace Armada.Core.Models
         /// </summary>
         public bool PasswordChangeRequired { get; set; } = false;
 
+        /// <summary>
+        /// On a <c>403</c> sign-in (1.8.0): the password was right but the account's tenant is <c>Suspended</c> or
+        /// <c>PendingDeletion</c>. Null otherwise.
+        /// </summary>
+        public Armada.Core.Enums.TenantStateEnum? AccountState { get; set; } = null;
+
+        /// <summary>
+        /// With <see cref="AccountState"/>: the reason the operator gave, if any.
+        /// </summary>
+        public string? StateReason { get; set; } = null;
+
+        /// <summary>
+        /// With <see cref="AccountState"/>: the hosted account portal (<c>PortalUrl</c> setting) where the owner can
+        /// resolve it, or null when none is configured.
+        /// </summary>
+        public string? PortalUrl { get; set; } = null;
+
         #endregion
     }
 }

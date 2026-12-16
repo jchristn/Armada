@@ -166,9 +166,17 @@ namespace Armada.Core.Services
                     }
                 }
 
-                // Verify tenant is active
+                // Verify tenant is active. A right password on a tenant that is not Active reports the tenant's state
+                // (1.8.0), so the caller can show a suspended account instead of a wrong password.
                 TenantMetadata? tenant = await _Database.Tenants.ReadAsync(tenantId, token).ConfigureAwait(false);
-                if (tenant == null || !tenant.AllowsAccess) return new AuthContext();
+                if (tenant == null) return new AuthContext();
+                if (!tenant.AllowsAccess)
+                {
+                    AuthContext blocked = new AuthContext();
+                    blocked.BlockedTenantState = tenant.State == Armada.Core.Enums.TenantStateEnum.Active ? Armada.Core.Enums.TenantStateEnum.Suspended : tenant.State;
+                    blocked.BlockedTenantReason = tenant.StateReason;
+                    return blocked;
+                }
 
                 AuthContext credentialsCtx = AuthContext.Authenticated(
                     tenantId,
