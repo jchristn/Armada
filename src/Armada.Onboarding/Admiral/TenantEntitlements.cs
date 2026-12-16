@@ -1,0 +1,55 @@
+namespace Armada.Onboarding.Admiral
+{
+    using System;
+
+    /// <summary>
+    /// TenantEntitlements (1.8.0). Null limits are unlimited.
+    /// </summary>
+    public class TenantEntitlements
+    {
+        /// <summary>
+        /// Tenant id.
+        /// </summary>
+        public string TenantId { get; set; } = "";
+
+        /// <summary>
+        /// Plan name.
+        /// </summary>
+        public string? PlanName { get; set; } = null;
+
+        /// <summary>
+        /// Users.
+        /// </summary>
+        public int? MaxUsers { get; set; } = null;
+
+        /// <summary>
+        /// Captains.
+        /// </summary>
+        public int? MaxCaptains { get; set; } = null;
+
+        /// <summary>
+        /// Harbors.
+        /// </summary>
+        public int? MaxHarbors { get; set; } = null;
+
+        /// <summary>
+        /// Vessels.
+        /// </summary>
+        public int? MaxVessels { get; set; } = null;
+
+        /// <summary>
+        /// Concurrent missions.
+        /// </summary>
+        public int? MaxConcurrentMissions { get; set; } = null;
+
+        /// <summary>
+        /// Retention days.
+        /// </summary>
+        public int? RetentionDays { get; set; } = null;
+
+        /// <summary>
+        /// Last update.
+        /// </summary>
+        public DateTime? LastUpdateUtc { get; set; } = null;
+    }
+}
