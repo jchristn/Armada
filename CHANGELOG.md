@@ -6,6 +6,17 @@ All notable changes to Armada are documented in this file.
 
 ## v1.8.0 (unreleased)
 
+### Added
+
+- **Onboarding portal.** `src/Armada.Onboarding/portal` is the web front end of the hosted sign-up and account
+  service (React, Vite, the dashboard's look in light and dark themes, usable at phone widths): sign-up per
+  `SignupMode` with email verification, sign-in with a tenant picker, password reset, invitations, Getting started
+  (the Admiral URL, app store links, Harbor downloads for the visitor's OS first, a Harbor credential shown once and
+  the Harbor link settings), account, users, credentials, subscription with usage meters, payment methods through
+  Stripe's card field, billing history and details, data export and account deletion with a grace period, support
+  cases with attachments, and staff pages for sign-up codes, accounts, the support queue and the audit log. The
+  onboarding service serves its build from `portal/dist`. See `src/Armada.Onboarding/portal/README.md`.
+
 ### Changed
 
 - **Version 1.8.0.** The development tree is at 1.8.0. The plan for this release is `SAAS_PLATFORM_PLAN.md`.
