@@ -8076,7 +8076,8 @@
       "requestRequired": false,
       "responses": {
         "201": "TenantCreateResult",
-        "400": ""
+        "400": "",
+        "409": "ApiErrorResponse"
       },
       "tags": [
         "Tenants"
@@ -8125,7 +8126,7 @@
       "requestType": null,
       "requestRequired": false,
       "responses": {
-        "200": "",
+        "200": "TenantPurgeReceipt",
         "404": ""
       },
       "tags": [
@@ -8167,6 +8168,161 @@
         "Tenants"
       ],
       "summary": "Update tenant (admin only)",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/tenants/{id}/entitlements",
+      "auth": "TenantAdmin",
+      "resource": "Tenant:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TenantEntitlements",
+        "404": ""
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "Get tenant entitlements",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/tenants/{id}/entitlements",
+      "auth": "AdminOnly",
+      "resource": "Tenant:Update",
+      "requestType": "TenantEntitlements",
+      "requestRequired": true,
+      "responses": {
+        "200": "TenantEntitlements",
+        "400": "",
+        "404": ""
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "Replace tenant entitlements (admin only)",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/tenants/{id}/exports",
+      "auth": "TenantAdmin",
+      "resource": "Tenant:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<TenantExport>"
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "List tenant data exports",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/tenants/{id}/exports",
+      "auth": "TenantAdmin",
+      "resource": "Tenant:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "202": "TenantExport",
+        "404": ""
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "Start a tenant data export",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/tenants/{id}/exports/enumerate",
+      "auth": "TenantAdmin",
+      "resource": "Tenant:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": true,
+      "responses": {
+        "200": "EnumerationResult<TenantExport>"
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "Enumerate tenant data exports",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/tenants/{id}/exports/{exportId}",
+      "auth": "TenantAdmin",
+      "resource": "Tenant:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TenantExport",
+        "404": ""
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "Get a tenant data export",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/tenants/{id}/exports/{exportId}/download",
+      "auth": "TenantAdmin",
+      "resource": "Tenant:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "string",
+        "404": ""
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "Download a tenant data export",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/tenants/{id}/state",
+      "auth": "AdminOnly",
+      "resource": "Tenant:Update",
+      "requestType": "TenantStateRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "TenantMetadata",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "Set tenant state (admin only)",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/tenants/{id}/usage",
+      "auth": "TenantAdmin",
+      "resource": "Tenant:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TenantUsageSummary",
+        "400": "",
+        "404": ""
+      },
+      "tags": [
+        "Tenants"
+      ],
+      "summary": "Get tenant usage",
       "experimental": false
     },
     {
@@ -8496,6 +8652,23 @@
         "Users"
       ],
       "summary": "Enumerate users",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/users/verify-password",
+      "auth": "AdminOnly",
+      "resource": "User:Execute",
+      "requestType": "PasswordVerifyRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "PasswordVerifyResult",
+        "400": ""
+      },
+      "tags": [
+        "Users"
+      ],
+      "summary": "Check a user's password (admin only)",
       "experimental": false
     },
     {
@@ -33631,6 +33804,12 @@
       "experimental": false
     },
     {
+      "key": "hostedMode",
+      "type": "bool",
+      "default": "false",
+      "experimental": false
+    },
+    {
       "key": "idleCaptainTimeoutSeconds",
       "type": "int",
       "default": "0",
@@ -34187,6 +34366,12 @@
       "key": "planningSessionRetentionDays",
       "type": "int",
       "default": "0",
+      "experimental": false
+    },
+    {
+      "key": "portalUrl",
+      "type": "string",
+      "default": "null",
       "experimental": false
     },
     {
@@ -34837,6 +35022,24 @@
       "experimental": false
     },
     {
+      "key": "tenantRateLimit",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "tenantRateLimit.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "tenantRateLimit.requestsPerMinute",
+      "type": "int",
+      "default": "600",
+      "experimental": false
+    },
+    {
       "key": "terminalBell",
       "type": "bool",
       "default": "true",
@@ -34870,6 +35073,12 @@
       "key": "unclassifiedResumeLimit",
       "type": "int",
       "default": "1",
+      "experimental": false
+    },
+    {
+      "key": "uniqueEmailAcrossTenants",
+      "type": "bool",
+      "default": "false",
       "experimental": false
     },
     {

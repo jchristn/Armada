@@ -27,13 +27,13 @@ Client contract version: `1.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 572 | 15 |
+| REST routes | 582 | 15 |
 | MCP tools | 300 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 68 | 0 |
 | WebSocket event types | 89 | 0 |
 | CLI commands | 131 | 0 |
-| Settings keys | 409 | 12 |
+| Settings keys | 415 | 12 |
 
 ## REST API
 
@@ -505,12 +505,21 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/storage/hosts/enumerate` | AdminOnly | `EnumerationQuery` (optional) | 200 `EnumerationResult<StorageHostReport>`, 400, 401, 403 |  |
 | POST | `/api/v1/storage/refresh` | AdminOnly | `StorageRefreshRequest` (optional) | 202 `StorageSnapshot`, 400, 401, 403 |  |
 | GET | `/api/v1/tenants` | AdminOnly |  | 200 `EnumerationResult<TenantMetadata>` |  |
-| POST | `/api/v1/tenants` | AdminOnly |  | 201 `TenantCreateResult`, 400 |  |
+| POST | `/api/v1/tenants` | AdminOnly |  | 201 `TenantCreateResult`, 400, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/tenants/enumerate` | AdminOnly | `EnumerationQuery` (optional) | 200 `EnumerationResult<TenantMetadata>` |  |
 | POST | `/api/v1/tenants/lookup` | NoAuthRequired | `TenantLookupRequest` (optional) | 200 `TenantLookupResult`, 400 |  |
-| DELETE | `/api/v1/tenants/{id}` | AdminOnly |  | 200, 404 |  |
+| DELETE | `/api/v1/tenants/{id}` | AdminOnly |  | 200 `TenantPurgeReceipt`, 404 |  |
 | GET | `/api/v1/tenants/{id}` | Authenticated |  | 200, 404 |  |
 | PUT | `/api/v1/tenants/{id}` | AdminOnly |  | 200, 400, 404 |  |
+| GET | `/api/v1/tenants/{id}/entitlements` | TenantAdmin |  | 200 `TenantEntitlements`, 404 |  |
+| PUT | `/api/v1/tenants/{id}/entitlements` | AdminOnly | `TenantEntitlements` | 200 `TenantEntitlements`, 400, 404 |  |
+| GET | `/api/v1/tenants/{id}/exports` | TenantAdmin |  | 200 `EnumerationResult<TenantExport>` |  |
+| POST | `/api/v1/tenants/{id}/exports` | TenantAdmin |  | 202 `TenantExport`, 404 |  |
+| POST | `/api/v1/tenants/{id}/exports/enumerate` | TenantAdmin | `EnumerationQuery` | 200 `EnumerationResult<TenantExport>` |  |
+| GET | `/api/v1/tenants/{id}/exports/{exportId}` | TenantAdmin |  | 200 `TenantExport`, 404 |  |
+| GET | `/api/v1/tenants/{id}/exports/{exportId}/download` | TenantAdmin |  | 200 `string`, 404 |  |
+| PUT | `/api/v1/tenants/{id}/state` | AdminOnly | `TenantStateRequest` | 200 `TenantMetadata`, 400, 403 `ApiErrorResponse`, 404 |  |
+| GET | `/api/v1/tenants/{id}/usage` | TenantAdmin |  | 200 `TenantUsageSummary`, 400, 404 |  |
 | GET | `/api/v1/token-usage` | Authenticated |  | 200 `EnumerationResult<TokenUsageRecord>` |  |
 | POST | `/api/v1/token-usage/delete/by-filter` | Authenticated | `TokenUsageQuery` (optional) | 200 `DeleteMultipleResult` |  |
 | POST | `/api/v1/token-usage/enumerate` | Authenticated | `TokenUsageQuery` (optional) | 200 `EnumerationResult<TokenUsageRecord>` |  |
@@ -528,6 +537,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/users` | Authenticated |  | 200 `EnumerationResult<UserMaster>` |  |
 | POST | `/api/v1/users` | TenantAdmin |  | 201 `UserMaster`, 400, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/users/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<UserMaster>` |  |
+| POST | `/api/v1/users/verify-password` | AdminOnly | `PasswordVerifyRequest` | 200 `PasswordVerifyResult`, 400 |  |
 | DELETE | `/api/v1/users/{id}` | Authenticated |  | 200, 404 |  |
 | GET | `/api/v1/users/{id}` | Authenticated |  | 200, 404 |  |
 | PUT | `/api/v1/users/{id}` | Authenticated |  | 200, 400, 404, 409 `ApiErrorResponse` |  |
@@ -1360,6 +1370,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `harbor.requireAuth` | bool | `false` | experimental |
 | `harborDisconnectGraceMinutes` | int | `60` |  |
 | `heartbeatIntervalSeconds` | int | `10` |  |
+| `hostedMode` | bool | `false` |  |
 | `idleCaptainTimeoutSeconds` | int | `0` |  |
 | `import` | object |  |  |
 | `import.allowedRoots` | array<string> | `[]` |  |
@@ -1449,6 +1460,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `planningSessionAbandonmentTimeoutMinutes` | int | `240` |  |
 | `planningSessionInactivityTimeoutMinutes` | int | `60` |  |
 | `planningSessionRetentionDays` | int | `0` |  |
+| `portalUrl` | string | `null` |  |
 | `promptVariantCompactMaxContextTokens` | int | `32768` |  |
 | `promptVariantLeanMaxContextTokens` | int | `65536` |  |
 | `push` | object |  |  |
@@ -1555,12 +1567,16 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `telemetry.prometheusEnabled` | bool | `true` |  |
 | `telemetry.prometheusPort` | int | `9464` |  |
 | `telemetry.serviceName` | string | `"armada"` |  |
+| `tenantRateLimit` | object |  |  |
+| `tenantRateLimit.enabled` | bool | `true` |  |
+| `tenantRateLimit.requestsPerMinute` | int | `600` |  |
 | `terminalBell` | bool | `true` |  |
 | `timeoutScaleReferenceTokensPerSecond` | int | `30` |  |
 | `toolWaitHardLimitMinutes` | int | `60` |  |
 | `transientOutageGraceMinutes` | int | `10` |  |
 | `transientResumeDelaySeconds` | int | `5` |  |
 | `unclassifiedResumeLimit` | int | `1` |  |
+| `uniqueEmailAcrossTenants` | bool | `false` |  |
 | `usageCapture` | object |  |  |
 | `usageCapture.allowPtyFallback` | bool? | `null` |  |
 | `usageCapture.defaultsRevision` | int | `2` |  |

@@ -214,6 +214,23 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<TenantExport>>("One page of exports, newest first")));
 
+            app.Post("/api/v1/tenants/{id}/exports/enumerate", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                string id = req.Parameters["id"];
+                ApiErrorResponse? denied = DenyUnlessTenantAdminOf(req, ctx, authz, id);
+                if (denied != null) return denied;
+                EnumerationQuery query = EnumerationRequestReader.Read(req, _JsonOptions);
+                List<TenantExport> exports = await _Exports.ListAsync(id).ConfigureAwait(false);
+                return (object)EnumerationResult<TenantExport>.Page(query, exports);
+            },
+            api => api
+                .WithTag("Tenants")
+                .WithSummary("Enumerate tenant data exports")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)"))
+                .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging"))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<TenantExport>>("One page of exports, newest first")));
+
             app.Get("/api/v1/tenants/{id}/exports/{exportId}", async (ApiRequest req) =>
             {
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);

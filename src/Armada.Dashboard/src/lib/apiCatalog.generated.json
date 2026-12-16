@@ -3835,6 +3835,78 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/tenants/{id}/entitlements",
+   "summary": "Get tenant entitlements",
+   "tag": "Tenants",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/tenants/{id}/entitlements",
+   "summary": "Replace tenant entitlements (admin only)",
+   "tag": "Tenants",
+   "requestType": "TenantEntitlements",
+   "auth": "AdminOnly"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/tenants/{id}/exports",
+   "summary": "List tenant data exports",
+   "tag": "Tenants",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/tenants/{id}/exports",
+   "summary": "Start a tenant data export",
+   "tag": "Tenants",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/tenants/{id}/exports/enumerate",
+   "summary": "Enumerate tenant data exports",
+   "tag": "Tenants",
+   "requestType": "EnumerationQuery",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/tenants/{id}/exports/{exportId}",
+   "summary": "Get a tenant data export",
+   "tag": "Tenants",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/tenants/{id}/exports/{exportId}/download",
+   "summary": "Download a tenant data export",
+   "tag": "Tenants",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/tenants/{id}/state",
+   "summary": "Set tenant state (admin only)",
+   "tag": "Tenants",
+   "requestType": "TenantStateRequest",
+   "auth": "AdminOnly"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/tenants/{id}/usage",
+   "summary": "Get tenant usage",
+   "tag": "Tenants",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/token-usage",
    "summary": "List token-usage records",
    "tag": "TokenUsage",
@@ -3976,6 +4048,14 @@
    "tag": "Users",
    "requestType": "EnumerationQuery",
    "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/users/verify-password",
+   "summary": "Check a user's password (admin only)",
+   "tag": "Users",
+   "requestType": "PasswordVerifyRequest",
+   "auth": "AdminOnly"
   },
   {
    "method": "delete",

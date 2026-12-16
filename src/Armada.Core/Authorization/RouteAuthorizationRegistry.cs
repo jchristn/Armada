@@ -581,6 +581,7 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/tenants/{id}/usage", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/tenants/{id}/exports", "Tenant", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/tenants/{id}/exports", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/tenants/{id}/exports/enumerate", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/tenants/{id}/exports/{exportId}", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/tenants/{id}/exports/{exportId}/download", "Tenant", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/users/verify-password", "User", ResourceOperationEnum.Execute, PermissionLevel.AdminOnly);

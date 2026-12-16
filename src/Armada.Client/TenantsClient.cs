@@ -213,6 +213,19 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// POST /api/v1/tenants/{id}/exports/enumerate (1.8.0): one page of the tenant's exports, newest first.
+        /// </summary>
+        /// <param name="id">Tenant id.</param>
+        /// <param name="query">Paging, or null for the first page.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One page.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        public Task<EnumerationResult<TenantExport>?> EnumerateExportsAsync(string id, EnumerationQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<TenantExport>>($"/api/v1/tenants/{ArmadaQueryString.Escape(id)}/exports/enumerate", query ?? new EnumerationQuery(), null, token);
+        }
+
+        /// <summary>
         /// GET /api/v1/tenants/{id}/exports/{exportId} (1.8.0).
         /// </summary>
         /// <param name="id">Tenant id.</param>
