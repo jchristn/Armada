@@ -158,9 +158,10 @@ export function viewsForCaptainLogin<T extends { loginId?: string | null }>(view
 /** The soonest reset among an account's limit windows, or null when no window reports one. */
 export function nextReset(view: UsageSnapshotView): { window: UsageWindow; resetsUtc: string } | null {
   let best: { window: UsageWindow; resetsUtc: string } | null = null;
-  for (const window of view.windows) {
-    if (!window.resetsUtc) continue;
-    if (!best || Date.parse(window.resetsUtc) < Date.parse(best.resetsUtc)) best = { window, resetsUtc: window.resetsUtc };
+  // Not named `window`: shared modules must not mention browser globals (src/Armada.Mobile sharedModules test).
+  for (const limit of view.windows) {
+    if (!limit.resetsUtc) continue;
+    if (!best || Date.parse(limit.resetsUtc) < Date.parse(best.resetsUtc)) best = { window: limit, resetsUtc: limit.resetsUtc };
   }
   return best;
 }
