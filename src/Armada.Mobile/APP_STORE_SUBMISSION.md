@@ -45,10 +45,15 @@ Google's data deletion form asks for a URL: use the portal's Data page (`<portal
 
 Review note (App Store "Notes" and Play "App access" instructions):
 
+> IMPORTANT: THIS IS A LIVE SYSTEM. The review server below is the developer's own working Armada server, running on
+> their home system, with real fleets, repositories and work in progress. Please look around and try the app freely,
+> but do not delete, cancel, change or create anything (fleets, vessels, voyages, missions, captains, users,
+> settings), and do not approve or deny pending work. Thank you.
+>
 > Armada is a client for Armada Admiral, an open-source server that each user installs and runs themselves. It's your
 > own server: the app connects only to the Admiral the user adds, and Lattice AI receives none of the data. To review,
-> enter the demo Admiral address below on the first screen ("Connect to an Admiral"), tap Continue, and sign in with
-> the reviewer account provided; the demo holds sample data. The app does not create accounts: each server's
+> enter the review server address below on the first screen ("Connect to an Admiral"), tap Continue, and sign in
+> with the reviewer account provided. The app does not create accounts: each server's
 > administrator manages its users and can delete any of them under System > Users. The app is free and offers no
 > purchases of any kind.
 

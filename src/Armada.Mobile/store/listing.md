@@ -24,8 +24,8 @@ own machine or server and puts that fleet in your pocket.
 - Dispatch new missions and voyages, and manage fleets, vessels, captains, and personas.
 - Lock the app with Face ID or your fingerprint, and save the server password securely on the device.
 
-Armada is open source and self-hosted. The app connects to your own Armada Admiral (version 1.8.0, the same release as
-the app) that you can reach from your phone; see armadago.ai to set one up. Your data stays on your server.
+Armada is open source and self-hosted. The app connects to your own Armada Admiral (version 1.7.0 or later) that you
+can reach from your phone; see armadago.ai to set one up. Your data stays on your server.
 
 ## Keywords (App Store, 100 characters max)
 
