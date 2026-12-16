@@ -161,10 +161,17 @@ Base path `/api/v1`, port `7895`. The portal is served by the same process at `/
 
 - Cookie `armada_portal_session` (HTTP-only, `Secure` when served over HTTPS, `SameSite=Strict`, sliding 12 hours).
 - Every state-changing request (POST, PUT, DELETE) except the unauthenticated ones marked *public* and the payment
-  webhook carries `X-CSRF-Token` equal to the `CsrfToken` from `GET /api/v1/session`.
+  webhook carries `X-CSRF-Token` equal to the `CsrfToken` from `GET /api/v1/session`. `POST /session/logout` checks
+  the token only when a session exists, and always clears the cookie. Downloads (export zips, attachments) are plain
+  GETs and need no token.
 - `401` when not signed in; `403` when the role is missing.
 - Roles: `User` (any signed-in Armada user), `TenantAdmin` (an Armada tenant admin of the account's tenant), `Staff`
-  (an onboarding staff account; staff sign in at `/api/v1/staff/session/login`).
+  (an onboarding staff account; staff sign in at `/api/v1/staff/session/login` and sign out with
+  `POST /api/v1/session/logout`). Staff sessions cannot use the `User` and `TenantAdmin` routes.
+- Passwords (sign-up, reset, change, invitation) are at least 8 characters and not `password`.
+- Email links point at the portal: `/verify?token=` (sign-up), `/reset?token=` (password reset), `/invite?token=`
+  (invitation), `/email/verify?token=` (email change). Tokens are single use; a used or expired one is `410`.
+- Errors are `{ "Error": "BadRequest", "Message": "..." }` with the status code; `429` and `503` carry `Retry-After`.
 
 `SessionInfo`:
 
@@ -182,6 +189,9 @@ Base path `/api/v1`, port `7895`. The portal is served by the same process at `/
 `Restricted` is true when the Admiral tenant is `Suspended` or `PendingDeletion`: the session was opened with
 `verify-password` and holds no Admiral credential, so only account, subscription, billing, data and support pages
 work; credential and user management return `403`. `StateReason` is the tenant's `StateReason` when restricted.
+Routes a restricted session may use: `GET /session`, `POST /session/logout`, `POST /session/logout-all`, `GET /plans`,
+the subscription, payment method, billing details and invoice routes, the `/data/...` routes, and the
+`/support/...` routes. Everything else answers `403` with a message that the account is suspended.
 
 ### Endpoints
 
@@ -190,12 +200,12 @@ work; credential and user management return `403`. `StateReason` is the tenant's
 | `GET /health` | public | | `{ "Status": "Healthy", "Version": "1.8.0" }` |
 | `GET /config` | public | | `PortalConfig`: `SignupMode` (`Closed`, `CodeRequired`, `Open`), `BillingEnabled`, `PaymentPublishableKey`, `AppStoreUrl`, `PlayStoreUrl`, `SupportEmail`, `DefaultAdmiralUrl`, `ReleasesUrl`, `DeletionGraceDays` |
 | `POST /codes/check` | public | `{ Code }` | `{ Valid, PlanName }` |
-| `POST /signup` | public | `{ Email, FirstName, LastName, Password, TenantName, Code }` | `202 { Message }`; sends a verification email |
+| `POST /signup` | public | `{ Email, FirstName, LastName, Password, TenantName, Code }` | `202 { Message }`; sends a verification email. `Code` may be null or missing in `Open` mode; `403` in `Closed` mode. An email that already owns an account gets a different email and the same answer |
 | `POST /signup/resend` | public | `{ Email }` | `202` |
-| `POST /signup/verify` | public | `{ Token }` | `SessionInfo`, signed in; provisions the tenant |
+| `POST /signup/verify` | public | `{ Token }` | `SessionInfo`, signed in; provisions the tenant. `410` for a used or expired link, `409` when the code was used up meanwhile, `503` with `Retry-After` when the Admiral failed (retried in the background with the same `Idempotency-Key`) |
 | `GET /session` | public | | `SessionInfo` (`SignedIn` false when not signed in, with a `CsrfToken` for the sign-in form) |
 | `POST /session/login` | public | `{ Email, Password, TenantId }` | `SessionInfo`; `409 { Tenants: [ { Id, Name } ] }` when the email is in several tenants and `TenantId` is missing |
-| `POST /session/logout` | User | | `204` |
+| `POST /session/logout` | public | | `204`; ends the session if there is one (users and staff) |
 | `POST /session/logout-all` | User | | `204`; ends every portal session of the user |
 | `POST /password/forgot` | public | `{ Email }` | `202` always |
 | `POST /password/reset` | public | `{ Token, NewPassword }` | `204` |
@@ -203,7 +213,7 @@ work; credential and user management return `403`. `StateReason` is the tenant's
 | `PUT /account/password` | User | `{ CurrentPassword, NewPassword }` | `204` |
 | `POST /account/email` | User | `{ NewEmail, Password }` | `202`; sends a verification email to the new address |
 | `POST /account/email/verify` | public | `{ Token }` | `204` |
-| `GET /harbor/downloads` | public | | `{ Version, ReleaseUrl, PublishedUtc, Assets: [ { Os, Arch, Name, Url, SizeBytes } ], FetchedUtc }`; `Os` is `macOS`, `Windows` or `Linux` |
+| `GET /harbor/downloads` | public | | `{ Version, ReleaseUrl, PublishedUtc, Assets: [ { Os, Arch, Kind, Name, Url, SizeBytes } ], ChecksumsUrl, FetchedUtc }`; `Os` is `macOS`, `Windows` or `Linux`. When GitHub fails, `Assets` is empty and `ReleaseUrl` is the releases page |
 | `GET /users` | TenantAdmin | | `[ { Id, Email, FirstName, LastName, IsTenantAdmin, Active, CreatedUtc } ]` |
 | `PUT /users/{id}` | TenantAdmin | `{ Active, IsTenantAdmin }` | the user |
 | `GET /invitations` | TenantAdmin | | `[ { Id, Email, IsTenantAdmin, CreatedUtc, ExpiresUtc, AcceptedUtc } ]` |
@@ -214,11 +224,11 @@ work; credential and user management return `403`. `StateReason` is the tenant's
 | `GET /credentials` | User | | `[ { Id, Name, Active, CreatedUtc, UserId, UserEmail } ]` (tenant admins see the tenant's) |
 | `POST /credentials` | User | `{ Name }` | `{ Id, Name, BearerToken }` (the only time the token is returned) |
 | `DELETE /credentials/{id}` | User | | `204` |
-| `GET /plans` | public | | `[ { Name, DisplayName, Description, MonthlyPriceCents, Currency, Entitlements, Public } ]` |
+| `GET /plans` | public | | `[ { Name, DisplayName, Description, MonthlyPriceCents, Currency, Entitlements, Public } ]`; public plans only, except for staff, who also get non-public plans |
 | `GET /subscription` | User | | `{ PlanName, Status, CurrentPeriodEndUtc, CancelAtPeriodEnd, Entitlements, Usage }`; `Status` is `Active`, `Trialing`, `PastDue`, `Unpaid`, `Canceled` |
-| `POST /subscription/change` | TenantAdmin | `{ PlanName }` | the subscription; `402 { Message }` when a paid plan needs a payment method |
-| `POST /subscription/cancel` | TenantAdmin | | the subscription (cancels at period end) |
-| `POST /subscription/resume` | TenantAdmin | | the subscription |
+| `POST /subscription/change` | TenantAdmin | `{ PlanName }` | the subscription; `402 { Message }` when a paid plan needs a payment method; `400` for a non-public plan or when billing is off |
+| `POST /subscription/cancel` | TenantAdmin | | the subscription (cancels at period end); `400` when billing is off |
+| `POST /subscription/resume` | TenantAdmin | | the subscription; `400` when billing is off |
 | `GET /payment-methods` | TenantAdmin | | `[ { Id, Brand, Last4, ExpMonth, ExpYear, IsDefault } ]` |
 | `POST /payment-methods/setup` | TenantAdmin | | `{ ClientSecret, PublishableKey }` for the provider's hosted card fields |
 | `POST /payment-methods/{id}/default` | TenantAdmin | | `204` |
@@ -229,34 +239,42 @@ work; credential and user management return `403`. `StateReason` is the tenant's
 | `POST /webhooks/payments` | public, signature checked | provider event | `200` |
 | `GET /data/exports` | TenantAdmin | | `[ TenantExport ]` |
 | `POST /data/exports` | TenantAdmin | | `TenantExport` |
-| `GET /data/exports/{id}/download` | TenantAdmin | | the zip, streamed from the Admiral |
+| `GET /data/exports/{id}/download` | TenantAdmin | | the zip, streamed from the Admiral (a restricted session downloads through the sysadmin token) |
 | `GET /data/deletion` | TenantAdmin | | `{ Requested, RequestedUtc, PurgeAfterUtc, Cancelled, Completed }` |
-| `POST /data/deletion` | TenantAdmin | `{ ConfirmTenantName, Password }` | the deletion request; the tenant becomes `PendingDeletion` |
+| `POST /data/deletion` | TenantAdmin | `{ ConfirmTenantName, Password }` | the deletion status; the tenant becomes `PendingDeletion` with `DeletionScheduledUtc` after the grace period. `400` when the name does not match exactly, `403` for a wrong password (checked with `verify-password`) |
 | `DELETE /data/deletion` | TenantAdmin | | `204`; cancels during the grace period |
 | `GET /support/cases` | User | | `[ SupportCase ]` (tenant admins see the tenant's) |
 | `POST /support/cases` | User | `{ Category, Subject, Description, IncludeDiagnostics }` | `SupportCase` |
 | `GET /support/cases/{id}` | User | | `SupportCase` with `Messages` and `Attachments` |
-| `POST /support/cases/{id}/messages` | User | `{ Body }` | the message |
+| `POST /support/cases/{id}/messages` | User | `{ Body }` | the message; the case becomes `WaitingOnSupport` (this reopens a `Closed` case) |
 | `POST /support/cases/{id}/attachments` | User | `{ FileName, ContentType, DataBase64 }` (5 MB limit) | `{ Id, FileName, ContentType, SizeBytes }` |
 | `GET /support/cases/{id}/attachments/{attachmentId}` | User | | the file |
 | `POST /support/cases/{id}/close` | User | | `SupportCase` |
 | `POST /staff/session/login` | public | `{ Email, Password }` | `SessionInfo` with `IsStaff` true |
 | `GET /staff/codes` | Staff | | `[ { Id, Label, PlanName, MaxUses, Uses, ExpiresUtc, Active, CreatedUtc, CreatedBy } ]` |
-| `POST /staff/codes` | Staff | `{ Label, PlanName, MaxUses, ExpiresUtc }` | the code with `Code` (shown once) |
+| `POST /staff/codes` | Staff | `{ Label, PlanName, MaxUses, ExpiresUtc }` | the code with `Code` (shown once); `MaxUses` null is unlimited; the portal sends `ExpiresUtc` as the end of the chosen day |
 | `DELETE /staff/codes/{id}` | Staff | | `204` (deactivates) |
-| `GET /staff/accounts?search=&pageNumber=&pageSize=` | Staff | | paged `[ Account ]` |
-| `GET /staff/accounts/{id}` | Staff | | `Account` with subscription, usage, recent audit entries |
-| `PUT /staff/accounts/{id}/state` | Staff | `{ State, Reason }` | `Account` |
-| `PUT /staff/accounts/{id}/plan` | Staff | `{ PlanName }` | `Account` |
+| `GET /staff/accounts?search=&pageNumber=&pageSize=` | Staff | | paged `Account` |
+| `GET /staff/accounts/{id}` | Staff | | `AccountDetail`: `Account` with `Subscription`, `Usage` and `AuditEntries` (recent) |
+| `PUT /staff/accounts/{id}/state` | Staff | `{ State, Reason }` | `AccountDetail`; `State` is `Active` or `Suspended` (`400` otherwise). A staff suspension is not lifted by a payment |
+| `PUT /staff/accounts/{id}/plan` | Staff | `{ PlanName }` | `AccountDetail`; any plan, public or not |
 | `GET /staff/support/cases?status=` | Staff | | `[ SupportCase ]` |
+| `GET /staff/support/cases/{id}` | Staff | | `SupportCase` with `Messages` (internal notes included) and `Attachments` |
+| `GET /staff/support/cases/{id}/attachments/{attachmentId}` | Staff | | the file |
 | `PUT /staff/support/cases/{id}` | Staff | `{ Status, AssignedTo }` | `SupportCase` |
 | `POST /staff/support/cases/{id}/messages` | Staff | `{ Body, Internal }` | the message |
-| `GET /staff/audit?accountId=&pageNumber=&pageSize=` | Staff | | paged `[ AuditEntry ]` |
+| `GET /staff/audit?accountId=&pageNumber=&pageSize=` | Staff | | paged `AuditEntry` |
+
+Paged responses are `{ "PageNumber": 1, "PageSize": 25, "TotalPages": 4, "TotalRecords": 80, "Objects": [ ... ] }`.
+
+`AuditEntry`: `{ Id, AccountId, Actor, Action, Detail, CreatedUtc }`.
 
 `SupportCase`: `Id` (`sup_`), `AccountId`, `TenantId`, `UserId`, `UserEmail`, `Category` (`Account`, `Billing`,
-`Harbor`, `MobileApp`, `Bug`, `Other`), `Subject`, `Status` (`Open`, `WaitingOnCustomer`, `WaitingOnSupport`,
-`Closed`), `AssignedTo`, `CreatedUtc`, `LastUpdateUtc`, and in detail `Messages` (`Id`, `Author`, `FromStaff`,
-`Body`, `CreatedUtc`; internal notes only to staff) and `Attachments`.
+`Harbor`, `MobileApp`, `Bug`, `Other`), `Subject`, `Description`, `Status` (`Open`, `WaitingOnCustomer`,
+`WaitingOnSupport`, `Closed`), `AssignedTo`, `Diagnostics` (when the person asked to include them), `CreatedUtc`,
+`LastUpdateUtc`, and in detail `Messages` (`Id`, `Author`, `FromStaff`, `Body`, `CreatedUtc`, and `Internal` only on
+internal notes, which only staff receive) and `Attachments`. A user sees their own cases, a tenant admin the tenant's,
+staff all; another user's case is `404`. A staff reply sets `WaitingOnCustomer` and emails the customer.
 
 `Account`: `Id` (`acc_`), `TenantId`, `TenantName`, `AdmiralId`, `OwnerEmail`, `PlanName`, `State` (`Active`,
 `Suspended`, `PendingDeletion`, `Deleted`), `SubscriptionStatus`, `CreatedUtc`.
@@ -269,7 +287,7 @@ work; credential and user management return `403`. `StateReason` is the tenant's
 | Ports | 7890 (REST, WebSocket, Harbor link), 7891 (MCP) | 8080 | 7893 | 7895 (API and portal) |
 | Health | `GET /api/v1/status/health` | `GET /dashboard/` | `GET /` | `GET /api/v1/health` |
 | Settings | `/app/data/settings.json` | env `ARMADA_SERVER_URL` | `/app/proxy.json` | `/app/data/onboarding.json`, or env `ARMADA_ONBOARDING_SETTINGS` |
-| Data | `/app/data` | none | none | `/app/data` (SQLite database, support attachments) |
+| Data | `/app/data` | none | none | `/app/data` (settings, SQLite database, logs, email outbox); support attachments are in the database |
 | User | UID 1654 | nginx-unprivileged | UID 1654 | UID 1654 |
 | Replicas | exactly 1 | any | any | any with PostgreSQL; 1 with SQLite |
 
@@ -279,7 +297,17 @@ Onboarding environment variables (override `onboarding.json`): `ARMADA_ONBOARDIN
 `ARMADA_ONBOARDING_SMTP_PORT`, `ARMADA_ONBOARDING_SMTP_USERNAME`, `ARMADA_ONBOARDING_SMTP_PASSWORD`,
 `ARMADA_ONBOARDING_SMTP_FROM`, `ARMADA_ONBOARDING_PAYMENT_SECRET_KEY`, `ARMADA_ONBOARDING_PAYMENT_PUBLISHABLE_KEY`,
 `ARMADA_ONBOARDING_PAYMENT_WEBHOOK_SECRET`, `ARMADA_ONBOARDING_STAFF_EMAIL`, `ARMADA_ONBOARDING_STAFF_PASSWORD` (seeds
-the first staff account on an empty database).
+the first staff account on an empty database), `ARMADA_ONBOARDING_ENCRYPTION_KEY` (base64 AES-256 key; generated and
+kept in the database when unset), `ARMADA_ONBOARDING_HOSTNAME`, `ARMADA_ONBOARDING_PORT`,
+`ARMADA_ONBOARDING_ADMIRAL_PUBLIC_URL`, `ARMADA_ONBOARDING_SIGNUP_MODE`, `ARMADA_ONBOARDING_DEFAULT_PLAN`,
+`ARMADA_ONBOARDING_FREE_PLAN` (JSON), `ARMADA_ONBOARDING_PAID_PLANS` (JSON array), `ARMADA_ONBOARDING_SUPPORT_EMAIL`,
+`ARMADA_ONBOARDING_APP_STORE_URL`, `ARMADA_ONBOARDING_PLAY_STORE_URL`, `ARMADA_ONBOARDING_GITHUB_REPOSITORY`,
+`ARMADA_ONBOARDING_DELETION_GRACE_DAYS`, `ARMADA_ONBOARDING_PAST_DUE_GRACE_DAYS`, `ARMADA_ONBOARDING_SESSION_HOURS`,
+`ARMADA_ONBOARDING_RUN_JOBS`, `ARMADA_ONBOARDING_DEBUG`. See [ONBOARDING.md](ONBOARDING.md#environment-variables).
+
+With several onboarding replicas (PostgreSQL only), sessions, attachments, job leases (`job_leases`), webhook event
+ids and the generated encryption key are shared through the database; background jobs run under a lease so one
+replica runs each job at a time. Rate limits are per replica.
 
 ### Harbor release assets
 

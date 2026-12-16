@@ -431,7 +431,7 @@ scripts\windows\build-all.bat v1.2.0
 
 ### Repository-root release scripts
 
-The repository root also carries `build-all`, `build-admiral`, `build-dashboard`, and `build-proxy` scripts, as `.bat` for Windows and `.sh` for Linux/macOS. Each requires an image tag and builds both that tag and `latest` on the `cloud-jchristn77-jchristn77` cloud builder for `linux/amd64` and `linux/arm64/v8`, pushes to Docker Hub, then pulls both tags back to refresh the local copy:
+The repository root also carries `build-all`, `build-admiral`, `build-dashboard`, `build-proxy`, and `build-onboarding` scripts, as `.bat` for Windows and `.sh` for Linux/macOS. Each requires an image tag and builds both that tag and `latest` on the `cloud-jchristn77-jchristn77` cloud builder for `linux/amd64` and `linux/arm64/v8`, pushes to Docker Hub, then pulls both tags back to refresh the local copy:
 
 ```bat
 build-all.bat v1.2.0
@@ -441,7 +441,7 @@ build-all.bat v1.2.0
 ./build-all.sh v1.2.0
 ```
 
-`build-all` calls `build-admiral` (`jchristn77/armada-server`), `build-dashboard` (`jchristn77/armada-dashboard`), and then `build-proxy` (`jchristn77/armada-proxy`), stopping at the first failure.
+`build-all` calls `build-admiral` (`jchristn77/armada-server`), `build-dashboard` (`jchristn77/armada-dashboard`), `build-proxy` (`jchristn77/armada-proxy`), and then `build-onboarding` (`jchristn77/armada-onboarding`, see [ONBOARDING.md](ONBOARDING.md)), stopping at the first failure.
 
 ### Building locally (no push)
 
