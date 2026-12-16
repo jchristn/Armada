@@ -85,11 +85,23 @@ export interface AuthenticateRequest {
   tenantId: string;
 }
 
+/** The state that blocks sign-in to an account's tenant (1.8.0 hosted platform). */
+export type AccountState = 'Suspended' | 'PendingDeletion';
+
 export interface AuthenticateResult {
   success: boolean;
   token: string | null;
   expiresUtc: string | null;
   passwordChangeRequired?: boolean;
+  /**
+   * On a 403 sign-in (1.8.0): the password was right but the account's tenant is suspended or pending deletion.
+   * Absent or null otherwise.
+   */
+  accountState?: AccountState | null;
+  /** With accountState: the reason the operator gave, if any. */
+  stateReason?: string | null;
+  /** With accountState: the hosted account portal where the owner can resolve it (no trailing slash), or null. */
+  portalUrl?: string | null;
 }
 
 export interface WhoAmIResult {

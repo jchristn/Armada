@@ -846,8 +846,10 @@ function buildRunbookExecutionQuery(params?: RunbookExecutionQuery): string {
 }
 
 // ==================== Auth ====================
+// A 403 (1.8.0) is a right password on a suspended or pending-deletion account: it resolves with success false and
+// accountState, stateReason and portalUrl instead of throwing, so the caller can say why sign-in is refused.
 export const authenticate = (req: AuthenticateRequest) =>
-  post<AuthenticateResult>('/api/v1/authenticate', req);
+  post<AuthenticateResult>('/api/v1/authenticate', req, { acceptStatuses: [403] });
 
 export const whoami = () => get<WhoAmIResult>('/api/v1/whoami');
 
