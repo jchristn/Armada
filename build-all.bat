@@ -27,6 +27,11 @@ call "%~dp0build-proxy.bat" "%TAG%"
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" goto :done
 
+echo === Building Armada onboarding image ===
+call "%~dp0build-onboarding.bat" "%TAG%"
+set "EXIT_CODE=%ERRORLEVEL%"
+if not "%EXIT_CODE%"=="0" goto :done
+
 echo === Building Armada VS Code extension (VSIX) ===
 call "%~dp0build-vscode.bat"
 set "EXIT_CODE=%ERRORLEVEL%"
