@@ -17,7 +17,7 @@ type ExpoConfigLike = {
   };
   android?: { package?: string; versionCode?: number; permissions?: string[]; blockedPermissions?: string[] };
   plugins?: PluginEntry[];
-  extra?: { releaseVersion?: string; appVariant?: string; eas?: { projectId?: string } };
+  extra?: { releaseVersion?: string; appVariant?: string; eas?: { projectId?: string }; hostedAdmiralUrl?: string };
   mods?: Record<string, unknown>;
 };
 
@@ -111,6 +111,12 @@ describe('app config', () => {
     expect(config.owner).toBe('example-owner');
     expect(config.extra?.eas?.projectId).toBe('example-project');
     expect(config.extra?.appVariant).toBe('preview');
+  });
+
+  it('offers no hosted Admiral unless the build names one', () => {
+    const config = resolveWithEnv({ ARMADA_MOBILE_HOSTED_ADMIRAL_URL: ' https://admiral.example.com ' });
+    expect(config.extra?.hostedAdmiralUrl).toBe('https://admiral.example.com');
+    expect(resolveWithEnv({ ARMADA_MOBILE_HOSTED_ADMIRAL_URL: '' }).extra).not.toHaveProperty('hostedAdmiralUrl');
   });
 
   it('builds a personal-team device build under <id>.dev without push or associated domains', () => {

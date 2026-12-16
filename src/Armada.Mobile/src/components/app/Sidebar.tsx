@@ -2,6 +2,7 @@ import { usePathname, useRouter, type Href } from 'expo-router';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../auth/AuthContext';
+import { openPortalPage } from '../../auth/portal';
 import { useLocale } from '../../i18n/LocaleContext';
 import {
   APPROVALS_ITEM,
@@ -20,6 +21,7 @@ import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { CHROME_MAX_FONT_SCALE, MIN_TOUCH, radius, spacing } from '../../theme/typography';
 import { AppText, CountBadge, Icon } from '../ui';
+import { PORTAL_ACCOUNT_LINKS, useSessionPortal } from './AccountPortalSection';
 import { useSignOut } from './useSignOut';
 import { NotEncryptedIndicator } from './NotEncryptedIndicator';
 
@@ -47,6 +49,7 @@ export function Sidebar() {
   const { unreadCount } = useNotifications();
   const { activeProfile } = useAuth();
   const { signOut, signOutSheet } = useSignOut();
+  const { portalUrl } = useSessionPortal();
   const active = activeNavKey(pathname);
 
   const item = (entry: MobileNavItem, badge = 0) => {
@@ -141,6 +144,25 @@ export function Sidebar() {
           {sectionHeader('APP')}
           {item(PREFERENCES_ITEM)}
           {item(PROFILES_ITEM)}
+          {/* Hosted Admirals: the account portal pages (Delete account included), opened in the browser. */}
+          {portalUrl ? PORTAL_ACCOUNT_LINKS.map((link) => (
+            <Pressable
+              key={link.page}
+              testID={`sidebar-${link.testID}`}
+              accessibilityRole="link"
+              accessibilityLabel={t(link.label)}
+              accessibilityHint={t('Opens the account portal in your browser')}
+              onPress={() => { void openPortalPage(portalUrl, link.page); }}
+              style={({ pressed }) => [collapsed ? styles.railItem : styles.item, pressed ? { backgroundColor: colors.background } : null]}
+            >
+              <Icon name={link.icon} size={collapsed ? 22 : 20} color={link.destructive ? 'danger' : 'textMuted'} />
+              {collapsed ? null : (
+                <AppText variant="label" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE} style={styles.label} color={link.destructive ? 'danger' : 'text'}>
+                  {t(link.label)}
+                </AppText>
+              )}
+            </Pressable>
+          )) : null}
           <Pressable testID="sidebar-sign-out" accessibilityRole="button" accessibilityLabel={t('Sign out')} onPress={signOut} style={collapsed ? styles.railItem : styles.item}>
             <Icon name="log-out-outline" size={collapsed ? 22 : 20} color="danger" />
             {collapsed ? null : <AppText variant="label" color="danger" style={styles.label}>{t('Sign out')}</AppText>}

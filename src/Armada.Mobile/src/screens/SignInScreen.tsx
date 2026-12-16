@@ -5,11 +5,13 @@ import { lookupAllTenants } from '@dashboard/lib/tenantLookup';
 import type { TenantListEntry } from '@dashboard/types/models';
 import { useAuth } from '../auth/AuthContext';
 import { biometricName, useBiometricSupport } from '../auth/biometrics';
+import { accountBlockFrom, openPortalPage, usePortalInfo, type AccountBlock } from '../auth/portal';
 import { BiometricSignInCard, SavePasswordSwitch, useAutoPromptOnce } from '../components/app/BiometricSignIn';
 import { InsecureUrlWarning } from '../components/app/InsecureUrlWarning';
 import { LocalePicker } from '../components/app/LocalePicker';
 import { ProfileForm } from '../components/app/ProfileForm';
 import { ProxyInstanceBar, ProxyInstancePicker, ProxyPortalForm } from '../components/app/ProxySignIn';
+import { SuspendedAccount } from '../components/app/SuspendedAccount';
 import { AppText, BottomSheet, Button, Icon, ListRow, Screen, Section, SegmentedControl, TextField } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
 import { spacing } from '../theme/typography';
@@ -55,6 +57,13 @@ export function SignInScreen() {
   const [addingServer, setAddingServer] = useState(false);
   const [savePassword, setSavePassword] = useState(!!activeProfile?.savedSignIn);
   const [notice, setNotice] = useState('');
+  const [accountBlock, setAccountBlock] = useState<AccountBlock | null>(null);
+  // The Admiral's health says whether it is hosted and where its account portal is (sign-up link, default
+  // credentials hint). Not while a Proxy profile is still signing in to the proxy or picking an instance.
+  const portalKey = activeProfile && (proxyStage === null || proxyStage === 'admiral')
+    ? `${activeProfile.id}|${activeProfile.url}|${proxyStage ?? 'direct'}`
+    : null;
+  const portal = usePortalInfo(portalKey);
 
   const savedSignIn = activeProfile?.savedSignIn ?? null;
   const biometricReady = !!support?.canSavePassword && !!savedSignIn && mode === 'email'
@@ -136,6 +145,12 @@ export function SignInScreen() {
       const creds = read.credentials;
       try {
         const result = await authenticate({ email: creds.email, password: creds.password, tenantId: creds.tenantId });
+        // The saved password is right; the account is suspended or pending deletion. Keep the password.
+        const blocked = accountBlockFrom(result);
+        if (blocked) {
+          setAccountBlock(blocked);
+          return;
+        }
         if (!result.success || !result.token) throw new PasswordRejectedError('Authentication failed.');
         await login(result.token, { method: 'password', email: creds.email, tenantId: creds.tenantId, tenantName: creds.tenantName });
       } catch (err) {
@@ -167,6 +182,12 @@ export function SignInScreen() {
     setBusy(true);
     try {
       const result = await authenticate({ email: email.trim(), password, tenantId: tenant.id });
+      const blocked = accountBlockFrom(result);
+      if (blocked) {
+        setPassword('');
+        setAccountBlock(blocked);
+        return;
+      }
       if (!result.success || !result.token) throw new Error('Authentication failed.');
       const method = support ? biometricName(support.kind, t) : '';
       await login(
@@ -199,6 +220,12 @@ export function SignInScreen() {
     setNotice('');
   }
 
+  function leaveAccountBlock() {
+    setAccountBlock(null);
+    setPassword('');
+    setStep('email');
+  }
+
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']} testID="sign-in">
       <Header />
@@ -218,7 +245,13 @@ export function SignInScreen() {
       {proxyStage === 'instance' ? <ProxyInstancePicker /> : null}
       {proxyStage === 'admiral' ? <ProxyInstanceBar /> : null}
 
-      {proxyStage === 'portal' || proxyStage === 'instance' ? null : (
+      {accountBlock && (proxyStage === null || proxyStage === 'admiral') ? (
+        <View style={styles.pad}>
+          <SuspendedAccount block={accountBlock} onBack={leaveAccountBlock} />
+        </View>
+      ) : null}
+
+      {proxyStage === 'portal' || proxyStage === 'instance' || accountBlock ? null : (
       <View style={styles.pad}>
         <SegmentedControl
           label={t('Sign-in method')}
@@ -347,13 +380,27 @@ export function SignInScreen() {
             <Button label={t('Back')} variant="ghost" onPress={() => { setStep('email'); setPassword(''); }} />
           </>
         ) : null}
+
+        {portal.portalUrl ? (
+          <Button
+            testID="sign-in-create-account"
+            label={t('Create an account')}
+            variant="ghost"
+            icon="person-add-outline"
+            accessibilityHint={t('Opens the sign-up page in your browser')}
+            onPress={() => { void openPortalPage(portal.portalUrl, 'signup'); }}
+          />
+        ) : null}
       </View>
       )}
 
       <LanguageSection />
-      <AppText variant="caption" muted style={styles.defaults}>
-        {t('Default credentials')}: admin@armada / password
-      </AppText>
+      {/* A hosted Admiral has no default admin account to hint at. */}
+      {portal.hostedMode ? null : (
+        <AppText variant="caption" muted style={styles.defaults}>
+          {t('Default credentials')}: admin@armada / password
+        </AppText>
+      )}
 
       <BottomSheet open={serversOpen} title={t('Servers')} onClose={() => { setServersOpen(false); setAddingServer(false); }} closeLabel={t('Close')} testID="servers-sheet">
         {addingServer ? (
@@ -362,6 +409,7 @@ export function SignInScreen() {
             onCancel={() => setAddingServer(false)}
             onSubmit={async (draft) => {
               await saveProfile(draft);
+              setAccountBlock(null);
               setAddingServer(false);
               setServersOpen(false);
             }}
@@ -375,7 +423,7 @@ export function SignInScreen() {
                 subtitle={p.kind === 'Proxy' ? `${p.url} (${t('Armada.Proxy')})` : p.url}
                 selected={p.id === activeProfile.id}
                 accessory={p.id === activeProfile.id ? <Icon name="checkmark" color="primary" /> : null}
-                onPress={() => { void selectProfile(p.id); setServersOpen(false); }}
+                onPress={() => { setAccountBlock(null); void selectProfile(p.id); setServersOpen(false); }}
               />
             ))}
             <ListRow testID="servers-add" icon="add-circle-outline" title={t('Add server')} onPress={() => setAddingServer(true)} />

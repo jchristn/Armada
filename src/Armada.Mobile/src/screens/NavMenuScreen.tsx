@@ -1,5 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import { useAuth } from '../auth/AuthContext';
+import { AccountPortalSection } from '../components/app/AccountPortalSection';
 import { DefaultCredentialsBanner } from '../components/app/DefaultCredentialsBanner';
 import { useSignOut } from '../components/app/useSignOut';
 import { ListRow, Screen, Section } from '../components/ui';
@@ -36,8 +37,8 @@ export function NavSections({ tab }: { tab: TabKey }) {
 }
 
 /**
- * Root of the More tab on phones: the dashboard's nav sections for that tab, then the app's own settings and
- * sign-out. (The Work tab's root is Home, which ends with the Work sections.)
+ * Root of the More tab on phones: the dashboard's nav sections for that tab, the account portal links (hosted
+ * Admirals only), then the app's own settings and sign-out. (The Work tab's root is Home, which ends with the Work sections.)
  */
 export function NavMenuScreen({ tab }: { tab: 'work' | 'more' }) {
   const router = useRouter();
@@ -49,6 +50,7 @@ export function NavMenuScreen({ tab }: { tab: 'work' | 'more' }) {
     <Screen testID={`${tab}-menu`}>
       <DefaultCredentialsBanner />
       <NavSections tab={tab} />
+      {tab === 'more' ? <AccountPortalSection /> : null}
       {tab === 'more' ? (
         <Section title={t('App')}>
           <NavRow item={PREFERENCES_ITEM} />
