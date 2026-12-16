@@ -11,44 +11,61 @@ credentials, App Store Connect app id, Apple team id, Play account details) go o
 | --- | --- |
 | Bundle id and Android package | `ai.latticetech.armada` (permanent once a store record exists) |
 | Store name | Armada |
-| Version | `1.6.0` in `app.config.ts`, the same as the Armada release; `extra.releaseVersion` is shown in Preferences |
+| Version | `1.8.0` in `app.config.ts`, the same as the Armada release; `extra.releaseVersion` is shown in Preferences |
 | Build numbers | EAS remote versioning, `autoIncrement` on the `preview` and `production` profiles |
 | Export compliance | `usesNonExemptEncryption: false` (HTTPS and platform crypto only) |
 | Support contact | the support address from the private store notes (`store-private.local.md`), not committed |
 
 ## Review checks
 
-**Real content on first launch.** Armada signs in to an Admiral that the user runs; it has no content of its own.
-Reviewers need an always-on demo Admiral with representative fleets, vessels, voyages, missions (including a mixed
-open and frontier pipeline with attempts), captains, and model profiles (RS-16.9a). Its address goes in the review
+**Real content on first launch.** Armada signs in to an Admiral; it has no content of its own. Reviewers use the
+demo Admiral described in [`docs/DEMO_ADMIRAL.md`](../../docs/DEMO_ADMIRAL.md) (seeded by `src/Armada.DemoSeed`, run
+from `docker/demo/`), which holds representative, fictional fleets, vessels, voyages, missions (including a mixed open
+and frontier pipeline with attempts), captains, runtime logins and model profiles. Its address goes in the review
 notes; the reviewer account goes in `store-private.local.md` and the consoles.
 
-**Reviewer account.** One demo login on the demo Admiral, with a non-admin role so the reviewer cannot change the
-server. Credentials only in `store-private.local.md` and the consoles.
+**Reviewer account.** The demo Admiral's non-admin reviewer user (`reviewer@example.com` by default, tenant
+`default`), so the reviewer cannot change the server. Its password is set when the demo is seeded
+(`ARMADA_DEMO_REVIEWER_PASSWORD`) and goes only in `store-private.local.md` and the consoles.
 
-**Account deletion (Apple 5.1.1(v), Google account deletion).** The app has no sign-up: there is no screen that
-creates an account for the person using the app. Accounts exist only on the user's own self-hosted Admiral, created
-by that server's administrator. An administrator can create and delete users of their own server in the app
-(System > Users), which is server administration rather than account sign-up. Suggested review note:
+**Sign-up (1.8.0).** Accounts are created on the web, not in the app. When the Admiral is part of the hosted Armada
+platform, its health reports the account portal (`PortalUrl`) and the sign-in screen shows **Create an account**,
+which opens the portal's sign-up page in the browser. A self-hosted Admiral has no portal and the link is not shown;
+its accounts are created by that server's administrator.
 
-> Armada is a client for a server the user installs and runs themselves (the open-source Armada Admiral). The app
-> does not offer account creation; accounts are managed by the operator of each Admiral, who can delete any user in
-> the app under System > Users or in the web dashboard. Lattice AI holds no user accounts or data for this app.
+**Account deletion (Apple 5.1.1(v), Google account deletion).** Because the app links to sign-up, account deletion is
+reachable from inside the app: **More > Delete account** (the sidebar's App section on iPad and tablets) opens the
+portal's Data page in the browser, where the account owner deletes the account (with a grace period, during which it
+can be cancelled) and can export the data first. More also has **Manage account** and **Subscription**, both portal
+pages opened in the browser. These items appear only when the connected Admiral has an account portal. On a
+self-hosted Admiral, an administrator deletes users under System > Users or in the web dashboard. A sign-in to an
+account that is suspended or scheduled for deletion shows a screen saying so, with a button to the portal.
 
-Decision for the maintainer before submission: if Apple or Google treat administrator user creation as account
-creation, add a "Delete my account" action for the signed-in user (server route plus app action) and a public web
-page that explains deletion on a self-hosted Admiral. Google's data deletion form asks for a URL either way; a page
-on the project site that explains deletion on a self-hosted Admiral answers it.
+Google's data deletion form asks for a URL: use the portal's Data page (`<portal>/data`).
 
-**No outside purchase paths (Apple 3.1.1, 3.1.3(b)).** Armada is free, with no purchases, promo codes, pricing, or
-links to pay elsewhere. `src/__tests__/storePolicy.test.ts` fails on purchase wording in the app source and on any
-purchase, advertising, or tracking package.
+Suggested review note:
+
+> Armada is a client for an Armada Admiral server. Please use the demo Admiral at the address below with the
+> reviewer account provided. Sign-up happens on the Armada web portal (the "Create an account" link on the sign-in
+> screen opens it in the browser). Account deletion is reachable in the app under More > Delete account, which opens
+> the portal's account data page where the account can be deleted. The app has no in-app purchases and offers no
+> purchases of any kind.
+
+**No in-app purchases and no outside purchase paths (Apple 3.1.1, 3.1.3(b)).** The app sells nothing and shows no
+plans, prices, promo codes or links to pay. Plans and billing, where they exist, live only on the web portal; the
+app's Subscription item opens the portal page without purchase wording or prices. Check each store's current rules on
+linking to an external account page before billing ships on the portal. `src/__tests__/storePolicy.test.ts` fails on
+purchase wording in the app source and on any purchase, advertising, or tracking package.
 
 **Privacy answers match the binary.** No tracking and no tracking prompt. No analytics, advertising, or crash
 reporting SDK. Everything the app sends (sign-in, the push token with platform and device name, app content) goes
 only to the Admiral the user configured; Lattice AI receives none of it. App Store privacy answer: Data Not Collected.
 Play data safety: no data collected or shared with the developer; data in transit to the user's server uses the
 transport the user chose (the app warns on every `http://` server profile).
+
+Decision for the maintainer: the answers above assume the user runs the Admiral. If the store build is pointed at a
+hosted Admiral that Lattice AI operates (`ARMADA_MOBILE_HOSTED_ADMIRAL_URL`), account data and app content reach the
+developer, and the App Store privacy answers and Play data safety form must be revisited before that build ships.
 
 **Android manifest.** `com.google.android.gms.permission.AD_ID` is in `android.blockedPermissions`, so no library can
 merge it in (checked by `src/__tests__/appConfig.test.ts`). Confirm in the merged manifest of the first store build.

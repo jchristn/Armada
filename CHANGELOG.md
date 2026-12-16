@@ -59,6 +59,10 @@ All notable changes to Armada are documented in this file.
   non-root pods, `kubectl kustomize` when kubectl is installed), the Kubernetes image tags in
   `Services.ReleaseVersion`, and a `kubernetes-manifests` CI job that validates the rendered manifests with
   kubeconform. See docs/KUBERNETES.md.
+- **Mobile app on the hosted platform.** When the Admiral's health reports `PortalUrl`, the sign-in screen links to
+  the portal's sign-up page and More (the sidebar on tablets) gains Manage account, Subscription and Delete account,
+  all opened in the browser; a build can offer a hosted Admiral in one tap (`ARMADA_MOBILE_HOSTED_ADMIRAL_URL`), and a
+  sign-in refused with `403` shows a suspended or scheduled-for-deletion screen with a link to the portal.
 
 ### Changed
 
