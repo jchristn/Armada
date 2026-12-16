@@ -352,12 +352,14 @@ namespace Armada.Core.Services
 
             // Armada's own bare repository first, then the operator's working clone, both on the Admiral host; otherwise
             // the vessel's checkout on a connected Harbor.
-            if (!String.IsNullOrEmpty(vessel.LocalPath) && Directory.Exists(vessel.LocalPath))
+            // A hosted Admiral (1.8.0) never reads a vessel's repository on its own host.
+            bool admiralHost = Hosts == null || Hosts.Policy.AdmiralHostAllowed;
+            if (admiralHost && !String.IsNullOrEmpty(vessel.LocalPath) && Directory.Exists(vessel.LocalPath))
             {
                 target.Git = _Git;
                 target.RepositoryPath = vessel.LocalPath;
             }
-            else if (!String.IsNullOrEmpty(vessel.WorkingDirectory) && Directory.Exists(vessel.WorkingDirectory))
+            else if (admiralHost && !String.IsNullOrEmpty(vessel.WorkingDirectory) && Directory.Exists(vessel.WorkingDirectory))
             {
                 target.Git = _Git;
                 target.RepositoryPath = vessel.WorkingDirectory;

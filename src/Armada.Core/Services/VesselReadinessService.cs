@@ -89,7 +89,7 @@ namespace Armada.Core.Services
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
 
             VesselHostResolution? resolution = null;
-            if (Hosts != null && !VesselHostResolver.HasAdmiralWorkingDirectory(vessel))
+            if (Hosts != null && (Hosts.Policy.IsHosted || !VesselHostResolver.HasAdmiralWorkingDirectory(vessel)))
                 resolution = await Hosts.TryResolveAsync(vessel, auth.UserId, token).ConfigureAwait(false);
 
             return await EvaluateCoreAsync(auth, vessel, resolution, explicitWorkflowProfileId, requestedCheckType, requestedEnvironmentName, includeWorkflowRequirements, token).ConfigureAwait(false);
@@ -134,7 +134,10 @@ namespace Armada.Core.Services
             bool checkSpecific = requestedCheckType.HasValue;
             VesselHost? harborHost = resolution?.Host != null && resolution.Host.IsHarbor ? resolution.Host : null;
 
-            bool hasWorkingDirectory = !String.IsNullOrWhiteSpace(vessel.WorkingDirectory)
+            // A hosted Admiral (1.8.0) never reads a vessel's paths on its own host.
+            bool hostedAdmiral = Hosts != null && Hosts.Policy.IsHosted;
+            bool hasWorkingDirectory = !hostedAdmiral
+                && !String.IsNullOrWhiteSpace(vessel.WorkingDirectory)
                 && Directory.Exists(vessel.WorkingDirectory);
             if (resolution?.Host != null && !resolution.Host.IsHarbor) hasWorkingDirectory = true;
             result.HasWorkingDirectory = hasWorkingDirectory || harborHost != null;
@@ -353,7 +356,7 @@ namespace Armada.Core.Services
                 }
                 else
                 {
-                    foreach (string missingDependency in await ProbeMissingCommandDependenciesAsync(command, vessel.WorkingDirectory, harborHost, commandProbeCache, token).ConfigureAwait(false))
+                    foreach (string missingDependency in await ProbeMissingCommandDependenciesAsync(command, vessel.WorkingDirectory, harborHost, !hostedAdmiral, commandProbeCache, token).ConfigureAwait(false))
                     {
                         AddIssue(
                             result,
@@ -369,7 +372,7 @@ namespace Armada.Core.Services
             {
                 foreach (string command in EnumerateConfiguredCommands(profile))
                 {
-                    foreach (string missingDependency in await ProbeMissingCommandDependenciesAsync(command, vessel.WorkingDirectory, harborHost, commandProbeCache, token).ConfigureAwait(false))
+                    foreach (string missingDependency in await ProbeMissingCommandDependenciesAsync(command, vessel.WorkingDirectory, harborHost, !hostedAdmiral, commandProbeCache, token).ConfigureAwait(false))
                     {
                         AddIssue(
                             result,
@@ -706,10 +709,13 @@ namespace Armada.Core.Services
             string command,
             string? workingDirectory,
             VesselHost? harborHost,
+            bool localProbeAllowed,
             IDictionary<string, bool> commandProbeCache,
             CancellationToken token)
         {
             List<string> missing = new List<string>();
+            // A hosted Admiral never looks at its own disk or PATH for a tenant's commands.
+            if (harborHost == null && !localProbeAllowed) return missing;
             foreach (string dependency in ExtractPrimaryDependencies(command))
             {
                 string cacheKey = dependency;

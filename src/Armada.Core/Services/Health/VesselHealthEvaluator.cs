@@ -259,8 +259,10 @@ namespace Armada.Core.Services.Health
 
         private async Task SelectPathAsync(VesselHealthContext context, CancellationToken token)
         {
+            // A hosted Admiral (1.8.0) never evaluates a repository on its own host: only a Harbor checkout counts.
+            bool hosted = _Settings.HostedMode;
             string? workingDirectory = context.Vessel.WorkingDirectory;
-            if (!String.IsNullOrWhiteSpace(workingDirectory) && Directory.Exists(workingDirectory)
+            if (!hosted && !String.IsNullOrWhiteSpace(workingDirectory) && Directory.Exists(workingDirectory)
                 && await _Git.IsRepositoryAsync(workingDirectory, token).ConfigureAwait(false))
             {
                 context.EvaluatedPath = workingDirectory;
@@ -270,7 +272,7 @@ namespace Armada.Core.Services.Health
             }
 
             string? localPath = context.Vessel.LocalPath;
-            if (!String.IsNullOrWhiteSpace(localPath) && Directory.Exists(localPath)
+            if (!hosted && !String.IsNullOrWhiteSpace(localPath) && Directory.Exists(localPath)
                 && await _Git.IsRepositoryAsync(localPath, token).ConfigureAwait(false))
             {
                 context.EvaluatedPath = localPath;
@@ -296,7 +298,7 @@ namespace Armada.Core.Services.Health
                     _Logging.Debug(_Header + "no checkout of " + context.Vessel.Id + " to evaluate: " + resolution.Message);
             }
 
-            context.EvaluatedPath = !String.IsNullOrWhiteSpace(workingDirectory) ? workingDirectory : localPath;
+            context.EvaluatedPath = hosted ? null : !String.IsNullOrWhiteSpace(workingDirectory) ? workingDirectory : localPath;
             context.RepositoryAvailable = false;
         }
 

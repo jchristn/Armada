@@ -22,7 +22,8 @@ namespace Armada.Core.Services
     /// vessel's most recent docks first, then the vessel's preferred Harbor, then the others by name. Harbors are scoped
     /// like launch routing: the vessel's tenant or a shared Harbor, and with requireHarborForLaunch only the requesting
     /// user's Harbors. A Harbor's answer is remembered for a short time so Workspace browsing does not ask on every click.
-    /// Thread-safe.
+    /// On a hosted Admiral (1.8.0, see <see cref="HostedModePolicy"/>) the Admiral host is never used, whatever the
+    /// vessel's working directory: only a connected Harbor serves the checkout. Thread-safe.
     /// </summary>
     public class VesselHostResolver
     {
@@ -32,6 +33,12 @@ namespace Armada.Core.Services
         /// The Harbor connections, or null when Harbor delegation is not available.
         /// </summary>
         public HarborConnectionManager? Harbors { get; }
+
+        /// <summary>
+        /// The hosted-mode policy built from this resolver's settings: callers that read a vessel's paths on the Admiral
+        /// host themselves (readiness, health, reconcilers) consult it before they do.
+        /// </summary>
+        public HostedModePolicy Policy { get; }
 
         /// <summary>
         /// How long a Harbor's answer is remembered. Default 30 seconds; 0 disables the cache.
@@ -46,6 +53,7 @@ namespace Armada.Core.Services
 
         #region Private-Members
 
+        private const string HostedNote = "this Admiral is hosted, so it never uses its own host for a vessel's checkout";
         private readonly string _Header = "[VesselHostResolver] ";
         private readonly DatabaseDriver _Database;
         private readonly ArmadaSettings _Settings;
@@ -71,6 +79,7 @@ namespace Armada.Core.Services
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             Harbors = harbors;
+            Policy = new HostedModePolicy(settings);
         }
 
         #endregion
@@ -138,9 +147,10 @@ namespace Armada.Core.Services
         public async Task<VesselHostResolution> TryResolveAsync(Vessel vessel, string? userId, CancellationToken token = default)
         {
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
-            if (HasAdmiralWorkingDirectory(vessel)) return VesselHostResolution.Found(Local(vessel, _Logging));
+            bool hosted = Policy.IsHosted;
+            if (!hosted && HasAdmiralWorkingDirectory(vessel)) return VesselHostResolution.Found(Local(vessel, _Logging));
 
-            string admiralNote = AdmiralNote(vessel);
+            string admiralNote = hosted ? HostedNote : AdmiralNote(vessel);
 
             HarborConnectionManager? harbors = Harbors;
             if (harbors == null || !harbors.HasConnectedHarbor())

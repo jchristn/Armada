@@ -111,6 +111,8 @@ namespace Armada.Server.Routes
                 entry.UserId = ctx.UserId;
                 if (_mergeQueue is MergeQueueService queueImpl)
                 {
+                    // A hosted Admiral (1.8.0) ignores a test command sent with the entry by anyone but a global admin.
+                    queueImpl.Policy.ScrubMergeEntry(entry, ctx);
                     string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false);
                     if (landed != null)
                     {

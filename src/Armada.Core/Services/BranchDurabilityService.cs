@@ -64,6 +64,13 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(branch)) return;
 
             DockHost? harborHost = _Context.StageCheckRunner.HarborHostFor(dock);
+            if (harborHost == null && _Context.Settings.HostedMode)
+            {
+                // A hosted Admiral (1.8.0) never runs git on its own host; its docks are all on Harbors.
+                _Logging.Debug(_Header + "mission " + mission.Id + ": branch not checked, the dock is not on a Harbor and this Admiral is hosted");
+                return;
+            }
+
             IGitService? git = harborHost != null ? harborHost.Git : _Git;
             if (git == null) return;
 

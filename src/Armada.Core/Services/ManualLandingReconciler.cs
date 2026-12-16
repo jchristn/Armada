@@ -243,7 +243,9 @@ namespace Armada.Core.Services
         private string? ResolveRepoPath(Vessel vessel)
         {
             // Same order as the vessel branch routes (Manage Branches merges there): the bare repository, then the
-            // operator's working clone, then the conventional repos directory location.
+            // operator's working clone, then the conventional repos directory location. A hosted Admiral (1.8.0) never
+            // reads a vessel's repository on its own host.
+            if (_Settings.HostedMode) return null;
             if (!String.IsNullOrEmpty(vessel.LocalPath) && Directory.Exists(vessel.LocalPath)) return vessel.LocalPath;
             if (!String.IsNullOrEmpty(vessel.WorkingDirectory) && Directory.Exists(vessel.WorkingDirectory)) return vessel.WorkingDirectory;
             if (!String.IsNullOrEmpty(vessel.Name))

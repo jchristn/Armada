@@ -105,6 +105,7 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (request == null) throw new ArgumentNullException(nameof(request));
+            EnsureNotHosted();
 
             if (request.RunInBackground)
             {
@@ -157,6 +158,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (request == null) throw new ArgumentNullException(nameof(request));
             if (String.IsNullOrWhiteSpace(request.BatchId)) throw new ArgumentException("batchId is required.", nameof(request));
+            EnsureNotHosted();
             CollectionBounds.Validate(request);
             List<string> requested = request.Paths.Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
             if (requested.Count == 0) throw new ArgumentException("paths is required and must not be empty.", nameof(request));
@@ -363,12 +365,19 @@ namespace Armada.Core.Services
         /// <inheritdoc />
         public Task<VesselBrowseResult> BrowseAsync(string? path, EnumerationQuery? page = null, CancellationToken token = default)
         {
+            EnsureNotHosted();
             return _Discovery.BrowseAsync(path, page, token);
         }
 
         #endregion
 
         #region Private-Methods
+
+        // A hosted Admiral (1.8.0) never browses, scans or imports folders on its own disk for a tenant.
+        private void EnsureNotHosted()
+        {
+            new HostedModePolicy(_Settings).EnsureAdmiralHostAllowed("Importing vessels from folders", "Add each vessel with its repository URL, and map it in Harbor > Settings > Repositories.");
+        }
 
         private static VesselImportBatch NewBatch(string tenantId, string? userId, VesselDiscoveryRequest request)
         {

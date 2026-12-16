@@ -83,6 +83,10 @@ namespace Armada.Server.Routes
                     VesselBrowseResult result = await _Import.BrowseAsync(path, page).ConfigureAwait(false);
                     return (object)result;
                 }
+                catch (HostedModeRefusedException ex)
+                {
+                    return RouteErrorMapper.ToResponse(req, ex);
+                }
                 catch (VesselImportPathNotAllowedException ex)
                 {
                     return Error(req, 403, ApiResultEnum.Forbidden, ex.Message, VesselImportCodes.PathNotAllowed, ex.RejectedPath);
@@ -128,6 +132,10 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = result.RunsInBackground ? 202 : 200;
                     return (object)result;
                 }
+                catch (HostedModeRefusedException ex)
+                {
+                    return RouteErrorMapper.ToResponse(req, ex);
+                }
                 catch (VesselImportPathNotAllowedException ex)
                 {
                     return Error(req, 403, ApiResultEnum.Forbidden, ex.Message, VesselImportCodes.PathNotAllowed, ex.RejectedPath);
@@ -166,6 +174,10 @@ namespace Armada.Server.Routes
                     VesselImportResponse result = await _Import.ImportAsync(ResolveTenant(ctx), ctx.UserId, body).ConfigureAwait(false);
                     req.Http.Response.StatusCode = result.RunsInBackground ? 202 : 200;
                     return (object)result;
+                }
+                catch (HostedModeRefusedException ex)
+                {
+                    return RouteErrorMapper.ToResponse(req, ex);
                 }
                 catch (KeyNotFoundException ex)
                 {

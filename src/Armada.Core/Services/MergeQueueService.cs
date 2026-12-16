@@ -110,6 +110,12 @@ namespace Armada.Core.Services
         /// <summary>Shared with the MergeQueueService collaborators (R17-3.2).</summary>
         internal ArmadaSettings Settings => _Settings;
 
+        /// <summary>
+        /// The hosted-mode policy (1.8.0): surfaces that accept a submitted entry drop a caller-supplied test command
+        /// through it (<see cref="HostedModePolicy.ScrubMergeEntry"/>).
+        /// </summary>
+        public HostedModePolicy Policy { get; }
+
         #endregion
 
         #region Private-Members
@@ -169,6 +175,7 @@ namespace Armada.Core.Services
             Transitions = new MissionTransitions(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Git = git ?? throw new ArgumentNullException(nameof(git));
+            Policy = new HostedModePolicy(_Settings);
             Batches = new MergeQueueBatchLander(this);
             GitRunner = new MergeQueueGitRunner(this);
             BranchCleanup = new MergeQueueBranchCleanup(this);
