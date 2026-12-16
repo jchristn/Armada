@@ -1,0 +1,117 @@
+# Ingress rules for every pod in the namespace. A pod a policy selects accepts only what some policy allows.
+#
+#   Admiral     <- ingress controller, onboarding pods, dashboard pods (the dashboard's nginx proxies the API)
+#   Onboarding  <- ingress controller
+#   Dashboard   <- ingress controller
+#   Proxy       <- ingress controller, Admiral (its RemoteControl tunnel)
+#   Databases   <- only their own service (k8s/components/postgres, k8s/components/admiral-postgres)
+#
+# The ingress controller is matched by namespace and pod labels. These match ingress-nginx (including the minikube
+# addon); the k3s overlay replaces them with Traefik in kube-system. Kubelet probes are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: armada-default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: armada-admiral
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: armada-admiral
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ingress-nginx
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: armada-onboarding
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: armada-dashboard
+      ports:
+        - protocol: TCP
+          port: 7890
+        - protocol: TCP
+          port: 7891
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: armada-onboarding
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: armada-onboarding
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 7895
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: armada-dashboard
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: armada-dashboard
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: armada-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: armada-proxy
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ingress-nginx
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: armada-admiral
+      ports:
+        - protocol: TCP
+          port: 7893

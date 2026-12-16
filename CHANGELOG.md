@@ -46,6 +46,19 @@ All notable changes to Armada are documented in this file.
   `GetEntitlementsAsync`, `SetEntitlementsAsync`, `GetUsageAsync`, `StartExportAsync`, `ListExportsAsync`,
   `GetExportAsync`, `DownloadExportAsync` and `VerifyPasswordAsync`. `ArmadaRequestOptions.Headers` sends extra
   request headers.
+- **Kubernetes deployment.** Three new folders run the hosted platform (Admiral, dashboard, proxy, onboarding
+  service) on Kubernetes: `k8s/`, a Kustomize base with an ingress-nginx Ingress (WebSockets, one-hour timeouts),
+  NetworkPolicies, and optional PostgreSQL components (`k8s/components/postgres` for the onboarding service with two
+  or more replicas and an autoscaler, `k8s/components/admiral-postgres` for the Admiral); `minikube/`, an overlay for
+  local development with `start`, `stop`, `reset` and `urls` scripts (`.sh` and `.bat`); and `k3s/`, an overlay for a
+  small self-hosted cluster with `local-path` storage, Traefik, a cert-manager example, and `install.sh`,
+  `upgrade.sh` and `backup.sh`. The Admiral is a StatefulSet with exactly one replica and its own volume, runs in
+  hosted split mode, and takes its admin password from a Secret; every pod runs as non-root with resource limits and
+  probes; each folder ships `secrets.example.yaml` with placeholders only. New test suite
+  `Services.KubernetesManifests` (one Admiral replica and no autoscaler on it, image tags, placeholder-only Secrets,
+  non-root pods, `kubectl kustomize` when kubectl is installed), the Kubernetes image tags in
+  `Services.ReleaseVersion`, and a `kubernetes-manifests` CI job that validates the rendered manifests with
+  kubeconform. See docs/KUBERNETES.md.
 
 ### Changed
 

@@ -1,0 +1,28 @@
+{
+  "dataDirectory": "/app/data",
+  "logDirectory": "/app/data/logs",
+  "docksDirectory": "/app/data/docks",
+  "reposDirectory": "/app/data/repos",
+  "admiralPort": 7890,
+  "mcpPort": 7891,
+  "webSocketEnabled": true,
+  "hostedMode": true,
+  "uniqueEmailAcrossTenants": true,
+  "allowSelfRegistration": false,
+  "deploymentMode": "Split",
+  "requireHarborForLaunch": true,
+  "rest": {
+    "hostname": "0.0.0.0"
+  },
+  "harbor": {
+    "requireAuth": true,
+    "advertisedMcpBaseUrl": "__ARMADA_MCP_PUBLIC_URL__"
+  },
+  "database": {
+    "type": "Sqlite",
+    "filename": "/app/data/db/armada.db"
+  },
+  "telemetry": {
+    "enabled": false
+  }
+}

@@ -1,0 +1,66 @@
+# Armada hosted platform: Kustomize base for any cluster.
+#
+# Renders the Admiral (one replica, always), the standalone dashboard, the proxy, the onboarding service, an
+# ingress-nginx Ingress, and NetworkPolicies into the "armada" namespace. Secrets are not part of this build: create
+# them from secrets.example.yaml (copied to secrets.yaml, which git ignores) before the first apply.
+#
+#   kubectl apply -f secrets.yaml
+#   kubectl apply -k k8s
+#
+# Optional components (list them under "components:" in an overlay):
+#   ../k8s/components/postgres          PostgreSQL for the onboarding service, 2+ onboarding replicas, HPA
+#   ../k8s/components/admiral-postgres  PostgreSQL for the Admiral instead of SQLite
+#
+# See docs/KUBERNETES.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: armada
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: armada
+    includeSelectors: false
+
+resources:
+  - namespace.yaml
+  - admiral/service.yaml
+  - admiral/statefulset.yaml
+  - dashboard/deployment.yaml
+  - dashboard/service.yaml
+  - proxy/deployment.yaml
+  - proxy/service.yaml
+  - onboarding/pvc.yaml
+  - onboarding/deployment.yaml
+  - onboarding/service.yaml
+  - onboarding/pdb.yaml
+  - ingress.yaml
+  - networkpolicy.yaml
+
+configMapGenerator:
+  # The Admiral's settings.json. An init container copies it to /app/data/settings.json on the volume (the Admiral
+  # writes to its settings file, so it cannot be mounted read-only) and fills in the __ARMADA_*__ tokens.
+  - name: armada-admiral-settings
+    files:
+      - settings.json=admiral/settings.json
+  - name: armada-proxy-settings
+    files:
+      - proxysettings.json=proxy/proxysettings.json
+  # Externally reachable URLs. Overlays change these with "behavior: merge".
+  - name: armada-public-urls
+    literals:
+      - ARMADA_ADMIRAL_PUBLIC_URL=https://admiral.armada.example.com
+      - ARMADA_MCP_PUBLIC_URL=https://mcp.armada.example.com/mcp
+      - ARMADA_PORTAL_PUBLIC_URL=https://portal.armada.example.com
+  # Non-secret onboarding settings, passed as the ARMADA_ONBOARDING_* environment variables that override
+  # onboarding.json. Secret ones (Admiral token, SMTP password, payment keys, staff password) are in the
+  # armada-onboarding-secrets Secret.
+  - name: armada-onboarding-config
+    literals:
+      - ARMADA_ONBOARDING_ADMIRAL_URL=http://armada-admiral:7890
+      - ARMADA_ONBOARDING_DB_TYPE=Sqlite
+      - ARMADA_ONBOARDING_SMTP_HOST=smtp.example.com
+      - ARMADA_ONBOARDING_SMTP_PORT=587
+      - ARMADA_ONBOARDING_SMTP_USERNAME=armada
+      - ARMADA_ONBOARDING_SMTP_FROM=Armada <noreply@armada.example.com>
+      - ARMADA_ONBOARDING_STAFF_EMAIL=staff@armada.example.com

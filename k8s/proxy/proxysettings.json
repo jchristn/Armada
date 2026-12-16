@@ -1,0 +1,14 @@
+{
+  "ArmadaProxy": {
+    "dataDirectory": "/app/data",
+    "logDirectory": "/app/data/logs",
+    "hostname": "0.0.0.0",
+    "port": 7893,
+    "requireEnrollmentToken": false,
+    "enrollmentTokens": [],
+    "handshakeTimeoutSeconds": 15,
+    "staleAfterSeconds": 90,
+    "requestTimeoutSeconds": 20,
+    "maxRecentEvents": 50
+  }
+}

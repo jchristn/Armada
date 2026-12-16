@@ -1,0 +1,14 @@
+# Onboarding data (/app/data): the SQLite database and support attachments when the service runs on SQLite.
+# The postgres component removes this claim.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: armada-onboarding-data
+  labels:
+    app.kubernetes.io/name: armada-onboarding
+    app.kubernetes.io/component: onboarding
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi

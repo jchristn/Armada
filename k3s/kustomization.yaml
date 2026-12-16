@@ -1,0 +1,113 @@
+# Armada hosted platform on a small self-hosted k3s cluster (one node is enough).
+#
+# Uses the k8s/ base with: the local-path storage class, Traefik (the k3s default ingress) in place of
+# ingress-nginx, PostgreSQL for the onboarding service with two onboarding replicas (k8s/components/postgres), and
+# the image tags in one place (images: below) so upgrade.sh can change them. The Admiral stays on SQLite and one
+# replica. Change the hosts and URLs below to your domain. See k3s/README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: armada
+
+resources:
+  - ../k8s
+  - traefik.yaml
+
+components:
+  - ../k8s/components/postgres
+  # PostgreSQL for the Admiral instead of SQLite (back it up with pg_dump; see docs/KUBERNETES.md):
+  # - ../k8s/components/admiral-postgres
+
+# upgrade.sh rewrites these tags.
+images:
+  - name: jchristn77/armada-server
+    newTag: v1.8.0
+  - name: jchristn77/armada-dashboard
+    newTag: v1.8.0
+  - name: jchristn77/armada-proxy
+    newTag: v1.8.0
+  - name: jchristn77/armada-onboarding
+    newTag: v1.8.0
+
+configMapGenerator:
+  - name: armada-public-urls
+    behavior: merge
+    literals:
+      - ARMADA_ADMIRAL_PUBLIC_URL=https://admiral.armada.example.com
+      - ARMADA_MCP_PUBLIC_URL=https://mcp.armada.example.com/mcp
+      - ARMADA_PORTAL_PUBLIC_URL=https://portal.armada.example.com
+
+patches:
+  # Traefik instead of ingress-nginx: websecure entrypoint with TLS. Change the hosts to your domain (and the URLs in
+  # armada-public-urls above to match).
+  - target:
+      kind: Ingress
+      name: armada
+    patch: |-
+      - op: replace
+        path: /spec/ingressClassName
+        value: traefik
+      - op: replace
+        path: /spec/rules/0/host
+        value: admiral.armada.example.com
+      - op: replace
+        path: /spec/rules/1/host
+        value: mcp.armada.example.com
+      - op: replace
+        path: /spec/rules/2/host
+        value: dashboard.armada.example.com
+      - op: replace
+        path: /spec/rules/3/host
+        value: proxy.armada.example.com
+      - op: replace
+        path: /spec/rules/4/host
+        value: portal.armada.example.com
+      - op: replace
+        path: /spec/tls/0/hosts
+        value:
+          - admiral.armada.example.com
+          - mcp.armada.example.com
+          - dashboard.armada.example.com
+          - proxy.armada.example.com
+          - portal.armada.example.com
+      - op: replace
+        path: /metadata/annotations
+        value:
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+          traefik.ingress.kubernetes.io/router.tls: "true"
+          # With cert-manager (cluster-issuer.example.yaml), uncomment by adding this annotation:
+          # cert-manager.io/cluster-issuer: letsencrypt
+
+  # Long-lived WebSockets and MCP streams: the Traefik ServersTransport in traefik.yaml, on every backend service.
+  - target:
+      kind: Service
+      name: armada-(admiral|dashboard|proxy|onboarding)
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          traefik.ingress.kubernetes.io/service.serverstransport: armada-armada-long-lived@kubernetescrd
+
+  # NetworkPolicy: the ingress controller is Traefik in kube-system.
+  - target:
+      kind: NetworkPolicy
+      name: armada-(admiral|onboarding|dashboard|proxy)
+    patch: |-
+      - op: replace
+        path: /spec/ingress/0/from/0
+        value:
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+
+  # local-path, the k3s default storage class, named explicitly.
+  - target:
+      kind: StatefulSet
+      name: armada-(admiral|onboarding-db)
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: local-path

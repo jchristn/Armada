@@ -1,0 +1,39 @@
+# REST, dashboard, WebSocket (/ws) and the Harbor link (/v1.0/harbor/connect) on 7890; MCP on 7891.
+apiVersion: v1
+kind: Service
+metadata:
+  name: armada-admiral
+  labels:
+    app.kubernetes.io/name: armada-admiral
+    app.kubernetes.io/component: admiral
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: armada-admiral
+  ports:
+    - name: rest
+      port: 7890
+      targetPort: rest
+    - name: mcp
+      port: 7891
+      targetPort: mcp
+---
+# Governing service of the StatefulSet (stable pod DNS name armada-admiral-0.armada-admiral-headless).
+apiVersion: v1
+kind: Service
+metadata:
+  name: armada-admiral-headless
+  labels:
+    app.kubernetes.io/name: armada-admiral
+    app.kubernetes.io/component: admiral
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: armada-admiral
+  ports:
+    - name: rest
+      port: 7890
+      targetPort: rest
+    - name: mcp
+      port: 7891
+      targetPort: mcp

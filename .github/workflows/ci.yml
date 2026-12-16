@@ -54,6 +54,11 @@ jobs:
       - name: Runtime login suites
         run: dotnet run --project src/Test.Automated -c Release --no-build --framework net10.0 -- --suites Services.RuntimeLogin,Services.UsagePerLogin,Services.UsageLoginAttribution,Services.HarborRuntimeLogins,Services.ClaudeKeychainBridge,E2E.RuntimeLogin
 
+      # Kubernetes manifests (k8s/, minikube/, k3s/): one Admiral replica, pinned image tags, placeholder-only Secrets,
+      # non-root pods; renders each folder with kubectl kustomize (kubectl is on the runner image).
+      - name: Kubernetes manifest suite
+        run: dotnet run --project src/Test.Automated -c Release --no-build --framework net10.0 -- --suites Services.KubernetesManifests
+
       - name: Pipeline and lifecycle regressions
         run: dotnet run --project src/Test.Automated -c Release --no-build --framework net10.0 -- --suites Services.GitService,Services.ArchitectPlanParser,Services.PromptTemplateService,Services.PromptSignalConsistency,Services.RecorderSeeding,Services.MissionPrompt,Services.MultiRuntimeFlow,Services.CaptainRouting,Services.AgentLifecycleHandler,Services.PipelineDispatch,Services.AdmiralService,Services.StallRecovery,Services.HarborMetricsRecorder,Services.HarborJobOutbox,Services.HarborJobReconcile,Services.HarborLinkResilience,Services.HarborDockAffinityLaunch,Services.CaptainService,Services.CaptainStopRoute
 
@@ -78,3 +83,46 @@ jobs:
       - name: Build
         run: npm run build
 
+  # Schema validation of the Kubernetes artifacts: render each folder (and the base with both optional components)
+  # and check every object with kubeconform against the Kubernetes schemas, plus the CRD catalog for the Traefik and
+  # cert-manager objects in k3s/. See docs/KUBERNETES.md.
+  kubernetes-manifests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KUBECONFORM_VERSION: v0.7.0
+      KUBERNETES_VERSION: 1.31.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kubeconform
+        run: |
+          curl -fsSL -o /tmp/kubeconform.tar.gz \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
+          /tmp/kubeconform -v
+
+      - name: Render and validate
+        run: |
+          set -euo pipefail
+          mkdir -p rendered/components
+          kubectl kustomize k8s > rendered/k8s.yaml
+          kubectl kustomize minikube > rendered/minikube.yaml
+          kubectl kustomize k3s > rendered/k3s.yaml
+          printf '%s\n' \
+            'apiVersion: kustomize.config.k8s.io/v1beta1' \
+            'kind: Kustomization' \
+            'namespace: armada' \
+            'resources:' \
+            '  - ../../k8s' \
+            'components:' \
+            '  - ../../k8s/components/postgres' \
+            '  - ../../k8s/components/admiral-postgres' > rendered/components/kustomization.yaml
+          kubectl kustomize rendered/components > rendered/components.yaml
+          /tmp/kubeconform -strict -summary -output text \
+            -kubernetes-version "${KUBERNETES_VERSION}" \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            rendered/k8s.yaml rendered/minikube.yaml rendered/k3s.yaml rendered/components.yaml \
+            k8s/secrets.example.yaml minikube/secrets.example.yaml k3s/secrets.example.yaml \
+            k3s/traefik-config.yaml k3s/cluster-issuer.example.yaml

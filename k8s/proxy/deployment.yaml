@@ -1,0 +1,83 @@
+# Armada.Proxy: remote-access portal and tunnel relay (port 7893). The tunnels Armada instances open to the proxy
+# live in the memory of the pod they reached, so a browser request must land on that same pod: keep one replica
+# unless the ingress pins each client to a pod. Its data (login rate-limit state, logs) is scratch space.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: armada-proxy
+  labels:
+    app.kubernetes.io/name: armada-proxy
+    app.kubernetes.io/component: proxy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: armada-proxy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: armada-proxy
+        app.kubernetes.io/component: proxy
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: proxy
+          image: jchristn77/armada-proxy:v1.8.0
+          ports:
+            - name: http
+              containerPort: 7893
+          env:
+            - name: ARMADA_PROXY_SETTINGS_FILE
+              value: /config/proxysettings.json
+            # Shared proxy and tunnel password; RemoteControl.Password on each Armada instance must match.
+            - name: ARMADA_PROXY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: armada-proxy-secrets
+                  key: ARMADA_PROXY_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /proxy-api/v1/status/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /proxy-api/v1/status/health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: settings
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: settings
+          configMap:
+            name: armada-proxy-settings
+        - name: data
+          emptyDir: {}

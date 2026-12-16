@@ -1,0 +1,38 @@
+# Optional component: PostgreSQL for the Admiral instead of SQLite.
+#
+# Adds the armada-admiral-db StatefulSet (reachable only from the Admiral) and replaces the Admiral's settings with
+# settings-postgres.json, whose database password the seed-settings init container fills in from the
+# armada-admiral-db Secret. The Admiral still runs exactly one replica: there is one dispatcher whatever the database.
+# Its volume stays for logs, docks, repos and battery packs. Use it from an overlay:
+#
+#   components:
+#     - ../k8s/components/admiral-postgres
+#
+# For a managed database, change hostname, username and databaseName in settings-postgres.json (keep
+# __ARMADA_DB_PASSWORD__) and delete the armada-admiral-db resources with a patch. Back the database up with pg_dump
+# before an upgrade: startup migrates it and, unlike SQLite, does not copy it first (docs/KUBERNETES.md).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - admiral-db.yaml
+
+configMapGenerator:
+  - name: armada-admiral-settings
+    behavior: replace
+    files:
+      - settings.json=settings-postgres.json
+
+patches:
+  - target:
+      kind: StatefulSet
+      name: armada-admiral
+    patch: |-
+      - op: add
+        path: /spec/template/spec/initContainers/0/env/-
+        value:
+          name: ARMADA_DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: armada-admiral-db
+              key: POSTGRES_PASSWORD

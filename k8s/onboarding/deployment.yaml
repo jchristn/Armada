@@ -1,0 +1,88 @@
+# Onboarding service and portal (port 7895). In this base it runs one replica on SQLite (a single writer on a
+# ReadWriteOnce volume, hence Recreate). The postgres component moves its database to PostgreSQL and runs 2 or more
+# replicas behind the Service with an autoscaler.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: armada-onboarding
+  labels:
+    app.kubernetes.io/name: armada-onboarding
+    app.kubernetes.io/component: onboarding
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: armada-onboarding
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: armada-onboarding
+        app.kubernetes.io/component: onboarding
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: onboarding
+          image: jchristn77/armada-onboarding:v1.8.0
+          ports:
+            - name: http
+              containerPort: 7895
+          env:
+            - name: ARMADA_ONBOARDING_PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: armada-public-urls
+                  key: ARMADA_PORTAL_PUBLIC_URL
+          envFrom:
+            - configMapRef:
+                name: armada-onboarding-config
+            # ARMADA_ONBOARDING_ADMIRAL_TOKEN, SMTP password, payment keys, webhook secret, staff password.
+            - secretRef:
+                name: armada-onboarding-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: armada-onboarding-data

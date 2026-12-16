@@ -100,6 +100,43 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("kubernetes_manifests_run_release_tagged_images", "Kubernetes Manifests Run The Release-Tagged Armada Images", TestTags.Positive, () =>
+            {
+                string expectedTag = "v" + Constants.ProductVersion;
+                string[][] folders =
+                {
+                    new[] { "k8s", "jchristn77/armada-server", "jchristn77/armada-dashboard", "jchristn77/armada-proxy", "jchristn77/armada-onboarding" },
+                    new[] { "minikube" },
+                    new[] { "k3s", "jchristn77/armada-server", "jchristn77/armada-dashboard", "jchristn77/armada-proxy", "jchristn77/armada-onboarding" }
+                };
+
+                foreach (string[] entry in folders)
+                {
+                    List<string> names = new List<string>();
+                    foreach (string file in Directory.EnumerateFiles(Path.Combine(FindRepositoryRoot(), entry[0]), "*.yaml", SearchOption.AllDirectories))
+                    {
+                        string contents = File.ReadAllText(file);
+                        foreach (Match image in Regex.Matches(contents, @"image:\s*(jchristn77/armada-[a-z-]+)(?::(\S+))?\s*$", RegexOptions.Multiline))
+                        {
+                            names.Add(image.Groups[1].Value);
+                            AssertEqual(expectedTag, image.Groups[2].Value, file + " should pin " + image.Groups[1].Value + " to the release tag");
+                        }
+
+                        // images: transformer entries (k3s/upgrade.sh rewrites these).
+                        foreach (Match image in Regex.Matches(contents, @"name:\s*(jchristn77/armada-[a-z-]+)\s*\n\s*newTag:\s*(\S+)", RegexOptions.Multiline))
+                        {
+                            names.Add(image.Groups[1].Value);
+                            AssertEqual(expectedTag, image.Groups[2].Value, file + " should set newTag for " + image.Groups[1].Value + " to the release tag");
+                        }
+                    }
+
+                    for (int i = 1; i < entry.Length; i++)
+                    {
+                        AssertTrue(names.Contains(entry[i]), entry[0] + " should run " + entry[i] + ":" + expectedTag);
+                    }
+                }
+            }));
+
             cases.Add(Case("helm_program_uses_product_version_constant", "Helm Program Uses ProductVersion Constant", TestTags.Positive, () =>
             {
                 string programContents = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "Armada.Helm", "Program.cs"));

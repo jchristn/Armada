@@ -1,0 +1,74 @@
+# Optional component: PostgreSQL for the onboarding service, and the onboarding service scaled out on it.
+#
+# Adds the armada-onboarding-db StatefulSet (reachable only from onboarding pods), switches the onboarding service to
+# PostgreSQL (connection string from the armada-onboarding-db Secret), runs 2 onboarding replicas with a rolling
+# update, a PodDisruptionBudget that keeps one serving, and a HorizontalPodAutoscaler (2 to 5) on the onboarding
+# Deployment only. Use it from an overlay:
+#
+#   components:
+#     - ../k8s/components/postgres
+#
+# For a managed database instead, use this component, delete the armada-onboarding-db resources with a patch, and
+# point ARMADA_ONBOARDING_DB_CONNECTION in the armada-onboarding-db Secret at it.
+#
+# With several replicas the onboarding data directory is per pod (emptyDir): anything the service keeps on disk
+# rather than in the database is not shared between replicas.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - onboarding-db.yaml
+  - hpa.yaml
+
+configMapGenerator:
+  - name: armada-onboarding-config
+    behavior: merge
+    literals:
+      - ARMADA_ONBOARDING_DB_TYPE=Postgresql
+
+patches:
+  - target:
+      kind: Deployment
+      name: armada-onboarding
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+      - op: replace
+        path: /spec/strategy
+        value:
+          type: RollingUpdate
+          rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+      - op: replace
+        path: /spec/template/spec/volumes/0
+        value:
+          name: data
+          emptyDir: {}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: ARMADA_ONBOARDING_DB_CONNECTION
+          valueFrom:
+            secretKeyRef:
+              name: armada-onboarding-db
+              key: ARMADA_ONBOARDING_DB_CONNECTION
+  - target:
+      kind: PodDisruptionBudget
+      name: armada-onboarding
+    patch: |-
+      - op: remove
+        path: /spec/maxUnavailable
+      - op: add
+        path: /spec/minAvailable
+        value: 1
+  - target:
+      kind: PersistentVolumeClaim
+      name: armada-onboarding-data
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: armada-onboarding-data

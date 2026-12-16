@@ -274,6 +274,7 @@ namespace Test.Smoke
             "Services.JobStateMachine",
             "Services.JudgeContract",
             "Services.JudgeVerdictParser",
+            "Services.KubernetesManifests",
             "Services.LandingBatchBenchmark",
             "Services.LandingConflict",
             "Services.LandingPaths",

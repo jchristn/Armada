@@ -1,0 +1,15 @@
+# Traefik settings for Armada's long-lived connections: the Harbor link (/v1.0/harbor/connect), the dashboard
+# WebSocket (/ws), the proxy tunnel and MCP streams. Traefik passes WebSocket upgrades without a middleware; what
+# matters is that neither side closes an idle connection early. This ServersTransport covers Traefik to the pods
+# (every Armada Service names it in an annotation); traefik-config.yaml covers clients to Traefik.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: armada-long-lived
+  namespace: armada
+spec:
+  forwardingTimeouts:
+    dialTimeout: 30s
+    # 0 means no limit: a WebSocket or an MCP stream may wait as long as it needs for the first byte.
+    responseHeaderTimeout: 0s
+    idleConnTimeout: 3600s

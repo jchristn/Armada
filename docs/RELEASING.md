@@ -7,7 +7,7 @@ something that was green last time.
 One rule sits above everything else: **version numbers change only on the maintainer's explicit instruction.** An
 agent preparing a release does not bump `Version` in `src/Directory.Build.props`, `src/Armada.Helm/Armada.Helm.csproj`,
 `ProductVersion` in `src/Armada.Core/Constants.cs`, the dashboard's `package.json` and `package-lock.json`, the build
-scripts, the image tags in the `docker/` compose files, the Postman collection, or the CHANGELOG heading on its own. It may propose a bump and explain why, then wait
+scripts, the image tags in the `docker/` compose files and in the Kubernetes folders (`k8s/`, `minikube/`, `k3s/`), the Postman collection, or the CHANGELOG heading on its own. It may propose a bump and explain why, then wait
 for approval. The rules are in `VERSIONING.md` in the shared requirements. The development tree is at `1.8.0`; release
 candidates (`1.8.0-rc.N`) and any other pre-release label are applied only on the maintainer's instruction.
 
@@ -150,7 +150,11 @@ Installers land in `installers/<version>/`. Each OS builds only its own formats;
 pushed with `scripts/macos/build-all.sh <tag>` (or the `linux` / `windows` equivalent) to `jchristn77/armada-server`,
 `jchristn77/armada-dashboard`, and `jchristn77/armada-proxy`; the repository-root `build-all.sh <tag>` builds the
 same three on the cloud builder (see [DOCKER.md](DOCKER.md#building-images-from-source)). Push the images before
-pushing a commit whose compose files name the new tag: the compose files pull those tags rather than building. The release workflow does not
+pushing a commit whose compose files or Kubernetes manifests name the new tag: the compose files and the `k8s/` and
+`k3s/` manifests pull those tags rather than building. The Kubernetes manifests also run
+`jchristn77/armada-onboarding`, which needs the same tag. When the version changes, update the image tags in
+`k8s/` (every `image:` line) and the `newTag` values in `k3s/kustomization.yaml`; `Services.ReleaseVersion` and
+`Services.KubernetesManifests` fail until they match `ProductVersion` (see [KUBERNETES.md](KUBERNETES.md#upgrades)). The release workflow does not
 build or push Docker images, so run one of these for every release. The `scripts/` builds, the proxy
 included, target `linux/amd64` and `linux/arm64/v8`.
 

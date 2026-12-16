@@ -1,0 +1,21 @@
+# Traefik entrypoint timeouts for long-lived connections, for the Traefik that k3s installs. Not part of the
+# kustomization (it changes the cluster-wide Traefik in kube-system); install.sh applies it:
+#
+#   kubectl apply -f k3s/traefik-config.yaml
+#
+# readTimeout 0 lets a large upload or a long request through; idleTimeout keeps keep-alive connections for an hour.
+# If you already have a HelmChartConfig named traefik, merge these arguments into it instead.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    additionalArguments:
+      - "--entryPoints.web.transport.respondingTimeouts.readTimeout=0s"
+      - "--entryPoints.web.transport.respondingTimeouts.writeTimeout=0s"
+      - "--entryPoints.web.transport.respondingTimeouts.idleTimeout=3600s"
+      - "--entryPoints.websecure.transport.respondingTimeouts.readTimeout=0s"
+      - "--entryPoints.websecure.transport.respondingTimeouts.writeTimeout=0s"
+      - "--entryPoints.websecure.transport.respondingTimeouts.idleTimeout=3600s"
