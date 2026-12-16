@@ -1,0 +1,147 @@
+# The Admiral. Exactly one replica, always: only AdmiralService runs a dispatch pass, and SQLite allows one writer.
+# A StatefulSet never runs two pods of the same ordinal, so an update stops the old pod before the new one starts.
+# Never put an autoscaler on this workload (Services.KubernetesManifests fails the tests if one appears).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: armada-admiral
+  labels:
+    app.kubernetes.io/name: armada-admiral
+    app.kubernetes.io/component: admiral
+spec:
+  replicas: 1
+  serviceName: armada-admiral-headless
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: armada-admiral
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: armada-admiral
+        app.kubernetes.io/component: admiral
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Seeds /app/data/settings.json from the ConfigMap and fills in the tokens. The Admiral writes to its settings
+        # file (derived values, dashboard edits), so the ConfigMap cannot be mounted in place.
+        # ARMADA_SETTINGS_SEED_MODE: Always (default) rewrites the file on every start, so the ConfigMap is the source
+        # of truth and settings changed in the dashboard last until the next restart; IfMissing writes it only once.
+        - name: seed-settings
+          image: jchristn77/armada-server:v1.8.0
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              mkdir -p /app/data/db /app/data/logs /app/data/docks /app/data/repos /app/data/battery-packs /app/data/backups
+              if [ "${ARMADA_SETTINGS_SEED_MODE:-Always}" = "Always" ] || [ ! -f /app/data/settings.json ]; then
+                esc() { printf '%s' "$1" | sed -e 's/[|&\\]/\\&/g'; }
+                sed -e "s|__ARMADA_MCP_PUBLIC_URL__|$(esc "${ARMADA_MCP_PUBLIC_URL}")|g" \
+                    -e "s|__ARMADA_DB_PASSWORD__|$(esc "${ARMADA_DB_PASSWORD:-}")|g" \
+                    /config/settings.json > /app/data/settings.json.tmp
+                mv /app/data/settings.json.tmp /app/data/settings.json
+                echo "settings.json written from the ConfigMap"
+              else
+                echo "settings.json kept (ARMADA_SETTINGS_SEED_MODE=IfMissing)"
+              fi
+          env:
+            - name: ARMADA_SETTINGS_SEED_MODE
+              value: Always
+            - name: ARMADA_MCP_PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: armada-public-urls
+                  key: ARMADA_MCP_PUBLIC_URL
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: settings
+              mountPath: /config
+              readOnly: true
+      containers:
+        - name: admiral
+          image: jchristn77/armada-server:v1.8.0
+          ports:
+            - name: rest
+              containerPort: 7890
+            - name: mcp
+              containerPort: 7891
+          env:
+            # The Admiral listens on 0.0.0.0 and refuses to start with the default admin password.
+            - name: ARMADA_INITIAL_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: armada-admiral-secrets
+                  key: ARMADA_INITIAL_ADMIN_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          # Startup allows up to 10 minutes for schema migrations (SQLite is backed up first, under /app/data/backups).
+          startupProbe:
+            httpGet:
+              path: /api/v1/status/health
+              port: rest
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/v1/status/health
+              port: rest
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/v1/status/health
+              port: rest
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: settings
+          configMap:
+            name: armada-admiral-settings
+  # Database, logs, black box, docks, repos, battery packs and pre-migration backups.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi

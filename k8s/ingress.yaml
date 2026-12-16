@@ -1,0 +1,81 @@
+# One Ingress for ingress-nginx with a host per service. Overlays change the hosts (and the k3s overlay swaps the
+# annotations for Traefik). The Harbor link (/v1.0/harbor/connect), the dashboard WebSocket (/ws) and the proxy
+# tunnel are long-lived WebSockets: ingress-nginx passes the upgrade by itself, and the timeouts below keep idle
+# connections open for an hour. MCP streams responses, so buffering is off.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: armada
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-body-size: "512m"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    # With cert-manager, uncomment and name your issuer; it then fills the armada-tls Secret.
+    # cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: armada-tls
+      hosts:
+        - admiral.armada.example.com
+        - mcp.armada.example.com
+        - dashboard.armada.example.com
+        - proxy.armada.example.com
+        - portal.armada.example.com
+  rules:
+    # REST, the Admiral's own dashboard, WebSocket (/ws) and the Harbor link (/v1.0/harbor/connect).
+    - host: admiral.armada.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: armada-admiral
+                port:
+                  name: rest
+    # MCP (harbor.advertisedMcpBaseUrl is https://<this host>/mcp).
+    - host: mcp.armada.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: armada-admiral
+                port:
+                  name: mcp
+    - host: dashboard.armada.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: armada-dashboard
+                port:
+                  name: http
+    - host: proxy.armada.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: armada-proxy
+                port:
+                  name: http
+    # Onboarding API (/api/v1) and portal (/).
+    - host: portal.armada.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: armada-onboarding
+                port:
+                  name: http

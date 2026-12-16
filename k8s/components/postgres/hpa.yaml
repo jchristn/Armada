@@ -1,0 +1,23 @@
+# Autoscaler for the onboarding service only. The Admiral must never get one (exactly one replica, always).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: armada-onboarding
+  namespace: armada
+  labels:
+    app.kubernetes.io/name: armada-onboarding
+    app.kubernetes.io/component: onboarding
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: armada-onboarding
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

@@ -1,0 +1,133 @@
+# Armada hosted platform on minikube, for local development and testing.
+#
+# Uses the k8s/ base with: one onboarding replica on SQLite (no PostgreSQL), one dashboard replica, smaller
+# resource requests and volumes, plain HTTP ingress hosts under armada.test, and imagePullPolicy Never so the images
+# built into minikube by start.sh are used as they are. See minikube/README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: armada
+
+resources:
+  - ../k8s
+
+configMapGenerator:
+  - name: armada-public-urls
+    behavior: merge
+    literals:
+      - ARMADA_ADMIRAL_PUBLIC_URL=http://admiral.armada.test
+      - ARMADA_MCP_PUBLIC_URL=http://mcp.armada.test/mcp
+      - ARMADA_PORTAL_PUBLIC_URL=http://portal.armada.test
+
+patches:
+  # Plain HTTP hosts under armada.test (start.sh and urls.sh print the hosts-file line).
+  - target:
+      kind: Ingress
+      name: armada
+    patch: |-
+      - op: remove
+        path: /spec/tls
+      - op: replace
+        path: /spec/rules/0/host
+        value: admiral.armada.test
+      - op: replace
+        path: /spec/rules/1/host
+        value: mcp.armada.test
+      - op: replace
+        path: /spec/rules/2/host
+        value: dashboard.armada.test
+      - op: replace
+        path: /spec/rules/3/host
+        value: proxy.armada.test
+      - op: replace
+        path: /spec/rules/4/host
+        value: portal.armada.test
+
+  # Admiral: images built into minikube, smaller requests and volume. Still exactly one replica.
+  - target:
+      kind: StatefulSet
+      name: armada-admiral
+    patch: |-
+      - op: add
+        path: /spec/template/spec/initContainers/0/imagePullPolicy
+        value: Never
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "1"
+            memory: 1Gi
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 5Gi
+
+  - target:
+      kind: Deployment
+      name: armada-dashboard
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 250m
+            memory: 64Mi
+
+  - target:
+      kind: Deployment
+      name: armada-proxy
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+
+  # Onboarding: one replica on SQLite (the base default), images built into minikube, smaller requests and volume.
+  - target:
+      kind: Deployment
+      name: armada-onboarding
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+  - target:
+      kind: PersistentVolumeClaim
+      name: armada-onboarding-data
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi

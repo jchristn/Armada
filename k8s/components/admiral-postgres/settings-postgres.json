@@ -1,0 +1,32 @@
+{
+  "dataDirectory": "/app/data",
+  "logDirectory": "/app/data/logs",
+  "docksDirectory": "/app/data/docks",
+  "reposDirectory": "/app/data/repos",
+  "admiralPort": 7890,
+  "mcpPort": 7891,
+  "webSocketEnabled": true,
+  "hostedMode": true,
+  "uniqueEmailAcrossTenants": true,
+  "allowSelfRegistration": false,
+  "deploymentMode": "Split",
+  "requireHarborForLaunch": true,
+  "rest": {
+    "hostname": "0.0.0.0"
+  },
+  "harbor": {
+    "requireAuth": true,
+    "advertisedMcpBaseUrl": "__ARMADA_MCP_PUBLIC_URL__"
+  },
+  "database": {
+    "type": "Postgresql",
+    "hostname": "armada-admiral-db",
+    "port": 5432,
+    "username": "armada",
+    "password": "__ARMADA_DB_PASSWORD__",
+    "databaseName": "armada"
+  },
+  "telemetry": {
+    "enabled": false
+  }
+}

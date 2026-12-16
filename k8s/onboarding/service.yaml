@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: armada-onboarding
+  labels:
+    app.kubernetes.io/name: armada-onboarding
+    app.kubernetes.io/component: onboarding
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: armada-onboarding
+  ports:
+    - name: http
+      port: 7895
+      targetPort: http

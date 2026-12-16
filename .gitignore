@@ -45,3 +45,10 @@ docs/captain-usage-plan/mockups/*.png
 
 # Agent worktrees
 .claude/worktrees/
+
+# Kubernetes: real Secrets and local backups stay out of the repository (only secrets.example.yaml is committed).
+/k8s/secrets.yaml
+/minikube/secrets.yaml
+/k3s/secrets.yaml
+/k3s/cluster-issuer.yaml
+/k3s/backups/

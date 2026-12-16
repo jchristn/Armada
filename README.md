@@ -237,7 +237,7 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
 - Pull-based GitHub context: issue and PR import, GitHub Actions runs as checks, and PR review evidence.
 
 **Deploy and operate**
-- Local install, Docker Compose, prebuilt installers for Windows, macOS, and Linux, and the CLI as a .NET tool.
+- Local install, Docker Compose, Kubernetes ([docs/KUBERNETES.md](docs/KUBERNETES.md)), prebuilt installers for Windows, macOS, and Linux, and the CLI as a .NET tool.
 - SQLite (default) or PostgreSQL, with automatic migrations and pre-migration backups.
 - Remote use: an Admiral on another machine ([docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md)), Armada.Proxy for remote browsers and phones, and Harbors for split mode (experimental).
 - OpenTelemetry export with a collector, Prometheus, Tempo, Loki, and Grafana stack ([docs/TELEMETRY.md](docs/TELEMETRY.md)).
@@ -975,6 +975,14 @@ Sign in as `admin@armada` with the password you set. The compose file requires `
 | `prometheus` / `loki` / `grafana` / `tempo` | loopback 9090 / 3100 / 3001 / 3200 | `http://localhost:3001` | Observability stack (Grafana login `admin` / configured password) |
 
 Data persists under `docker/armada/` (`db/`, `logs/`), and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v1.8.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
+
+### Deploy on Kubernetes
+
+The hosted platform (Admiral, dashboard, proxy, onboarding service, optionally PostgreSQL) runs on Kubernetes from three folders: [`k8s/`](k8s/README.md), a Kustomize base for any cluster; [`minikube/`](minikube/README.md), an overlay for local development with `start`, `stop`, `reset` and `urls` scripts; and [`k3s/`](k3s/README.md), an overlay for a small self-hosted cluster with Traefik and `install`, `upgrade` and `backup` scripts. The Admiral always runs exactly one replica (one dispatcher, one SQLite writer), Harbors connect through the ingress over `wss://`, and Secrets come only from your own `secrets.yaml`. See [docs/KUBERNETES.md](docs/KUBERNETES.md).
+
+```bash
+cd minikube && ./start.sh        # local cluster: builds the images from this checkout and applies the overlay
+```
 
 ### Harbor: run agents on your machine
 

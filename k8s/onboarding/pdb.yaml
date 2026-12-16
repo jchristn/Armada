@@ -1,0 +1,14 @@
+# With one replica (SQLite) this still lets a node drain proceed; the postgres component, which runs 2 or more
+# replicas, changes it to keep at least one pod serving.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: armada-onboarding
+  labels:
+    app.kubernetes.io/name: armada-onboarding
+    app.kubernetes.io/component: onboarding
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: armada-onboarding
