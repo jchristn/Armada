@@ -191,6 +191,12 @@ account's counter. Session tokens (`X-Token`) are not guessable and keep working
 address is the TCP peer address (`X-Forwarded-For` is not trusted): behind a reverse proxy every client shares the
 proxy's address, so raise `maxFailuresPerAddress` there.
 
+**Suspended accounts (1.8.0).** When the password is right but the user's tenant is `Suspended` or
+`PendingDeletion`, `POST /api/v1/authenticate` returns `403` with no token and
+`{ "Success": false, "AccountState": "Suspended", "StateReason": "...", "PortalUrl": "https://..." }` (`PortalUrl` is
+the `portalUrl` setting, or null). A wrong password still returns `401` and says nothing about the account. Existing
+sessions and bearer tokens of such a tenant return `401`.
+
 ### Authorization Tiers
 
 All endpoints fall into one of four authorization levels:

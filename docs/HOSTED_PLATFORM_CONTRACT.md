@@ -140,7 +140,17 @@ sign-in, and records nothing on success.
 | `HostedMode` | `false` | Forces `UniqueEmailAcrossTenants`, `requireHarborForLaunch`, `harbor.requireAuth`, `AllowSelfRegistration = false`; refuses the legacy `ApiKey`; tenant work never runs on the Admiral host; only sysadmins change server settings; per-tenant rate limits |
 | `TenantRateLimit.RequestsPerMinute` | `600` | Per-tenant REST and MCP budget in hosted mode (`429` with `Retry-After` over it) |
 
-`GET /api/v1/status` and `GET /api/v1/status/health` report `HostedMode`.
+| `PortalUrl` | null | Public URL of the onboarding portal; reported in health and in a suspended sign-in answer |
+
+`GET /api/v1/status` and `GET /api/v1/status/health` report `HostedMode`; health also reports `PortalUrl`.
+
+### Signing in to a suspended tenant
+
+`POST /api/v1/authenticate` with the right password for a user whose tenant is `Suspended` or `PendingDeletion`
+returns `403` with `{ "Success": false, "AccountState": "Suspended", "StateReason": "...", "PortalUrl": "https://..." }`
+and no token. A wrong password stays `401` with no state. `POST /api/v1/tenants/lookup` lists suspended tenants, so the
+usual lookup then sign-in reaches that answer. The mobile app shows a suspended screen with a link to the portal; the
+onboarding service, on this `403`, opens a restricted session with `verify-password`.
 
 ## Onboarding service API
 
