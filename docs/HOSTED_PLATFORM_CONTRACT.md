@@ -1,0 +1,265 @@
+# Hosted Platform Contract (v1.8.0)
+
+The interfaces between the Admiral, `Armada.Onboarding` (service and portal), and the Kubernetes artifacts, as
+built for 1.8.0 from [SAAS_PLATFORM_PLAN.md](../SAAS_PLATFORM_PLAN.md). JSON property names are PascalCase, like the
+rest of the Admiral API. Timestamps are UTC ISO 8601. Errors use the Admiral's `ApiErrorResponse`
+(`{ "Error": "BadRequest", "Message": "..." }`) on both services.
+
+- [Admiral additions](#admiral-additions)
+- [Onboarding service API](#onboarding-service-api)
+- [Runtime layout](#runtime-layout)
+
+## Admiral additions
+
+Authenticated as today: `Authorization: Bearer <token>` (a credential) or `X-Token: <session token>`. "Sysadmin" is
+a user with `IsAdmin = true`; the onboarding service uses a dedicated sysadmin user's bearer token.
+
+### Tenant model
+
+`TenantMetadata` gains:
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | `Active` \| `Suspended` \| `PendingDeletion` | Default `Active`. Sign-in and every token of a tenant work only while `Active` is true and `State` is `Active`. |
+| `StateReason` | string \| null | Free text, up to 1024 characters |
+| `StateChangedUtc` | timestamp \| null | |
+| `DeletionScheduledUtc` | timestamp \| null | Set with `PendingDeletion`; the maintenance loop purges the tenant after it |
+
+### `POST /api/v1/tenants` (sysadmin)
+
+Existing request (`Name`, optional `AdminPassword`) plus:
+
+```json
+{
+  "Name": "Acme",
+  "Owner": { "Email": "ada@acme.example", "FirstName": "Ada", "LastName": "Lovelace", "Password": "at-least-8" },
+  "CreateCredential": true,
+  "CredentialName": "Onboarding"
+}
+```
+
+- With `Owner`, the owner is created as tenant admin and `admin@armada` is not seeded. Without it, behavior is
+  unchanged.
+- Header `Idempotency-Key` (1 to 128 characters): a repeat with the same key within 24 hours returns the first
+  response (status 201, same body, bearer token included) and creates nothing.
+- Tenant, owner and credential are created as one unit; a failure removes what was created and returns the error.
+- `409` when the owner's email is taken and `UniqueEmailAcrossTenants` is on.
+
+Response (`201`), `TenantCreateResult`: the tenant fields plus `OwnerUserId`, `OwnerEmail`, and `Credential`
+(`{ "Id": "crd_...", "Name": "Onboarding", "BearerToken": "..." }` or null).
+
+### `PUT /api/v1/tenants/{id}/state` (sysadmin)
+
+```json
+{ "State": "Suspended", "Reason": "Payment overdue", "DeletionScheduledUtc": null }
+```
+
+`DeletionScheduledUtc` is required for `PendingDeletion` and ignored otherwise. Returns the `TenantMetadata`. A
+protected tenant (`ten_system`, `default`) cannot leave `Active` (`403`). Emits event `tenant.state_changed`.
+
+### Entitlements
+
+`TenantEntitlements`:
+
+```json
+{
+  "TenantId": "ten_...",
+  "PlanName": "Team",
+  "MaxUsers": 10, "MaxCaptains": 20, "MaxHarbors": 5, "MaxVessels": 50,
+  "MaxConcurrentMissions": 8, "RetentionDays": 90,
+  "LastUpdateUtc": "2026-12-15T00:00:00Z"
+}
+```
+
+A null limit means unlimited. A tenant with no row has every limit null.
+
+- `GET /api/v1/tenants/{id}/entitlements`: sysadmin, or a tenant admin of that tenant.
+- `PUT /api/v1/tenants/{id}/entitlements`: sysadmin; replaces the row (omitted limits become null).
+- Enforcement: creating a user, captain or vessel over its limit returns `409` with `Error` `Conflict` and a message
+  naming the limit; a Harbor handshake over `MaxHarbors` is refused with that reason; missions over
+  `MaxConcurrentMissions` stay `Pending` with a typed wait reason; `RetentionDays` caps the tenant's retention.
+
+### `GET /api/v1/tenants/{id}/usage?fromUtc=&toUtc=`
+
+Sysadmin, or a tenant admin of that tenant. Range defaults to the last 30 days.
+
+```json
+{
+  "TenantId": "ten_...", "FromUtc": "...", "ToUtc": "...",
+  "Users": 3, "Captains": 4, "Harbors": 1, "HarborsConnected": 1, "Vessels": 6, "Fleets": 2,
+  "MissionsTotal": 120, "MissionsInRange": 40, "VoyagesTotal": 30, "VoyagesInRange": 9,
+  "InputTokensInRange": 123456, "OutputTokensInRange": 23456
+}
+```
+
+### Export
+
+- `POST /api/v1/tenants/{id}/exports` (sysadmin or tenant admin of the tenant) starts an export; returns `202` with a
+  `TenantExport`.
+- `GET /api/v1/tenants/{id}/exports` lists them; `GET /api/v1/tenants/{id}/exports/{exportId}` returns one.
+- `GET /api/v1/tenants/{id}/exports/{exportId}/download` returns the zip (`application/zip`) while `Completed` and
+  not expired.
+
+`TenantExport`: `Id` (`tex_`), `TenantId`, `Status` (`Pending`, `Running`, `Completed`, `Failed`, `Expired`),
+`CreatedUtc`, `CompletedUtc`, `ExpiresUtc` (7 days after completion), `SizeBytes`, `Error`. The archive holds one JSON
+file per entity type (users without password hashes, credentials without bearer tokens, fleets, vessels, captains,
+missions, voyages, signals, events, personas, pipelines) and a `manifest.json` with counts.
+
+### Purge
+
+`DELETE /api/v1/tenants/{id}?purge=true` (sysadmin) removes every row and stored file of the tenant and returns a
+`TenantPurgeReceipt`: `{ "TenantId": "...", "PurgedUtc": "...", "Tables": [ { "Table": "missions", "Rows": 40 } ],
+"FilesDeleted": 12 }`. Without `purge=true` the existing delete is unchanged.
+
+### Settings
+
+| Setting | Default | Effect |
+|---|---|---|
+| `UniqueEmailAcrossTenants` | `false` | An email can belong to one user across all tenants (`409` otherwise) |
+| `HostedMode` | `false` | Forces `UniqueEmailAcrossTenants`, `requireHarborForLaunch`, `harbor.requireAuth`, `AllowSelfRegistration = false`; refuses the legacy `ApiKey`; tenant work never runs on the Admiral host; only sysadmins change server settings; per-tenant rate limits |
+| `TenantRateLimit.RequestsPerMinute` | `600` | Per-tenant REST and MCP budget in hosted mode (`429` with `Retry-After` over it) |
+
+`GET /api/v1/status` and `GET /api/v1/status/health` report `HostedMode`.
+
+## Onboarding service API
+
+Base path `/api/v1`, port `7895`. The portal is served by the same process at `/` (static files built from
+`src/Armada.Onboarding/portal`).
+
+### Sessions
+
+- Cookie `armada_portal_session` (HTTP-only, `Secure` when served over HTTPS, `SameSite=Strict`, sliding 12 hours).
+- Every state-changing request (POST, PUT, DELETE) except the unauthenticated ones marked *public* and the payment
+  webhook carries `X-CSRF-Token` equal to the `CsrfToken` from `GET /api/v1/session`.
+- `401` when not signed in; `403` when the role is missing.
+- Roles: `User` (any signed-in Armada user), `TenantAdmin` (an Armada tenant admin of the account's tenant), `Staff`
+  (an onboarding staff account; staff sign in at `/api/v1/staff/session/login`).
+
+`SessionInfo`:
+
+```json
+{
+  "SignedIn": true, "IsStaff": false, "CsrfToken": "...",
+  "Email": "ada@acme.example", "FirstName": "Ada", "LastName": "Lovelace",
+  "UserId": "usr_...", "TenantId": "ten_...", "TenantName": "Acme", "IsTenantAdmin": true,
+  "AccountId": "acc_...", "AccountState": "Active", "AdmiralUrl": "https://admiral.example.com",
+  "PlanName": "Free", "SubscriptionStatus": "Active"
+}
+```
+
+### Endpoints
+
+| Method and path | Role | Request | Response |
+|---|---|---|---|
+| `GET /health` | public | | `{ "Status": "Healthy", "Version": "1.8.0" }` |
+| `GET /config` | public | | `PortalConfig`: `SignupMode` (`Closed`, `CodeRequired`, `Open`), `BillingEnabled`, `PaymentPublishableKey`, `AppStoreUrl`, `PlayStoreUrl`, `SupportEmail`, `DefaultAdmiralUrl`, `ReleasesUrl`, `DeletionGraceDays` |
+| `POST /codes/check` | public | `{ Code }` | `{ Valid, PlanName }` |
+| `POST /signup` | public | `{ Email, FirstName, LastName, Password, TenantName, Code }` | `202 { Message }`; sends a verification email |
+| `POST /signup/resend` | public | `{ Email }` | `202` |
+| `POST /signup/verify` | public | `{ Token }` | `SessionInfo`, signed in; provisions the tenant |
+| `GET /session` | public | | `SessionInfo` (`SignedIn` false when not signed in, with a `CsrfToken` for the sign-in form) |
+| `POST /session/login` | public | `{ Email, Password, TenantId }` | `SessionInfo`; `409 { Tenants: [ { Id, Name } ] }` when the email is in several tenants and `TenantId` is missing |
+| `POST /session/logout` | User | | `204` |
+| `POST /session/logout-all` | User | | `204`; ends every portal session of the user |
+| `POST /password/forgot` | public | `{ Email }` | `202` always |
+| `POST /password/reset` | public | `{ Token, NewPassword }` | `204` |
+| `PUT /account/profile` | User | `{ FirstName, LastName }` | `SessionInfo` |
+| `PUT /account/password` | User | `{ CurrentPassword, NewPassword }` | `204` |
+| `POST /account/email` | User | `{ NewEmail, Password }` | `202`; sends a verification email to the new address |
+| `POST /account/email/verify` | public | `{ Token }` | `204` |
+| `GET /harbor/downloads` | public | | `{ Version, ReleaseUrl, PublishedUtc, Assets: [ { Os, Arch, Name, Url, SizeBytes } ], FetchedUtc }`; `Os` is `macOS`, `Windows` or `Linux` |
+| `GET /users` | TenantAdmin | | `[ { Id, Email, FirstName, LastName, IsTenantAdmin, Active, CreatedUtc } ]` |
+| `PUT /users/{id}` | TenantAdmin | `{ Active, IsTenantAdmin }` | the user |
+| `GET /invitations` | TenantAdmin | | `[ { Id, Email, IsTenantAdmin, CreatedUtc, ExpiresUtc, AcceptedUtc } ]` |
+| `POST /invitations` | TenantAdmin | `{ Email, FirstName, LastName, IsTenantAdmin }` | the invitation; sends an email |
+| `DELETE /invitations/{id}` | TenantAdmin | | `204` |
+| `GET /invitations/lookup?token=` | public | | `{ Email, TenantName, ExpiresUtc }` |
+| `POST /invitations/accept` | public | `{ Token, FirstName, LastName, Password }` | `SessionInfo`, signed in |
+| `GET /credentials` | User | | `[ { Id, Name, Active, CreatedUtc, UserId, UserEmail } ]` (tenant admins see the tenant's) |
+| `POST /credentials` | User | `{ Name }` | `{ Id, Name, BearerToken }` (the only time the token is returned) |
+| `DELETE /credentials/{id}` | User | | `204` |
+| `GET /plans` | public | | `[ { Name, DisplayName, Description, MonthlyPriceCents, Currency, Entitlements, Public } ]` |
+| `GET /subscription` | User | | `{ PlanName, Status, CurrentPeriodEndUtc, CancelAtPeriodEnd, Entitlements, Usage }`; `Status` is `Active`, `Trialing`, `PastDue`, `Unpaid`, `Canceled` |
+| `POST /subscription/change` | TenantAdmin | `{ PlanName }` | the subscription; `402 { Message }` when a paid plan needs a payment method |
+| `POST /subscription/cancel` | TenantAdmin | | the subscription (cancels at period end) |
+| `POST /subscription/resume` | TenantAdmin | | the subscription |
+| `GET /payment-methods` | TenantAdmin | | `[ { Id, Brand, Last4, ExpMonth, ExpYear, IsDefault } ]` |
+| `POST /payment-methods/setup` | TenantAdmin | | `{ ClientSecret, PublishableKey }` for the provider's hosted card fields |
+| `POST /payment-methods/{id}/default` | TenantAdmin | | `204` |
+| `DELETE /payment-methods/{id}` | TenantAdmin | | `204` |
+| `GET /billing/details` | TenantAdmin | | `{ Name, Email, Line1, Line2, City, State, PostalCode, Country, TaxId }` |
+| `PUT /billing/details` | TenantAdmin | same | same |
+| `GET /invoices` | TenantAdmin | | `[ { Id, Number, Status, AmountDueCents, AmountPaidCents, Currency, CreatedUtc, PeriodStartUtc, PeriodEndUtc, PdfUrl, HostedUrl } ]` |
+| `POST /webhooks/payments` | public, signature checked | provider event | `200` |
+| `GET /data/exports` | TenantAdmin | | `[ TenantExport ]` |
+| `POST /data/exports` | TenantAdmin | | `TenantExport` |
+| `GET /data/exports/{id}/download` | TenantAdmin | | the zip, streamed from the Admiral |
+| `GET /data/deletion` | TenantAdmin | | `{ Requested, RequestedUtc, PurgeAfterUtc, Cancelled, Completed }` |
+| `POST /data/deletion` | TenantAdmin | `{ ConfirmTenantName, Password }` | the deletion request; the tenant becomes `PendingDeletion` |
+| `DELETE /data/deletion` | TenantAdmin | | `204`; cancels during the grace period |
+| `GET /support/cases` | User | | `[ SupportCase ]` (tenant admins see the tenant's) |
+| `POST /support/cases` | User | `{ Category, Subject, Description, IncludeDiagnostics }` | `SupportCase` |
+| `GET /support/cases/{id}` | User | | `SupportCase` with `Messages` and `Attachments` |
+| `POST /support/cases/{id}/messages` | User | `{ Body }` | the message |
+| `POST /support/cases/{id}/attachments` | User | `{ FileName, ContentType, DataBase64 }` (5 MB limit) | `{ Id, FileName, ContentType, SizeBytes }` |
+| `GET /support/cases/{id}/attachments/{attachmentId}` | User | | the file |
+| `POST /support/cases/{id}/close` | User | | `SupportCase` |
+| `POST /staff/session/login` | public | `{ Email, Password }` | `SessionInfo` with `IsStaff` true |
+| `GET /staff/codes` | Staff | | `[ { Id, Label, PlanName, MaxUses, Uses, ExpiresUtc, Active, CreatedUtc, CreatedBy } ]` |
+| `POST /staff/codes` | Staff | `{ Label, PlanName, MaxUses, ExpiresUtc }` | the code with `Code` (shown once) |
+| `DELETE /staff/codes/{id}` | Staff | | `204` (deactivates) |
+| `GET /staff/accounts?search=&pageNumber=&pageSize=` | Staff | | paged `[ Account ]` |
+| `GET /staff/accounts/{id}` | Staff | | `Account` with subscription, usage, recent audit entries |
+| `PUT /staff/accounts/{id}/state` | Staff | `{ State, Reason }` | `Account` |
+| `PUT /staff/accounts/{id}/plan` | Staff | `{ PlanName }` | `Account` |
+| `GET /staff/support/cases?status=` | Staff | | `[ SupportCase ]` |
+| `PUT /staff/support/cases/{id}` | Staff | `{ Status, AssignedTo }` | `SupportCase` |
+| `POST /staff/support/cases/{id}/messages` | Staff | `{ Body, Internal }` | the message |
+| `GET /staff/audit?accountId=&pageNumber=&pageSize=` | Staff | | paged `[ AuditEntry ]` |
+
+`SupportCase`: `Id` (`sup_`), `AccountId`, `TenantId`, `UserId`, `UserEmail`, `Category` (`Account`, `Billing`,
+`Harbor`, `MobileApp`, `Bug`, `Other`), `Subject`, `Status` (`Open`, `WaitingOnCustomer`, `WaitingOnSupport`,
+`Closed`), `AssignedTo`, `CreatedUtc`, `LastUpdateUtc`, and in detail `Messages` (`Id`, `Author`, `FromStaff`,
+`Body`, `CreatedUtc`; internal notes only to staff) and `Attachments`.
+
+`Account`: `Id` (`acc_`), `TenantId`, `TenantName`, `AdmiralId`, `OwnerEmail`, `PlanName`, `State` (`Active`,
+`Suspended`, `PendingDeletion`, `Deleted`), `SubscriptionStatus`, `CreatedUtc`.
+
+## Runtime layout
+
+| | Admiral | Dashboard | Proxy | Onboarding |
+|---|---|---|---|---|
+| Image | `jchristn77/armada-server:v1.8.0` | `jchristn77/armada-dashboard:v1.8.0` | `jchristn77/armada-proxy:v1.8.0` | `jchristn77/armada-onboarding:v1.8.0` |
+| Ports | 7890 (REST, WebSocket, Harbor link), 7891 (MCP) | 8080 | 7893 | 7895 (API and portal) |
+| Health | `GET /api/v1/status/health` | `GET /dashboard/` | `GET /` | `GET /api/v1/health` |
+| Settings | `/app/data/settings.json` | env `ARMADA_SERVER_URL` | `/app/proxy.json` | `/app/data/onboarding.json`, or env `ARMADA_ONBOARDING_SETTINGS` |
+| Data | `/app/data` | none | none | `/app/data` (SQLite database, support attachments) |
+| User | UID 1654 | nginx-unprivileged | UID 1654 | UID 1654 |
+| Replicas | exactly 1 | any | any | any with PostgreSQL; 1 with SQLite |
+
+Onboarding environment variables (override `onboarding.json`): `ARMADA_ONBOARDING_ADMIRAL_URL`,
+`ARMADA_ONBOARDING_ADMIRAL_TOKEN` (the sysadmin bearer token), `ARMADA_ONBOARDING_DB_TYPE` (`Sqlite` or
+`Postgresql`), `ARMADA_ONBOARDING_DB_CONNECTION`, `ARMADA_ONBOARDING_PUBLIC_URL`, `ARMADA_ONBOARDING_SMTP_HOST`,
+`ARMADA_ONBOARDING_SMTP_PORT`, `ARMADA_ONBOARDING_SMTP_USERNAME`, `ARMADA_ONBOARDING_SMTP_PASSWORD`,
+`ARMADA_ONBOARDING_SMTP_FROM`, `ARMADA_ONBOARDING_PAYMENT_SECRET_KEY`, `ARMADA_ONBOARDING_PAYMENT_PUBLISHABLE_KEY`,
+`ARMADA_ONBOARDING_PAYMENT_WEBHOOK_SECRET`, `ARMADA_ONBOARDING_STAFF_EMAIL`, `ARMADA_ONBOARDING_STAFF_PASSWORD` (seeds
+the first staff account on an empty database).
+
+### Harbor release assets
+
+`GET /harbor/downloads` reads `https://api.github.com/repos/jchristn/Armada/releases/latest` (repository
+configurable) and keeps the Harbor assets by name, `armada-harbor-<version>-...`:
+
+| Asset name | `Os` | `Arch` | Kind |
+|---|---|---|---|
+| `armada-harbor-<v>-osx-arm64.dmg` | macOS | arm64 | dmg |
+| `armada-harbor-<v>-osx-x64.dmg` | macOS | x64 | dmg |
+| `armada-harbor-<v>-win-x64.exe` | Windows | x64 | installer |
+| `armada-harbor-<v>-win-arm64.exe` | Windows | arm64 | installer |
+| `armada-harbor_<v>_amd64.deb` | Linux | x64 | deb |
+| `armada-harbor_<v>_arm64.deb` | Linux | arm64 | deb |
+| `armada-harbor-<v>-1.x86_64.rpm` | Linux | x64 | rpm |
+| `armada-harbor-<v>-1.aarch64.rpm` | Linux | arm64 | rpm |
+
+Each asset in the response also carries `Kind`. Other assets (the Admiral, the CLI, the VS Code extension,
+`SHA256SUMS`) are not listed; `SHA256SUMS` is linked as `ChecksumsUrl` when present.
