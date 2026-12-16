@@ -2,7 +2,7 @@ services:
   armada-demo:
     # Store reviewer demo Admiral (docs/DEMO_ADMIRAL.md). Seed ./data first with ./reset.sh; the seeder writes
     # settings.json, db/armada.db and demo-ids.json there. Keep the server tag in step with the seeder's source.
-    image: jchristn77/armada-server:v1.5.0
+    image: jchristn77/armada-server:v1.8.0
     ports:
       # Loopback only: reviewers reach it through the remote-access proxy, not a public port.
       - "127.0.0.1:7890:7890"

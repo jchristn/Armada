@@ -43,13 +43,17 @@ account that is suspended or scheduled for deletion shows a screen saying so, wi
 
 Google's data deletion form asks for a URL: use the portal's Data page (`<portal>/data`).
 
-Suggested review note:
+Review note (App Store "Notes" and Play "App access" instructions):
 
-> Armada is a client for an Armada Admiral server. Please use the demo Admiral at the address below with the
-> reviewer account provided. Sign-up happens on the Armada web portal (the "Create an account" link on the sign-in
-> screen opens it in the browser). Account deletion is reachable in the app under More > Delete account, which opens
-> the portal's account data page where the account can be deleted. The app has no in-app purchases and offers no
+> Armada is a client for Armada Admiral, an open-source server that each user installs and runs themselves. It's your
+> own server: the app connects only to the Admiral the user adds, and Lattice AI receives none of the data. To review,
+> enter the demo Admiral address below on the first screen ("Connect to an Admiral"), tap Continue, and sign in with
+> the reviewer account provided; the demo holds sample data. The app does not create accounts: each server's
+> administrator manages its users and can delete any of them under System > Users. The app is free and offers no
 > purchases of any kind.
+
+The account links above appear only for an Admiral with an account portal, so the demo Admiral (which has none) does
+not show them and the note does not mention them.
 
 **No in-app purchases and no outside purchase paths (Apple 3.1.1, 3.1.3(b)).** The app sells nothing and shows no
 plans, prices, promo codes or links to pay. Plans and billing, where they exist, live only on the web portal; the

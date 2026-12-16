@@ -5,7 +5,7 @@ Support contact: the support address from the private store notes (`store-privat
 
 ## Name and subtitle
 
-- **Name:** Armada
+- **Name:** Armada AI (as set in App Store Connect and Google Play; the legal pages on armadago.ai say "Armada")
 - **App Store subtitle (30 characters max):** AI coding agents on the go
 - **Play short description (80 characters max):** Watch and steer your self-hosted fleet of AI coding agents from your phone.
 
@@ -24,8 +24,8 @@ own machine or server and puts that fleet in your pocket.
 - Dispatch new missions and voyages, and manage fleets, vessels, captains, and personas.
 - Lock the app with Face ID or your fingerprint, and save the server password securely on the device.
 
-Armada is open source and self-hosted. The app needs an Armada Admiral (version 1.5.0 or later) that you can reach
-from your phone; see armadago.ai to set one up. Your data stays on your server.
+Armada is open source and self-hosted. The app connects to your own Armada Admiral (version 1.8.0, the same release as
+the app) that you can reach from your phone; see armadago.ai to set one up. Your data stays on your server.
 
 ## Keywords (App Store, 100 characters max)
 
@@ -36,15 +36,19 @@ ai,coding,agents,developer,llm,devops,automation,orchestration,git,pipeline,mcp,
 - App Store: Developer Tools
 - Google Play: Tools
 
-## What's new in 1.5.0
+## What's new in 1.8.0
 
-Reliable mixed pipelines: open and frontier models in the same voyage, mission attempt history with repairs and
-escalations, model profile scorecards, and new push notifications when a mission escalates or recovery runs out.
+The same text goes in the App Store version's What's New (not shown on a first release), TestFlight's What to Test, and
+the Google Play release notes (500 characters max; this is under 500).
+
+Manage runtime logins, the vendor accounts your captains run as, with sign-in status and usage for each. Choose who
+runs work: a specific captain, any captain on a login, or any captain of a runtime, with lowest-usage routing. Token
+Usage shows the API-equivalent cost when your server tracks it. A clear message when your account on the server is
+suspended. Fixes and polish throughout.
 
 ## Review notes
 
-See [../APP_STORE_SUBMISSION.md](../APP_STORE_SUBMISSION.md) for the suggested review note. In short: sign-up happens
-on the Armada web portal (the sign-in screen's "Create an account" opens it in the browser), account deletion is
-reachable in the app under More > Delete account (it opens the portal's Data page), and the app has no in-app
-purchases. Reviewers use the demo Admiral from `docs/DEMO_ADMIRAL.md`; its address and the reviewer account are
-entered in the consoles from `store-private.local.md`.
+See [../APP_STORE_SUBMISSION.md](../APP_STORE_SUBMISSION.md) for the review note. In short: it's your own server. The
+app connects only to an Admiral the user runs, it does not create accounts (each server's administrator manages its
+users), and it has no purchases. Reviewers use the demo Admiral from `docs/DEMO_ADMIRAL.md`; its address and the
+reviewer account are entered in the consoles from `store-private.local.md`.
