@@ -45,6 +45,7 @@ export default function Layout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => { setMobileNavOpen(false); }, [location.pathname, location.search]);
   const [healthStatus, setHealthStatus] = useState<HealthStatus>('unknown');
+  const [hostedMode, setHostedMode] = useState(false);
   const [proxyContext, setProxyContext] = useState<ProxySessionContext | null>(null);
 
   useEffect(() => {
@@ -67,6 +68,7 @@ export default function Layout() {
         .then((data) => {
           if (!mounted) return;
           setHealthStatus(serverHealthIndicator(data));
+          setHostedMode(data?.HostedMode === true);
         })
         .catch(() => {
           if (mounted) setHealthStatus('error');
@@ -337,6 +339,11 @@ export default function Layout() {
         {!collapsed && (
           <div className="sidebar-footer">
             <span style={{ fontSize: '0.7em', color: 'var(--text-dim)', opacity: 0.5 }} title={t('Version of this dashboard build.')}>v{__APP_VERSION__}</span>
+            {hostedMode && (
+              <span className="sidebar-hosted-badge" style={{ fontSize: '0.7em', color: 'var(--text-dim)', marginLeft: 8 }} title={t('This Admiral is hosted: it is shared by separate accounts, and captains, checks and commands run only on connected Harbors.')}>
+                {t('Hosted')}
+              </span>
+            )}
           </div>
         )}
         </aside>
