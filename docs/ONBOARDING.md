@@ -147,7 +147,7 @@ Keep the secrets in a secret store (a Kubernetes `Secret`, Docker secrets) rathe
 - Create a sysadmin bearer token on the Admiral for the service (`ARMADA_ONBOARDING_ADMIRAL_TOKEN`). The service uses
   it for tenant creation, state, entitlements, usage, exports, purge, `verify-password` and user administration on a
   tenant's behalf.
-- Turn on `hostedMode` on the Admiral (see [HOSTED_PLATFORM_CONTRACT.md](HOSTED_PLATFORM_CONTRACT.md#settings)).
+- Turn on `hostedMode` on the Admiral (see [HOSTED_MODE.md](HOSTED_MODE.md)).
 - Set the Admiral's `portalUrl` to the onboarding service's public URL (`ARMADA_ONBOARDING_PUBLIC_URL`). The Admiral
   returns it when a suspended tenant tries to sign in, so the mobile app and the dashboard can send the person to the
   portal to fix billing or export data.

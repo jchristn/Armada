@@ -53,6 +53,14 @@ All notable changes to Armada are documented in this file.
   `apiKey`, and limits each tenant's REST and MCP requests to `tenantRateLimit.requestsPerMinute` (default 600; `429`
   with `Retry-After` over it). `GET /api/v1/status` and `/api/v1/status/health` report `HostedMode`. See
   docs/HOSTED_MODE.md.
+- **Hosted mode keeps tenant work off the Admiral.** With `hostedMode` on, vessels never resolve to a checkout on the
+  Admiral's computer (workspace, check runs, deployment commands, health, readiness and git views need a connected
+  Harbor, `409 VesselCheckoutUnavailable` otherwise); `LocalPath` and `WorkingDirectory` are global-admin only; vessel
+  import and discovery, local merge queue processing, local runtime logins, custom usage capture and captain tool
+  probes on the Admiral are refused with `409 HostedModeRefused`; repository URLs must be `https` or ssh; model
+  endpoint and deployment URLs on loopback, private, link-local or metadata addresses are refused
+  (`400 OutboundUrlRefused`) and outbound calls re-check the address and follow no redirects; the server's GitHub token
+  serves only the default tenant. See docs/HOSTED_MODE.md.
 - **.NET client.** `client.Tenants` gains `CreateAsync(request, idempotencyKey)`, `PurgeAsync`, `SetStateAsync`,
   `GetEntitlementsAsync`, `SetEntitlementsAsync`, `GetUsageAsync`, `StartExportAsync`, `ListExportsAsync`,
   `GetExportAsync`, `DownloadExportAsync` and `VerifyPasswordAsync`. `ArmadaRequestOptions.Headers` sends extra
@@ -77,6 +85,9 @@ All notable changes to Armada are documented in this file.
 
 ### Changed
 
+- **Repository URLs are checked.** A vessel `RepoUrl` that starts with `-` or contains whitespace or control characters
+  is refused with `400`, and every git command passes `--` before URLs and branches (the dock bootstrap passes git
+  arguments as a list), in every mode.
 - **Version 1.8.0.** The development tree is at 1.8.0. The plan for this release is `SAAS_PLATFORM_PLAN.md`.
 
 ## v1.7.0 (2026-12-03)
