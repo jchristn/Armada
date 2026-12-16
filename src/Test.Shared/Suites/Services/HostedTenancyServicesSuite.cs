@@ -160,6 +160,29 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("harbor_over_limit_is_refused", "A new Harbor past MaxHarbors gets a refused handshake naming the limit; a known one still links", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata tenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Harbor Co")).ConfigureAwait(false);
+                    await testDb.Driver.Tenants.UpsertEntitlementsAsync(new TenantEntitlements { TenantId = tenant.Id, MaxHarbors = 1 }).ConfigureAwait(false);
+                    HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), Logging(), null);
+
+                    Armada.Core.Harbor.HarborHandshakeAck first = await manager.OnHandshakeAsync(
+                        new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_one", Name = "one" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
+                    AssertTrue(first.Accepted, "first Harbor accepted: " + first.Reason);
+
+                    Armada.Core.Harbor.HarborHandshakeAck second = await manager.OnHandshakeAsync(
+                        new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_two", Name = "two" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
+                    AssertFalse(second.Accepted, "second Harbor refused");
+                    AssertContains("at most 1", second.Reason ?? "");
+
+                    Armada.Core.Harbor.HarborHandshakeAck again = await manager.OnHandshakeAsync(
+                        new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_one", Name = "one" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
+                    AssertTrue(again.Accepted, "an existing Harbor relinks at the limit");
+                }
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Hosted Tenancy Services",

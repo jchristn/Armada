@@ -186,6 +186,17 @@ namespace Armada.Core.Services
                     Reason = "Harbor id is registered to a different identity."
                 };
             }
+            catch (TenantLimitExceededException ex)
+            {
+                // 1.8.0: a new Harbor past the tenant's MaxHarbors is refused with a reason the tray app shows.
+                _Logging.Warn(_Header + "refused harbor " + handshake.HarborId + ": " + ex.Message);
+                return new HarborHandshakeAck
+                {
+                    CorrelationId = handshake.CorrelationId,
+                    Accepted = false,
+                    Reason = ex.Message
+                };
+            }
             catch (CollectionLimitExceededException ex)
             {
                 // Reject, never truncate: the Harbor must advertise a bounded capability list.
