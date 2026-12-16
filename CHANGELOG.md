@@ -4,6 +4,12 @@ All notable changes to Armada are documented in this file.
 
 ---
 
+## v1.8.0 (unreleased)
+
+### Changed
+
+- **Version 1.8.0.** The development tree is at 1.8.0. The plan for this release is `SAAS_PLATFORM_PLAN.md`.
+
 ## v1.7.0 (2026-12-03)
 
 ### Added
