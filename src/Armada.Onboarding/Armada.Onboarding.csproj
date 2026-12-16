@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Description>Hosted sign-up, account portal and billing service in front of an Armada Admiral</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Test.Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.13" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="PrettyId" Version="2.0.2" />
+    <PackageReference Include="Stripe.net" Version="53.0.0" />
+    <PackageReference Include="SyslogLogging" Version="2.4.1" />
+    <PackageReference Include="Watson" Version="7.3.1" />
+    <ProjectReference Include="..\Armada.Client\Armada.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The portal (src/Armada.Onboarding/portal) is a separate npm project; only its build output is served. -->
+    <Compile Remove="portal\**" />
+    <None Remove="portal\**" />
+    <Content Include="portal\dist\**\*" Condition="Exists('portal\dist')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>portal\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </Content>
+  </ItemGroup>
+
+</Project>

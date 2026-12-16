@@ -1033,6 +1033,10 @@ Harbors are managed over REST at `/api/v1/harbors` and over MCP (`get_harbor`, `
 
 In a browser: open the proxy URL, sign in with the proxy password, pick a connected deployment, and use the same React dashboard at `/dashboard` on the proxy origin (signing in to Armada if required). The proxy keeps its own routes under `/proxy-api/v1/*`, relays Armada REST at `/api/v1/*` and the WebSocket at `/ws`, and blocks some local-only administrative actions. See [docs/REMOTE_MGMT.md](docs/REMOTE_MGMT.md) and [docs/PROXY_API.md](docs/PROXY_API.md). To expose the Admiral itself instead (for the CLI, TUI, MCP clients, and Harbors on other machines), see [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md).
 
+### Hosted Sign-up Through Armada.Onboarding
+
+`Armada.Onboarding` is the sign-up and account service for a hosted Admiral: people sign up (with a sign-up code or openly), verify their email and get their own tenant; the portal on port 7895 then handles users, invitations, credentials, plans and Stripe billing, data export, account deletion and support cases, and staff pages for codes, accounts, support and the audit log. Run the `jchristn77/armada-onboarding` image (or `src/Armada.Onboarding/Dockerfile`) with the Admiral URL and a sysadmin token in `ARMADA_ONBOARDING_*` environment variables. See [docs/ONBOARDING.md](docs/ONBOARDING.md).
+
 ---
 
 ### Rebuilding Armada from the Dashboard

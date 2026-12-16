@@ -8,6 +8,17 @@ All notable changes to Armada are documented in this file.
 
 ### Added
 
+- **Onboarding service.** `src/Armada.Onboarding` (image `jchristn77/armada-onboarding`, port 7895) is the hosted
+  sign-up and account service in front of one or more Admirals. Sign-up by mode (`Closed`, `CodeRequired`, `Open`)
+  with sign-up codes, email verification, and idempotent tenant provisioning that retries in the background after an
+  Admiral failure; sign-in with a tenant choice, restricted sessions for suspended tenants, database sessions with
+  CSRF tokens; password reset, email change, invitations, users and credentials; plans, Stripe subscriptions, cards,
+  billing details and invoices, a signed and idempotent payment webhook, dunning and nightly reconciliation; data
+  exports and account deletion with a grace period and a purge job; support cases with attachments; staff sign-up
+  codes, accounts, support queue and audit log; Harbor downloads from the latest GitHub release. SQLite or PostgreSQL;
+  every setting from `ARMADA_ONBOARDING_*` environment variables; background jobs run under database leases so
+  several replicas can share PostgreSQL. `build-onboarding.sh`/`.bat` build the image and `build-all` includes it.
+  See `docs/ONBOARDING.md`.
 - **Onboarding portal.** `src/Armada.Onboarding/portal` is the web front end of the hosted sign-up and account
   service (React, Vite, the dashboard's look in light and dark themes, usable at phone widths): sign-up per
   `SignupMode` with email verification, sign-in with a tenant picker, password reset, invitations, Getting started

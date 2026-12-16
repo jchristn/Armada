@@ -19,6 +19,9 @@ echo "=== Building Armada dashboard image ==="
 echo "=== Building Armada proxy image ==="
 "${SCRIPT_DIR}/build-proxy.sh" "$TAG"
 
+echo "=== Building Armada onboarding image ==="
+"${SCRIPT_DIR}/build-onboarding.sh" "$TAG"
+
 echo "=== Building Armada VS Code extension (VSIX) ==="
 "${SCRIPT_DIR}/build-vscode.sh"
 
