@@ -1149,6 +1149,28 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Close every live link of a tenant's Harbors (1.8.0: the tenant was suspended or scheduled for deletion).
+        /// A Harbor's credential is checked only at the handshake, so this ends links already open; the Harbor's
+        /// reconnects are then refused until the tenant is Active again.
+        /// </summary>
+        /// <param name="tenantId">Tenant identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Links closed.</returns>
+        /// <exception cref="ArgumentNullException">The tenant id is missing.</exception>
+        public async Task<int> CloseTenantLinksAsync(string tenantId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            int closed = 0;
+            foreach (KeyValuePair<string, HarborConnection> entry in _Connections.ToArray())
+            {
+                if (!String.Equals(entry.Value.TenantId, tenantId, StringComparison.Ordinal)) continue;
+                if (await DropLinkAsync(entry.Key, entry.Value, token).ConfigureAwait(false)) closed++;
+            }
+            if (closed > 0) _Logging.Info(_Header + "closed " + closed + " Harbor link(s) of tenant " + tenantId);
+            return closed;
+        }
+
+        /// <summary>
         /// Record that a Harbor's link has closed. Its running jobs remain on the host; the Harbor is marked
         /// disconnected until it reconnects.
         /// </summary>

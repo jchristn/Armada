@@ -116,6 +116,13 @@ namespace Test.Shared.Suites.E2E
                         HttpResponseMessage refused = await owner.GetAsync("/api/v1/whoami").ConfigureAwait(false);
                         AssertEqual(401, (int)refused.StatusCode, "suspended tenant credential refused");
 
+                        using (HttpClient mcp = server.CreateMcpClient(false))
+                        {
+                            mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + created.Credential.BearerToken);
+                            HttpResponseMessage mcpRefused = await mcp.PostAsync("/mcp", JsonHelper.ToJsonContent(new { jsonrpc = "2.0", id = 1, method = "tools/list" })).ConfigureAwait(false);
+                            AssertEqual(401, (int)mcpRefused.StatusCode, "suspended tenant credential refused on MCP");
+                        }
+
                         HttpResponseMessage verify = await admin.PostAsync("/api/v1/users/verify-password", JsonHelper.ToJsonContent(new
                         {
                             TenantId = created.Id,
@@ -357,6 +364,13 @@ namespace Test.Shared.Suites.E2E
                 {
                     HttpResponseMessage health = await anonymous.GetAsync("/api/v1/status/health").ConfigureAwait(false);
                     AssertContains("\"HostedMode\":true", (await health.Content.ReadAsStringAsync().ConfigureAwait(false)).Replace(" ", ""));
+
+                    using (HttpClient apiKey = server.CreateRestClient(true))
+                    {
+                        HttpResponseMessage refusedKey = await apiKey.GetAsync("/api/v1/whoami").ConfigureAwait(false);
+                        AssertEqual(401, (int)refusedKey.StatusCode, "hosted mode refuses the API key");
+                    }
+                    AssertTrue(String.IsNullOrEmpty(server.Settings.ApiKey), "no API key generated in hosted mode");
 
                     HttpResponseMessage login = await anonymous.PostAsync("/api/v1/authenticate", JsonHelper.ToJsonContent(new
                     {

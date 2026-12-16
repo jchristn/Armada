@@ -123,7 +123,8 @@ namespace Armada.Server
             bool generatedApiKey = false;
             bool generatedSessionKey = false;
 
-            if (String.IsNullOrEmpty(_Components.Settings.ApiKey))
+            // A hosted Admiral (1.8.0) has no API key: it is one shared secret that would bypass tenant identity.
+            if (String.IsNullOrEmpty(_Components.Settings.ApiKey) && !_Components.Settings.HostedMode)
             {
                 _Components.Settings.ApiKey = "ak_" + Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
                 generatedApiKey = true;

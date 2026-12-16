@@ -32,6 +32,12 @@ namespace Armada.Core.Services
 
         #endregion
 
+        /// <summary>
+        /// Live Harbor links, closed for a tenant that leaves Active (1.8.0). Null when this Admiral has no Harbor
+        /// link endpoint.
+        /// </summary>
+        public HarborConnectionManager? HarborLinks { get; set; } = null;
+
         #region Private-Members
 
         private readonly string _Header = "[TenantProvisioningService] ";
@@ -165,6 +171,12 @@ namespace Armada.Core.Services
             tenant.StateChangedUtc = DateTime.UtcNow;
             tenant.DeletionScheduledUtc = request.State == TenantStateEnum.PendingDeletion ? request.DeletionScheduledUtc!.Value.ToUniversalTime() : null;
             tenant = await _Database.Tenants.UpdateAsync(tenant, token).ConfigureAwait(false);
+
+            if (!tenant.AllowsAccess && HarborLinks != null)
+            {
+                try { await HarborLinks.CloseTenantLinksAsync(tenant.Id, token).ConfigureAwait(false); }
+                catch (Exception ex) when (!(ex is OperationCanceledException)) { _Logging.Warn(_Header + "closing Harbor links of tenant " + tenant.Id + " failed: " + ex.Message); }
+            }
 
             ArmadaEvent evt = new ArmadaEvent(StateChangedEventType, "Tenant " + tenant.Id + " changed from " + previous + " to " + tenant.State
                 + (tenant.StateReason != null ? ": " + tenant.StateReason : ""));

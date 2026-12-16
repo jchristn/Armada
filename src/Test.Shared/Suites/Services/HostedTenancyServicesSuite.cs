@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -180,6 +181,47 @@ namespace Test.Shared.Suites.Services
                     Armada.Core.Harbor.HarborHandshakeAck again = await manager.OnHandshakeAsync(
                         new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_one", Name = "one" }, tenant.Id, null, (message, ct) => Task.CompletedTask).ConfigureAwait(false);
                     AssertTrue(again.Accepted, "an existing Harbor relinks at the limit");
+                }
+            }));
+
+            cases.Add(CaseAsync("suspending_closes_live_harbor_links", "Suspending a tenant closes its live Harbor links and leaves other tenants' links open", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata suspended = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Closing Co")).ConfigureAwait(false);
+                    TenantMetadata other = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Open Co")).ConfigureAwait(false);
+                    HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), Logging(), null);
+                    bool closedSuspended = false;
+                    bool closedOther = false;
+                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_closing", Name = "closing" }, suspended.Id, null,
+                        (message, ct) => Task.CompletedTask, CancellationToken.None, () => closedSuspended = true).ConfigureAwait(false);
+                    await manager.OnHandshakeAsync(new Armada.Core.Harbor.HarborHandshake { HarborId = "hbr_open", Name = "open" }, other.Id, null,
+                        (message, ct) => Task.CompletedTask, CancellationToken.None, () => closedOther = true).ConfigureAwait(false);
+
+                    ArmadaSettings settings = new ArmadaSettings();
+                    settings.DataDirectory = TestTemp.NewDirectory("hosted-links");
+                    TenantProvisioningService provisioning = new TenantProvisioningService(testDb.Driver, settings, Logging()) { HarborLinks = manager };
+                    await provisioning.SetStateAsync(suspended.Id, new TenantStateRequest { State = TenantStateEnum.Suspended, Reason = "test" }).ConfigureAwait(false);
+
+                    AssertTrue(closedSuspended, "suspended tenant's link closed");
+                    AssertFalse(closedOther, "other tenant's link left open");
+                    AssertFalse(manager.ConnectedHarborIds.Contains("hbr_closing"), "suspended Harbor no longer connected");
+                    AssertTrue(manager.ConnectedHarborIds.Contains("hbr_open"), "other Harbor still connected");
+                }
+            }));
+
+            cases.Add(CaseAsync("duplicate_email_report", "The duplicate email report names an email used in two tenants and not one used in a single tenant", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata a = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Dup A")).ConfigureAwait(false);
+                    TenantMetadata b = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Dup B")).ConfigureAwait(false);
+                    await testDb.Driver.Users.CreateAsync(new UserMaster(a.Id, "shared@example.com", "Password-1234")).ConfigureAwait(false);
+                    await testDb.Driver.Users.CreateAsync(new UserMaster(b.Id, "Shared@Example.com", "Password-1234")).ConfigureAwait(false);
+                    await testDb.Driver.Users.CreateAsync(new UserMaster(a.Id, "only-a@example.com", "Password-1234")).ConfigureAwait(false);
+                    List<string> duplicates = await DuplicateEmailReport.FindAsync(testDb.Driver).ConfigureAwait(false);
+                    AssertEqual(1, duplicates.Count, "one duplicate: " + String.Join(",", duplicates));
+                    AssertTrue(String.Equals("shared@example.com", duplicates[0], StringComparison.OrdinalIgnoreCase));
                 }
             }));
 

@@ -298,6 +298,15 @@ namespace Armada.Server
             await _Components.Database.InitializeAsync().ConfigureAwait(false);
             _Components.Logging.Debug(_Header + "database initialized");
 
+            if (_Components.Settings.UniqueEmailAcrossTenants)
+            {
+                // 1.8.0: emails already shared across tenants keep working; the operator is told which ones.
+                List<string> duplicates = await DuplicateEmailReport.FindAsync(_Components.Database).ConfigureAwait(false);
+                if (duplicates.Count > 0)
+                    _Components.Logging.Warn(_Header + "UniqueEmailAcrossTenants is on but " + duplicates.Count + (duplicates.Count >= DuplicateEmailReport.MaxReported ? " or more" : "")
+                        + " email(s) belong to users in more than one tenant: " + String.Join(", ", duplicates));
+            }
+
             // Ensure a local API key exists so trusted local clients (the armada CLI) can authenticate
             // to the REST API, and a session token encryption key exists so sign-ins survive a restart.
             // Both are generated once and persisted to settings.json (which the CLI also reads) in one save.
@@ -476,6 +485,7 @@ namespace Armada.Server
                 ? ArmadaMcpConfigBuilder.GetMcpUrl(_Components.Settings.McpPort, ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname))
                 : _Components.Settings.Harbor.AdvertisedMcpBaseUrl!;
             _Components.HarborConnectionManager = new HarborConnectionManager(_Components.HarborService, _Components.Logging, harborMcpUrl);
+            _Components.TenantProvisioning.HarborLinks = _Components.HarborConnectionManager;
             // API keys go to the login's host (the local writer, or runtimeLoginSetSecret to its Harbor); a deleted login's
             // scoped Claude Keychain item is removed on its host (locally, or runtimeLoginCleanup).
             RuntimeLoginHostChannel loginHosts = new RuntimeLoginHostChannel(_Components.HarborConnectionManager, _Components.Logging);

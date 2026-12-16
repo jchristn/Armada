@@ -106,7 +106,8 @@ namespace Armada.Core.Services
             }
 
             // 3. Check API key (X-Api-Key, deprecated but supported)
-            if (!string.IsNullOrEmpty(apiKeyHeader) && !string.IsNullOrEmpty(_Settings.ApiKey))
+            // Hosted mode (1.8.0) never accepts the API key, even one set after startup.
+            if (!string.IsNullOrEmpty(apiKeyHeader) && !string.IsNullOrEmpty(_Settings.ApiKey) && !_Settings.HostedMode)
             {
                 if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
                     System.Text.Encoding.UTF8.GetBytes(apiKeyHeader),
