@@ -134,6 +134,26 @@ uses `ai.latticetech.armada.dev` and drops the push and associated-domains entit
 build. Store readiness notes are in [APP_STORE_SUBMISSION.md](APP_STORE_SUBMISSION.md) and listing assets in
 [store/](store/README.md).
 
+## Hosted platform (1.8.0)
+
+An Admiral on the hosted platform reports `HostedMode` and `PortalUrl` (its account portal) in
+`GET /api/v1/status/health`. The app reads them in [`src/auth/portal.ts`](src/auth/portal.ts) and opens portal pages
+in the system browser, never in the app:
+
+- **Create an account**: on the sign-in screen when the server has a `PortalUrl` (`<PortalUrl>/signup`). A hosted
+  Admiral also hides the default credentials hint.
+- **Account** in More (and the sidebar on tablets), only with a `PortalUrl`: Manage account (`/account`),
+  Subscription (`/subscription`) and Delete account (`/data`, where deletion and data export happen; Apple 5.1.1(v)).
+  The app shows no plans, prices or purchases.
+- **Suspended account**: a sign-in that gets `403` with `AccountState` shows "This account is suspended" (button to
+  `/subscription`) or "scheduled for deletion" (button to `/data`, where deletion can be cancelled), the reason when
+  given, and Back to sign in. Without a `PortalUrl` only the text is shown. A stored session of a suspended tenant
+  gets `401` like an expired one and returns to sign-in, which then shows this state.
+- **Hosted Admiral default**: set `ARMADA_MOBILE_HOSTED_ADMIRAL_URL` at build time (an EAS variable) to offer it as
+  "Use hosted Armada" when adding a server (`extra.hostedAdmiralUrl`). Unset, nothing changes.
+
+Tests: `src/__tests__/hostedPlatform.test.tsx`.
+
 ## Push notifications
 
 The app registers its Expo push token with each signed-in server (`POST /api/v1/push/devices`, see

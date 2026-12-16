@@ -43,6 +43,10 @@ export interface HealthInfo {
     webSocket: number;
   };
   remoteTunnel?: RemoteTunnelStatus;
+  /** Whether this Admiral runs in hosted mode (1.8.0). */
+  hostedMode?: boolean;
+  /** The hosted account portal's absolute URL without a trailing slash (1.8.0), or null. */
+  portalUrl?: string | null;
 }
 
 /** Remote control (Armada.Proxy tunnel) settings; secrets come back redacted. */

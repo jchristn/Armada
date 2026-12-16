@@ -43,5 +43,8 @@ escalations, model profile scorecards, and new push notifications when a mission
 
 ## Review notes
 
-See [../APP_STORE_SUBMISSION.md](../APP_STORE_SUBMISSION.md). The demo Admiral address and reviewer account are entered
-in the consoles from `store-private.local.md`.
+See [../APP_STORE_SUBMISSION.md](../APP_STORE_SUBMISSION.md) for the suggested review note. In short: sign-up happens
+on the Armada web portal (the sign-in screen's "Create an account" opens it in the browser), account deletion is
+reachable in the app under More > Delete account (it opens the portal's Data page), and the app has no in-app
+purchases. Reviewers use the demo Admiral from `docs/DEMO_ADMIRAL.md`; its address and the reviewer account are
+entered in the consoles from `store-private.local.md`.

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { biometricName, useBiometricSupport } from '../../auth/biometrics';
+import { hostedAdmiralUrl } from '../../auth/portal';
 import { useLocale } from '../../i18n/LocaleContext';
 import { normalizeServerUrl, type ServerUrlError } from '../../profiles/serverUrl';
 import type { ServerProfile, ServerProfileDraft, ServerProfileKind } from '../../profiles/types';
 import { spacing } from '../../theme/typography';
-import { Button, SegmentedControl, SwitchRow, TextField } from '../ui';
+import { AppText, Button, SegmentedControl, SwitchRow, TextField } from '../ui';
 import { InsecureUrlWarning } from './InsecureUrlWarning';
 import { SavedPasswordRow } from './SignInSecurity';
 
@@ -63,6 +64,17 @@ export function ProfileForm({ profile, onSubmit, onCancel, submitLabel, onForget
   const [busy, setBusy] = useState(false);
 
   const normalized = normalizeServerUrl(url);
+  // A build can name the hosted Admiral (app.config.ts extra.hostedAdmiralUrl): one tap fills it in when adding.
+  const hostedUrl = profile ? null : hostedAdmiralUrl();
+
+  function fillHosted() {
+    if (!hostedUrl) return;
+    setKind('Direct');
+    setUrl(hostedUrl);
+    if (!name.trim()) setName('Armada');
+    setError(null);
+    setTestResult(null);
+  }
 
   async function testConnection() {
     setTestResult(null);
@@ -101,6 +113,19 @@ export function ProfileForm({ profile, onSubmit, onCancel, submitLabel, onForget
 
   return (
     <View>
+      {hostedUrl ? (
+        <View style={styles.hosted} testID="profile-hosted">
+          <Button
+            testID="profile-use-hosted"
+            label={t('Use hosted Armada')}
+            variant="secondary"
+            icon="cloud-outline"
+            accessibilityHint={t('Fills in the hosted Armada server address')}
+            onPress={fillHosted}
+          />
+          <AppText variant="caption" muted style={styles.hostedUrl}>{hostedUrl}</AppText>
+        </View>
+      ) : null}
       <View style={styles.kind}>
         <SegmentedControl
           label={t('Connection')}
@@ -162,6 +187,8 @@ export function ProfileForm({ profile, onSubmit, onCancel, submitLabel, onForget
 }
 
 const styles = StyleSheet.create({
+  hosted: { marginBottom: spacing.md, gap: spacing.xs },
+  hostedUrl: { textAlign: 'center' },
   kind: { marginBottom: spacing.md },
   actions: { gap: spacing.sm },
 });

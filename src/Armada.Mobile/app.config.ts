@@ -25,6 +25,10 @@ const GOOGLE_SERVICES_JSON: string | undefined =
 // development, preview, or production; set per build profile in eas.json. Local runs are development.
 const APP_VARIANT = process.env.APP_VARIANT || 'development';
 
+// Optional hosted Admiral (1.8.0 hosted platform): when set, adding a server offers it as a one-tap choice
+// (extra.hostedAdmiralUrl). Unset by default, so self-hosted builds look exactly as before.
+const HOSTED_ADMIRAL_URL: string | undefined = process.env.ARMADA_MOBILE_HOSTED_ADMIRAL_URL?.trim() || undefined;
+
 // On-device testing with a free personal Apple team: set ARMADA_MOBILE_LOCAL_TEAM_ID to the personal team id. The
 // build then uses the bundle id <BUNDLE_ID>.dev (so the personal team never registers the store id) and drops the
 // push and associated-domains entitlements, which personal teams cannot sign. Never used for store builds.
@@ -127,6 +131,7 @@ const buildConfig = ({ config }: ConfigContext): ExpoConfig => ({
     releaseVersion: RELEASE_VERSION,
     appVariant: APP_VARIANT,
     eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined,
+    ...(HOSTED_ADMIRAL_URL ? { hostedAdmiralUrl: HOSTED_ADMIRAL_URL } : null),
   },
 });
 
