@@ -329,6 +329,10 @@ namespace Armada.Server
                             catch (Exception expiryEx) when (!(expiryEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "data expiry error: " + expiryEx.Message); }
                         }
 
+                        // 1.8.0: a tenant whose plan keeps data for fewer days than the server gets its own pass.
+                        try { await new TenantRetentionPass(_Components.Database, _Components.Settings, _Components.Logging).RunAsync(token).ConfigureAwait(false); }
+                        catch (Exception tenantExpiryEx) when (!(tenantExpiryEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "tenant retention error: " + tenantExpiryEx.Message); }
+
                         // Wait storage uses its independent concurrency retention policy on every provider.
                         try { await _Components.Database.MissionWaitIntervals.DeleteExpiredAsync(DateTime.UtcNow.AddDays(-_Components.Settings.Concurrency.WaitIntervalRetentionDays), token).ConfigureAwait(false); }
                         catch (Exception waitExpiryEx) when (!(waitExpiryEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "mission wait expiry error: " + waitExpiryEx.Message); }

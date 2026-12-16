@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -126,6 +127,36 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(await testDb.Driver.Tenants.ReadAsync(later.Id).ConfigureAwait(false), "future deletion kept");
                     AssertNotNull(await testDb.Driver.Tenants.ReadAsync(active.Id).ConfigureAwait(false), "active tenant kept");
                     AssertEqual(0, await sweeper.TickAsync(now).ConfigureAwait(false), "second pass purges nothing");
+                }
+            }));
+
+            cases.Add(Case("retention_effective_days", "A plan retention only shortens the server's; zero or null means no limit", TestTags.Positive, () =>
+            {
+                AssertEqual(30, TenantRetentionPass.EffectiveDays(30, null));
+                AssertEqual(7, TenantRetentionPass.EffectiveDays(30, 7));
+                AssertEqual(30, TenantRetentionPass.EffectiveDays(30, 90), "a longer plan does not extend the server");
+                AssertEqual(7, TenantRetentionPass.EffectiveDays(0, 7), "a plan limit applies when server expiry is off");
+                AssertEqual(0, TenantRetentionPass.EffectiveDays(0, null));
+            }));
+
+            cases.Add(CaseAsync("retention_pass_expires_only_short_plan_tenant", "A tenant with a 7-day plan loses its 20-day-old finished mission; another tenant keeps its own", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata shortPlan = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Short Co")).ConfigureAwait(false);
+                    TenantMetadata noPlan = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Long Co")).ConfigureAwait(false);
+                    await testDb.Driver.Tenants.UpsertEntitlementsAsync(new TenantEntitlements { TenantId = shortPlan.Id, RetentionDays = 7 }).ConfigureAwait(false);
+                    DateTime old = DateTime.UtcNow.AddDays(-20);
+                    Mission shortMission = await testDb.Driver.Missions.CreateAsync(new Mission("short old") { TenantId = shortPlan.Id, Status = MissionStatusEnum.Complete, CompletedUtc = old }).ConfigureAwait(false);
+                    Mission longMission = await testDb.Driver.Missions.CreateAsync(new Mission("long old") { TenantId = noPlan.Id, Status = MissionStatusEnum.Complete, CompletedUtc = old }).ConfigureAwait(false);
+
+                    ArmadaSettings settings = new ArmadaSettings();
+                    settings.Database = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = testDb.ConnectionString.Replace("Data Source=", "").Split(';')[0] };
+                    settings.DataRetentionDays = 30;
+                    int deleted = await new TenantRetentionPass(testDb.Driver, settings, Logging()).RunAsync().ConfigureAwait(false);
+                    AssertTrue(deleted >= 1, "rows deleted");
+                    AssertNull(await testDb.Driver.Missions.ReadAsync(shortMission.Id).ConfigureAwait(false), "short-plan tenant's old mission expired");
+                    AssertNotNull(await testDb.Driver.Missions.ReadAsync(longMission.Id).ConfigureAwait(false), "other tenant's mission kept until the server's 30 days");
                 }
             }));
 

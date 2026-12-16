@@ -49,6 +49,13 @@ namespace Armada.Core.Services
             }
         }
 
+        /// <summary>
+        /// When set, expire only this tenant's merge entries, missions, voyages, signals, events and docks (1.8.0: a
+        /// tenant whose entitlements give a shorter <c>RetentionDays</c> than the server's gets an extra pass of its
+        /// own). Null expires every tenant's.
+        /// </summary>
+        public string? TenantId { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -152,11 +159,12 @@ namespace Armada.Core.Services
                 totalDeleted += await ExecuteAsync(conn, "DELETE FROM mission_size_probes WHERE mission_id NOT IN (SELECT id FROM missions);", null, token).ConfigureAwait(false);
 
                 totalDeleted += await ExecuteAsync(conn,
-                    "DELETE FROM signals WHERE " + _Dialect.Quote("read") + " = @read AND created_utc < @cutoff;",
+                    "DELETE FROM signals WHERE " + _Dialect.Quote("read") + " = @read AND created_utc < @cutoff" + TenantScope() + ";",
                     cmd =>
                     {
                         _Dialect.AddFlag(cmd, "@read", "signals", "read", true);
                         _Dialect.AddTimestamp(cmd, "@cutoff", "signals", "created_utc", cutoff);
+                        AddTenantScope(cmd);
                     }, token).ConfigureAwait(false);
 
                 totalDeleted += await PurgeEventsAsync(conn, cutoff, token).ConfigureAwait(false);
@@ -174,6 +182,16 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private string TenantScope()
+        {
+            return String.IsNullOrEmpty(TenantId) ? "" : " AND tenant_id = @scope_tenant_id";
+        }
+
+        private void AddTenantScope(DbCommand cmd)
+        {
+            if (!String.IsNullOrEmpty(TenantId)) DataExpiryDialect.Add(cmd, "@scope_tenant_id", TenantId!);
+        }
 
         private async Task<DataExpiryReferences> LoadReferencesAsync(DbConnection conn, DateTime now, CancellationToken token)
         {
@@ -244,8 +262,8 @@ namespace Armada.Core.Services
         private async Task<int> PurgeMergeEntriesAsync(DbConnection conn, DateTime cutoff, DataExpiryReferences keep, CancellationToken token)
         {
             List<string> expired = (await QueryAsync(conn,
-                "SELECT id FROM merge_entries WHERE status IN (" + _FinishedMergeStatuses + ") AND completed_utc IS NOT NULL AND completed_utc < @cutoff;",
-                cmd => _Dialect.AddTimestamp(cmd, "@cutoff", "merge_entries", "completed_utc", cutoff), token).ConfigureAwait(false))
+                "SELECT id FROM merge_entries WHERE status IN (" + _FinishedMergeStatuses + ") AND completed_utc IS NOT NULL AND completed_utc < @cutoff" + TenantScope() + ";",
+                cmd => { _Dialect.AddTimestamp(cmd, "@cutoff", "merge_entries", "completed_utc", cutoff); AddTenantScope(cmd); }, token).ConfigureAwait(false))
                 .Select(row => row[0])
                 .Where(id => !String.IsNullOrEmpty(id) && !keep.MergeEntryIds.Contains(id!))
                 .Select(id => id!)
@@ -266,11 +284,12 @@ namespace Armada.Core.Services
             // or in a finished voyage.
             List<string?[]> rows = await QueryAsync(conn,
                 "SELECT id, voyage_id FROM missions WHERE status IN (" + _TerminalMissionStatuses + ")"
-                + " AND ((completed_utc IS NOT NULL AND completed_utc < @completed) OR (completed_utc IS NULL AND last_update_utc < @updated));",
+                + " AND ((completed_utc IS NOT NULL AND completed_utc < @completed) OR (completed_utc IS NULL AND last_update_utc < @updated))" + TenantScope() + ";",
                 cmd =>
                 {
                     _Dialect.AddTimestamp(cmd, "@completed", "missions", "completed_utc", cutoff);
                     _Dialect.AddTimestamp(cmd, "@updated", "missions", "last_update_utc", cutoff);
+                    AddTenantScope(cmd);
                 }, token).ConfigureAwait(false);
 
             HashSet<string> deletable = new HashSet<string>(StringComparer.Ordinal);
@@ -377,8 +396,8 @@ namespace Armada.Core.Services
         {
             HashSet<string> voyages = new HashSet<string>(StringComparer.Ordinal);
             foreach (string?[] row in await QueryAsync(conn,
-                "SELECT id FROM voyages WHERE status IN (" + _FinishedVoyageStatuses + ") AND completed_utc IS NOT NULL AND completed_utc < @cutoff;",
-                cmd => _Dialect.AddTimestamp(cmd, "@cutoff", "voyages", "completed_utc", cutoff), token).ConfigureAwait(false))
+                "SELECT id FROM voyages WHERE status IN (" + _FinishedVoyageStatuses + ") AND completed_utc IS NOT NULL AND completed_utc < @cutoff" + TenantScope() + ";",
+                cmd => { _Dialect.AddTimestamp(cmd, "@cutoff", "voyages", "completed_utc", cutoff); AddTenantScope(cmd); }, token).ConfigureAwait(false))
             {
                 if (!String.IsNullOrEmpty(row[0]) && !keep.VoyageIds.Contains(row[0]!)) voyages.Add(row[0]!);
             }
@@ -389,11 +408,12 @@ namespace Armada.Core.Services
         private async Task<int> PurgeEventsAsync(DbConnection conn, DateTime cutoff, CancellationToken token)
         {
             int deleted = await ExecuteAsync(conn,
-                "DELETE FROM events WHERE created_utc < @cutoff AND (event_type IS NULL OR event_type <> @snapshot);",
+                "DELETE FROM events WHERE created_utc < @cutoff AND (event_type IS NULL OR event_type <> @snapshot)" + TenantScope() + ";",
                 cmd =>
                 {
                     _Dialect.AddTimestamp(cmd, "@cutoff", "events", "created_utc", cutoff);
                     DataExpiryDialect.Add(cmd, "@snapshot", _SnapshotEventType);
+                    AddTenantScope(cmd);
                 }, token).ConfigureAwait(false);
 
             // An objective is rebuilt from its newest snapshot, so keep that one even when it is older than the cutoff:
@@ -411,11 +431,12 @@ namespace Armada.Core.Services
             }
 
             List<string?[]> old = await QueryAsync(conn,
-                "SELECT id, entity_id FROM events WHERE event_type = @snapshot AND created_utc < @cutoff ORDER BY created_utc DESC, id DESC;",
+                "SELECT id, entity_id FROM events WHERE event_type = @snapshot AND created_utc < @cutoff" + TenantScope() + " ORDER BY created_utc DESC, id DESC;",
                 cmd =>
                 {
                     _Dialect.AddTimestamp(cmd, "@cutoff", "events", "created_utc", cutoff);
                     DataExpiryDialect.Add(cmd, "@snapshot", _SnapshotEventType);
+                    AddTenantScope(cmd);
                 }, token).ConfigureAwait(false);
 
             HashSet<string> keptEntities = new HashSet<string>(StringComparer.Ordinal);
@@ -436,11 +457,12 @@ namespace Armada.Core.Services
         private async Task<int> PurgeDocksAsync(DbConnection conn, DateTime cutoff, DataExpiryReferences keep, CancellationToken token)
         {
             List<string> candidates = (await QueryAsync(conn,
-                "SELECT id FROM docks WHERE active = @active AND captain_id IS NULL AND created_utc < @cutoff;",
+                "SELECT id FROM docks WHERE active = @active AND captain_id IS NULL AND created_utc < @cutoff" + TenantScope() + ";",
                 cmd =>
                 {
                     _Dialect.AddFlag(cmd, "@active", "docks", "active", false);
                     _Dialect.AddTimestamp(cmd, "@cutoff", "docks", "created_utc", cutoff);
+                    AddTenantScope(cmd);
                 }, token).ConfigureAwait(false))
                 .Select(row => row[0])
                 .Where(id => !String.IsNullOrEmpty(id) && !keep.DockIds.Contains(id!))
