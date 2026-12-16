@@ -38,6 +38,8 @@ namespace Armada.Core.Services
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
         private readonly HttpClient _Client;
+        private readonly HostedModePolicy _Policy;
+        private const string _GitHubApiBaseUrl = "https://api.github.com";
         private readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
@@ -61,6 +63,7 @@ namespace Armada.Core.Services
             _Deployments = deployments ?? throw new ArgumentNullException(nameof(deployments));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Policy = new HostedModePolicy(_Settings);
             _Client = handler == null ? new HttpClient() : new HttpClient(handler, true);
             _Client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Armada", Constants.ProductVersion));
             _Client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
@@ -199,6 +202,7 @@ namespace Armada.Core.Services
                 ?? throw new KeyNotFoundException("Mission vessel not found or not accessible.");
             string tokenValue = ResolveToken(vessel);
             GitHubPullRequestReference reference = ParsePullRequestReference(mission.PrUrl);
+            RequireAllowedApiBase(reference.ApiBaseUrl);
             return await ReadPullRequestDetailAsync(reference, tokenValue, mission.Id, token).ConfigureAwait(false);
         }
 
@@ -334,6 +338,7 @@ namespace Armada.Core.Services
                     continue;
 
                 GitHubPullRequestReference reference = ParsePullRequestReference(mission.PrUrl);
+                RequireAllowedApiBase(reference.ApiBaseUrl);
                 string key = ReleasePullRequestKey(reference);
                 if (missionIdByKey.ContainsKey(key))
                     continue;
@@ -652,6 +657,7 @@ namespace Armada.Core.Services
             Vessel vessel = await ReadAccessibleVesselAsync(auth, mission.VesselId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Mission vessel not found or not accessible.");
             GitHubPullRequestReference reference = ParsePullRequestReference(mission.PrUrl);
+            RequireAllowedApiBase(reference.ApiBaseUrl);
             string repositoryApiUrl = reference.ApiBaseUrl + "/repos/" + Uri.EscapeDataString(reference.Owner) + "/" + Uri.EscapeDataString(reference.Repository);
             string number = reference.Number.ToString(CultureInfo.InvariantCulture);
             return new GitHubSourcePage
@@ -752,6 +758,7 @@ namespace Armada.Core.Services
             string repoUrl = Normalize(vessel.RepoUrl)
                 ?? throw new InvalidOperationException("The selected vessel does not have a GitHub repository URL.");
             GitHubRepositoryReference reference = ParseRepositoryReference(repoUrl);
+            RequireAllowedApiBase(reference.ApiBaseUrl);
 
             return new GitHubRepositoryContext
             {
@@ -765,6 +772,15 @@ namespace Armada.Core.Services
 
         private string ResolveToken(Vessel vessel)
         {
+            // A hosted Admiral (1.8.0) lends its own GitHub token only to the default tenant; every other tenant sets a
+            // token on its vessel.
+            if (!_Policy.MayUseGlobalGitHubToken(vessel.TenantId))
+            {
+                if (String.IsNullOrWhiteSpace(vessel.GitHubTokenOverride))
+                    throw new InvalidOperationException("No GitHub token is configured for this vessel. Set the vessel's GitHub token; this hosted Admiral does not lend its own.");
+                return vessel.GitHubTokenOverride!.Trim();
+            }
+
             string? tokenValue = _Settings.ResolveGitHubToken(vessel);
             if (String.IsNullOrWhiteSpace(tokenValue))
                 throw new InvalidOperationException("No GitHub token is configured for this vessel or server.");
@@ -816,6 +832,17 @@ namespace Armada.Core.Services
             query.TenantId = auth.TenantId;
             if (!auth.IsTenantAdmin)
                 query.UserId = auth.UserId;
+        }
+
+        // A hosted Admiral (1.8.0) calls only api.github.com: an API host taken from a tenant's repository or pull request
+        // URL could be any address, and the request carries a token.
+        private void RequireAllowedApiBase(string apiBaseUrl)
+        {
+            if (!_Policy.IsHosted) return;
+            if (String.Equals(apiBaseUrl, _GitHubApiBaseUrl, StringComparison.OrdinalIgnoreCase)) return;
+            throw HostedModeRefusedException.WithMessage(
+                "The GitHub integration",
+                "This Admiral is hosted: its GitHub integration works only with repositories on github.com (it calls only api.github.com).");
         }
 
         private static GitHubRepositoryReference ParseRepositoryReference(string repoUrl)

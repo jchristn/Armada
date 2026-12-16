@@ -47,6 +47,16 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) a captain's runtime tool configuration and MCP
+        /// servers are never read or probed; the answer says so.
+        /// </summary>
+        public HostedModePolicy? Policy
+        {
+            get => _runtimeCatalog.Policy;
+            set => _runtimeCatalog.Policy = value;
+        }
+
+        /// <summary>
         /// Describe the runtime-visible tool sources and one page of the named tools available to a captain. A snapshot
         /// probed for the same (unchanged) captain within <see cref="CaptainToolsQuery.SnapshotReuseSeconds"/> is reused
         /// unless the query asks to refresh, so paging does not probe again.

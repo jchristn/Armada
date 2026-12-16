@@ -30,6 +30,12 @@ namespace Armada.Server
             set => _HarborTimeoutMs = value < 1000 ? 1000 : (value > 300000 ? 300000 : value);
         }
 
+        /// <summary>
+        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) an API key for a login of the Admiral's own host is
+        /// refused and nothing is removed from the Admiral's host when such a login is deleted.
+        /// </summary>
+        public HostedModePolicy? Policy { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -82,6 +88,8 @@ namespace Armada.Server
 
             if (login.HarborId == null)
             {
+                // A hosted Admiral (1.8.0) never writes key files on its own host.
+                Policy?.EnsureAdmiralHostAllowed("Storing a runtime login's API key", "Choose the Harbor the login belongs to (HarborId).");
                 try
                 {
                     new RuntimeLoginSecretWriter().Write(login.Runtime, login.Id, login.ConfigDirectory!, apiKey);
@@ -138,6 +146,13 @@ namespace Armada.Server
 
             if (login.HarborId == null)
             {
+                if (Policy != null && Policy.IsHosted)
+                {
+                    // A hosted Admiral (1.8.0) never deletes files or Keychain items on its own host for a tenant's login.
+                    _Logging.Debug(_Header + "left the Admiral host untouched for deleted runtime login " + login.Id + ": this Admiral is hosted");
+                    return;
+                }
+
                 try
                 {
                     await _LocalCleanup.RemoveAsync(login.Runtime, login.Mode, login.ConfigDirectory, token).ConfigureAwait(false);
@@ -169,6 +184,12 @@ namespace Armada.Server
         private async Task RemoveApiKeyAsync(RuntimeLogin login, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(login.ConfigDirectory)) return;
+            if (login.HarborId == null && Policy != null && Policy.IsHosted)
+            {
+                _Logging.Debug(_Header + "left the Admiral host untouched for the API key of runtime login " + login.Id + ": this Admiral is hosted");
+                return;
+            }
+
             if (login.HarborId == null)
             {
                 try

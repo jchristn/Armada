@@ -65,9 +65,16 @@ namespace Armada.Server
         }
 
         /// <summary>Validate the stored choice against the captain's tenant, including disconnected Harbors.</summary>
-        public static async Task<string?> ValidateAsync(DatabaseDriver database, Captain captain)
+        /// <param name="database">Database driver.</param>
+        /// <param name="captain">Captain to validate.</param>
+        /// <param name="hostedMode">True on a hosted Admiral (1.8.0): Custom capture then requires a Harbor
+        /// (UsageCaptureHarborId), because the Admiral never runs a capture command on its own host.</param>
+        /// <returns>Null when valid; otherwise a message naming the problem.</returns>
+        public static async Task<string?> ValidateAsync(DatabaseDriver database, Captain captain, bool hostedMode = false)
         {
             string? error = Validate(captain);
+            if (error == null && hostedMode && captain.UsageCaptureMode == UsageCaptureModeEnum.Custom && String.IsNullOrWhiteSpace(captain.UsageCaptureHarborId))
+                return "UsageCaptureHarborRequired: this Admiral is hosted, so a Custom usage capture command runs only on a Harbor; choose one (UsageCaptureHarborId).";
             if (error != null || captain.UsageCaptureHarborId == null) return error;
             Harbor? harbor = await database.Harbors.ReadAsync(captain.UsageCaptureHarborId).ConfigureAwait(false);
             if (harbor == null || !String.Equals(harbor.TenantId, captain.TenantId, StringComparison.Ordinal))

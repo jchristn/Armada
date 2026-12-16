@@ -30,6 +30,11 @@ namespace Armada.Server
         /// </summary>
         public Armada.Core.Settings.RuntimeLoginSettings? LoginSettings { get; set; } = null;
 
+        /// <summary>
+        /// The hosted-mode policy, or null. On a hosted Admiral (1.8.0) Custom usage capture requires a Harbor.
+        /// </summary>
+        public HostedModePolicy? Policy { get; set; } = null;
+
         /// <summary>UsageAccessService: account usage contract.</summary>
         /// <param name="database">Database driver.</param>
         /// <param name="capture">Usage capture service.</param>
@@ -385,7 +390,7 @@ namespace Armada.Server
                 harborId = harborId.Trim();
                 await ScopeAsync(caller, new UsageQuery { CaptainId = captainId, HarborId = harborId }).ConfigureAwait(false);
                 captain.UsageCaptureHarborId = harborId;
-                string? error = await CaptainUsageCaptureValidator.ValidateAsync(_Database, captain).ConfigureAwait(false);
+                string? error = await CaptainUsageCaptureValidator.ValidateAsync(_Database, captain, Policy?.IsHosted ?? false).ConfigureAwait(false);
                 if (error != null) throw new ArgumentException(error);
                 if (!await _Database.Captains.UpdateUsageCaptureHarborAsync(captain.TenantId!, captain.Id, harborId).ConfigureAwait(false))
                     throw new KeyNotFoundException("Captain not found.");

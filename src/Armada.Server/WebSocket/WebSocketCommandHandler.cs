@@ -172,6 +172,19 @@ namespace Armada.Server.WebSocket
                 // field and the limit, never an internal error.
                 return WebSocketCommandError.FromException(action, ex);
             }
+            catch (HostedModeRefusedException ex)
+            {
+                // Work a hosted Admiral (1.8.0) will not run on its own host is a Conflict reply, never an internal error.
+                return WebSocketCommandError.FromException(action, ex);
+            }
+        }
+
+        // The repository URL rules (always) and, on a hosted Admiral, no LocalPath or WorkingDirectory from anyone but a
+        // global admin (HostedModePolicy). Throws ArgumentException.
+        private void EnsureVesselInputAllowed(AuthContext? caller, Vessel incoming, Vessel? existing)
+        {
+            if (_Settings != null) new HostedModePolicy(_Settings).EnsureVesselInputAllowed(caller, incoming, existing);
+            else if (existing == null || !String.Equals(existing.RepoUrl, incoming.RepoUrl, StringComparison.Ordinal)) RepoUrlValidator.Validate(incoming.RepoUrl, false);
         }
 
         private async Task<object> HandleRuntimeLoginCommandAsync(string action, WebSocketCommand command, AuthContext? caller)
@@ -335,6 +348,7 @@ namespace Armada.Server.WebSocket
                     newVessel.NormalizeGitHubTokenOverride();
                     try
                     {
+                        EnsureVesselInputAllowed(caller, newVessel, null);
                         newVessel.WorkerEnvelope = WorkerEnvelopeRules.Normalize(newVessel.WorkerEnvelope);
                     }
                     catch (ArgumentException envelopeEx)
@@ -365,6 +379,7 @@ namespace Armada.Server.WebSocket
                         Vessel updVessel = EntityUpdateMerger.MergeVessel(existVessel, updVesselBody);
                         try
                         {
+                            EnsureVesselInputAllowed(caller, updVessel, existVessel);
                             updVessel.WorkerEnvelope = WorkerEnvelopeRules.Normalize(updVessel.WorkerEnvelope);
                         }
                         catch (ArgumentException envelopeEx)
@@ -425,7 +440,7 @@ namespace Armada.Server.WebSocket
                         List<Dock> delVesselDocks = await _Database.Docks.EnumerateByVesselAsync(delVesselId).ConfigureAwait(false);
                         foreach (Dock dvd in delVesselDocks)
                         {
-                            if (!String.IsNullOrEmpty(dvd.WorktreePath) && System.IO.Directory.Exists(dvd.WorktreePath))
+                            if (!(_Settings?.HostedMode ?? false) && !String.IsNullOrEmpty(dvd.WorktreePath) && System.IO.Directory.Exists(dvd.WorktreePath))
                             {
                                 try { System.IO.Directory.Delete(dvd.WorktreePath, true); }
                                 catch { }
@@ -980,7 +995,7 @@ namespace Armada.Server.WebSocket
                         // Only the fields the command carries change (parity with REST PUT /captains/{id}).
                         string? updCptData = JsonSerializer.Deserialize<WebSocketDataCommand<System.Text.Json.Nodes.JsonObject>>(rawBody, _JsonOptions)?.Data?.ToJsonString();
                         Captain updCpt = EntityUpdateMerger.MergeCaptain(existCpt, updCptBody, CaptainUpdateFieldPresence.FromJson(updCptData, _JsonOptions));
-                        string? updCptUsageError = await CaptainUsageCaptureValidator.ValidateAsync(_Database, updCpt).ConfigureAwait(false);
+                        string? updCptUsageError = await CaptainUsageCaptureValidator.ValidateAsync(_Database, updCpt, _Settings?.HostedMode ?? false).ConfigureAwait(false);
                         if (updCptUsageError != null)
                             return WebSocketCommandError.Create("update_captain", WebSocketCommandErrorCodeEnum.InvalidArgument, updCptUsageError);
                         try
@@ -1112,6 +1127,7 @@ namespace Armada.Server.WebSocket
 
                 case "enqueue_merge":
                     MergeEntry newEntry = JsonSerializer.Deserialize<WebSocketDataCommand<MergeEntry>>(rawBody, _JsonOptions)?.Data!;
+                    if (_MergeQueue is MergeQueueService wsQueue) wsQueue.Policy.ScrubMergeEntry(newEntry, caller);
                     newEntry = await _MergeQueue.EnqueueAsync(newEntry).ConfigureAwait(false);
                     return new { type = "command.result", action = "enqueue_merge", data = (object)newEntry };
 
