@@ -74,6 +74,12 @@ namespace Armada.Core.Services
         /// </summary>
         public Func<ModelEndpoint, string, string?, CancellationToken, Task<string?>>? ModelDigestProbe { get; set; } = null;
 
+        /// <summary>
+        /// The outbound URL guard, or null. On a hosted Admiral (1.8.0) the probes never run a runtime on the Admiral's own
+        /// host and call a model server only at an address the guard allows, through its transport.
+        /// </summary>
+        public OutboundUrlGuard? OutboundGuard { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -174,6 +180,8 @@ namespace Armada.Core.Services
             string? command = HarborRuntimeDetector.CommandFor(captain.Runtime);
             if (command != null)
             {
+                // A hosted Admiral (1.8.0) never runs a runtime on its own host to read its version.
+                if (String.IsNullOrEmpty(harborId) && OutboundGuard != null && OutboundGuard.Active) return null;
                 IHostCommandExecutor? commands = _CommandsFor(harborId);
                 if (commands == null) return null;
                 HostCommandRequest request = new HostCommandRequest
@@ -299,12 +307,14 @@ namespace Armada.Core.Services
             });
         }
 
-        private static async Task<T?> GetJsonAsync<T>(ModelEndpoint endpoint, string path, CancellationToken token) where T : class
+        private async Task<T?> GetJsonAsync<T>(ModelEndpoint endpoint, string path, CancellationToken token) where T : class
         {
             string? root = OllamaRoot(endpoint.BaseUrl);
             if (root == null) return null;
+            OutboundUrlGuard? guard = OutboundGuard;
+            if (guard != null && await guard.CheckAsync(root, token).ConfigureAwait(false) != null) return null;
 
-            HttpClient? configured = ModelEndpointAuth.CreateHttpClient(endpoint);
+            HttpClient? configured = ModelEndpointAuth.CreateHttpClient(endpoint, null, guard?.TransportOrNull());
             using (HttpClient http = configured ?? new HttpClient())
             using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, root + path))
             {

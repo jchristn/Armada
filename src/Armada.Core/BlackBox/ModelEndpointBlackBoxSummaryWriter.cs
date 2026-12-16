@@ -61,7 +61,7 @@ namespace Armada.Core.BlackBox
         /// </summary>
         /// <param name="database">Database driver (reads the endpoint).</param>
         /// <param name="logging">Logging module.</param>
-        /// <param name="clientFactory">Client factory, or null for <see cref="ModelEndpointClientFactory.CreateCompletion"/>.</param>
+        /// <param name="clientFactory">Client factory, or null for <see cref="ModelEndpointClientFactory.CreateCompletion(ModelEndpoint, LoggingModule, Action{UsageHeaderObservation})"/>.</param>
         /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
         public ModelEndpointBlackBoxSummaryWriter(DatabaseDriver database, LoggingModule logging, Func<ModelEndpoint, LoggingModule, ProviderClientBase>? clientFactory = null)
         {

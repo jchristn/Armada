@@ -45,7 +45,7 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="logging">Logging module.</param>
-        /// <param name="discover">Optional discovery seam for tests; defaults to <see cref="ModelContextDiscovery.DiscoverAsync"/>.</param>
+        /// <param name="discover">Optional discovery seam for tests; defaults to <see cref="ModelContextDiscovery.DiscoverAsync(ModelEndpoint, string?, CancellationToken)"/>.</param>
         /// <param name="clock">Optional clock for tests; defaults to UTC now.</param>
         /// <exception cref="ArgumentNullException">Thrown when database or logging is null.</exception>
         public ModelContextDiscoveryService(

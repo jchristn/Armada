@@ -68,9 +68,24 @@ namespace Armada.Core.Services
         /// <exception cref="InvalidOperationException">Thrown when the provider does not support the endpoint's kind or its configuration is incomplete.</exception>
         public static ProviderClientBase Create(ModelEndpoint endpoint, LoggingModule logging)
         {
+            return Create(endpoint, logging, null);
+        }
+
+        /// <summary>
+        /// <see cref="Create(ModelEndpoint, LoggingModule)"/> over a given transport (for example a hosted Admiral's
+        /// <see cref="OutboundUrlGuard.Handler"/>), or the client's own when null.
+        /// </summary>
+        /// <param name="endpoint">Model endpoint.</param>
+        /// <param name="logging">Logging module.</param>
+        /// <param name="transport">Innermost HTTP handler, or null.</param>
+        /// <returns>A configured client.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="endpoint"/> or <paramref name="logging"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the provider does not support the endpoint's kind or its configuration is incomplete.</exception>
+        public static ProviderClientBase Create(ModelEndpoint endpoint, LoggingModule logging, HttpMessageHandler? transport)
+        {
             if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
-            if (endpoint.Kind == ModelEndpointKindEnum.Embedding) return CreateEmbedding(endpoint, logging);
-            return CreateCompletion(endpoint, logging);
+            if (endpoint.Kind == ModelEndpointKindEnum.Embedding) return CreateEmbedding(endpoint, logging, transport);
+            return CreateCompletion(endpoint, logging, null, transport);
         }
 
         /// <summary>
@@ -87,13 +102,29 @@ namespace Armada.Core.Services
         /// <exception cref="InvalidOperationException">Thrown when the provider does not support inference or its configuration is incomplete.</exception>
         public static ProviderClientBase CreateCompletion(ModelEndpoint endpoint, LoggingModule logging, Action<UsageHeaderObservation>? usageSink = null)
         {
+            return CreateCompletion(endpoint, logging, usageSink, null);
+        }
+
+        /// <summary>
+        /// <see cref="CreateCompletion(ModelEndpoint, LoggingModule, Action{UsageHeaderObservation})"/> over a given
+        /// transport (for example a hosted Admiral's <see cref="OutboundUrlGuard.Handler"/>), or the client's own when null.
+        /// </summary>
+        /// <param name="endpoint">Model endpoint.</param>
+        /// <param name="logging">Logging module.</param>
+        /// <param name="usageSink">Receives rate-limit header observations, or null.</param>
+        /// <param name="transport">Innermost HTTP handler, or null.</param>
+        /// <returns>A configured client.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="endpoint"/> or <paramref name="logging"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the provider does not support inference or its configuration is incomplete.</exception>
+        public static ProviderClientBase CreateCompletion(ModelEndpoint endpoint, LoggingModule logging, Action<UsageHeaderObservation>? usageSink, HttpMessageHandler? transport)
+        {
             if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
             if (logging == null) throw new ArgumentNullException(nameof(logging));
 
             string? reason = UnsupportedReason(endpoint.Provider, ModelEndpointKindEnum.Inference);
             if (reason != null) throw new InvalidOperationException(reason);
 
-            ProviderClientBase client = Build(endpoint, logging, ModelEndpointAuth.CreateHttpClient(endpoint, usageSink), false);
+            ProviderClientBase client = Build(endpoint, logging, ModelEndpointAuth.CreateHttpClient(endpoint, usageSink, transport), false);
             CompletionOptions? defaults = client.Defaults.Completion;
             if (defaults != null && !String.IsNullOrWhiteSpace(endpoint.Model)) defaults.Model = endpoint.Model;
 
@@ -115,13 +146,28 @@ namespace Armada.Core.Services
         /// <exception cref="InvalidOperationException">Thrown when the provider does not support embeddings or its configuration is incomplete.</exception>
         public static ProviderClientBase CreateEmbedding(ModelEndpoint endpoint, LoggingModule logging)
         {
+            return CreateEmbedding(endpoint, logging, null);
+        }
+
+        /// <summary>
+        /// <see cref="CreateEmbedding(ModelEndpoint, LoggingModule)"/> over a given transport (for example a hosted
+        /// Admiral's <see cref="OutboundUrlGuard.Handler"/>), or the client's own when null.
+        /// </summary>
+        /// <param name="endpoint">Model endpoint.</param>
+        /// <param name="logging">Logging module.</param>
+        /// <param name="transport">Innermost HTTP handler, or null.</param>
+        /// <returns>A configured client.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="endpoint"/> or <paramref name="logging"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the provider does not support embeddings or its configuration is incomplete.</exception>
+        public static ProviderClientBase CreateEmbedding(ModelEndpoint endpoint, LoggingModule logging, HttpMessageHandler? transport)
+        {
             if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
             if (logging == null) throw new ArgumentNullException(nameof(logging));
 
             string? reason = UnsupportedReason(endpoint.Provider, ModelEndpointKindEnum.Embedding);
             if (reason != null) throw new InvalidOperationException(reason);
 
-            ProviderClientBase client = Build(endpoint, logging, ModelEndpointAuth.CreateHttpClient(endpoint), true);
+            ProviderClientBase client = Build(endpoint, logging, ModelEndpointAuth.CreateHttpClient(endpoint, null, transport), true);
             EmbeddingOptions? defaults = client.Defaults.Embedding;
             if (defaults != null && !String.IsNullOrWhiteSpace(endpoint.Model)) defaults.Model = endpoint.Model;
             return client;

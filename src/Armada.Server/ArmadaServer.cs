@@ -510,7 +510,8 @@ namespace Armada.Server
             _Components.HarborConnectionManager.RestoredJobReconnectGrace = TimeSpan.FromSeconds(_Components.Settings.Harbor.HeartbeatTimeoutSeconds);
             _Components.HarborConnectionManager.Metrics = _Components.HarborMetricsRecorder;
             // RS-7.8: the Admiral discovers the context window of in-process API captains, and stores what Harbors report.
-            ModelContextDiscoveryService contextDiscovery = new ModelContextDiscoveryService(_Components.Database, _Components.Logging);
+            OutboundUrlGuard contextGuard = new OutboundUrlGuard(_Components.Settings);
+            ModelContextDiscoveryService contextDiscovery = new ModelContextDiscoveryService(_Components.Database, _Components.Logging, (endpoint, model, token) => ModelContextDiscovery.DiscoverAsync(endpoint, model, contextGuard, token));
             _Components.RuntimeFactory.ContextDiscovery = contextDiscovery.EnsureAsync;
             _Components.HarborMetricsRecorder.ContextDiscovery = contextDiscovery;
             _Components.StorageInventory = new StorageInventoryService(_Components.Database, _Components.Settings, _Components.HarborConnectionManager.IsConnected);
@@ -960,6 +961,8 @@ namespace Armada.Server
                 RuntimeToolDiscoverySource,
                 _Components.Settings.McpPort,
                 ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname));
+            // 1.8.0 hosted mode: no tenant work on the Admiral's host, no requests to internal addresses.
+            ServerHostedModeWiring.Apply(_Components, loginHosts, modelProbeProvenance);
 
             _Components.RemoteTunnel.OnHandleRequest = Maintenance.HandleRemoteTunnelRequestAsync;
 

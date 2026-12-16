@@ -18,6 +18,18 @@ namespace Armada.Core.Services
     /// </summary>
     public class ModelEndpointService
     {
+        #region Public-Members
+
+        /// <summary>
+        /// The outbound URL guard, or null. On a hosted Admiral (1.8.0) a base URL at a loopback, private, link-local or
+        /// other internal address is refused on create and update (400), unless the endpoint runs only on a Harbor
+        /// (InferenceOptions.RequireHarbor), and the Admiral never calls such an address itself: validation and health
+        /// checks report it unhealthy instead, and every request goes through the guard's transport.
+        /// </summary>
+        public OutboundUrlGuard? OutboundGuard { get; set; } = null;
+
+        #endregion
+
         #region Private-Members
 
         private const int _MaxHistoryRecords = ModelEndpoint.MaxHealthHistoryRecords;
@@ -129,6 +141,7 @@ namespace Armada.Core.Services
 
             ValidateShape(endpoint);
             ModelEndpointAuth.Validate(endpoint);
+            await EnsureBaseUrlAllowedAsync(endpoint, token).ConfigureAwait(false);
             // Health history is server-owned: a create never stores a caller-supplied history.
             endpoint.HealthHistory = new List<ModelEndpointHealthRecord>();
             CollectionBounds.Validate(endpoint);
@@ -225,6 +238,7 @@ namespace Armada.Core.Services
             existing.AuthQueryParameter = endpoint.AuthQueryParameter;
             ModelEndpointAuth.MergeHeaders(existing, endpoint);
             ModelEndpointAuth.Validate(existing);
+            await EnsureBaseUrlAllowedAsync(existing, token).ConfigureAwait(false);
             CollectionBounds.Validate(existing);
             existing.LastUpdateUtc = DateTime.UtcNow;
 
@@ -309,7 +323,7 @@ namespace Armada.Core.Services
 
             ModelEndpointProbeResult result = await ValidateEndpointAsync(endpoint, token).ConfigureAwait(false);
             result.Note = LocalAddressNote(endpoint.BaseUrl);
-            await DiscoverContextAsync(endpoint, result, token).ConfigureAwait(false);
+            if (result.Success) await DiscoverContextAsync(endpoint, result, token).ConfigureAwait(false);
             await PersistProbeAsync(endpoint, result, token).ConfigureAwait(false);
             return result;
         }
@@ -408,6 +422,28 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
+        private async Task EnsureBaseUrlAllowedAsync(ModelEndpoint endpoint, CancellationToken token)
+        {
+            OutboundUrlGuard? guard = OutboundGuard;
+            if (guard == null || !guard.Active || String.IsNullOrWhiteSpace(endpoint.BaseUrl)) return;
+            // An endpoint that runs only on a Harbor may name an address on the Harbor's own network (for example a model
+            // server on the Harbor's computer); the Admiral still never calls it (RefusedAsync).
+            if (endpoint.InferenceOptions != null && endpoint.InferenceOptions.RequireHarbor) return;
+            await guard.EnsureAllowedAsync(endpoint.BaseUrl, "baseUrl", token).ConfigureAwait(false);
+        }
+
+        private async Task<bool> RefusedAsync(ModelEndpoint endpoint, ModelEndpointProbeResult result, CancellationToken token)
+        {
+            OutboundUrlGuard? guard = OutboundGuard;
+            if (guard == null || !guard.Active || String.IsNullOrWhiteSpace(endpoint.BaseUrl)) return false;
+            string? refused = await guard.CheckAsync(endpoint.BaseUrl, token).ConfigureAwait(false);
+            if (refused == null) return false;
+            result.Success = false;
+            result.Error = refused;
+            result.LatencyMs = 0;
+            return true;
+        }
+
         private static bool IsVisible(AuthContext auth, ModelEndpoint endpoint)
         {
             return ScopedVisibility.CanView(auth, endpoint.Scope, endpoint.TenantId, endpoint.UserId);
@@ -472,13 +508,15 @@ namespace Armada.Core.Services
         {
             ModelEndpointProbeResult result = new ModelEndpointProbeResult();
             result.BaseUrl = endpoint.BaseUrl;
+            if (await RefusedAsync(endpoint, result, token).ConfigureAwait(false)) return result;
+            HttpMessageHandler? transport = OutboundGuard?.TransportOrNull();
             Stopwatch sw = Stopwatch.StartNew();
 
             try
             {
                 if (endpoint.Kind == ModelEndpointKindEnum.Embedding)
                 {
-                    using (ProviderClientBase client = ModelEndpointClientFactory.CreateEmbedding(endpoint, _Logging))
+                    using (ProviderClientBase client = ModelEndpointClientFactory.CreateEmbedding(endpoint, _Logging, transport))
                     {
                         EmbeddingResponse resp = await client.EmbedAsync("Armada model endpoint connectivity check.", null, token).ConfigureAwait(false);
                         sw.Stop();
@@ -492,7 +530,7 @@ namespace Armada.Core.Services
                 }
                 else
                 {
-                    using (ProviderClientBase client = ModelEndpointClientFactory.CreateCompletion(endpoint, _Logging))
+                    using (ProviderClientBase client = ModelEndpointClientFactory.CreateCompletion(endpoint, _Logging, null, transport))
                     {
                         CompletionOptions options = new CompletionOptions();
                         options.MaxTokens = 16;
@@ -523,11 +561,13 @@ namespace Armada.Core.Services
         {
             ModelEndpointProbeResult result = new ModelEndpointProbeResult();
             result.BaseUrl = endpoint.BaseUrl;
+            // A base URL a hosted Admiral refuses is never called: the endpoint is marked unhealthy with the reason.
+            if (await RefusedAsync(endpoint, result, token).ConfigureAwait(false)) return result;
             Stopwatch sw = Stopwatch.StartNew();
 
             try
             {
-                using (ProviderClientBase client = ModelEndpointClientFactory.Create(endpoint, _Logging))
+                using (ProviderClientBase client = ModelEndpointClientFactory.Create(endpoint, _Logging, OutboundGuard?.TransportOrNull()))
                 {
                     bool reachable = await client.ValidateConnectivityAsync(token).ConfigureAwait(false);
                     sw.Stop();
@@ -566,13 +606,13 @@ namespace Armada.Core.Services
             return await _Database.ModelEndpoints.UpdateHealthAsync(current, expected, token).ConfigureAwait(false);
         }
 
-        private static async Task DiscoverContextAsync(ModelEndpoint endpoint, ModelEndpointProbeResult result, CancellationToken token)
+        private async Task DiscoverContextAsync(ModelEndpoint endpoint, ModelEndpointProbeResult result, CancellationToken token)
         {
             // RS-7.8: with no configured window, read the one the server runs right after the validation call loaded the
             // model. An endpoint that must run on a Harbor is discovered there (its server may be the Harbor's own host).
             if (!result.Success || endpoint.InferenceOptions.ContextLength.HasValue || endpoint.InferenceOptions.RequireHarbor) return;
             if (!ModelContextDiscovery.Applies(endpoint)) return;
-            ModelContextDiscoveryResult found = await ModelContextDiscovery.DiscoverAsync(endpoint, null, token).ConfigureAwait(false);
+            ModelContextDiscoveryResult found = await ModelContextDiscovery.DiscoverAsync(endpoint, null, OutboundGuard, token).ConfigureAwait(false);
             result.DiscoveredContextLength = found.ContextLength;
             result.DiscoveredContextSource = found.Source;
             result.ContextDiscoveryNote = found.Reason;

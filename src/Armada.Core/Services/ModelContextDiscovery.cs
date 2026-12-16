@@ -150,7 +150,23 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The result.</returns>
         /// <exception cref="ArgumentNullException">Thrown when endpoint is null.</exception>
-        public static async Task<ModelContextDiscoveryResult> DiscoverAsync(ModelEndpoint endpoint, string? model = null, CancellationToken token = default)
+        public static Task<ModelContextDiscoveryResult> DiscoverAsync(ModelEndpoint endpoint, string? model = null, CancellationToken token = default)
+        {
+            return DiscoverAsync(endpoint, model, null, token);
+        }
+
+        /// <summary>
+        /// <see cref="DiscoverAsync(ModelEndpoint, string?, CancellationToken)"/> through an outbound URL guard: on a hosted
+        /// Admiral (1.8.0) a base URL the guard refuses is not called (the result carries the reason), and requests go
+        /// through the guard's transport.
+        /// </summary>
+        /// <param name="endpoint">Endpoint.</param>
+        /// <param name="model">Model to look up, or null for the endpoint's model.</param>
+        /// <param name="guard">Outbound URL guard, or null for none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when endpoint is null.</exception>
+        public static async Task<ModelContextDiscoveryResult> DiscoverAsync(ModelEndpoint endpoint, string? model, OutboundUrlGuard? guard, CancellationToken token = default)
         {
             if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
             ModelContextDiscoveryResult result = new ModelContextDiscoveryResult();
@@ -160,6 +176,13 @@ namespace Armada.Core.Services
                 return result;
             }
 
+            HttpMessageHandler? transport = guard?.TransportOrNull();
+            if (guard != null)
+            {
+                string? refused = await guard.CheckAsync(endpoint.BaseUrl, token).ConfigureAwait(false);
+                if (refused != null) return Reason(result, refused);
+            }
+
             string? wanted = String.IsNullOrWhiteSpace(model) ? endpoint.Model : model;
             try
             {
@@ -167,20 +190,20 @@ namespace Armada.Core.Services
                 {
                     string? modelsUrl = ModelListUrl(endpoint.BaseUrl);
                     if (modelsUrl == null) return Reason(result, "The endpoint's base URL is not an http or https URL.");
-                    string? body = await SendAsync(endpoint, HttpMethod.Get, modelsUrl, null, token).ConfigureAwait(false);
+                    string? body = await SendAsync(endpoint, transport, HttpMethod.Get, modelsUrl, null, token).ConfigureAwait(false);
                     return Found(result, FindMaxModelLen(body, wanted), ModelListSource)
                         ?? Reason(result, "The server's /v1/models does not report max_model_len for " + (wanted ?? "the model") + ".");
                 }
 
                 string? root = ModelProbeServedContext.OllamaRootOf(endpoint.BaseUrl);
                 if (root == null) return Reason(result, "The endpoint's base URL is not an http or https URL.");
-                string? ps = await SendAsync(endpoint, HttpMethod.Get, root + "/api/ps", null, token).ConfigureAwait(false);
+                string? ps = await SendAsync(endpoint, transport, HttpMethod.Get, root + "/api/ps", null, token).ConfigureAwait(false);
                 ModelContextDiscoveryResult? loaded = Found(result, ModelProbeServedContext.FindContext(ps, wanted), OllamaPsSource);
                 if (loaded != null) return loaded;
                 if (String.IsNullOrWhiteSpace(wanted)) return Reason(result, "The model is not loaded and the endpoint names no model to look up.");
 
                 string request = JsonSerializer.Serialize(new OllamaShowRequest { Model = wanted! });
-                string? show = await SendAsync(endpoint, HttpMethod.Post, root + "/api/show", request, token).ConfigureAwait(false);
+                string? show = await SendAsync(endpoint, transport, HttpMethod.Post, root + "/api/show", request, token).ConfigureAwait(false);
                 return Found(result, ParseShowNumCtx(show), OllamaShowSource)
                     ?? Reason(result, "Ollama does not have " + wanted + " loaded and its Modelfile sets no num_ctx; the server default applies.");
             }
@@ -293,9 +316,9 @@ namespace Armada.Core.Services
             return root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase) ? root + "/models" : root + "/v1/models";
         }
 
-        private static async Task<string?> SendAsync(ModelEndpoint endpoint, HttpMethod method, string url, string? json, CancellationToken token)
+        private static async Task<string?> SendAsync(ModelEndpoint endpoint, HttpMessageHandler? transport, HttpMethod method, string url, string? json, CancellationToken token)
         {
-            HttpClient? configured = ModelEndpointAuth.CreateHttpClient(endpoint);
+            HttpClient? configured = ModelEndpointAuth.CreateHttpClient(endpoint, null, transport);
             using (HttpClient http = configured ?? new HttpClient())
             using (HttpRequestMessage request = new HttpRequestMessage(method, url))
             {
