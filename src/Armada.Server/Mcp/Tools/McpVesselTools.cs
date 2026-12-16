@@ -129,6 +129,7 @@ namespace Armada.Server.Mcp.Tools
                     // directory; LocalPath is deliberately never set (see VesselService.CreateAsync).
                     try
                     {
+                        EnsureVesselInputAllowed(settings, caller, vessel, null);
                         vessel = await creator.CreateAsync(vessel, true).ConfigureAwait(false);
                     }
                     catch (ArgumentException ex)
@@ -188,6 +189,7 @@ namespace Armada.Server.Mcp.Tools
                     string vesselId = request.VesselId;
                     Vessel? vessel = await McpCallerScope.ReadVesselAsync(database, caller, vesselId).ConfigureAwait(false);
                     if (vessel == null) return (object)McpToolError.NotFound("Vessel not found");
+                    Vessel before = new Vessel { RepoUrl = vessel.RepoUrl, LocalPath = vessel.LocalPath, WorkingDirectory = vessel.WorkingDirectory };
                     if (request.Name != null)
                         vessel.Name = request.Name;
                     if (request.RepoUrl != null)
@@ -262,6 +264,14 @@ namespace Armada.Server.Mcp.Tools
                         {
                             return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
                         }
+                    }
+                    try
+                    {
+                        EnsureVesselInputAllowed(settings, caller, vessel, before);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        return (object)McpToolError.FromException(ex);
                     }
                     await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(database, vessel).ConfigureAwait(false);
                     vessel = await database.Vessels.UpdateAsync(vessel).ConfigureAwait(false);
@@ -447,13 +457,17 @@ namespace Armada.Server.Mcp.Tools
                     }
                     else
                     {
-                        if (!String.IsNullOrEmpty(dock.WorktreePath) && Directory.Exists(dock.WorktreePath))
+                        if (!(settings?.HostedMode ?? false) && !String.IsNullOrEmpty(dock.WorktreePath) && Directory.Exists(dock.WorktreePath))
                             Directory.Delete(dock.WorktreePath, true);
                         await database.Docks.DeleteAsync(dock.Id).ConfigureAwait(false);
                     }
                 }
                 catch (Exception ex) { errors.Add("Failed to purge dock " + dock.Id + ": " + ex.Message); }
             }
+
+            // A hosted Admiral (1.8.0) has no docks or clones of its own, and vessel names are unique only per tenant, so
+            // it never removes anything from its own disk for a vessel.
+            if (settings != null && settings.HostedMode) return errors;
 
             // Delete the vessel's dock directory and bare repo, but only inside the managed docks and repos roots
             // (LocalPath and Name are caller-controlled).
@@ -489,6 +503,14 @@ namespace Armada.Server.Mcp.Tools
             }
 
             return errors;
+        }
+
+        // The repository URL rules (always) and, on a hosted Admiral, no LocalPath or WorkingDirectory from anyone but a
+        // global admin (HostedModePolicy). Throws ArgumentException.
+        private static void EnsureVesselInputAllowed(Armada.Core.Settings.ArmadaSettings? settings, AuthContext caller, Vessel incoming, Vessel? existing)
+        {
+            if (settings != null) new HostedModePolicy(settings).EnsureVesselInputAllowed(caller, incoming, existing);
+            else if (existing == null || !String.Equals(existing.RepoUrl, incoming.RepoUrl, StringComparison.Ordinal)) RepoUrlValidator.Validate(incoming.RepoUrl, false);
         }
     }
 }

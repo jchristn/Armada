@@ -898,22 +898,22 @@ namespace Armada.Core.Services
             {
                 // Use git init (not clone) because cloning an empty repo creates a broken state.
                 Directory.CreateDirectory(tempPath);
-                await RunGitInDirAsync(tempPath, "init", token).ConfigureAwait(false);
-                await RunGitInDirAsync(tempPath, "checkout -b " + vessel.DefaultBranch, token).ConfigureAwait(false);
+                await RunGitInDirAsync(tempPath, token, "init").ConfigureAwait(false);
+                await RunGitInDirAsync(tempPath, token, "checkout", "-b", vessel.DefaultBranch).ConfigureAwait(false);
 
                 // Create README.md
                 string readmePath = Path.Combine(tempPath, "README.md");
                 await File.WriteAllTextAsync(readmePath, "# " + vessel.Name + "\n", token).ConfigureAwait(false);
 
                 // Commit
-                await RunGitInDirAsync(tempPath, "add README.md", token).ConfigureAwait(false);
-                await RunGitInDirAsync(tempPath, "commit -m \"Initial commit\"", token).ConfigureAwait(false);
+                await RunGitInDirAsync(tempPath, token, "add", "README.md").ConfigureAwait(false);
+                await RunGitInDirAsync(tempPath, token, "commit", "-m", "Initial commit").ConfigureAwait(false);
 
                 // Push to the remote
                 if (!String.IsNullOrEmpty(vessel.RepoUrl))
                 {
-                    await RunGitInDirAsync(tempPath, "remote add origin " + vessel.RepoUrl, token).ConfigureAwait(false);
-                    await RunGitInDirAsync(tempPath, "push -u origin " + vessel.DefaultBranch, token).ConfigureAwait(false);
+                    await RunGitInDirAsync(tempPath, token, "remote", "add", "origin", "--", vessel.RepoUrl!).ConfigureAwait(false);
+                    await RunGitInDirAsync(tempPath, token, "push", "-u", "origin", "--", vessel.DefaultBranch).ConfigureAwait(false);
                     _Logging.Debug(_Header + "pushed initial commit to remote for " + vessel.Name);
                 }
 
@@ -944,9 +944,12 @@ namespace Armada.Core.Services
         /// <summary>
         /// Run a git command in a specific directory.
         /// </summary>
-        private async Task RunGitInDirAsync(string workDir, string arguments, CancellationToken token)
+        private async Task RunGitInDirAsync(string workDir, CancellationToken token, params string[] argumentList)
         {
-            System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo("git", arguments)
+            // Arguments are passed one by one, never split from a string: a branch name or repository URL with spaces or
+            // a leading '-' stays one argument.
+            string arguments = String.Join(" ", argumentList);
+            System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo("git")
             {
                 WorkingDirectory = workDir,
                 RedirectStandardOutput = true,
@@ -954,6 +957,7 @@ namespace Armada.Core.Services
                 UseShellExecute = false,
                 CreateNoWindow = true,
             };
+            foreach (string argument in argumentList) psi.ArgumentList.Add(argument);
             GitProcessEnvironment.Apply(psi);
             System.Diagnostics.Process? proc = System.Diagnostics.Process.Start(psi);
             if (proc == null) throw new InvalidOperationException("Failed to start git " + arguments);

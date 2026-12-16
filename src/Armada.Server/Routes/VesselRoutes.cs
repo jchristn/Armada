@@ -94,6 +94,16 @@ namespace Armada.Server.Routes
             _VesselService = vesselService ?? new VesselService(database);
         }
 
+        private bool Hosted => _settings != null && _settings.HostedMode;
+
+        // The repository URL rules (always) and, on a hosted Admiral, no LocalPath or WorkingDirectory from anyone but a
+        // global admin (HostedModePolicy). Throws ArgumentException.
+        private void EnsureVesselInputAllowed(AuthContext ctx, Vessel incoming, Vessel? existing)
+        {
+            if (_settings != null) new HostedModePolicy(_settings).EnsureVesselInputAllowed(ctx, incoming, existing);
+            else if (existing == null || !String.Equals(existing.RepoUrl, incoming.RepoUrl, StringComparison.Ordinal)) RepoUrlValidator.Validate(incoming.RepoUrl, false);
+        }
+
         /// <summary>
         /// Resolve the bare repository path for a vessel, where all mission branches live.
         /// </summary>
@@ -101,6 +111,8 @@ namespace Armada.Server.Routes
         /// <returns>The bare repository path, or null when it cannot be resolved or does not exist.</returns>
         private string? ResolveRepoPath(Vessel vessel)
         {
+            // A hosted Admiral (1.8.0) never uses a repository on its own host; branch routes go to a Harbor checkout.
+            if (Hosted) return null;
             if (!String.IsNullOrEmpty(vessel.LocalPath) && Directory.Exists(vessel.LocalPath)) return vessel.LocalPath;
             // A local-clone vessel (e.g. one created from a file:// URL, as the Armada self-rebuild vessel is)
             // carries only a WorkingDirectory -- the operator's own clone. Fall back to it so git operations
@@ -230,6 +242,14 @@ namespace Armada.Server.Routes
                 }
                 vessel.TenantId = ctx.TenantId;
                 vessel.UserId = ctx.UserId;
+                try
+                {
+                    EnsureVesselInputAllowed(ctx, vessel, null);
+                }
+                catch (ArgumentException ex)
+                {
+                    return RouteErrorMapper.ToResponse(req, ex);
+                }
                 vessel = await _VesselService.CreateAsync(vessel, false).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
                 return vessel;
@@ -297,6 +317,7 @@ namespace Armada.Server.Routes
                 updated = EntityUpdateMerger.MergeVessel(existing, updated);
                 try
                 {
+                    EnsureVesselInputAllowed(ctx, updated, existing);
                     updated.WorkerEnvelope = WorkerEnvelopeRules.Normalize(updated.WorkerEnvelope);
                 }
                 catch (ArgumentException ex)
@@ -1033,13 +1054,17 @@ namespace Armada.Server.Routes
                         await _dockService.PurgeAsync(dock.Id).ConfigureAwait(false);
                     else
                     {
-                        if (!String.IsNullOrEmpty(dock.WorktreePath) && Directory.Exists(dock.WorktreePath))
+                        if (!Hosted && !String.IsNullOrEmpty(dock.WorktreePath) && Directory.Exists(dock.WorktreePath))
                             Directory.Delete(dock.WorktreePath, true);
                         await _database.Docks.DeleteAsync(dock.Id).ConfigureAwait(false);
                     }
                 }
                 catch (Exception ex) { errors.Add("Dock " + dock.Id + ": " + ex.Message); }
             }
+
+            // A hosted Admiral (1.8.0) has no docks or clones of its own, and vessel names are unique only per tenant, so
+            // it never removes anything from its own disk for a vessel.
+            if (Hosted) return;
 
             // Delete vessel dock directory
             // Only directories inside the managed docks and repos roots are ever removed (LocalPath and Name are
@@ -1085,7 +1110,7 @@ namespace Armada.Server.Routes
             // The working directory on the Admiral host, or the vessel's checkout on a connected Harbor.
             IHostCommandExecutor commands = new LocalHostCommandExecutor();
             string? workingDirectory = vessel.WorkingDirectory;
-            if (String.IsNullOrEmpty(workingDirectory) || !Directory.Exists(workingDirectory))
+            if (Hosted || String.IsNullOrEmpty(workingDirectory) || !Directory.Exists(workingDirectory))
             {
                 VesselHostResolution? resolution = _Hosts != null ? await _Hosts.TryResolveAsync(vessel, userId).ConfigureAwait(false) : null;
                 if (resolution?.Host == null)
