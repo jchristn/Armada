@@ -510,6 +510,10 @@
             "key": "runtimeLoginId",
             "value": "",
             "type": "string"
+        },
+        {
+            "key": "exportId",
+            "value": "tex_example"
         }
     ],
     "item": [
@@ -869,6 +873,282 @@
                         },
                         "description": "Delete a tenant. Global admin only. Returns 403 for protected tenants. Deleting an unprotected tenant cascades to all subordinate tenant resources, including protected child auth records."
                     }
+                },
+                {
+                    "name": "Create Tenant With Owner",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Idempotency-Key",
+                                "value": "{{$guid}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Acme Corp\",\n  \"Owner\": {\n    \"Email\": \"ada@acme.example\",\n    \"FirstName\": \"Ada\",\n    \"LastName\": \"Lovelace\",\n    \"Password\": \"a-strong-password\"\n  },\n  \"CreateCredential\": true,\n  \"CredentialName\": \"onboarding\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants"
+                            ]
+                        },
+                        "description": "1.8.0. Global admin only. Creates the tenant, its owner as tenant admin, and (with CreateCredential) a bearer credential returned once in Credential.BearerToken, all or nothing. No admin@armada is seeded when Owner is set. The Idempotency-Key header (1 to 128 characters) makes a retry within 24 hours return the first result; the same key with a different body is 409, and a repeat while the first is running is 409 with Retry-After: 2."
+                    }
+                },
+                {
+                    "name": "Purge Tenant",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}?purge=true",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "purge",
+                                    "value": "true"
+                                }
+                            ]
+                        },
+                        "description": "1.8.0. Global admin only. Deletes the tenant and every row with its tenant_id, its exports and log files, and returns a TenantPurgeReceipt with row counts per table."
+                    }
+                },
+                {
+                    "name": "Set Tenant State",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"State\": \"Suspended\",\n  \"Reason\": \"Payment failed\",\n  \"DeletionScheduledUtc\": null\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/state",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}",
+                                "state"
+                            ]
+                        },
+                        "description": "1.8.0. Global admin only. State is Active, Suspended or PendingDeletion (needs a future DeletionScheduledUtc). A tenant that is not Active cannot authenticate and its missions wait as TenantSuspended; a PendingDeletion tenant is purged when its time passes."
+                    }
+                },
+                {
+                    "name": "Get Tenant Entitlements",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/entitlements",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}",
+                                "entitlements"
+                            ]
+                        },
+                        "description": "1.8.0. Global admins or a tenant admin of the tenant. Null limits are unlimited."
+                    }
+                },
+                {
+                    "name": "Set Tenant Entitlements",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"PlanName\": \"Team\",\n  \"MaxUsers\": 10,\n  \"MaxCaptains\": 20,\n  \"MaxHarbors\": 5,\n  \"MaxVessels\": 50,\n  \"MaxConcurrentMissions\": 8,\n  \"RetentionDays\": 90\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/entitlements",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}",
+                                "entitlements"
+                            ]
+                        },
+                        "description": "1.8.0. Global admin only. Creating past a limit is 409 with Data.Code TenantLimitExceeded; MaxConcurrentMissions holds missions as TenantConcurrencyLimit; RetentionDays shortens the tenant's data retention."
+                    }
+                },
+                {
+                    "name": "Get Tenant Usage",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/usage?fromUtc=2026-12-01T00:00:00Z&toUtc=2026-12-31T00:00:00Z",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}",
+                                "usage"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fromUtc",
+                                    "value": "2026-12-01T00:00:00Z"
+                                },
+                                {
+                                    "key": "toUtc",
+                                    "value": "2026-12-31T00:00:00Z"
+                                }
+                            ]
+                        },
+                        "description": "1.8.0. Global admins or a tenant admin of the tenant. Counts and token use between fromUtc and toUtc (default the last 30 days)."
+                    }
+                },
+                {
+                    "name": "Start Tenant Export",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/exports",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}",
+                                "exports"
+                            ]
+                        },
+                        "description": "1.8.0. Global admins or a tenant admin of the tenant. Returns 202 with a TenantExport; poll it until Completed or Failed."
+                    }
+                },
+                {
+                    "name": "List Tenant Exports",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/exports?pageNumber=1&pageSize=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}",
+                                "exports"
+                            ],
+                            "query": [
+                                {
+                                    "key": "pageNumber",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "pageSize",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "1.8.0. One EnumerationResult page of the tenant's exports, newest first."
+                    }
+                },
+                {
+                    "name": "Get Tenant Export",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/exports/{{exportId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}",
+                                "exports",
+                                "{{exportId}}"
+                            ]
+                        },
+                        "description": "1.8.0. One TenantExport."
+                    }
+                },
+                {
+                    "name": "Download Tenant Export",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/exports/{{exportId}}/download",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tenants",
+                                "{{tenantId}}",
+                                "exports",
+                                "{{exportId}}",
+                                "download"
+                            ]
+                        },
+                        "description": "1.8.0. The export zip (application/zip) while Completed and not expired."
+                    }
                 }
             ]
         },
@@ -1028,6 +1308,35 @@
                             ]
                         },
                         "description": "Delete a user. Global admins can delete any unprotected user. Tenant admins can delete unprotected users in their tenant. Regular users cannot delete users directly. Returns 403 for protected users."
+                    }
+                },
+                {
+                    "name": "Verify Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"TenantId\": \"{{tenantId}}\",\n  \"Email\": \"ada@acme.example\",\n  \"Password\": \"a-strong-password\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/users/verify-password",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "users",
+                                "verify-password"
+                            ]
+                        },
+                        "description": "1.8.0. Global admin only, rate limited like sign-in. Checks a user's password in any tenant state without opening a session (for the onboarding service)."
                     }
                 }
             ]
