@@ -152,6 +152,7 @@ export default function AskMessageView({ message, proposal, captainName, proposa
         {toolChips}
         <div className="ask-msg-error-head">
           <span className="ask-msg-label">{t('Error')}</span>
+          {message.durationMs != null && <span>{formatDuration(message.durationMs)}</span>}
           {when}
         </div>
         <div className="ask-msg-error-text">{text || t('Something went wrong.')}</div>

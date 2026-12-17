@@ -777,7 +777,7 @@ namespace Armada.Server
                         catch { }
 
                         if (token.IsCancellationRequested) throw new OperationCanceledException(token);
-                        return Failed("The captain did not respond within the time limit.");
+                        return TimedOut(options.TimeoutMs, telemetry, toolCalls);
                     }
                 }
 
@@ -947,6 +947,19 @@ namespace Armada.Server
         private static string AppendRunLocation(string prompt, string section)
         {
             return prompt.TrimEnd() + "\n\n" + section + "\n";
+        }
+
+        // The deadline bounds the whole turn, including successful tool calls. A timed-out turn may have
+        // already launched work. Preserve its evidence without turning partial text into a final reply.
+        internal static CaptainChatTurnResult TimedOut(int timeoutMs, Armada.Core.Services.ChatTurnTelemetryRecorder telemetry, ToolCallCollector toolCalls)
+        {
+            List<AskMessageToolCall> calls = toolCalls.ToList();
+            string limit = timeoutMs % 60000 == 0 ? (timeoutMs / 60000) + " min" : TimeSpan.FromMilliseconds(timeoutMs).TotalSeconds + " s";
+            string reason = "The captain reached the " + limit + " turn limit.";
+            if (calls.Count > 0) reason += " Check existing work before retrying to avoid duplicate tasks.";
+            CaptainChatResponse response = Fail(reason);
+            response.Metrics = telemetry.Build(null, calls);
+            return new CaptainChatTurnResult { Response = response, ToolCalls = calls };
         }
 
         private CaptainChatTurnResult Failed(string error)

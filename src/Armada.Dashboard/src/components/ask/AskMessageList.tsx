@@ -151,6 +151,14 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
     return <AskWorkCard work={work} snapshot={snapshots[workId] ?? work?.snapshot ?? null} highlighted={highlightedWorkId === workId || revealedWorkId === workId} />;
   }
 
+  // A failed turn arrives both as a live event and as a saved message. Keep the live alert
+  // until that error appears in this turn, even if an older turn failed for the same reason.
+  let showTurnError = !!turnError && !turnActive;
+  for (let i = messages.length - 1; showTurnError && i >= 0; i--) {
+    const message = messages[i];
+    if (message.role === 'User') break;
+    if (message.kind === 'Error' && message.contentText === turnError) showTurnError = false;
+  }
   const showWaiting = turnActive && (!streaming || (!streaming.text && streaming.tools.length === 0));
 
   return (
@@ -215,7 +223,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
       )}
 
       {showWaiting && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitingText || t('Thinking...')}</div>}
-      {turnError && !turnActive && (
+      {showTurnError && (
         <div className="ask-msg ask-msg-error" role="alert">
           <div className="ask-msg-error-text">{t('The captain turn failed: {{reason}}', { reason: turnError })}</div>
         </div>

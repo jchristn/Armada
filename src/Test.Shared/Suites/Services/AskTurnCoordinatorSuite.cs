@@ -37,6 +37,22 @@ namespace Test.Shared.Suites.Services
         public TestSuiteDescriptor Build()
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+            cases.Add(CaseAsync("timeout_keeps_tool_calls", "A timed out turn retains evidence of completed calls", () =>
+            {
+                ToolCallCollector calls = new ToolCallCollector();
+                calls.Observe(new CaptainToolActivity { Id = "preview", Name = "preview_mission_overlap", Phase = "completed", Ok = true, ElapsedMs = 12 });
+                CaptainChatTurnResult timed = Armada.Server.CaptainChatService.TimedOut(900000, new ChatTurnTelemetryRecorder(), calls);
+                AssertFalse(timed.Response.Success, "timeout is still a failure");
+                AssertTrue(timed.Response.Error!.Contains("15 min"), "the configured budget is shown");
+                AssertTrue(timed.Response.Metrics.TotalMs >= 0, "turn metrics are retained");
+                AssertEqual(1, timed.ToolCalls.Count, "completed calls are available on the error");
+                AssertTrue(timed.ToolCalls[0].Ok == true, "the preview succeeded before the timeout");
+                CaptainChatTurnResult silent = Armada.Server.CaptainChatService.TimedOut(3600000, new ChatTurnTelemetryRecorder(), new ToolCallCollector());
+                AssertTrue(silent.Response.Error!.Contains("60 min"), "the budget is not hard-coded");
+                AssertEqual(0, silent.ToolCalls.Count, "a silent timeout has no calls");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(CaseAsync("inactive_captain_preserves_turn_and_rejects_new_work", "Disabling preserves an in-flight Ask turn, rejects new turns and summaries, and reactivation works", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);

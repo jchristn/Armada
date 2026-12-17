@@ -180,6 +180,18 @@ describe('AskMessageList with work reports', () => {
   };
   const work = { id: 'atw_1', threadId: 'ath_1', entityType: 'Voyage', entityId: 'vyg_1', title: 'Run tests', status: 'Complete', state: 'Finished' };
 
+  it('shows a saved error once and still alerts on a later failure with the same text', () => {
+    const error = reply({ role: 'System', kind: 'Error', contentText: 'Turn timed out' });
+    const view = (messages: AskMessage[]) => (
+      <MemoryRouter><AskMessageList {...listProps} messages={messages} turnError={error.contentText!} trackedWork={[]} /></MemoryRouter>
+    );
+    const { container, rerender } = render(view([error]));
+    expect(container.querySelectorAll('.ask-msg-error')).toHaveLength(1);
+    expect(screen.getByText('Turn timed out')).toBeInTheDocument();
+    rerender(view([error, reply({ id: 'next', role: 'User', sequence: 3 })]));
+    expect(screen.getByRole('alert')).toHaveTextContent('Turn timed out');
+  });
+
   it('keeps the live card on the message that started the work, not on the report', () => {
     const messages: AskMessage[] = [
       reply({ id: 'amg_r', sequence: 3, kind: 'ActionResult', toolCalls: null, durationMs: null, trackedWorkId: 'atw_1', contentText: 'Voyage started.' }),
