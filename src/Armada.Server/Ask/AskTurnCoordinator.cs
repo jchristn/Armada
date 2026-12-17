@@ -614,12 +614,17 @@ namespace Armada.Server.Ask
 
                 CaptainChatTurnOptions options = new CaptainChatTurnOptions();
                 ApplyCliPermissions(options, current, captain, true);
-                options.Prompt = BuildPrompt(current, captain, history, note, systemPrompt, await BuildFocusAsync(current).ConfigureAwait(false));
+                int turnMinutes = _Settings.Ask.TurnTimeoutMinutes;
+                string budget = "This turn has a total limit of " + turnMinutes + " minutes including tools. Check existing work before retrying. "
+                    + "For a large dispatch, submit a bounded batch after the necessary checks and report its IDs. Do not wait for the missions to finish. "
+                    + "If the user needs to decide something, ask in your final message in this conversation. Interactive CLI questions cannot be answered here.";
+                options.Prompt = BuildPrompt(current, captain, history, note, systemPrompt, await BuildFocusAsync(current).ConfigureAwait(false))
+                    + Environment.NewLine + budget;
                 options.ShowThinking = showThinking;
                 options.TenantId = thread.TenantId;
                 options.UserId = thread.UserId;
                 options.McpSessionToken = MintToken(thread);
-                options.TimeoutMs = _Settings.Ask.TurnTimeoutMinutes * 60000;
+                options.TimeoutMs = turnMinutes * 60000;
                 options.Display = HarborLaunchDisplayBuilder.ForAskTurn(thread.Id, QuestionOf(history, userSequence), captain);
                 await ApplyRunLocationAsync(options, current).ConfigureAwait(false);
                 HarborCheckoutDirectory? harborCheckouts = HarborCheckouts;
@@ -650,6 +655,7 @@ namespace Armada.Server.Ask
                     reply.Role = AskMessageRoleEnum.System;
                     reply.Kind = AskMessageKindEnum.Error;
                     reply.ContentText = result.Response.Error ?? "The captain did not respond.";
+                    if (result.Response.Metrics?.TotalMs != null) reply.Metrics = result.Response.Metrics;
                     error = reply.ContentText;
                 }
 
