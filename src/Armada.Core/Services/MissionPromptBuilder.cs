@@ -14,6 +14,9 @@ namespace Armada.Core.Services
     {
         private const int MaxLaunchPromptChars = 6000;
 
+        // The mission-specific footer is present even when a custom persona has no output contract.
+        internal static string CodexEndMarker(string missionId) => "armada:end:" + missionId;
+
         /// <summary>
         /// Text placed in <c>{Diff}</c> when the mission has no prior pipeline stage diff.
         /// </summary>
@@ -381,20 +384,31 @@ namespace Armada.Core.Services
             if (dock == null) throw new ArgumentNullException(nameof(dock));
 
             string instructionsFileName = GetInstructionsFileName(captain.Runtime.ToString());
+            bool codex = captain.Runtime == AgentRuntimeEnum.Codex;
+            bool architect = PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect);
 
             List<string> sections = new List<string>();
             sections.Add("Role: " + BuildBootstrapRoleSummary(mission.Persona));
+            if (codex)
+            {
+                // Keep the recovery instruction ahead of any title that might overflow the launch prompt.
+                sections.Add(
+                    "Use the injected " + instructionsFileName + " through its final " + CodexEndMarker(mission.Id) + " comment. " +
+                    "Do not reread it if complete. Only if missing, stale or truncated, read the missing sections from the file in the working directory before starting. " +
+                    "Follow all instructions and required references. Use the Output Contract's submit tool when available. " +
+                    "Do not ask for more input." + (architect ? " Respond only with the plan the Output Contract describes." : ""));
+            }
             sections.Add("Mission: " + mission.Title);
             sections.Add("Branch: " + (dock.BranchName ?? mission.BranchName ?? vessel.DefaultBranch ?? "main"));
 
-            if (PersonaCatalog.Matches(mission.Persona, PersonaCatalog.Architect))
+            if (!codex && architect)
             {
                 sections.Add(
                     "Read " + instructionsFileName + " in the working directory. " +
                     "It contains the objective, repository context, and mission-format requirements. " +
                     "Do not ask for more input. Read the file immediately and respond only with the plan its Output Contract section describes.");
             }
-            else
+            else if (!codex)
             {
                 sections.Add(
                     "Read " + instructionsFileName + " in the working directory. " +
@@ -405,7 +419,9 @@ namespace Armada.Core.Services
             if (prompt.Length <= MaxLaunchPromptChars)
                 return Task.FromResult(prompt);
 
-            string overflowMessage = "\n\n" + instructionsFileName + " contains the remaining context. Keep working from that file if this launch prompt was truncated.";
+            string overflowMessage = codex
+                ? "\n\nLaunch text truncated. Use the mission instructions as directed above."
+                : "\n\n" + instructionsFileName + " contains the remaining context. Keep working from that file if this launch prompt was truncated.";
             int allowed = Math.Max(256, MaxLaunchPromptChars - overflowMessage.Length);
             return Task.FromResult(prompt.Substring(0, allowed).TrimEnd() + overflowMessage);
         }

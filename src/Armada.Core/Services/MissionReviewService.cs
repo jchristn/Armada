@@ -129,7 +129,12 @@ namespace Armada.Core.Services
             string? keptBranch = null;
             // R17-6.4: a stage held over budget had its work committed to its branch when the dock was reclaimed; it
             // continues there.
-            if (MissionRestartRules.IsHeldOverBudget(mission)) keptBranch = mission.BranchName;
+            if (CodexIdleHold.HasCheckpoint(mission))
+            {
+                CodexIdleHold.PrepareResume(mission);
+                keptBranch = mission.BranchName;
+            }
+            else if (MissionRestartRules.IsHeldOverBudget(mission)) keptBranch = mission.BranchName;
             else if (!String.IsNullOrEmpty(mission.DependsOnMissionId))
             {
                 Mission? dependency = await _Database.Missions.ReadAsync(mission.DependsOnMissionId!, token).ConfigureAwait(false);
@@ -436,11 +441,14 @@ namespace Armada.Core.Services
             mission.BranchName = branchName;
             mission.PrUrl = null;
             mission.CommitHash = null;
-            mission.DockId = null;
+            if (!CodexIdleHold.HasCheckpoint(mission))
+            {
+                mission.DockId = null;
+                mission.FailureReason = null;
+                mission.FailureKind = null;
+            }
             mission.ProcessId = null;
             mission.DiffSnapshot = null;
-            mission.FailureReason = null;
-            mission.FailureKind = null;
             mission.StartedUtc = null;
             mission.CompletedUtc = null;
             mission.ReviewComment = null;

@@ -6,17 +6,40 @@ namespace Armada.Core.Services
     /// </summary>
     public static class MissionSectionDefaults
     {
-        /// <summary>
-        /// The built-in <c>mission.rules</c>: scope, commits, plain output, and deciding without asking.
-        /// </summary>
-        public const string Rules =
+        private const string ScopeRules =
             "## Rules\n" +
             "- Work only in this worktree, within the mission scope and listed files. Report a needed out-of-scope change in your result instead of making it.\n" +
             "{MissionCommitInstruction}" +
-            "{MissionPushInstruction}" +
-            "- On a blocking issue, commit what you have and exit. Exit with code 0 on success.\n" +
+            "{MissionPushInstruction}";
+
+        private const string OutputRules =
             "- Write plain ASCII in all output and commit messages: no em dashes, smart quotes, or ANSI color codes.\n" +
             "- You cannot ask the operator questions during a mission; nobody will answer. When a choice has a sensible default (for example the newest target framework whose SDK is installed; `dotnet --list-sdks` lists them), take it, say so in your result, and continue. Stop and report only when the choice is risky or hard to undo, or the mission could mean materially different things.\n";
+
+        /// <summary>
+        /// The built-in <c>mission.rules</c>: scope, commits, plain output, and deciding without asking.
+        /// </summary>
+        public const string Rules = ScopeRules +
+            "- On a blocking issue, commit what you have and exit. Exit with code 0 on success.\n" + OutputRules;
+
+        // Codex handles external blockers in its execution guidance. Keep commit and push policy in the slots above.
+        internal const string CodexRules = ScopeRules + "- Exit with code 0 on success.\n" + OutputRules;
+
+        internal const string CodexContextConservation =
+            "## Context Conservation\n" +
+            "- Search within scope. Read only needed line ranges of named files, cap tool output and inspect log deltas. Avoid repeated full reads and polling.\n" +
+            "- Validate as you go. Never claim success for partial work.\n";
+
+        internal const string CodexBatch =
+            "- For batch work, verify one representative case end to end before scaling up.\n";
+
+        internal const string CodexExecution =
+            "- Use scripts for repetition and summarize counts and failures.\n" +
+            "- On long tasks keep a short checkpoint of completed items, evidence and the next step within the allowed scope.\n";
+
+        internal const string CodexBlockers =
+            "- If a required host or tool is unavailable, continue useful in-scope offline work. Report offline progress separately from live validation and leave unverified items pending.\n" +
+            "- Only when no useful work can proceed, include a short checkpoint in your report, follow the BLOCKED protocol in Runtime Signals with the reason and next step, then exit. Never poll to keep the mission alive.\n";
 
         /// <summary>
         /// The built-in <c>mission.context_conservation</c>: read narrowly and finish the assigned scope.

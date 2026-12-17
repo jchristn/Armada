@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Hosting;
     using Armada.Core.Settings;
     using Armada.Runtimes;
     using SyslogLogging;
@@ -67,6 +68,68 @@ namespace Test.Shared.Suites.Services
         public TestSuiteDescriptor Build()
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+
+            cases.Add(CaseAsync("codex_tool_history_budget", "Per-tool history budgets only accept bounded numeric overrides", TestTags.Positive, () =>
+            {
+                AssertEqual("tool_output_token_limit=4096", CodexRuntime.ToolOutputOverride("4096"), "Tool result budget");
+                foreach (string? value in new string?[] { null, "0", "1023", "40000", "-c", "4096 --model other" })
+                    AssertTrue(CodexRuntime.ToolOutputOverride(value) == null, "Invalid budget must inherit defaults");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(CaseAsync("codex_pause_preserves_checkpoint", "A silent Codex pauses only after a confirmed stop and keeps the exact dock", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                DatabaseDriver db = testDb.Driver;
+                LoggingModule log = CreateLogging();
+                ArmadaSettings settings = CreateSettings();
+                settings.StallThresholdMinutes = 10;
+                settings.MaxMissionRuntimeMinutes = 0;
+                StubGitService git = new StubGitService();
+                DockService docks = new DockService(log, db, settings, git);
+                CaptainService captains = new CaptainService(log, db, settings, git, docks);
+                MissionService missions = new MissionService(log, db, settings, docks, captains, git: git);
+                SilentProcess process = new SilentProcess();
+                AdmiralService admiral = new AdmiralService(log, db, settings, captains, missions, new VoyageService(log, db),
+                    docks, hosts: new AdmiralHosts { Processes = process });
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("Pause test", "https://example.invalid/hold"));
+                Captain captain = await db.Captains.CreateAsync(new Captain("Pause test", AgentRuntimeEnum.Codex));
+                Mission mission = new Mission("Test idle hold", "Check the pause") { VesselId = vessel.Id, CaptainId = captain.Id,
+                    Status = MissionStatusEnum.InProgress, ProcessId = 901, StartedUtc = DateTime.UtcNow.AddMinutes(-30),
+                    LastHeartbeatUtc = DateTime.UtcNow.AddMinutes(-19) };
+                mission.BranchName = "armada/test/" + mission.Id;
+                Dock dock = await db.Docks.CreateAsync(new Dock(vessel.Id) { CaptainId = captain.Id, BranchName = mission.BranchName,
+                    WorktreePath = Path.Combine(settings.DocksDirectory, "hold") });
+                mission.DockId = dock.Id;
+                mission = await db.Missions.CreateAsync(mission);
+                AssertEqual(0, CodexIdleHold.Minutes(mission, captain, "other", "15"), "Other vessel");
+                AssertEqual(0, CodexIdleHold.Minutes(mission, captain, vessel.Id, "1"), "Too short");
+                AssertEqual(15, CodexIdleHold.Minutes(mission, captain, vessel.Id, "15"), "Opt-in");
+                admiral.CaptainHealth.IdleVessel = vessel.Id;
+                admiral.CaptainHealth.IdleMinutes = "15";
+                int stops = 0;
+                captains.OnStopAgent = owner => { stops++; return Task.CompletedTask; };
+                process.Tool = DateTime.UtcNow.AddMinutes(-25);
+                await admiral.CaptainHealth.HealthCheckCaptainAsync(captain.ForMission(mission), CancellationToken.None);
+                AssertEqual(0, stops, "No interruption of an outstanding tool");
+                process.Tool = null;
+                process.Reconnecting = true;
+                await admiral.CaptainHealth.HealthCheckCaptainAsync(captain.ForMission(mission), CancellationToken.None);
+                AssertEqual(0, stops, "No interruption while reconnecting");
+                process.Reconnecting = false;
+                await admiral.CaptainHealth.HealthCheckCaptainAsync(captain.ForMission(mission), CancellationToken.None);
+                AssertEqual(1, stops, "One confirmed stop");
+                Mission held = (await db.Missions.ReadAsync(mission.Id))!;
+                AssertEqual(MissionStatusEnum.Blocked, held.Status, "No pending race");
+                AssertTrue(CodexIdleHold.HasCheckpoint(held) && MissionRestartRules.CanRestart(held), "Restartable");
+                AssertTrue((await admiral.Recovery.LoadPreservedDockIdsAsync(CancellationToken.None)).Contains(dock.Id), "Recovery protects the dock");
+                AssertTrue(CodexIdleHold.SameDock(held, dock, captain.Id, null), "Same dock");
+                AssertFalse(CodexIdleHold.SameDock(held, dock, captain.Id, "wrong"), "Wrong host");
+                AssertFalse(CodexIdleHold.SameDock(held, dock, "wrong", null), "Wrong captain");
+                CodexIdleHold.PrepareResume(held);
+                MissionReviewService.ResetForRestart(held, held.BranchName);
+                AssertTrue(held.RequestedCaptainId == captain.Id && held.DockId == dock.Id && held.LastHeartbeatUtc == null, "Retain checkpoint and clear heartbeat");
+            }));
 
             cases.Add(CaseAsync("mission_rules_push_instruction_matches_landing_mode", "Mission rules only instruct the captain to push for pull requests", TestTags.Positive, async () =>
             {
@@ -1121,12 +1184,102 @@ namespace Test.Shared.Suites.Services
                     AssertContains("[ARMADA:RESULT] COMPLETE", prompt);
                     AssertContains("Write tests", prompt);
                     AssertContains("AGENTS.override.md", prompt);
+                    AssertContains("armada:end:" + mission.Id, prompt);
+                    AssertContains("Do not reread it if complete", prompt);
+                    AssertContains("missing, stale or truncated", prompt);
+                    AssertContains("required references", prompt);
+                    AssertFalse(prompt.Contains("Read the file immediately"), "Codex receives the override natively");
                     AssertFalse(prompt.Contains("CLAUDE.md"), "Non-Claude runtimes should not be pointed at CLAUDE.md");
                     AssertFalse(prompt.Contains("Be concise and careful."), "Launch prompt should defer captain instructions to the runtime instruction file");
                     AssertFalse(prompt.Contains("Service-oriented C# backend."), "Launch prompt should defer project context to the runtime instruction file");
                     AssertFalse(prompt.Contains("Prefer explicit types."), "Launch prompt should defer style guide to the runtime instruction file");
                     AssertFalse(prompt.Contains("Background jobs are scheduled from ArmadaServer."), "Launch prompt should defer model context to the runtime instruction file");
                 }
+            }));
+
+            cases.Add(CaseAsync("codex_launch_preserves_recovery_and_pi_still_reads_override", "Codex recovery survives a long title and pi still reads the override", TestTags.Negative, async () =>
+            {
+                Vessel vessel = new Vessel("Launch", "https://example.invalid/repo");
+                Mission mission = new Mission(new string('M', 8000)) { Persona = "Architect" };
+                Captain captain = new Captain("Captain") { Runtime = AgentRuntimeEnum.Codex };
+                string codex = await MissionPromptBuilder.BuildLaunchPromptAsync(mission, vessel, captain, new Dock(vessel.Id), null);
+                AssertTrue(codex.Length <= 6000);
+                AssertContains("AGENTS.override.md", codex);
+                AssertContains("armada:end:" + mission.Id, codex);
+                AssertContains("read the missing sections", codex);
+                AssertContains("armada-plan", codex);
+                AssertContains("Respond only with the plan", codex);
+                AssertFalse(codex.Contains("Read the file immediately"));
+
+                mission.Title = "Plan";
+                captain.Runtime = AgentRuntimeEnum.Pi;
+                string pi = await MissionPromptBuilder.BuildLaunchPromptAsync(mission, vessel, captain, new Dock(vessel.Id), null);
+                AssertContains("Read AGENTS.override.md in the working directory.", pi);
+                AssertContains("Read the file immediately", pi);
+                AssertFalse(pi.Contains("armada:end:"));
+            }));
+
+            cases.Add(CaseAsync("codex_worker_preserves_scope_and_contract", "Codex defaults and fallback keep scope, batch checks and the complete submission contract", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                LoggingModule logging = CreateLogging();
+                ArmadaSettings settings = CreateSettings();
+                MissionService fallback = CreateMissionService(logging, testDb.Driver, settings, new StubGitService());
+                MissionService seeded = CreateMissionServiceWithTemplates(logging, testDb.Driver, settings, new StubGitService(), out IPromptTemplateService templates);
+                await templates.SeedDefaultsAsync();
+                Vessel vessel = new Vessel("Batch", "https://example.invalid/repo") { LandingMode = LandingModeEnum.PullRequest };
+                Captain captain = new Captain("Captain") { Runtime = AgentRuntimeEnum.Codex, SystemInstructions = "Respect permission boundaries." };
+                Mission mission = new Mission("Batch", "AC-1: verify every item.") { Persona = "Worker" };
+                string directory = TestTemp.NewDirectory("codex_worker");
+                File.WriteAllText(Path.Combine(directory, "AGENTS.md"), new string('P', 40000) + "\nRepository rule at the end.");
+                foreach (MissionService service in new[] { fallback, seeded })
+                {
+                    await service.GenerateClaudeMdAsync(directory, mission, vessel, captain);
+                    string content = File.ReadAllText(Path.Combine(directory, "AGENTS.override.md"));
+                    AssertContains("Respect permission boundaries.", content);
+                    AssertContains("AC-1: verify every item.", content);
+                    AssertContains(CommitInstructionSentence, content);
+                    AssertContains(PushInstructionSentence, content);
+                    AssertContains("cap tool output", content);
+                    AssertContains("representative case end to end", content);
+                    AssertContains("Use scripts", content);
+                    AssertContains("short checkpoint", content);
+                    AssertContains("continue useful in-scope offline work", content);
+                    AssertContains("separately from live validation", content);
+                    AssertContains("Only when no useful work can proceed", content);
+                    AssertContains("Never poll to keep the mission alive", content);
+                    AssertFalse(content.Contains("commit what you have and exit"));
+                    AssertContains(VerifierContract.BlockedMarker, content);
+                    AssertContains("Repository rule at the end.", content);
+                    AssertContains(StageSubmissionTools.SubmitResult, content);
+                    AssertEqual(1, StageOutputContract.CountContracts(content));
+                    string footer = "<!-- armada:end:" + mission.Id + " -->";
+                    AssertTrue(content.EndsWith(footer + "\n", StringComparison.Ordinal));
+                    AssertEqual(1, Regex.Matches(content, Regex.Escape(footer)).Count);
+                    AssertFalse(content.Substring(0, 32000).Contains(footer), "A partial injection lacks the footer");
+                }
+            }));
+
+            cases.Add(CaseAsync("codex_respects_custom_rules_and_read_only", "Codex keeps operator overrides and leaves audits read-only", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("mission.rules", "## Rules\nCustom rules for {MissionTitle}.\n"));
+                await testDb.Driver.PromptTemplates.CreateAsync(new PromptTemplate("mission.context_conservation", "## Context\nCustom limits.\n"));
+                MissionService service = CreateMissionServiceWithTemplates(CreateLogging(), testDb.Driver, CreateSettings(), new StubGitService(), out IPromptTemplateService templates);
+                await templates.SeedDefaultsAsync();
+                Vessel vessel = new Vessel("Audit", "https://example.invalid/repo");
+                Captain captain = new Captain("Captain") { Runtime = AgentRuntimeEnum.Codex };
+                Mission mission = new Mission("Inspect") { Mode = MissionModeEnum.Audit, Persona = "Judge" };
+                string directory = TestTemp.NewDirectory("codex_audit");
+                await service.GenerateClaudeMdAsync(directory, mission, vessel, captain);
+                string content = File.ReadAllText(Path.Combine(directory, "AGENTS.override.md"));
+                AssertContains("Custom rules for Inspect.", content);
+                AssertContains("Custom limits.", content);
+                AssertContains("READ-ONLY", content);
+                AssertContains(StageSubmissionTools.SubmitVerdict, content);
+                AssertFalse(content.Contains(CommitInstructionSentence));
+                AssertFalse(content.Contains(PushInstructionSentence));
+                AssertFalse(content.Contains("For batch work"));
             }));
 
             cases.Add(CaseAsync("shared_launch_prompt_builder_caps_oversized_prompts", "Shared launch prompt builder caps oversized prompts", TestTags.Positive, async () =>
@@ -1422,6 +1575,17 @@ namespace Test.Shared.Suites.Services
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;
             return logging;
+        }
+
+        private sealed class SilentProcess : IAgentProcessMonitor
+        {
+            internal DateTime? Tool { get; set; }
+            internal bool Reconnecting { get; set; }
+            public bool IsProcessTracked(int processId) => true;
+            public bool IsProcessExitHandled(int processId) => false;
+            public bool IsRemoteProcessTracked(int processId) => false;
+            public bool IsProcessAwaitingReconnect(int processId) => Reconnecting;
+            public DateTime? GetToolWaitStartedUtc(int processId) => Tool;
         }
 
         private static ArmadaSettings CreateSettings()

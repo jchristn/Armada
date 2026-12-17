@@ -779,6 +779,17 @@ namespace Armada.Server
                     // so the Harbor's API runtime enforces the policy reported in this mission's log.
                 }
 
+                if (captain.Runtime == AgentRuntimeEnum.Codex && !String.IsNullOrEmpty(mission.VesselId)
+                    && mission.VesselId == Environment.GetEnvironmentVariable("ARMADA_CODEX_OUTPUT_VESSEL"))
+                {
+                    string? budget = Environment.GetEnvironmentVariable(CodexRuntime.OutputBudgetVariable);
+                    if (CodexRuntime.ToolOutputOverride(budget) != null)
+                    {
+                        environment ??= new Dictionary<string, string>();
+                        environment[CodexRuntime.OutputBudgetVariable] = budget!;
+                    }
+                }
+
                 // Tell the runtime explicitly whether this persona must end with the completion line (the API endpoint
                 // runtime reads it; a Harbor receives it in the launch environment).
                 if (Armada.Core.Services.CompletionLine.IsRequiredFor(mission.Persona))

@@ -492,6 +492,20 @@ namespace Armada.Core.Services
                 }
             }
 
+            Dock? checkpoint = null;
+            if (CodexIdleHold.HasCheckpoint(mission))
+            {
+                checkpoint = await MissionDockResolver.ReadAsync(_Database, mission, token).ConfigureAwait(false);
+                if (!CodexIdleHold.SameDock(mission, checkpoint, captain.Id, placement.HarborId))
+                {
+                    _Context.MissionWaitCoordinator.NoteWait(mission, new MissionAssignmentBlocker
+                    {
+                        Reason = MissionAssignmentBlockerReasonEnum.PlacementWaiting,
+                        Summary = "The paused mission requires its original captain, host and retained dock."
+                    }, MissionWaitGateEnum.Placement, "Awaiting retained Codex dock");
+                    return false;
+                }
+            }
             string? usageExecutionHost = placement.HarborId ?? _Service.UsageSelectionLocalHostId;
             if (usageSelection?.Settings.Mode == UsageSelectionModeEnum.Enforce)
             {
@@ -668,7 +682,15 @@ namespace Armada.Core.Services
                 try
                 {
                     _Logging.Debug(_Header + "provisioning dock for mission " + mission.Id + " on vessel " + vessel.Id + " with captain " + captain.Id);
-                    if (placement.HarborId != null)
+                    if (checkpoint != null)
+                    {
+                        DockHost? owner = _Context.StageCheckRunner.HarborHostFor(checkpoint);
+                        IGitService? git = checkpoint.HarborId == null ? _Context.Git : owner?.Git;
+                        if (git == null || await git.GetCurrentBranchAsync(checkpoint.WorktreePath!, token).ConfigureAwait(false) != branchName)
+                            throw new InvalidOperationException("The checkpoint branch is unavailable. Its directory was retained.");
+                        dock = checkpoint;
+                    }
+                    else if (placement.HarborId != null)
                         dock = await _Docks.ProvisionOnHarborAsync(vessel, captain, branchName, mission.Id, placement.HarborId, mission.BaseBranchName, token).ConfigureAwait(false);
                     else
                         dock = await _Docks.ProvisionAsync(vessel, captain, branchName, mission.Id, mission.BaseBranchName, token).ConfigureAwait(false);
@@ -868,6 +890,11 @@ namespace Armada.Core.Services
 
                 mission.ProcessId = processId;
                 mission.StartedUtc = DateTime.UtcNow;
+                if (CodexIdleHold.HasCheckpoint(mission))
+                {
+                    mission.FailureKind = null;
+                    mission.FailureReason = null;
+                }
                 mission.LaunchIntentUtc = null;
                 // A failed attempt restores the in-memory status (MissionTransitions), so each retry sees the real edge.
                 bool launchRecorded = await RetryTransientAsync(() =>
@@ -963,7 +990,7 @@ namespace Armada.Core.Services
                 mission.CaptainId = null;
                 if (!preserveExistingBranch)
                     mission.BranchName = null;
-                mission.DockId = null;
+                if (!CodexIdleHold.HasCheckpoint(mission)) mission.DockId = null;
                 mission.ProcessId = null;
                 mission.StartedUtc = null;
                 mission.LaunchIntentUtc = null;
@@ -977,7 +1004,7 @@ namespace Armada.Core.Services
             }
 
             await ReleaseClaimedCaptainAsync(mission, captain).ConfigureAwait(false);
-            await ReclaimAssignmentDockAsync(mission, dock).ConfigureAwait(false);
+            if (!CodexIdleHold.HasCheckpoint(mission)) await ReclaimAssignmentDockAsync(mission, dock).ConfigureAwait(false);
         }
 
         // A provisioning failure normally sends the mission back to Pending for the next dispatch cycle. When the same cause
@@ -1008,6 +1035,13 @@ namespace Armada.Core.Services
         internal async Task FailAssignmentAsync(Mission mission, Captain captain, Dock? dock, string reason, BlackBoxStepEnum step, Exception? exception = null)
         {
             if (!await _Context.MissionUsageSelector.OwnsSelectionCleanupAsync(mission).ConfigureAwait(false)) return;
+            if (CodexIdleHold.HasCheckpoint(mission))
+            {
+                // A failed resume must never delete a retained directory, even after the retry limit.
+                await RollbackAssignmentAsync(mission, captain, dock, true).ConfigureAwait(false);
+                _LaunchBackoff.Record(mission.Id, captain.Id, reason, out double _);
+                return;
+            }
             bool failed = false;
             if (!String.IsNullOrEmpty(mission.TenantId))
                 await _Context.MissionUsageSelector.ReleaseSelectionIfUnstartedAsync(mission, captain).ConfigureAwait(false);

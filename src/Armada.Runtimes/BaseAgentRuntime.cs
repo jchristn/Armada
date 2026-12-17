@@ -287,6 +287,13 @@ namespace Armada.Runtimes
             RuntimeLoginLaunchPlan loginPlan = LoginPlanner.Plan(RuntimeType, Login);
             ActiveLoginPlan = loginPlan;
             List<string> args = BuildArguments(workingDirectory, prompt, model, finalMessageFilePath, captain);
+            // Only a mission's explicit launch envelope can opt in. Do not consult inherited host variables.
+            if (this is CodexRuntime && environment != null && environment.TryGetValue(CodexRuntime.OutputBudgetVariable, out string? budget)
+                && CodexRuntime.ToolOutputOverride(budget) is string outputLimit)
+            {
+                args.Add("-c");
+                args.Add(outputLimit);
+            }
             if (loginPlan.IsBound)
             {
                 LoginPlanner.ValidateArguments(RuntimeType, args);
