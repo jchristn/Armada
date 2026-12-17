@@ -294,6 +294,25 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(2, declared.Count, "a root-level glob is too broad to compare");
             }));
 
+            cases.Add(Case("owned_subtree_prefixes", "Separate wildcard subtrees run independently while intersecting paths still warn", TestTags.Positive, () =>
+            {
+                MissionFileSet Scope(string path) => MissionOverlapAnalyzer.LikelyFiles(new Mission("owner", "Generate a batch")
+                {
+                    OwnedPathsJson = System.Text.Json.JsonSerializer.Serialize(new[] { path })
+                }, null);
+                MissionFileSet a = Scope("src/batch28*/**");
+                foreach (string path in new[] { "src/batch35*/**", "src/batch35/", "src/batch350/file.txt", "src/batch2/" })
+                {
+                    AssertEqual(0, a.OverlapWith(Scope(path)).Count, "independent " + path);
+                    AssertEqual(0, Scope(path).OverlapWith(a).Count, "independent reverse " + path);
+                }
+                foreach (string path in new[] { "src/", "src/batch2*/**", "src/batch280*/**", "SRC/BATCH28/", "src/batch281/file.txt", "src/*.ts" })
+                {
+                    AssertEqual(1, a.OverlapWith(Scope(path)).Count, "shared " + path);
+                    AssertEqual(1, Scope(path).OverlapWith(a).Count, "shared reverse " + path);
+                }
+            }));
+
             cases.Add(Case("dispatch_survives_a_failing_advisor", "A throwing advisor is logged and the mission is still dispatched without warnings", TestTags.Negative, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

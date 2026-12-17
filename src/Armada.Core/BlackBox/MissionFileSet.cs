@@ -19,7 +19,7 @@ namespace Armada.Core.BlackBox
         /// <summary>Bare file names (no directory).</summary>
         public HashSet<string> BareNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Directories (no trailing slash).</summary>
+        /// <summary>Directories without a trailing slash. A final * marks a subtree prefix.</summary>
         public HashSet<string> Directories { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Entries, files first then directories (with a trailing slash), then bare names.</summary>
@@ -161,6 +161,10 @@ namespace Armada.Core.BlackBox
         private static bool IsUnder(string path, string directory)
         {
             if (directory.Length == 0) return true;
+            // The terminal star in a subtree prefix can match an empty suffix too. Directory
+            // comparisons call this in both directions, including for two nested prefixes.
+            if (directory.EndsWith("*", StringComparison.Ordinal))
+                return path.StartsWith(directory.Substring(0, directory.Length - 1), StringComparison.OrdinalIgnoreCase);
             return path.Length > directory.Length && path.StartsWith(directory + "/", StringComparison.OrdinalIgnoreCase);
         }
 
